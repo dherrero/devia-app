@@ -59,6 +59,7 @@ const DROP_IDS: Record<KanbanColumn, string> = {
   ],
   templateUrl: './kanban-modal.component.html',
   styleUrl: './kanban-modal.component.scss',
+  host: { '(document:keydown.escape)': 'onEscape($event)' },
 })
 export class KanbanModalComponent {
   private readonly state = inject(AppStateService);
@@ -240,6 +241,19 @@ export class KanbanModalComponent {
       disableClose: true,
       data: { project, view },
     });
+  }
+
+  /**
+   * T-635: Esc closes the board like every other modal. It first backs out of what is open
+   * inside it (the create form, a quick-add) and never fires while a dialog stacked on top
+   * (ticket detail, confirmations) is the one Esc is meant for.
+   */
+  onEscape(event: Event): void {
+    if (event.defaultPrevented) return;
+    if (document.querySelector('.cdk-overlay-pane')) return;
+    if (this.creating()) { this.creating.set(false); return; }
+    if (this.quickAddColumn() !== null) { this.quickAddColumn.set(null); return; }
+    this.closeBoard();
   }
 
   closeBoard(): void {
