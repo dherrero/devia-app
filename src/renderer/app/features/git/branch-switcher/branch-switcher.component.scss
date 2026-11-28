@@ -7,9 +7,9 @@
 .branch-switcher {
   display: flex;
   flex-direction: column;
-  background: var(--dv-surface, #1e1e1e);
-  color: var(--dv-text, #e6e6e6);
-  border-radius: var(--dv-radius-md, 8px);
+  background: var(--dv-surf);
+  color: var(--dv-fg);
+  border-radius: var(--dv-r-md);
   overflow: hidden;
 }
 
@@ -18,7 +18,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--dv-border, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--dv-bor);
 
   .title {
     font-weight: 600;
@@ -26,7 +26,7 @@
   }
 
   .ic {
-    color: var(--dv-text-muted, #9aa0a6);
+    color: var(--dv-muted);
   }
 }
 
@@ -37,7 +37,7 @@
 .bs-state {
   padding: 1.25rem 1rem;
   text-align: center;
-  color: var(--dv-text-muted, #9aa0a6);
+  color: var(--dv-muted);
   font-size: 0.85rem;
 }
 
@@ -53,7 +53,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--dv-text-muted, #9aa0a6);
+  color: var(--dv-muted);
 }
 
 .branch-item {
@@ -64,7 +64,7 @@
   padding: 0.4rem 0.625rem;
   background: none;
   border: 0;
-  border-radius: var(--dv-radius-sm, 6px);
+  border-radius: var(--dv-r-sm);
   color: inherit;
   font: inherit;
   font-size: 0.85rem;
@@ -72,7 +72,7 @@
   cursor: pointer;
 
   &:hover:not([disabled]) {
-    background: var(--dv-surface-hover, rgba(255, 255, 255, 0.06));
+    background: var(--dv-surf-2);
   }
 
   &[disabled] {
@@ -80,13 +80,13 @@
   }
 
   &.current .name {
-    color: var(--dv-accent, #6ea8fe);
+    color: var(--dv-acc);
     font-weight: 600;
   }
 
   .bic {
     flex: 0 0 auto;
-    color: var(--dv-text-muted, #9aa0a6);
+    color: var(--dv-muted);
   }
 
   .name {
@@ -98,19 +98,19 @@
 
   .check {
     flex: 0 0 auto;
-    color: var(--dv-accent, #6ea8fe);
+    color: var(--dv-acc);
   }
 
   .ab {
     flex: 0 0 auto;
     font-variant-numeric: tabular-nums;
     font-size: 0.72rem;
-    color: var(--dv-text-muted, #9aa0a6);
+    color: var(--dv-muted);
   }
 
   .when {
     flex: 0 0 auto;
     font-size: 0.72rem;
-    color: var(--dv-text-muted, #9aa0a6);
+    color: var(--dv-muted);
   }
 }
