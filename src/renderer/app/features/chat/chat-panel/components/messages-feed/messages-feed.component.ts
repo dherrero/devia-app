@@ -18,6 +18,7 @@ import { MessageBubbleComponent } from '../message-bubble/message-bubble.compone
 import { HandoffDividerComponent } from '../handoff-divider/handoff-divider.component';
 import { PlanMessageComponent } from '../plan-message/plan-message.component';
 import { UiTodoCardComponent } from '../../../ui-tools/cards/ui-todo-card.component';
+import { isEmptyAssistantMessage } from '../../../../../core/utils/empty-assistant-message';
 import { QuestionCardComponent } from '../question-card/question-card.component';
 import { ChatScrollService } from '../../services/chat-scroll.service';
 
@@ -69,6 +70,8 @@ export class MessagesFeedComponent implements OnDestroy {
   readonly freeform = output<void>();
 
   protected readonly LucideMessageSquare = LucideMessageSquare;
+  /** T-683: finished assistant messages with nothing in them are not drawn. */
+  protected readonly isEmptyAssistant = isEmptyAssistantMessage;
 
   private readonly scroll = inject(ChatScrollService);
 
