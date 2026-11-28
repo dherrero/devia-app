@@ -950,7 +950,7 @@
     "new_task_placeholder": "Título de la tarea",
     "create": "Crear",
     "board_empty_title": "Este proyecto aún no tiene backlog",
-    "board_empty_sub": "Cuéntale a Devia qué quieres hacer y preparará el plan de tareas, o crea tareas manualmente.",
+    "board_empty_sub": "Cuéntale a Devia qué quieres hacer y preparará el plan de tareas.",
     "prepare_project": "Preparar proyecto",
     "spec_finished": "Spec finalizado",
     "close_spec": "Cerrar spec",

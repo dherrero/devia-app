@@ -950,7 +950,7 @@
     "new_task_placeholder": "Task title",
     "create": "Create",
     "board_empty_title": "This project has no backlog yet",
-    "board_empty_sub": "Tell Devia what you want to do and it will prepare the task plan, or create tasks manually.",
+    "board_empty_sub": "Tell Devia what you want to do and it will prepare the task plan.",
     "prepare_project": "Prepare project",
     "spec_finished": "Spec finished",
     "close_spec": "Close spec",
