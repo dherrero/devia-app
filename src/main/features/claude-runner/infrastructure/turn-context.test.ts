@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { uiToolPublicName } from '../../../../shared/domain/ui-tools';
 import {
+  TOOLS_HOW_TO_CALL,
   TURN_CONTEXT_PREAMBLE,
   hashTurnContext,
   renderTurnContext,
@@ -42,6 +43,13 @@ describe('renderTurnContext', () => {
     expect(block).toContain('- Mode: plan');
     expect(block).toContain('- Working directory: /w (isolated session worktree)');
     expect(block).toContain('- Devia UI tools available this turn: none');
+  });
+
+  it('T-651: tells the agent how to reach the tools it is offered when it has some, and not otherwise', () => {
+    expect(renderTurnContext(desktop, [])).toContain(TOOLS_HOW_TO_CALL);
+    expect(renderTurnContext(desktop, [])).toContain('mcp__devia-ui__');
+    const none = renderTurnContext({ channel: 'desktop', mode: 'plan', cwd: '/p', isolatedWorktree: false, uiTools: [] }, []);
+    expect(none).not.toContain(TOOLS_HOW_TO_CALL);
   });
 
   it('appends the segments after the facts, in order, separated by a blank line', () => {
