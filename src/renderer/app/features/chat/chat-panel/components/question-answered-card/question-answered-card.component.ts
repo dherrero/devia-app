@@ -6,6 +6,7 @@ import type { ToolCallRecord } from '../../../../../../../shared/domain/chat';
 import {
   normalizeAskUserQuestionInput,
   resolveAskUserQuestionAnswers,
+  splitMultiSelectAnswer,
 } from '../../../../../../../shared/domain/question-ask';
 
 interface AnsweredOption {
@@ -54,18 +55,13 @@ export class QuestionAnsweredCardComponent {
     const answers = resolveAskUserQuestionAnswers(normalized.questions, tc.result ?? '');
     return normalized.questions.map((prompt, index) => {
       const answer = (answers[prompt.question] ?? '').trim();
-      // Multi-select answers arrive joined with ", " — match per value, but
-      // try the whole string first so labels containing commas still match.
-      const values = answer
-        .split(',')
-        .map((value) => value.trim().toLowerCase())
-        .filter((value) => value.length > 0);
+      // Multi-select answers arrive joined; match the known labels longest-first so labels
+      // that contain commas still resolve (T-650).
+      const labels = (prompt.options ?? []).map((opt) => opt.label);
+      const split = splitMultiSelectAnswer(answer, labels);
       const options: AnsweredOption[] = (prompt.options ?? []).map((opt) => ({
         label: opt.label,
-        selected:
-          answer.length > 0 &&
-          (opt.label.toLowerCase() === answer.toLowerCase() ||
-            values.includes(opt.label.toLowerCase())),
+        selected: answer.length > 0 && split.selected.includes(opt.label),
       }));
       const matched = options.some((opt) => opt.selected);
       return {
@@ -73,7 +69,7 @@ export class QuestionAnsweredCardComponent {
         header: prompt.header ?? null,
         question: prompt.question,
         options,
-        freeAnswer: answer && !matched ? answer : null,
+        freeAnswer: answer && !matched ? answer : split.rest || null,
         unrecorded: answer.length === 0,
       };
     });

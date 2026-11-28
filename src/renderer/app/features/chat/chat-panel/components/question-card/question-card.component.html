@@ -16,6 +16,9 @@
                           [attr.aria-pressed]="requiresSubmit() ? isSelected(prompt, opt) : null"
                           [title]="opt.description ?? null"
                           (click)="selectOption(prompt, opt)">
+                    @if (requiresSubmit() && isSelected(prompt, opt)) {
+                      <dv-icon class="q-opt-check" [icon]="LucideCheck" size="sm" aria-hidden="true" />
+                    }
                     <span class="q-opt-label">{{ opt.label }}</span>
                     @if (opt.description) {
                       <span class="q-opt-desc">{{ opt.description }}</span>
