@@ -848,7 +848,7 @@
   "sub_agents": {
     "badge": {
       "label": "Sub-agents ({{count}})",
-      "tooltip": "Gestionar sub-agentes del proyecto",
+      "tooltip": "Gestionar sub-agents del proyecto",
       "auto_import_toast": "Devia encontró {{count}} sub-agent(s) en el proyecto."
     },
     "modal": {
