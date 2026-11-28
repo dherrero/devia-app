@@ -14,6 +14,12 @@ import type { BlockReason, KanbanCardView } from '../../../../../types/devia';
 
 const BLOCK_REASONS: BlockReason[] = ['dependency', 'user', 'subagent'];
 
+/** A blocked card with no recorded reason (legacy or hand-edited data) goes
+ *  to the dependency lane instead of vanishing from the board. */
+function effectiveReason(card: KanbanCardView): BlockReason {
+  return card.blockReason ?? 'dependency';
+}
+
 /**
  * The blocked lane of the kanban board: display-only (no drag-drop), split
  * into three sub-lanes by block reason (dependency / user / sub-agent).
@@ -43,7 +49,7 @@ export class KanbanBlockedColumnComponent {
   readonly cardOpened = output<KanbanCardView>();
 
   blockedBy(reason: BlockReason): KanbanCardView[] {
-    return this.cards().filter((c) => c.blockReason === reason);
+    return this.cards().filter((c) => effectiveReason(c) === reason);
   }
 
   reasonIcon(reason: BlockReason): typeof LucideHelpCircle | typeof LucideUsers | typeof LucideLink {
