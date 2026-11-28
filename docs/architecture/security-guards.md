@@ -27,6 +27,7 @@ Each item names the code that enforces it.
 | Kill on cancel: Windows `taskkill /T /F /PID` for the whole process tree | `src/main/features/cli-adapters/infrastructure/kill-tree.ts` |
 | macOS Hardened Runtime entitlements (`allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`, `allow-dyld-environment-variables`) are needed for spawning CLIs, node-pty and `ELECTRON_RUN_AS_NODE` servers | `build/entitlements.mac.plist` |
 | `contextIsolation: true`, `nodeIntegration: false` | `src/main/shell/main.ts` |
+| Clone/Import: URL allowlist (https/ssh/git/scp-like; no leading `-`, `ext::`, `file://`, local paths) and `git clone -- <url> <dst>` | `src/main/features/clone/clone-url.ts` |
 
 ## Known absences
 
