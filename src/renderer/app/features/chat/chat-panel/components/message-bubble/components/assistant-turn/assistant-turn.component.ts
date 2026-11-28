@@ -107,6 +107,7 @@ function showsQuestionRecord(tc: ToolCallRecord, runStatus: string | undefined):
 }
 
 import { AgentErrorCardComponent } from '../../../agent-error-card/agent-error-card.component';
+import { blockRemoteImages } from '../../../../../../../core/utils/block-remote-images';
 
 @Component({
   selector: 'ds-assistant-turn',
@@ -432,7 +433,7 @@ export class AssistantTurnComponent {
     const raw = this.msg().thinking ?? '';
     if (!raw) return null;
     try {
-      return (typeof DOMPurify !== 'undefined') ? DOMPurify.sanitize(raw) : null;
+      return (typeof DOMPurify !== 'undefined') ? blockRemoteImages(DOMPurify.sanitize(raw)) : null;
     } catch {
       return null;
     }

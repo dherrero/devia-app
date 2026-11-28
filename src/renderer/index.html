@@ -4,6 +4,8 @@
   <meta charset="utf-8" />
   <title>Devia</title>
   <base href="./" />
+  <!-- T-674: no remote images (exfiltration channel for prompt-injected output), no plugins, no <base> hijack. -->
+  <meta http-equiv="Content-Security-Policy" content="img-src 'self' file: data: blob:; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     /* Keep the frameless Electron window transparent outside the app shell.

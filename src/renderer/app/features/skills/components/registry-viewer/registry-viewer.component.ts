@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ButtonComponent, DIALOG_DATA, DialogRef, IconComponent } from '@devia/ui';
 import { LucideFileText } from '@lucide/angular';
 import { TranslateModule } from '@ngx-translate/core';
+import { blockRemoteImages } from '../../../../core/utils/block-remote-images';
 
 /**
  * Generic Markdown dialog viewer (#269).
@@ -46,7 +47,7 @@ export class RegistryViewerComponent {
       // DOMPurify may not be loaded in non-browser test envs — fall
       // back to the raw HTML and trust the input's provenance (it
       // came from the local filesystem inside the user's project).
-      if (typeof DOMPurify !== 'undefined') return DOMPurify.sanitize(raw);
+      if (typeof DOMPurify !== 'undefined') return blockRemoteImages(DOMPurify.sanitize(raw));
       return raw;
     } catch {
       return `<pre>${escapeHtml(this.data.body)}</pre>`;
