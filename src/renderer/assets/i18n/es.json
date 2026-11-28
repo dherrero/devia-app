@@ -1335,7 +1335,7 @@
     "actions": {
       "open_settings": "Abrir ajustes",
       "pick_model": "Elegir modelo",
-      "login": "Abrir ajustes",
+      "login": "Iniciar sesión",
       "enable_auto_continue": "Activar auto-continuar",
       "retry": "Reintentar",
       "copy_details": "Copiar detalles"

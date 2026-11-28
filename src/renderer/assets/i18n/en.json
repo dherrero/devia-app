@@ -1335,7 +1335,7 @@
     "actions": {
       "open_settings": "Open settings",
       "pick_model": "Choose a model",
-      "login": "Open settings",
+      "login": "Sign in",
       "enable_auto_continue": "Turn on auto-continue",
       "retry": "Retry",
       "copy_details": "Copy details"
