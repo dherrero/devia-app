@@ -40,3 +40,14 @@ describe('McpCustomFormComponent — editing (T-562)', () => {
     expect(fixture.componentInstance.form().scope).toBe('project');
   });
 });
+
+describe('McpCustomFormComponent — env secrets (T-692)', () => {
+  it('masks the env values until the user asks to show them', () => {
+    const fixture = mount(true);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.env-field.env-masked')).not.toBeNull();
+    (el.querySelector('[data-testid="mcp-env-toggle"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.env-field.env-masked')).toBeNull();
+  });
+});

@@ -28,9 +28,11 @@ Each item names the code that enforces it.
 | macOS Hardened Runtime entitlements (`allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`, `allow-dyld-environment-variables`) are needed for spawning CLIs, node-pty and `ELECTRON_RUN_AS_NODE` servers | `build/entitlements.mac.plist` |
 | `contextIsolation: true`, `nodeIntegration: false` | `src/main/shell/main.ts` |
 | Clone/Import: URL allowlist (https/ssh/git/scp-like; no leading `-`, `ext::`, `file://`, local paths) and `git clone -- <url> <dst>` | `src/main/features/clone/clone-url.ts` |
+| `mcp-servers.json` (env values) and `devia-app.config.json` written owner-only (0600; the config is chmod-ed on every write); the MCP edit form masks env values until "Show values" | `src/main/features/mcp/infrastructure/source-of-truth.ts`, `src/main/features/workspace/infrastructure/fs-config-repository.ts`, `src/renderer/app/features/mcp/components/mcp-custom-form/` |
 
 ## Known absences
 
+- MCP server config replicated into each CLI's own file (e.g. `~/.claude.json`) keeps the CLI's permissions; Devia does not tighten files it does not own. The edit form still receives env VALUES (`McpServerEditView`) on demand so a typo can be fixed; the list view (`McpServerView`) never carries them.
 - No default-deny environment for children: the host environment is inherited ([../features/cli-adapters.md](../features/cli-adapters.md)); `env-slicer.ts`, `ssrf-validator.ts`, `tool-token-issuer.ts` and `workspace-boundary.ts` exist but nothing imports them ([../features/security.md](../features/security.md)).
 - No OS-level sandbox for agents beyond what each CLI flag provides ([../features/run-modes.md](../features/run-modes.md)).
 

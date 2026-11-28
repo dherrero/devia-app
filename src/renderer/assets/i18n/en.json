@@ -897,6 +897,8 @@
       "field_args": "Arguments (space-separated)",
       "field_args_placeholder": "-y @scope/package",
       "field_env": "Environment variables (one per line, KEY=value)",
+      "env_show": "Show values",
+      "env_hide": "Hide values",
       "field_env_placeholder": "GITHUB_TOKEN=ghp_xxx",
       "field_agents": "Target agents",
       "field_scope": "Scope",

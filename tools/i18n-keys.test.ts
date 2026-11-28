@@ -187,7 +187,8 @@ describe('round trip against the real files', () => {
     // 320: +12 for the cross-agent worker bubble (es/en only; S-27 translates).
     // 344 → see S-54: +51 for the agent error card (es/en only; S-27 translates).
     // 371: both lines of work merged (353 on dev + 18 from cross-agent).
-    expect(Object.keys(missing).length).toBe(371);
+    // 373: +2 for the MCP env show/hide toggle (es/en only; S-27 translates).
+    expect(Object.keys(missing).length).toBe(373);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

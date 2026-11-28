@@ -13,6 +13,8 @@ export function writeRegistry(file: string, servers: ReadonlyArray<McpServerConf
   const body: McpServersFile = { servers: [...servers] };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(body, null, 2) + '\n', 'utf8');
+  // 0600: the file holds env values (tokens). `mode` only applies to a new file, and
+  // the tmp is always new, so the renamed result is owner-only too (T-692).
+  fs.writeFileSync(tmp, JSON.stringify(body, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmp, file);
 }

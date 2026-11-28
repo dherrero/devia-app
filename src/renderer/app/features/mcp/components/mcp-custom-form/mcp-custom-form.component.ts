@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, inject, input, model,
+  ChangeDetectionStrategy, Component, computed, inject, input, model, signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -30,6 +30,13 @@ export class McpCustomFormComponent {
   private readonly translate = inject(TranslateService);
 
   readonly allAgents = ALL_AGENTS;
+
+  /** T-692: env values hold secrets, so they are masked until the user asks to see them. */
+  readonly envVisible = signal(false);
+
+  toggleEnvVisible(): void {
+    this.envVisible.update((v) => !v);
+  }
 
   readonly form = model.required<FormState>();
   /** Active project path; empty string hides the scope toggle. */
