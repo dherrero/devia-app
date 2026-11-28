@@ -87,3 +87,18 @@
 // The collapse/expand control lives in sidebar.component as a floating square
 // handle straddling the sidebar's right edge (works in both expanded and
 // collapsed states) — see `.dsm-collapse-toggle`. No floating toggle here.
+
+/* T-667: transient notices (toasts, upgrade, method card) share one column in the top-right corner,
+   below the title bar, clear of the composer and the right-rail controls at the bottom. */
+.dsm-notices {
+  position: absolute;
+  top: calc(var(--dv-titlebar-h) + 0.75rem);
+  right: 1rem;
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-height: calc(100% - var(--dv-titlebar-h) - 1.5rem);
+  pointer-events: none;
+}
