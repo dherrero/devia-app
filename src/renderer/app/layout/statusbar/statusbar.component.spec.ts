@@ -83,6 +83,22 @@ describe('StatusbarComponent — centered group (S-1 T-3)', () => {
     fixture = TestBed.createComponent(StatusbarComponent);
   });
 
+  // ── mode chip (T-665) ───────────────────────────────────────────────────
+
+  it('T-665: the mode chip is ONE full phrase per mode, in the language order (no "<mode> modo")', async () => {
+    const { TranslateService } = await import('@ngx-translate/core');
+    const t = TestBed.inject(TranslateService);
+    t.setTranslation('es', { statusbar: { mode_plan: 'Modo Plan', mode_apply: 'Modo Apply', mode_yolo: 'Modo YOLO' } });
+    t.use('es');
+    const text = (): string => fixture.nativeElement.querySelector('.mode-text').textContent.replace(/\s+/g, ' ').trim();
+    stub.runMode.set('plan');
+    fixture.detectChanges();
+    expect(text()).toBe('Modo Plan');
+    stub.runMode.set('apply-yolo');
+    fixture.detectChanges();
+    expect(text()).toBe('Modo YOLO');
+  });
+
   // ── shortModel ──────────────────────────────────────────────────────────
 
   it('shortModel() strips the "claude-" prefix', () => {
