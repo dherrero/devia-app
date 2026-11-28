@@ -26,8 +26,8 @@ describe('blockRemoteImages (T-674)', () => {
     expect(out).toContain('logo');
   });
 
-  it('keeps data:, blob: and relative images', () => {
-    const html = '<img src="data:image/png;base64,AAAA"><img src="blob:x"><img src="assets/a.png">';
+  it('keeps data:, blob:, file:, drive-path and relative images (nothing leaves the machine)', () => {
+    const html = '<img src="data:image/png;base64,AAAA"><img src="blob:x"><img src="assets/a.png"><img src="file:///Users/x/shot.png"><img src="C:\\shots\\a.png">';
     expect(blockRemoteImages(html)).toBe(html);
   });
 

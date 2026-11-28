@@ -6,7 +6,9 @@
  * local (`data:`, `blob:` or a relative/app path) is replaced by an inert text
  * placeholder that shows what was blocked.
  */
-const LOCAL_SRC_RE = /^(data:image\/|blob:|(?![a-z][a-z0-9+.-]*:|\/\/)[^\s])/i;
+// Local = nothing leaves the machine: inline data, blob:, file:, a Windows drive path, or a
+// relative/app path. Any other scheme (and protocol-relative `//host`) is a network URL.
+const LOCAL_SRC_RE = /^(data:image\/|blob:|file:|[a-z]:[\\/]|(?![a-z][a-z0-9+.-]*:|\/\/)[^\s])/i;
 
 function isLocalSource(src: string): boolean {
   return LOCAL_SRC_RE.test(src.trim());
