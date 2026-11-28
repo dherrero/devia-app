@@ -51,6 +51,8 @@ None specific.
 
 - Persistence for an additional pane is saved under the REAL base project with its own `sessionId` (not a synthetic folder), so `listSessions(base)` lists it and it survives restarts.
 - `closePane` and adoption call `flushSave(key)` BEFORE `clearChat(key)`, else a pending debounced save persists an empty transcript.
+- An unreadable `session-*.json` (truncated, empty, wrong types) is renamed to `session-*.json.corrupt` the next time the project's sessions are listed (T-685): it stops being listed but is never deleted. Files younger than 30 s are left alone because writes are not atomic. Still open: a UI notice for set-aside files, and opening a future `schemaVersion` read-only.
+- `messageCount` in the session list ignores `system` markers ("session reset"), so a fresh session reads 0, matching its "(sin mensajes)" title (T-676).
 - Rebuild of messages after load uses `PersistedAgentEvent`; usage fields must be added there to survive reload ([session-stats.md](session-stats.md)).
 
 ## Tests

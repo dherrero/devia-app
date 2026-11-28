@@ -193,3 +193,48 @@ describe('FsSessionStore — collectAllStats', () => {
     expect(store.collectAllStats()).toEqual([]);
   });
 });
+
+// ── T-685: unreadable sessions are set aside, not silently lost ────────────
+
+describe('FsSessionStore — quarantine of unreadable sessions (T-685)', () => {
+  function sessionDir(project: string): string {
+    const abs = path.resolve(workspace, project);
+    return path.join(dataDir, 'projects', abs.replace(/[/\\:]/g, '-').replace(/^-/, ''));
+  }
+  function plant(project: string, name: string, body: string, ageMs: number): string {
+    store.list(project); // creates the project dir
+    const file = path.join(sessionDir(project), name);
+    fs.writeFileSync(file, body);
+    const t = new Date(Date.now() - ageMs);
+    fs.utimesSync(file, t, t);
+    return file;
+  }
+
+  it('moves truncated, empty and wrong-typed session files aside as .corrupt and keeps the good one', () => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const good = makeSession(store.newSessionId(), 'proj');
+    store.save('proj', good);
+    const old = 60_000;
+    const a = plant('proj', 'session-0001.json', '{"id": "x", "messages": [', old);
+    const b = plant('proj', 'session-0002.json', '', old);
+    const c = plant('proj', 'session-0003.json', JSON.stringify({ id: 'c', createdAt: 'ayer', messages: 'no' }), old);
+
+    expect(store.list('proj').map((s) => s.id)).toEqual([good.id]);
+
+    for (const f of [a, b, c]) {
+      expect(fs.existsSync(f)).toBe(false);
+      expect(fs.existsSync(`${f}.corrupt`)).toBe(true);
+    }
+    // Idempotent: the set-aside files are not listed (nor re-parsed) again.
+    expect(store.list('proj').map((s) => s.id)).toEqual([good.id]);
+    warn.mockRestore();
+  });
+
+  it('never touches a fresh file: it may still be mid-write', () => {
+    const fresh = plant('proj', 'session-0009.json', '{"id": "x", "messages": [', 0);
+    store.list('proj');
+    expect(fs.existsSync(fresh)).toBe(true);
+    expect(fs.existsSync(`${fresh}.corrupt`)).toBe(false);
+  });
+});

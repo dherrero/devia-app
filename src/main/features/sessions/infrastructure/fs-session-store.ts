@@ -8,6 +8,11 @@ import type { SessionStats, StatsSourceMessage } from '../../../../shared/domain
 import { buildSessionStats } from '../../../../shared/domain/session-stats';
 import { projectKey } from '../../../shared/project-key';
 
+/** A session file younger than this may be mid-write (writes are not atomic): never quarantine it. */
+const QUARANTINE_MIN_AGE_MS = 30_000;
+/** Suffix of an unreadable session set aside. It no longer matches `session-*.json`, so it stops being listed and re-parsed, but the user can still recover it. */
+export const CORRUPT_SUFFIX = '.corrupt';
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -91,16 +96,35 @@ export class FsSessionStore implements SessionStore {
       return fs.readdirSync(dir)
         .filter((f) => f.startsWith('session-') && f.endsWith('.json'))
         .map((f): PersistedSession | null => {
+          const file = path.join(dir, f);
+          let parsed: PersistedSession | null = null;
           try {
-            return parsePersistedSession(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+            parsed = parsePersistedSession(JSON.parse(fs.readFileSync(file, 'utf8')));
           } catch {
-            return null;
+            parsed = null;
           }
+          if (parsed === null) this.quarantine(file);
+          return parsed;
         })
         .filter((s): s is PersistedSession => s !== null)
         .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
     } catch {
       return [];
+    }
+  }
+
+  /**
+   * T-685: an unreadable session (truncated, empty, wrong types) used to vanish from the
+   * list silently, so the user "lost" a conversation with no trace. Set it aside as
+   * `<name>.corrupt` (never deleted) and say so in the log.
+   */
+  private quarantine(file: string): void {
+    try {
+      if (Date.now() - fs.statSync(file).mtimeMs < QUARANTINE_MIN_AGE_MS) return;
+      fs.renameSync(file, `${file}${CORRUPT_SUFFIX}`);
+      console.warn(`[sessions] unreadable session moved aside: ${file}${CORRUPT_SUFFIX}`);
+    } catch {
+      /* best effort: the file stays where it is */
     }
   }
 
