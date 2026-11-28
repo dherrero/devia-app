@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AppStateService, transcriptQuestionId } from './app-state.service';
 import { ElectronApiService } from './electron-api.service';
 import { ToastService } from './toast.service';
@@ -1043,6 +1043,27 @@ describe('AppStateService — onProcessEnd error message classification', () => 
   it('S-54: without userError a quota failure keeps being suppressed as before', () => {
     fireProcessEnd!({ project: PROJECT, code: 1, error: 'limit', failoverReason: 'quota_exceeded' });
     expect(lastSystemMessage()).toBeUndefined();
+  });
+
+  describe('T-689: finish toast names the project, not the pane key', () => {
+    it('uses the base project of a split pane in the toast text and navigation', () => {
+      const show = vi.fn();
+      (mockToast as Record<string, unknown>)['show'] = show;
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('en', { app_state: { process_finished: 'done in {{project}}' } });
+      translate.use('en');
+      const paneKey = '2ce86c15-1940-4624-839f-74d3edbb3e66';
+      service.selectedProject.set('/ws/otro');
+      service.registerSessionPersistence(paneKey, '/ws/tienda-qa', 'sess-1');
+      service['assistantStreams'].set(new Map([[paneKey, {
+        id: 's', role: 'assistant', text: 'x', streaming: true, runStatus: 'running',
+      } as ChatMessage]]));
+      fireProcessEnd!({ project: paneKey, code: 0 });
+      expect(show).toHaveBeenCalledTimes(1);
+      const text = JSON.stringify(show.mock.calls[0]);
+      expect(text).toContain('tienda-qa');
+      expect(text).not.toContain(paneKey);
+    });
   });
 
   describe('T-669: one failure, one card', () => {

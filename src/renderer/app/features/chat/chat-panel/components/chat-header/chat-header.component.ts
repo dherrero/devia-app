@@ -36,6 +36,8 @@ export class ChatHeaderComponent {
   /** Absolute workspace path — rendered in mono, truncated on overflow. */
   readonly projectPath = input.required<string>();
   readonly view = input.required<ChatView>();
+  /** Split panes other than the primary: scopes the tab DOM ids so two headers never share an id (T-689). */
+  readonly paneId = input('');
   readonly running = input(false);
   /** Number of pending working-tree changes — shown as an accent badge on the
    *  "Cambios" tab. Hidden when `0`. */

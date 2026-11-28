@@ -62,6 +62,16 @@ describe('ChatHeaderComponent (HT-CH-02)', () => {
     expect(initiallyActive?.id).toBe('tab-chat');
   });
 
+  it('T-689: two headers (split panes) never share a DOM id', () => {
+    fixture.componentRef.setInput('paneId', 'pane-2');
+    fixture.detectChanges();
+    const ids = Array.from(el().querySelectorAll<HTMLElement>('[role="tab"]')).map((b) => b.id);
+    expect(ids).toEqual(['pane-2-tab-chat', 'pane-2-tab-changes']);
+    expect(ids).not.toContain('tab-chat');
+    const controls = Array.from(el().querySelectorAll<HTMLElement>('[role="tab"]')).map((b) => b.getAttribute('aria-controls'));
+    expect(controls).toEqual(['pane-2-panel-chat', 'pane-2-panel-changes']);
+  });
+
   it('emits viewChange when the user clicks the other tab', () => {
     let received: ChatView | null = null;
     fixture.componentInstance.viewChange.subscribe((v) => (received = v));

@@ -15,6 +15,7 @@
     <ds-chat-header [projectName]="leafName()"
                     [projectPath]="state.selectedProject()!"
                     [view]="view()"
+                    [paneId]="runKey() ?? ''"
                     [running]="currentRunning()"
                     [changesCount]="state.gitInfo()?.changedCount ?? 0"
                     [unisolated]="unisolated()"

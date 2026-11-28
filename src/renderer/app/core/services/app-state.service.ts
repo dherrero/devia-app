@@ -1756,9 +1756,11 @@ export class AppStateService implements OnDestroy {
       // Clicking the toast jumps straight to that project's chat.
       if (stream && e.project !== this.selectedProject()
           && e.error !== 'busy' && e.error !== 'stopped') {
-        const leaf = e.project.split('/').pop() ?? e.project;
+        // T-689: a split pane runs under a synthetic key (a UUID); name its base project instead.
+        const base = this.sessionPersistence.get(e.project)?.baseProject ?? e.project;
+        const leaf = base.split('/').pop() ?? base;
         this.toast.show(this.translate.instant('app_state.process_finished', { project: leaf }), {
-          onClick: () => void this.navigateToProject(e.project),
+          onClick: () => void this.navigateToProject(base),
         });
       }
       // Branch/dirty may have shifted as Claude likely touched files.

@@ -15,6 +15,7 @@
 
 <dv-tabs variant="pill"
          class="ds-chat-header__tabs"
+         [idScope]="paneId()"
          [tabs]="tabs()"
          [value]="view()"
          (valueChange)="onTabChange($event)" />
