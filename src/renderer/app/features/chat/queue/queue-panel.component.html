@@ -80,7 +80,7 @@
                     @if (i === 0 && !view().paused) {
                       <span class="next-pill">{{ 'queue.next' | translate }}</span>
                     }
-                    <span class="body">{{ item.text }}</span>
+                    <span class="body">{{ item.displayText ?? item.text }}</span>
                   </button>
                   <div class="row-actions">
                     <dv-button iconOnly
