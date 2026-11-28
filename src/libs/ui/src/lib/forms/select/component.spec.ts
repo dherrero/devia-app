@@ -53,6 +53,79 @@ class ProjectedSelectHostComponent {
   value = '';
 }
 
+@Component({
+  template: `<dv-select label="Modelo" [options]="options" (valueChange)="value = $event" />`,
+  imports: [SelectComponent],
+})
+class LongSelectHostComponent {
+  value = '';
+  options: SelectOption[] = Array.from({ length: 500 }, (_, i) => ({
+    value: `provider/model-${i}`,
+    label: i === 321 ? 'deepseek/deepseek-v4-flash' : `provider/model-${i}`,
+  }));
+}
+
+describe('SelectComponent — long lists (T-677)', () => {
+  const panelOptions = (): HTMLButtonElement[] =>
+    Array.from(document.querySelectorAll<HTMLButtonElement>('.dv-select__option'));
+  const search = (): HTMLInputElement | null => document.querySelector<HTMLInputElement>('.dv-select__search');
+
+  async function openLong() {
+    await TestBed.configureTestingModule({ imports: [LongSelectHostComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(LongSelectHostComponent);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('[role="combobox"]').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  it('shows a search box on its own for a list of 500 options', async () => {
+    await openLong();
+    expect(search()).not.toBeNull();
+    expect(panelOptions().length).toBe(500);
+  });
+
+  it('finds a model by typing part of its name, and picks it', async () => {
+    const fixture = await openLong();
+    const box = search()!;
+    box.value = 'deepseek-v4';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(panelOptions().map((o) => o.textContent?.trim())).toEqual(['deepseek/deepseek-v4-flash']);
+
+    panelOptions()[0].click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.value).toBe('provider/model-321');
+  });
+
+  it('says so when nothing matches, and the Enter key picks the first match', async () => {
+    const fixture = await openLong();
+    const box = search()!;
+    box.value = 'no-existe-zzz';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(document.querySelector('.dv-select__empty')?.textContent).toContain('Sin resultados');
+
+    box.value = 'model-7';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.value).toBe('provider/model-7');
+  });
+
+  it('a short list gets no search box', async () => {
+    await TestBed.configureTestingModule({ imports: [SelectHostComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(SelectHostComponent);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('[role="combobox"]').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(search()).toBeNull();
+  });
+});
+
 describe('SelectComponent', () => {
   let fixture: ComponentFixture<SelectComponent>;
   let component: SelectComponent;

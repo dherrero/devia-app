@@ -57,7 +57,19 @@
       [attr.aria-activedescendant]="activeOptionId()"
       (keydown)="onListboxKeydown($event)"
     >
-      @for (option of allOptions(); track option.value; let i = $index) {
+      @if (showSearch()) {
+      <input
+        type="search"
+        class="dv-select__search"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Buscar…"
+        aria-label="Buscar"
+        [value]="query()"
+        (input)="onSearchInput($any($event.target).value)"
+      />
+      }
+      @for (option of listOptions(); track option.value; let i = $index) {
       <button
         type="button"
         class="dv-select__option"
@@ -80,7 +92,7 @@
         }
       </button>
       } @empty {
-      <span class="dv-select__empty">Sin opciones</span>
+      <span class="dv-select__empty">{{ query() ? 'Sin resultados' : 'Sin opciones' }}</span>
       }
     </div>
   </ng-template>

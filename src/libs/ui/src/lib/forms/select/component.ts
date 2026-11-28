@@ -17,6 +17,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+const SEARCH_THRESHOLD = 12;
+
 export interface SelectOption {
   value: string;
   label: string;
@@ -96,6 +98,12 @@ export class SelectComponent implements ControlValueAccessor {
   /** `ghost`: no border/background, inherits font + colour — for inline use
    *  inside dense chrome such as the status bar. */
   readonly variant = input<'default' | 'ghost'>('default');
+  /**
+   * Shows a search box at the top of the list. `null` (default) turns it on by itself when the
+   * list is long (more than `SEARCH_THRESHOLD` options): a 400-entry model picker is unusable
+   * without one (T-677).
+   */
+  readonly searchable = input<boolean | null>(null);
   readonly valueChange = output<string>();
 
   protected readonly value = signal<string>('');
@@ -103,6 +111,7 @@ export class SelectComponent implements ControlValueAccessor {
   protected readonly isOpen = signal(false);
   protected readonly activeIndex = signal(-1);
   protected readonly overlayMinWidth = signal(0);
+  protected readonly query = signal('');
   protected readonly uid = `dv-select-${Math.random().toString(36).slice(2)}`;
   protected readonly listboxId = `${this.uid}-listbox`;
 
@@ -168,6 +177,17 @@ export class SelectComponent implements ControlValueAccessor {
       template: option.template(),
     })),
   ]);
+  protected readonly showSearch = computed(() => {
+    const explicit = this.searchable();
+    return explicit ?? this.allOptions().length > SEARCH_THRESHOLD;
+  });
+  /** What the list actually shows: every option, or the ones matching the search box. */
+  protected readonly listOptions = computed<SelectOptionView[]>(() => {
+    const q = this.query().trim().toLowerCase();
+    const all = this.allOptions();
+    if (!this.showSearch() || q === '') return all;
+    return all.filter((o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
+  });
   protected readonly selectedOption = computed(() =>
     this.allOptions().find((option) => option.value === this.value()),
   );
@@ -189,10 +209,14 @@ export class SelectComponent implements ControlValueAccessor {
     this.overlayMinWidth.set(
       this.host.nativeElement.getBoundingClientRect().width,
     );
+    this.query.set('');
     this.activeIndex.set(this.selectedIndexOrFirstEnabled());
     this.isOpen.set(true);
 
-    queueMicrotask(() => this.listbox()?.nativeElement.focus());
+    queueMicrotask(() => {
+      const search = this.listbox()?.nativeElement.querySelector<HTMLInputElement>('.dv-select__search');
+      (search ?? this.listbox()?.nativeElement)?.focus();
+    });
   }
 
   protected close(restoreFocus = true): void {
@@ -241,7 +265,15 @@ export class SelectComponent implements ControlValueAccessor {
     }
   }
 
+  protected onSearchInput(value: string): void {
+    this.query.set(value);
+    this.activeIndex.set(this.firstEnabledIndex());
+  }
+
   protected onListboxKeydown(event: KeyboardEvent): void {
+    // Typing in the search box: space, Home and End are text, not list commands.
+    const inSearch = (event.target as HTMLElement | null)?.classList?.contains('dv-select__search') ?? false;
+    if (inSearch && (event.key === ' ' || event.key === 'Home' || event.key === 'End')) return;
     switch (event.key) {
       case 'ArrowDown': {
         event.preventDefault();
@@ -266,7 +298,7 @@ export class SelectComponent implements ControlValueAccessor {
       case 'Enter':
       case ' ': {
         event.preventDefault();
-        const option = this.allOptions()[this.activeIndex()];
+        const option = this.listOptions()[this.activeIndex()];
         if (option) this.selectOption(option);
         break;
       }
@@ -283,7 +315,7 @@ export class SelectComponent implements ControlValueAccessor {
   }
 
   protected setActive(index: number): void {
-    if (this.allOptions()[index]?.disabled) return;
+    if (this.listOptions()[index]?.disabled) return;
     this.activeIndex.set(index);
   }
 
@@ -302,7 +334,7 @@ export class SelectComponent implements ControlValueAccessor {
   }
 
   private moveActive(direction: 1 | -1): void {
-    const enabledIndexes = this.allOptions()
+    const enabledIndexes = this.listOptions()
       .map((option, index) => ({ option, index }))
       .filter(({ option }) => !option.disabled)
       .map(({ index }) => index);
@@ -323,7 +355,7 @@ export class SelectComponent implements ControlValueAccessor {
   }
 
   private selectedIndexOrFirstEnabled(): number {
-    const selectedIndex = this.allOptions().findIndex(
+    const selectedIndex = this.listOptions().findIndex(
       (option) => option.value === this.value() && !option.disabled,
     );
 
@@ -331,11 +363,11 @@ export class SelectComponent implements ControlValueAccessor {
   }
 
   private firstEnabledIndex(): number {
-    return this.allOptions().findIndex((option) => !option.disabled);
+    return this.listOptions().findIndex((option) => !option.disabled);
   }
 
   private lastEnabledIndex(): number {
-    const options = this.allOptions();
+    const options = this.listOptions();
     for (let i = options.length - 1; i >= 0; i -= 1) {
       if (!options[i].disabled) return i;
     }
