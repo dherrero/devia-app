@@ -13,7 +13,7 @@ import type {
 import type { RunMode } from '../../features/chat/chat-panel/models/run-mode.model';
 import { diffSignature, reconcileComments } from '../../../../shared/domain/review-comment';
 import type { ReviewComment, ReviewSide } from '../../../../shared/domain/review-comment';
-import { withInterruptedMarker } from '../../../../shared/domain/interrupted-run';
+import { INTERRUPTED_FALLBACK_TEXT, withInterruptedMarker } from '../../../../shared/domain/interrupted-run';
 import { isRealModel } from '../../../../shared/domain/model-name';
 import type { BranchRef, BranchCheckoutRef } from '../../../../shared/domain/git';
 import { getModelContextLength } from '../../../../shared/domain/context-budget';
@@ -707,8 +707,14 @@ export class AppStateService implements OnDestroy {
   }
 
   /** T-680: a transcript that ends with an unanswered user message was cut short by an app close. */
-  private markInterruptedTail(messages: ChatMessage[]): ChatMessage[] {
-    return withInterruptedMarker(messages, this.translate.instant('chat.run_interrupted')) as ChatMessage[];
+  private markInterruptedTail(messages: ChatMessage[], key?: string): ChatMessage[] {
+    // A run still live on this key is not interrupted (renderer reload while main keeps working).
+    if (key !== undefined && this.isRunning(key)) return messages;
+    // `instant` returns the KEY itself when the language file has not loaded yet or lacks it, and
+    // the marker is persisted: never let a raw key reach the transcript.
+    const translated = this.translate.instant('chat.run_interrupted') as string;
+    const text = translated && translated !== 'chat.run_interrupted' ? translated : INTERRUPTED_FALLBACK_TEXT;
+    return withInterruptedMarker(messages, text) as ChatMessage[];
   }
 
   private async hydrateChats() {
@@ -723,7 +729,7 @@ export class AppStateService implements OnDestroy {
           // when events[] is absent or malformed.
           const hydrated = messages.map(m => this.rehydrateFromEvents(m));
           // T-680: the app starts with nothing running, so an unanswered user tail was interrupted.
-          map.set(projectPath, this.markInterruptedTail(hydrated));
+          map.set(projectPath, this.markInterruptedTail(hydrated, projectPath));
         }
       }
       this.chats.set(map);
@@ -766,9 +772,12 @@ export class AppStateService implements OnDestroy {
   }
 
   async reloadProjects() {
-    const list = await this.api.listProjects(this.navPath());
+    const nav = this.navPath();
+    const list = await this.api.listProjects(nav);
     this.projects.set(list);
-    this.dropVanishedSelection(list);
+    // The user may have navigated while the listing was in flight: a listing of another
+    // folder says nothing about whether the selected project still exists.
+    if (this.navPath() === nav) this.dropVanishedSelection(list);
     this.reconcileRunning(list);
     this.syncPinnedFromVisible(list);
   }
@@ -1455,7 +1464,7 @@ export class AppStateService implements OnDestroy {
     this.restoreRunMode(key, runMode);
     const map = new Map(this.chats());
     // T-680: only when no run is live on this key — a streaming turn is not an interrupted one.
-    map.set(key, this.isRunning(key) ? messages : this.markInterruptedTail(messages));
+    map.set(key, this.markInterruptedTail(messages, key));
     this.chats.set(map);
     const statsMap = new Map(this.sessionStats());
     if (stats) statsMap.set(key, stats);
@@ -1743,6 +1752,7 @@ export class AppStateService implements OnDestroy {
       // card on the assistant message) and again here as the exit code. When the stream already
       // explained it, the exit adds a card only if it says something MORE specific.
       const alreadyExplained = stream?.userError !== undefined
+        && e.cancelReason === undefined // a cancellation always gets its own message
         && (e.userError === undefined || e.userError.code === 'unknown' || e.userError.code === stream.userError.code);
       if (e.error && e.error !== 'busy' && e.error !== 'stopped' && !alreadyExplained
           && (e.failoverReason !== 'quota_exceeded' || e.userError !== undefined)) {

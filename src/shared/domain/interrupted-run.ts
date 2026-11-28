@@ -34,3 +34,6 @@ export function withInterruptedMarker<T extends TailMessage>(
     { id: `interrupted-${last?.id ?? Date.now()}`, role: 'system', text: markerText, errorClassification: 'transient' },
   ];
 }
+
+/** Used when the UI language file cannot give the marker's text (not loaded yet, key missing). */
+export const INTERRUPTED_FALLBACK_TEXT = 'The run was interrupted when the app closed. You can retry the last message.';

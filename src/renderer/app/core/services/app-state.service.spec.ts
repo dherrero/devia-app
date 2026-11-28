@@ -1211,3 +1211,65 @@ describe('AppStateService — interrupted run marker (T-680)', () => {
     expect(service.chats().get('/ws/p')).toHaveLength(1);
   });
 });
+
+describe('AppStateService — review follow-ups (T-669, T-680, T-684)', () => {
+  let service: AppStateService;
+  let fireProcessEnd: ((e: ProcessEndEvent) => void) | null = null;
+  const PROJECT = '/ws/review';
+  const auth = { code: 'auth_required', title: 't', cause: 'c', actions: [], details: 'Not logged in' };
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    fireProcessEnd = null;
+    (mockApi as Record<string, unknown>)['onProcessEnd'] = (cb: (e: ProcessEndEvent) => void) => { fireProcessEnd = cb; };
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        AppStateService,
+        { provide: ElectronApiService, useValue: mockApi },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    service = TestBed.inject(AppStateService);
+    service['wireBridgeEvents']();
+  });
+
+  it('a cancellation after a classified stream error still gets its own message', () => {
+    service['assistantStreams'].set(new Map([[PROJECT, {
+      id: 's', role: 'assistant', text: 'x', streaming: true, runStatus: 'running', userError: auth,
+    } as ChatMessage]]));
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'idle' });
+    const chat = service.chats().get(PROJECT) ?? [];
+    expect(chat.some((m) => m.role === 'system' && m.cancelReason === 'idle')).toBe(true);
+  });
+
+  it('the interrupted marker never carries a raw translation key', () => {
+    // No translations loaded: instant() would answer with the key itself.
+    service.loadSessionIntoKey('/ws/p', [{ id: 'u1', role: 'user', text: 'hola' } as ChatMessage]);
+    const marker = (service.chats().get('/ws/p') ?? [])[1];
+    expect(marker?.text).toBeTruthy();
+    expect(marker?.text).not.toBe('chat.run_interrupted');
+  });
+
+  it('a reload while a run is live does not mark it interrupted (hydrate path)', async () => {
+    (mockApi as Record<string, unknown>)['loadChats'] = vi.fn().mockResolvedValue({
+      [PROJECT]: [{ id: 'u1', role: 'user', text: 'hola' }],
+    });
+    service['markRunning'](PROJECT, true);
+    await service['hydrateChats']();
+    expect(service.chats().get(PROJECT)).toHaveLength(1);
+  });
+
+  it('a project listing that resolves after the user changed folder does not deselect the project', async () => {
+    let resolveList!: (v: unknown[]) => void;
+    (mockApi as Record<string, unknown>)['listProjects'] = vi.fn(() => new Promise((r) => { resolveList = r as (v: unknown[]) => void; }));
+    (mockApi as Record<string, unknown>)['setConfig'] = vi.fn().mockResolvedValue({});
+    service.selectedProject.set('a/b');
+    service.navPath.set('');
+    const pending = service.reloadProjects();
+    service.navPath.set('a'); // navigated while the root listing was in flight
+    resolveList([]);
+    await pending;
+    expect(service.selectedProject()).toBe('a/b');
+  });
+});
