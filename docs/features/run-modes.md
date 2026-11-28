@@ -50,7 +50,7 @@ Per-instruction permission level chosen in the composer, persisted per session, 
 
 ## Persistence
 
-`runMode` inside `~/.devia-app/sessions/<project>/session-<uuid>.json`.
+`runMode` inside `~/.devia-app/projects/<key>/session-<uuid>.json`.
 
 ## Config
 
