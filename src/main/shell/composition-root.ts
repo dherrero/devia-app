@@ -1,4 +1,6 @@
 import { ipcMain, app, safeStorage, type BrowserWindow } from 'electron';
+import * as fs from 'node:fs';
+import { resolveInsideWorkspace } from '../shared/workspace-paths';
 import * as os from 'os';
 import * as path from 'path';
 import type { Feature, FeatureContext, SendToRenderer } from '../shared/feature';
@@ -576,7 +578,13 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     }),
     // S-20 (generalises S-18): import pre-existing CLI-agent sessions into Devia.
     buildSessionImportFeature({ config, sessions: sessionStore }),
-    buildStatusFeature({ registry, git: gitBuilt.exports.inspector }),
+    buildStatusFeature({
+      registry,
+      git: gitBuilt.exports.inspector,
+      exists: (name) => {
+        try { return fs.existsSync(resolveInsideWorkspace(config, name).abs); } catch { return false; }
+      },
+    }),
     buildShellFeature({ config }),
     buildAutoUpdateFeature(),
     buildOutboxFeature(),
