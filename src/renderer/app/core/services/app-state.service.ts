@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ElectronApiService } from './electron-api.service';
-import { ToastService } from './toast.service';
+import { HANDOFF_PENDING_TOAST_TAG, ToastService } from './toast.service';
 import { agentErrorText } from '../utils/agent-error-text';
 import { applyStyle, applyTheme, resolveStyle, resolveTheme } from '../theme/accent-palettes';
 import type {
@@ -1007,6 +1007,8 @@ export class AppStateService implements OnDestroy {
       role: 'system',
       text: this.translate.instant('chat.session_reset'),
     });
+    // T-676: "this session started with X, context will be handed over" no longer holds.
+    this.toast.dismissTag(HANDOFF_PENDING_TOAST_TAG);
     await this.flushSave(key);
     // The available-sessions list is per base project (on disk).
     await this.refreshSessions(base);

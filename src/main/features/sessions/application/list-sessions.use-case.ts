@@ -20,7 +20,7 @@ export class ListSessionsUseCase {
       id: s.id,
       createdAt: s.createdAt,
       updatedAt: s.updatedAt,
-      messageCount: Array.isArray(s.messages) ? s.messages.length : 0,
+      messageCount: conversationalCount(s.messages),
       preview: previewOf(s.messages),
       isActive: s.id === activeId,
       ...(s.stats && { stats: summarizeSessionStats(s.stats) }),
@@ -30,10 +30,17 @@ export class ListSessionsUseCase {
 }
 
 function previewOf(messages: unknown[]): string {
+  if (!Array.isArray(messages)) return '(sin mensajes)';
   const firstUser = messages.find((m): m is { role: string; text?: string } =>
     !!m && typeof m === 'object' && (m as { role?: unknown }).role === 'user',
   );
   const text = (firstUser?.text ?? '').replace(/\s+/g, ' ').trim();
   if (!text) return '(sin mensajes)';
   return text.length > 60 ? text.slice(0, 57) + '…' : text;
+}
+
+/** Messages the user can recognise as conversation: system markers ("session reset") do not count (T-676). */
+function conversationalCount(messages: unknown[]): number {
+  if (!Array.isArray(messages)) return 0;
+  return messages.filter((m) => !!m && typeof m === 'object' && (m as { role?: unknown }).role !== 'system').length;
 }

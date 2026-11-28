@@ -67,6 +67,7 @@ const mockApi: Partial<ElectronApiService> = {
 
 const mockToast: Partial<ToastService> = {
   show: vi.fn(),
+  dismissTag: vi.fn(),
 };
 
 function makeConfig(overrides: Partial<DeviaConfigView> = {}): DeviaConfigView {
@@ -581,6 +582,13 @@ describe('AppStateService — session stats maintenance (S-7 T-81)', () => {
     expect(saveChat).toHaveBeenCalledTimes(1);
     expect(saveChat.mock.calls[0]?.[0]).toBe('/tmp/p');
     expect((saveChat.mock.calls[0]?.[1] as unknown[])).toHaveLength(1);
+  });
+
+  it('T-676: resetSessionLocal dismisses the stale "session started with X" handoff toast', async () => {
+    (mockApi as Record<string, unknown>)['saveChat'] = vi.fn().mockResolvedValue(true);
+    service['chats'].set(new Map([['/tmp/p', [makeAssistantMsg({ id: 'old-1' })]]]));
+    await service.resetSessionLocal('/tmp/p', '/tmp/p');
+    expect(mockToast.dismissTag).toHaveBeenCalledWith('agent-handoff-pending');
   });
 
   it('resetSessionLocal drops the in-flight stream so the killed run cannot land in the fresh session (E-DSK-14)', async () => {
