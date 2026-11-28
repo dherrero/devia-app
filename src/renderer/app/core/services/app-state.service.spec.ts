@@ -1037,6 +1037,44 @@ describe('AppStateService — onProcessEnd error message classification', () => 
     expect(lastSystemMessage()).toBeUndefined();
   });
 
+  describe('T-669: one failure, one card', () => {
+    const auth = { code: 'auth_required', title: 't', cause: 'c', actions: [], details: 'Not logged in' };
+    const unknown = { code: 'unknown', title: 't', cause: 'c', actions: [], details: 'claude salió con código 1' };
+
+    function startStream(userError?: typeof auth): void {
+      service['assistantStreams'].set(new Map([[PROJECT, {
+        id: 'stream-1', role: 'assistant', text: 'x', streaming: true, runStatus: 'running',
+        ...(userError !== undefined && { userError }),
+      } as ChatMessage]]));
+    }
+
+    it('adds no second card when the stream already showed the classified error and the exit is only "unknown"', () => {
+      startStream(auth);
+      fireProcessEnd!({ project: PROJECT, code: 1, error: 'claude salió con código 1', userError: unknown });
+      const chat = service.chats().get(PROJECT) ?? [];
+      expect(chat.filter((m) => m.userError !== undefined)).toHaveLength(1);
+      expect(chat.some((m) => m.role === 'system')).toBe(false);
+    });
+
+    it('adds no second card when the exit repeats the same classified code', () => {
+      startStream(auth);
+      fireProcessEnd!({ project: PROJECT, code: 1, error: 'Not logged in', userError: auth });
+      expect((service.chats().get(PROJECT) ?? []).some((m) => m.role === 'system')).toBe(false);
+    });
+
+    it('still adds the card when the stream had no error of its own', () => {
+      startStream();
+      fireProcessEnd!({ project: PROJECT, code: 1, error: 'claude salió con código 1', userError: unknown });
+      expect((service.chats().get(PROJECT) ?? []).some((m) => m.role === 'system' && m.userError !== undefined)).toBe(true);
+    });
+
+    it('still adds a different, more specific error the exit brings', () => {
+      startStream(unknown);
+      fireProcessEnd!({ project: PROJECT, code: 1, error: 'Not logged in', userError: auth });
+      expect((service.chats().get(PROJECT) ?? []).some((m) => m.role === 'system' && m.userError?.code === 'auth_required')).toBe(true);
+    });
+  });
+
   it('adds no system message for stopped/busy ends', () => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'stopped' });
     fireProcessEnd!({ project: PROJECT, code: null, error: 'busy' });

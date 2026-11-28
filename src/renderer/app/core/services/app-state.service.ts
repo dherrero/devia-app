@@ -1706,7 +1706,13 @@ export class AppStateService implements OnDestroy {
           detail: { feature: e.cancelReason ?? 'agent-quota' },
         }));
       }
-      if (e.error && e.error !== 'busy' && e.error !== 'stopped' && (e.failoverReason !== 'quota_exceeded' || e.userError !== undefined)) {
+      // T-669: a failure reaches us twice — as an `error` stream event (classified, already a
+      // card on the assistant message) and again here as the exit code. When the stream already
+      // explained it, the exit adds a card only if it says something MORE specific.
+      const alreadyExplained = stream?.userError !== undefined
+        && (e.userError === undefined || e.userError.code === 'unknown' || e.userError.code === stream.userError.code);
+      if (e.error && e.error !== 'busy' && e.error !== 'stopped' && !alreadyExplained
+          && (e.failoverReason !== 'quota_exceeded' || e.userError !== undefined)) {
         // REV-AGENT-CORE-011: structured cancellation gets a humanised label
         // and stamps `cancelReason` on the system message so the bubble can
         // hide the Retry button for user-initiated cancels.
