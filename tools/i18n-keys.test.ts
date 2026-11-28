@@ -193,7 +193,8 @@ describe('round trip against the real files', () => {
     // 380: +1 for the canceled tool-call pill (es/en only; S-27 translates).
     // 381: +1 for the duplicate project name hint (es/en only; S-27 translates).
     // 383: +2 for the close-pane dirty-worktree modal (es/en only; S-27 translates).
-    expect(Object.keys(missing).length).toBe(383);
+    // 384: +1 for the interrupted-run marker (es/en only; S-27 translates).
+    expect(Object.keys(missing).length).toBe(384);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

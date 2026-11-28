@@ -180,6 +180,7 @@
     "attachment_too_large": "No se pudo adjuntar {{name}}: supera el límite ({{max}} por archivo, {{total}} por envío)",
     "queued_position": "Encolada en la posición #{{pos}}",
     "session_reset": "Sesión reiniciada. El próximo mensaje abrirá una nueva conversación con el Agente.",
+    "run_interrupted": "La ejecución se interrumpió al cerrar la app. Puedes reintentar el último mensaje.",
     "wsl_clipboard_warning": "En WSL las imágenes del portapapeles no llegan al renderer. Arrastra el archivo al chat o usa una captura desde Linux.",
     "empty_title": "Empieza a conversar",
     "empty_hint": "Escribe un mensaje para comenzar",

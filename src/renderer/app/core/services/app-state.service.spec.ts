@@ -1175,3 +1175,39 @@ describe('AppStateService — a vanished active project (T-684)', () => {
     expect(service.selectedProject()).toBe('carpeta/otro');
   });
 });
+
+describe('AppStateService — interrupted run marker (T-680)', () => {
+  let service: AppStateService;
+  const user = { id: 'u1', role: 'user', text: 'Planifica en 2 pasos' } as ChatMessage;
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        AppStateService,
+        { provide: ElectronApiService, useValue: mockApi },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    service = TestBed.inject(AppStateService);
+  });
+
+  it('a session loaded from disk that ends with an unanswered user message gets an "interrupted" marker with retry', () => {
+    service.loadSessionIntoKey('/ws/p', [user]);
+    const chat = service.chats().get('/ws/p') ?? [];
+    expect(chat).toHaveLength(2);
+    expect(chat[1]).toMatchObject({ role: 'system', errorClassification: 'transient' });
+  });
+
+  it('does not mark a session whose last message is an answer', () => {
+    service.loadSessionIntoKey('/ws/p', [user, { id: 'a1', role: 'assistant', text: 'ok' } as ChatMessage]);
+    expect(service.chats().get('/ws/p')).toHaveLength(2);
+  });
+
+  it('does not mark a session while a run is live on that key', () => {
+    service.markRunning('/ws/p', true);
+    service.loadSessionIntoKey('/ws/p', [user]);
+    expect(service.chats().get('/ws/p')).toHaveLength(1);
+  });
+});

@@ -13,6 +13,7 @@ import type {
 import type { RunMode } from '../../features/chat/chat-panel/models/run-mode.model';
 import { diffSignature, reconcileComments } from '../../../../shared/domain/review-comment';
 import type { ReviewComment, ReviewSide } from '../../../../shared/domain/review-comment';
+import { withInterruptedMarker } from '../../../../shared/domain/interrupted-run';
 import { isRealModel } from '../../../../shared/domain/model-name';
 import type { BranchRef, BranchCheckoutRef } from '../../../../shared/domain/git';
 import { getModelContextLength } from '../../../../shared/domain/context-budget';
@@ -705,6 +706,11 @@ export class AppStateService implements OnDestroy {
     }
   }
 
+  /** T-680: a transcript that ends with an unanswered user message was cut short by an app close. */
+  private markInterruptedTail(messages: ChatMessage[]): ChatMessage[] {
+    return withInterruptedMarker(messages, this.translate.instant('chat.run_interrupted')) as ChatMessage[];
+  }
+
   private async hydrateChats() {
     try {
       const loaded = await this.api.loadChats() as Record<string, ChatMessage[]>;
@@ -716,7 +722,8 @@ export class AppStateService implements OnDestroy {
           // deterministically. Falls back to the existing compacted shape
           // when events[] is absent or malformed.
           const hydrated = messages.map(m => this.rehydrateFromEvents(m));
-          map.set(projectPath, hydrated);
+          // T-680: the app starts with nothing running, so an unanswered user tail was interrupted.
+          map.set(projectPath, this.markInterruptedTail(hydrated));
         }
       }
       this.chats.set(map);
@@ -1447,7 +1454,8 @@ export class AppStateService implements OnDestroy {
   loadSessionIntoKey(key: SessionKey, messages: ChatMessage[], stats?: SessionStats, runMode?: RunMode): void {
     this.restoreRunMode(key, runMode);
     const map = new Map(this.chats());
-    map.set(key, messages);
+    // T-680: only when no run is live on this key — a streaming turn is not an interrupted one.
+    map.set(key, this.isRunning(key) ? messages : this.markInterruptedTail(messages));
     this.chats.set(map);
     const statsMap = new Map(this.sessionStats());
     if (stats) statsMap.set(key, stats);

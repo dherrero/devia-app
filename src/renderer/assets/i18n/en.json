@@ -180,6 +180,7 @@
     "attachment_too_large": "Could not attach {{name}}: over the limit ({{max}} per file, {{total}} per message)",
     "queued_position": "Queued at position #{{pos}}",
     "session_reset": "Session reset. The next message will start a new conversation with the Agent.",
+    "run_interrupted": "The run was interrupted when the app closed. You can retry the last message.",
     "wsl_clipboard_warning": "On WSL, clipboard images don't reach the renderer. Drag the file to chat or use a screenshot from Linux.",
     "empty_title": "Start a conversation",
     "empty_hint": "Type a message to begin",
