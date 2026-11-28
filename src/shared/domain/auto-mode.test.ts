@@ -34,6 +34,9 @@ describe('detectModeIntent apply matching is whole-word', () => {
     'implementation notes for the API',
     'Ejecución de la tarea falla',
     'runner config broken',
+    'Run-time error en el login',
+    'haz-algo-raro falla',
+    'fes-algo',
   ])('does not treat "%s" as an execute intent', (text) => {
     expect(detectModeIntent(text)).not.toBe('apply');
     expect(reconcileMode('plan', text)).not.toBe('apply');
@@ -50,6 +53,15 @@ describe('detectModeIntent apply matching is whole-word', () => {
     'fais-le',
     'implementa esto',
     'mach es',
+    'eseguilo subito',
+    'applicalo',
+    'exécutez le plan',
+    'appliquez les changements',
+    'faites-le',
+    'ejecutemos el plan',
+    'implementemos esto',
+    'mach-es',
+    'run-it',
   ])('still treats "%s" as an execute intent', (text) => {
     expect(detectModeIntent(text)).toBe('apply');
     expect(reconcileMode('plan', text)).toBe('apply');

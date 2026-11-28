@@ -28,6 +28,9 @@ function normalize(text: string): string {
  * (Chinese has no word spacing). Only the FIRST word / leading characters are
  * inspected, so a keyword buried mid-sentence never triggers.
  */
+/** Pronouns glued with a hyphen to an imperative: fes-ho, fais-le, mach-es, run-it. */
+const CLITICS = ['ho', 'lo', 'la', 'le', 'li', 'los', 'las', 'les', 'me', 'te', 'se', 'nos', 'it', 'es', 'moi', 'toi', 'y'] as const;
+
 function matchesLeading(
   text: string,
   wordPrefixes: readonly string[],
@@ -39,9 +42,11 @@ function matchesLeading(
   const firstWord = normalized.split(/\s+/)[0] ?? '';
   if (wordPrefixes.some((prefix) => firstWord.startsWith(prefix))) return true;
   // Whole-word match for Latin verbs: "run" must not match "runtime", nor
-  // "haz" "hazard". Surrounding punctuation and a hyphenated clitic
-  // ("fes-ho", "fais-le") are ignored.
-  const bare = (firstWord.split('-')[0] ?? '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  // "haz" "hazard". Surrounding punctuation is ignored, and so is a hyphenated CLITIC
+  // ("fes-ho", "fais-le") — but only a real one: "run-time" or "haz-algo" are other words.
+  const trimmed = firstWord.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const dash = trimmed.indexOf('-');
+  const bare = dash === -1 ? trimmed : ((CLITICS as readonly string[]).includes(trimmed.slice(dash + 1)) ? trimmed.slice(0, dash) : trimmed);
   if (bare && exactWords.includes(bare)) return true;
   return leadingSubstrings.some((lead) => normalized.startsWith(lead));
 }
@@ -85,16 +90,19 @@ const APPLY_INTENT_WORDS = [
   // es
   'ejecuta', 'ejecutalo', 'ejecutar', 'ejecuten', 'aplica', 'aplicalo', 'aplicar',
   'implementa', 'implementalo', 'implementar', 'realiza', 'realizalo', 'realizar',
+  'ejecutemos', 'ejecuten', 'ejecutadlo', 'implementemos', 'aplicad', 'procedamos', 'proceda',
   'procede', 'proceder', 'lanza', 'lanzalo', 'lanzar', 'haz', 'hazlo', 'hacerlo',
   // en
   'execute', 'run', 'apply', 'implement', 'proceed',
   // ca
   'executa', 'executar', 'implementa', 'realitza', 'fes',
   // it
+  'eseguilo', 'applicalo', 'implementalo', 'faglielo',
   'esegui', 'eseguire', 'applica', 'implementare', 'realizza', 'procedi', 'fai', 'fallo',
   // pt
   'prossegue', 'faz', 'faca', 'fazer',
   // fr
+  'executez', 'appliquez', 'faites', 'lancez', 'realisez', 'implementez',
   'applique', 'appliquer', 'implemente', 'implementer', 'realise', 'realiser',
   'lance', 'lancer', 'fais', 'executer',
   // de
