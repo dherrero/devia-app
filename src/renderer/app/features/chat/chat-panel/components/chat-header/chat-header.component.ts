@@ -5,6 +5,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { fullProjectPath, shortenPath } from '../../utils/display-path.util';
 import { BadgeComponent, IconComponent, TabsComponent, TooltipDirective, type TabItem } from '@devia/ui';
 import { LucideTriangleAlert } from '@lucide/angular';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -50,13 +51,13 @@ export class ChatHeaderComponent {
 
   readonly viewChange = output<ChatView>();
 
-  /** Compact path hint shown under the name: `~/<project folder name>` — the
-   *  leaf of the absolute workspace path. The full path stays reachable via
-   *  the name's `title` tooltip. */
-  readonly projectSubtitle = computed(() => {
-    const leaf = this.projectPath().split(/[\\/]/).filter(Boolean).pop() ?? '';
-    return `~/${leaf}`;
-  });
+  /** Workspace root the (relative) project path hangs from — needed to show the REAL path. */
+  readonly workspaceRoot = input('');
+
+  /** Absolute path of the project (also the tooltip). */
+  readonly fullPath = computed(() => fullProjectPath(this.workspaceRoot(), this.projectPath()));
+  /** Path hint under the name: the real path, tail-truncated when long (T-668). */
+  readonly projectSubtitle = computed(() => shortenPath(this.fullPath()));
 
   private readonly translate = inject(TranslateService);
 

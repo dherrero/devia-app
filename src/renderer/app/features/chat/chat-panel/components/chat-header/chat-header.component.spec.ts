@@ -23,9 +23,24 @@ describe('ChatHeaderComponent (HT-CH-02)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('renders the project name and the ~/<folder> path hint', () => {
+  it('renders the project name and its REAL path (T-668), never an invented ~/', () => {
+    fixture.componentRef.setInput('workspaceRoot', '/Volumes/Disco/ws');
+    fixture.componentRef.setInput('projectPath', 'devia');
+    fixture.detectChanges();
     expect(el().querySelector('.ds-chat-header__name')?.textContent?.trim()).toBe('devia');
-    expect(el().querySelector('.ds-chat-header__path')?.textContent?.trim()).toBe('~/devia');
+    expect(el().querySelector('.ds-chat-header__path')?.textContent?.trim()).toBe('/Volumes/Disco/ws/devia');
+    expect(el().querySelector('.ds-chat-header__path')?.getAttribute('title')).toBe('/Volumes/Disco/ws/devia');
+  });
+
+  it('T-668: a long path keeps its tail and the full path stays in the tooltip', () => {
+    const root = '/Volumes/Disco externo/proyectos/clientes/2026';
+    fixture.componentRef.setInput('workspaceRoot', root);
+    fixture.componentRef.setInput('projectPath', 'tienda-qa-con-nombre-largo');
+    fixture.detectChanges();
+    const path = el().querySelector('.ds-chat-header__path') as HTMLElement;
+    expect(path.textContent?.trim().startsWith('…')).toBe(true);
+    expect(path.textContent?.trim().endsWith('tienda-qa-con-nombre-largo')).toBe(true);
+    expect(path.getAttribute('title')).toBe(`${root}/tienda-qa-con-nombre-largo`);
   });
 
   it('puts the absolute path on the title attribute so truncated values stay reachable', () => {

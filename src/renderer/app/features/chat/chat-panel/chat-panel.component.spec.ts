@@ -91,6 +91,7 @@ function createMockState() {
     workerMessagesFor: () => [],
     pendingQuestions: _pendingQuestions.asReadonly(),
     gitInfo: _gitInfo.asReadonly(),
+    config: signal<{ workspaceRoot?: string } | null>(null),
     focusedDiffFile: _focusedDiffFile.asReadonly(),
     composerInjection: _composerInjection,
     clearComposerInjection: vi.fn(),
