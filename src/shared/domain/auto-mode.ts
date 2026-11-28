@@ -32,11 +32,17 @@ function matchesLeading(
   text: string,
   wordPrefixes: readonly string[],
   leadingSubstrings: readonly string[],
+  exactWords: readonly string[] = [],
 ): boolean {
   const normalized = normalize(text).trim();
   if (!normalized) return false;
   const firstWord = normalized.split(/\s+/)[0] ?? '';
   if (wordPrefixes.some((prefix) => firstWord.startsWith(prefix))) return true;
+  // Whole-word match for Latin verbs: "run" must not match "runtime", nor
+  // "haz" "hazard". Surrounding punctuation and a hyphenated clitic
+  // ("fes-ho", "fais-le") are ignored.
+  const bare = (firstWord.split('-')[0] ?? '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  if (bare && exactWords.includes(bare)) return true;
   return leadingSubstrings.some((lead) => normalized.startsWith(lead));
 }
 
@@ -72,32 +78,30 @@ export function detectsPlanIntent(text: string): boolean {
 
 // ── Apply / execute intent ───────────────────────────────────────────────
 
+/** Latin-script execute verbs, matched as WHOLE words (see `matchesLeading`):
+ *  a prefix match would turn "Runtime error…" or "Hazard…" in plan mode
+ *  into a silent switch to a writing mode. */
+const APPLY_INTENT_WORDS = [
+  // es
+  'ejecuta', 'ejecutalo', 'ejecutar', 'ejecuten', 'aplica', 'aplicalo', 'aplicar',
+  'implementa', 'implementalo', 'implementar', 'realiza', 'realizalo', 'realizar',
+  'procede', 'proceder', 'lanza', 'lanzalo', 'lanzar', 'haz', 'hazlo', 'hacerlo',
+  // en
+  'execute', 'run', 'apply', 'implement', 'proceed',
+  // ca
+  'executa', 'executar', 'implementa', 'realitza', 'fes',
+  // it
+  'esegui', 'eseguire', 'applica', 'implementare', 'realizza', 'procedi', 'fai', 'fallo',
+  // pt
+  'prossegue', 'faz', 'faca', 'fazer',
+  // fr
+  'applique', 'appliquer', 'implemente', 'implementer', 'realise', 'realiser',
+  'lance', 'lancer', 'fais', 'executer',
+  // de
+  'fuhre', 'fuhren', 'ausfuhren', 'ausfuhre', 'wende', 'implementiere', 'mach', 'mache',
+] as const;
+
 const APPLY_INTENT_PREFIXES = [
-  'ejecut', // es — ejecuta, ejecútalo, ejecutar
-  'execut', // en/ca/pt/fr — execute, executa, executar, exécute
-  'esegu', // it — esegui, eseguire
-  'aplic', // es/pt/ca — aplica, aplícalo
-  'appl', // en/it/fr — apply, applica, applique
-  'implement', // es/en/ca/it/pt/fr/de — implementa, implement, implémente, implementiere
-  'run', // en — run
-  'realiz', // es/it/pt/ca — realiza, realizza, realitza
-  'realis', // fr — réalise
-  'proced', // es/it/fr — procede, procedi, procède
-  'procee', // en — proceed
-  'prossegu', // pt — prossegue
-  'lanz', // es — lanza
-  'lanc', // fr — lance
-  'haz', // es — haz, hazlo
-  'fes', // ca — fes, fes-ho
-  'fai', // it — fai
-  'fallo', // it — fallo (do it)
-  'faz', // pt — faz
-  'faca', // pt — faça
-  'fais', // fr — fais (fais-le)
-  'mach', // de — mach, mach es
-  'fuhr', // de — führe (aus)
-  'ausfuhr', // de — ausführen
-  'wend', // de — wende an
   'выполн', // ru — выполни, выполнить
   'примен', // ru — примени
   'реализ', // ru — реализуй
@@ -124,7 +128,7 @@ const APPLY_INTENT_LEADING = [
 /** True when the message signals an execute/apply intent in any supported
  *  language. The caller only acts on it while in `plan` mode. */
 export function detectsApplyIntent(text: string): boolean {
-  return matchesLeading(text, APPLY_INTENT_PREFIXES, APPLY_INTENT_LEADING);
+  return matchesLeading(text, APPLY_INTENT_PREFIXES, APPLY_INTENT_LEADING, APPLY_INTENT_WORDS);
 }
 
 // ── Combined intent ──────────────────────────────────────────────────────

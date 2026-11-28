@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reconcileMode } from './auto-mode';
+import { detectModeIntent, reconcileMode } from './auto-mode';
 
 describe('reconcileMode', () => {
   it('switches to plan from apply and apply-yolo on a plan verb', () => {
@@ -23,5 +23,35 @@ describe('reconcileMode', () => {
   it('ignores messages with no intent or with a keyword mid-sentence', () => {
     expect(reconcileMode('plan', 'arregla el bug')).toBeNull();
     expect(reconcileMode('apply', 'por favor analiza esto')).toBeNull();
+  });
+});
+
+describe('detectModeIntent apply matching is whole-word', () => {
+  it.each([
+    'Runtime error en el login, ¿por qué falla?',
+    'running the tests fails',
+    'Hazard analysis of the module',
+    'implementation notes for the API',
+    'Ejecución de la tarea falla',
+    'runner config broken',
+  ])('does not treat "%s" as an execute intent', (text) => {
+    expect(detectModeIntent(text)).not.toBe('apply');
+    expect(reconcileMode('plan', text)).not.toBe('apply');
+  });
+
+  it.each([
+    'run the tests',
+    'Run, please',
+    'haz el cambio',
+    'Haz, en este orden: x',
+    'hazlo',
+    'ejecuta el plan',
+    'fes-ho',
+    'fais-le',
+    'implementa esto',
+    'mach es',
+  ])('still treats "%s" as an execute intent', (text) => {
+    expect(detectModeIntent(text)).toBe('apply');
+    expect(reconcileMode('plan', text)).toBe('apply');
   });
 });
