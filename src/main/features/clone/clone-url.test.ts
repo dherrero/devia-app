@@ -17,6 +17,11 @@ describe('cloneUrlError', () => {
     'https://example.com/a.git\n--upload-pack=x',
     'git@host:--upload-pack=x y',
     'fd::17',
+    'ssh://-oProxyCommand=id;x/y',
+    'ssh://-oProxyCommand=id@host/repo.git',
+    'ssh://git@-oProxyCommand=x/repo.git',
+    '-oProxyCommand=id@host:repo',
+    'git@-host:repo',
     '',
   ])('rejects %j', (url) => {
     expect(cloneUrlError(url)).not.toBeNull();

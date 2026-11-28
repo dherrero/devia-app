@@ -7,9 +7,11 @@
  * (`ext::…`) or a local path. Only remote https/ssh/git forms are accepted.
  */
 
-const SCHEME_URL_RE = /^(https|ssh|git):\/\/[^\s/@]*@?[A-Za-z0-9.-]+(:\d+)?\/\S+$/i;
+// Every component that git or ssh may read as an option starts with a letter or digit: userinfo,
+// host. A '-' there would turn `ssh://-oProxyCommand=…@host/x` into an ssh option.
+const SCHEME_URL_RE = /^(https|ssh|git):\/\/(?:[A-Za-z0-9][^\s/@]*@)?[A-Za-z0-9][A-Za-z0-9.-]*(:\d+)?\/\S+$/i;
 /** scp-like syntax: user@host:path/to/repo.git */
-const SCP_LIKE_RE = /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:(?!\/\/)[^\s:][^\s]*$/;
+const SCP_LIKE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9.-]*:(?!\/\/)[^\s:][^\s]*$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL_OR_SPACE_RE = /[\u0000- \u007f]/;
 
