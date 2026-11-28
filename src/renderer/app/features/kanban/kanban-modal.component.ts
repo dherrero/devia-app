@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, signal,
+  ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
@@ -71,6 +71,7 @@ export class KanbanModalComponent {
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ToastService);
   readonly dialogRef = inject<DialogRef<KanbanModalComponent>>(DialogRef, { optional: true });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly LucideRocket = LucideRocket;
   readonly LucideCircleCheck = LucideCircleCheck;
@@ -250,7 +251,11 @@ export class KanbanModalComponent {
    */
   onEscape(event: Event): void {
     if (event.defaultPrevented) return;
-    if (document.querySelector('.cdk-overlay-pane')) return;
+    // A pane that CONTAINS this board is the board's own dialog host; only a pane stacked elsewhere
+    // (ticket detail, confirmation) owns the Esc.
+    const host = this.host.nativeElement;
+    const stacked = Array.from(document.querySelectorAll('.cdk-overlay-pane')).some((pane) => !pane.contains(host));
+    if (stacked) return;
     if (this.creating()) { this.creating.set(false); return; }
     if (this.quickAddColumn() !== null) { this.quickAddColumn.set(null); return; }
     this.closeBoard();

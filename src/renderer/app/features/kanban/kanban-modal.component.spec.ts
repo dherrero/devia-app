@@ -59,6 +59,17 @@ describe('KanbanModalComponent shell (T-635, T-694)', () => {
     expect(close).not.toHaveBeenCalled();
   });
 
+  it('closes on Esc when the board is itself hosted in an overlay pane (dialog-opened)', () => {
+    const fixture = TestBed.createComponent(KanbanModalComponent);
+    const pane = document.createElement('div');
+    pane.className = 'cdk-overlay-pane';
+    document.body.appendChild(pane);
+    pane.appendChild(fixture.nativeElement as HTMLElement);
+    fixture.detectChanges();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it('backs out of the create form first, then closes', () => {
     const fixture = mount();
     fixture.componentInstance.creating.set(true);
