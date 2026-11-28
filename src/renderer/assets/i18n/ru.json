@@ -170,6 +170,7 @@
     "executing": "выполнение…",
     "searching": "поиск…",
     "working": "обработка…",
+    "canceled": "отменено",
     "error": "ошибка",
     "lines": "{{count}} строк",
     "matches": "{{count}} результатов",

@@ -170,6 +170,7 @@
     "executing": "esecuzione…",
     "searching": "ricerca…",
     "working": "in corso…",
+    "canceled": "annullata",
     "error": "errore",
     "lines": "{{count}} righe",
     "matches": "{{count}} risultati",

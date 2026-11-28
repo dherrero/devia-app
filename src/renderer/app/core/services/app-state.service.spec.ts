@@ -1206,7 +1206,7 @@ describe('AppStateService — interrupted run marker (T-680)', () => {
   });
 
   it('does not mark a session while a run is live on that key', () => {
-    service.markRunning('/ws/p', true);
+    service['markRunning']('/ws/p', true);
     service.loadSessionIntoKey('/ws/p', [user]);
     expect(service.chats().get('/ws/p')).toHaveLength(1);
   });

@@ -170,6 +170,7 @@
     "executing": "executant…",
     "searching": "cercant…",
     "working": "treballant…",
+    "canceled": "cancel·lada",
     "error": "error",
     "lines": "{{count}} línies",
     "matches": "{{count}} resultats",

@@ -170,6 +170,7 @@
     "executing": "جارٍ التنفيذ…",
     "searching": "جارٍ البحث…",
     "working": "جارٍ العمل…",
+    "canceled": "أُلغيت",
     "error": "خطأ",
     "lines": "{{count}} سطر",
     "matches": "{{count}} نتيجة",

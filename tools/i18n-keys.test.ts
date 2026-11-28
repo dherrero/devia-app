@@ -190,11 +190,10 @@ describe('round trip against the real files', () => {
     // 373: +2 for the MCP env show/hide toggle (es/en only; S-27 translates).
     // 376: +3 for the agent Test verdicts (es/en only; S-27 translates).
     // 379: +3 for the MCP status badge (es/en only; S-27 translates).
-    // 380: +1 for the canceled tool-call pill (es/en only; S-27 translates).
-    // 381: +1 for the duplicate project name hint (es/en only; S-27 translates).
-    // 383: +2 for the close-pane dirty-worktree modal (es/en only; S-27 translates).
-    // 384: +1 for the interrupted-run marker (es/en only; S-27 translates).
-    expect(Object.keys(missing).length).toBe(384);
+    // 379 → 383 (S-12 bugs, es/en only; S-27 translates): +1 duplicate project name hint, +2 close-pane
+    //   dirty-worktree modal, +1 interrupted-run marker. tool_summary.canceled is a protected key,
+    //   translated in every language, so it adds no gap.
+    expect(Object.keys(missing).length).toBe(383);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

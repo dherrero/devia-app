@@ -170,6 +170,7 @@
     "executing": "चला रहा है…",
     "searching": "खोज रहा है…",
     "working": "काम कर रहा है…",
+    "canceled": "रद्द",
     "error": "त्रुटि",
     "lines": "{{count}} पंक्तियाँ",
     "matches": "{{count}} परिणाम",

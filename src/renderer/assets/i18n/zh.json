@@ -170,6 +170,7 @@
     "executing": "执行中…",
     "searching": "搜索中…",
     "working": "处理中…",
+    "canceled": "已取消",
     "error": "错误",
     "lines": "{{count}} 行",
     "matches": "{{count}} 条结果",
