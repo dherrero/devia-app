@@ -72,3 +72,13 @@ export function patchCrossAgent(current: CrossAgentConfig, patch: CrossAgentPatc
   }
   return normalizeCrossAgentConfig(next);
 }
+
+/** What the "Test" button found: the binary runs (`--version`) is NOT the same as "ready to use" (T-690). */
+export type AgentTestVerdict = 'ready' | 'no_auth' | 'unverified' | 'unavailable';
+
+export function agentTestVerdict(r: Pick<DetectedAgentView, 'available' | 'authStatus'>): AgentTestVerdict {
+  if (!r.available) return 'unavailable';
+  if (r.authStatus === 'ok') return 'ready';
+  if (r.authStatus === 'missing') return 'no_auth';
+  return 'unverified';
+}

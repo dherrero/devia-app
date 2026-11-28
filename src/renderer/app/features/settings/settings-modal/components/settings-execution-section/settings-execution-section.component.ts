@@ -8,7 +8,7 @@ import type { DetectedAgentView } from '../../../../../../types/devia';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 import type { AgentForm } from '../../models/settings-forms.model';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from '../../../../../../../shared/domain/cross-agent-config';
-import { filterVisibleAgents, getNextAgentPanelState, patchCrossAgent, type CrossAgentPatch } from './settings-execution-section.utils';
+import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCrossAgent, type CrossAgentPatch } from './settings-execution-section.utils';
 
 @Component({
   selector: 'ds-settings-execution-section',
@@ -48,6 +48,11 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
   // REV-TS-CLI-13-03: testResult is now a full DetectedAgentView (returned by
   // the agent:test IPC) so the UI can display authStatus, diagnostic, etc.
   readonly testResult = signal<DetectedAgentView | null>(null);
+  /** T-690: "binary runs" and "ready to use" are told apart. */
+  readonly testVerdict = computed(() => {
+    const r = this.testResult();
+    return r ? agentTestVerdict(r) : null;
+  });
   // UC-FIX-017: tracks which secret keys are in edit mode (masked → editable).
   private readonly secretEditKeys = signal<Set<string>>(new Set());
 

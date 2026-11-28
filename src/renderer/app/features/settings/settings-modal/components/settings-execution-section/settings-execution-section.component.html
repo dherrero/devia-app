@@ -162,12 +162,20 @@
                   {{ 'modals.settings.test' | translate }}
                 </dv-button>
                 @if (testResult(); as r) {
-                  <span class="test-result" [class.ok]="r.available" [class.fail]="!r.available">
-                    @if (r.available) {
-                      {{ ('modals.settings.test_success' | translate:{ version: r.version }) || ('modals.settings.test_success_detected' | translate) }}
-                      @if (r.authStatus === 'ok') { - auth ok }
-                    } @else {
-                      {{ ('modals.settings.test_error' | translate:{ message: r.authMessage }) || ('modals.settings.test_error_not_detected' | translate) }}
+                  <span class="test-result" [class.ok]="testVerdict() === 'ready'" [class.fail]="testVerdict() === 'no_auth' || testVerdict() === 'unavailable'">
+                    @switch (testVerdict()) {
+                      @case ('ready') {
+                        {{ 'modals.settings.test_ready' | translate:{ version: r.version ?? '' } }}
+                      }
+                      @case ('no_auth') {
+                        {{ 'modals.settings.test_no_auth' | translate:{ message: r.authMessage ?? '' } }}
+                      }
+                      @case ('unverified') {
+                        {{ 'modals.settings.test_unverified' | translate:{ version: r.version ?? '' } }}
+                      }
+                      @default {
+                        {{ ('modals.settings.test_error' | translate:{ message: r.authMessage }) || ('modals.settings.test_error_not_detected' | translate) }}
+                      }
                     }
                   </span>
                 }
