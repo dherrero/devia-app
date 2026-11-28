@@ -8,6 +8,7 @@ import type {
   DiscoverSkillsRequest,
   DiscoverSkillsResult,
 } from '../../../../shared/domain/skill';
+import { skillNameError } from '../../../../shared/domain/skill';
 import { parseFrontmatter } from './frontmatter';
 import {
   cleanup as cleanupSource,
@@ -156,11 +157,14 @@ export class SkillDiscoverer {
     }
     const fm = parseFrontmatter(raw);
     const relativePath = path.relative(root, dir) || '.';
+    const name = fm.name ?? path.basename(dir);
+    const invalid = skillNameError(name);
     return {
-      name: fm.name ?? path.basename(dir),
+      name,
       description: fm.description ?? '',
       relativePath,
       internal: fm.internal === true,
+      ...(invalid !== null && { invalid }),
     };
   }
 }

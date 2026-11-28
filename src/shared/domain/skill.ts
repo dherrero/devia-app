@@ -101,6 +101,21 @@ export interface DiscoveredSkill {
   description: string;
   relativePath: string;
   internal: boolean;
+  /**
+   * Why this skill cannot be installed (invalid name, T-693). Present = shown but not
+   * selectable and refused by the installer.
+   */
+  invalid?: string;
+}
+
+/** A skill name becomes a folder and a `/command`: lowercase letters, digits, `.`, `_`, `-`. */
+export const SKILL_NAME_RE = /^[a-z0-9][a-z0-9._-]*$/;
+
+/** Returns the reason a skill name cannot be installed, or null when it can. */
+export function skillNameError(name: string): string | null {
+  return SKILL_NAME_RE.test(name)
+    ? null
+    : 'Nombre de skill no válido (solo minúsculas, números, ".", "_" y "-", y debe empezar por letra o número)';
 }
 
 export interface DiscoverSkillsResult {

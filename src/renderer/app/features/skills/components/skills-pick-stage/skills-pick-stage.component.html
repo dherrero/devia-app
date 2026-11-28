@@ -39,10 +39,13 @@
         <dv-checkbox
           [ngModel]="isSelected(s.name)"
           (valueChange)="toggleSkill(s.name)"
-          [disabled]="installing()"
+          [disabled]="installing() || !!s.invalid"
           [label]="s.name">
         </dv-checkbox>
         <div class="d-main">
+          @if (s.invalid) {
+            <div class="d-desc d-invalid" role="alert">{{ s.invalid }}</div>
+          }
           @if (s.description) {
             <div class="d-desc">{{ s.description }}</div>
           }
