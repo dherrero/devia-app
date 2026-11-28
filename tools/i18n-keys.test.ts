@@ -191,7 +191,8 @@ describe('round trip against the real files', () => {
     // 376: +3 for the agent Test verdicts (es/en only; S-27 translates).
     // 379: +3 for the MCP status badge (es/en only; S-27 translates).
     // 380: +1 for the canceled tool-call pill (es/en only; S-27 translates).
-    expect(Object.keys(missing).length).toBe(380);
+    // 381: +1 for the duplicate project name hint (es/en only; S-27 translates).
+    expect(Object.keys(missing).length).toBe(381);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

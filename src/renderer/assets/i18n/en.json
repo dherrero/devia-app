@@ -399,6 +399,7 @@
       "name_label": "Project name",
       "name_placeholder": "my-project",
       "name_hint": "Only letters, numbers, dot, dash and underscore.",
+      "name_taken": "A project with that name already exists here.",
       "intent_import_label": "What do you want to do with this project?",
       "intent_import_placeholder": "e.g. add tests and CI, refactor the auth module…",
       "cancel": "Cancel",

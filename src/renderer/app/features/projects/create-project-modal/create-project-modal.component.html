@@ -83,7 +83,7 @@
                [ngModel]="name()" (ngModelChange)="onNameChange($event)"
                placeholder="mi-proyecto"
                [disabled]="busy()"
-               [error]="nameInvalid() ? ('modals.create_project.name_hint' | translate) : null" />
+               [error]="nameInvalid() ? ('modals.create_project.name_hint' | translate) : nameTaken() ? ('modals.create_project.name_taken' | translate) : null" />
       </div>
 
       <div class="field">
@@ -93,7 +93,7 @@
           [rows]="3"
           [ngModel]="intent()" (ngModelChange)="intent.set($event)"
           [disabled]="busy()"
-          [placeholder]="type() === 'import' ? 'Describe que quieres hacer con este proyecto...' : 'Que quieres construir? El agente usara esto como punto de partida.'"
+          [placeholder]="type() === 'import' ? 'Describe qué quieres hacer con este proyecto…' : '¿Qué quieres construir? El agente lo usará como punto de partida.'"
         />
         @if (type() === 'base' && intent().trim()) {
           <small>El agente usar&aacute; esto como contexto inicial para el planning.</small>
