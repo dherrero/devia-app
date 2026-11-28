@@ -5,6 +5,8 @@
     "close": "Cerrar este chat",
     "close_running_title": "Hay un proceso en ejecución",
     "close_running_body": "Este chat tiene un agente trabajando. Si lo cierras se detendrá el proceso y se perderá el trabajo no guardado de su worktree.",
+    "close_dirty_title": "Trabajo sin guardar en este chat",
+    "close_dirty_body": "El worktree de este chat tiene {{count}} cambio(s) sin guardar. Si lo cierras se descartan; el historial del chat se conserva.",
     "cancel": "Cancelar",
     "close_anyway": "Cerrar de todos modos",
     "no_isolation_chip": "Sin aislamiento",

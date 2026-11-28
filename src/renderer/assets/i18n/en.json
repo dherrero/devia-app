@@ -5,6 +5,8 @@
     "close": "Close this chat",
     "close_running_title": "A process is running",
     "close_running_body": "This chat has an agent working. Closing it stops the process and discards any uncommitted work in its worktree.",
+    "close_dirty_title": "Unsaved work in this chat",
+    "close_dirty_body": "This chat's worktree has {{count}} uncommitted change(s). Closing it discards them; the chat history stays.",
     "cancel": "Cancel",
     "close_anyway": "Close anyway",
     "no_isolation_chip": "No isolation",

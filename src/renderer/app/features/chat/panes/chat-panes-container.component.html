@@ -51,8 +51,15 @@
 @if (pendingClose(); as pane) {
   <div class="close-modal-backdrop" (click)="cancelClose()">
     <div class="close-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-      <h3>{{ 'panes.close_running_title' | translate }}</h3>
-      <p>{{ 'panes.close_running_body' | translate }}</p>
+      @if (closeReason(); as reason) {
+        @if (reason.kind === 'dirty') {
+          <h3>{{ 'panes.close_dirty_title' | translate }}</h3>
+          <p>{{ 'panes.close_dirty_body' | translate: { count: reason.count } }}</p>
+        } @else {
+          <h3>{{ 'panes.close_running_title' | translate }}</h3>
+          <p>{{ 'panes.close_running_body' | translate }}</p>
+        }
+      }
       <div class="close-modal-actions">
         <dv-button variant="secondary" (clicked)="cancelClose()">{{ 'panes.cancel' | translate }}</dv-button>
         <dv-button variant="danger" (clicked)="confirmClose()">{{ 'panes.close_anyway' | translate }}</dv-button>
