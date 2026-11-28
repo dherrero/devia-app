@@ -238,3 +238,28 @@ describe('FsSessionStore — quarantine of unreadable sessions (T-685)', () => {
     expect(fs.existsSync(`${fresh}.corrupt`)).toBe(false);
   });
 });
+
+describe.skipIf(process.platform === 'win32' || (process.getuid?.() ?? 1) === 0)(
+  'FsSessionStore — quarantine never touches a file it could not read (review of T-685)',
+  () => {
+    it('leaves an unreadable (EACCES-like) session in place and lists it once it is readable again', () => {
+      const id = store.newSessionId();
+      store.save('proj', makeSession(id, 'proj'));
+      const abs = path.resolve(workspace, 'proj');
+      const dir = path.join(dataDir, 'projects', abs.replace(/[/\\:]/g, '-').replace(/^-/, ''));
+      const file = path.join(dir, `session-${id}.json`);
+      const old = new Date(Date.now() - 60_000);
+      fs.utimesSync(file, old, old);
+
+      fs.chmodSync(file, 0o000);
+      try {
+        expect(store.list('proj')).toEqual([]);
+      } finally {
+        fs.chmodSync(file, 0o644);
+      }
+      expect(fs.existsSync(file)).toBe(true);
+      expect(fs.existsSync(`${file}.corrupt`)).toBe(false);
+      expect(store.list('proj').map((s) => s.id)).toEqual([id]);
+    });
+  },
+);

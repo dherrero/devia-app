@@ -97,9 +97,16 @@ export class FsSessionStore implements SessionStore {
         .filter((f) => f.startsWith('session-') && f.endsWith('.json'))
         .map((f): PersistedSession | null => {
           const file = path.join(dir, f);
+          // A file we could not READ (EACCES, EBUSY: antivirus, sync tools) is not corrupt: leave it.
+          let raw: string;
+          try {
+            raw = fs.readFileSync(file, 'utf8');
+          } catch {
+            return null;
+          }
           let parsed: PersistedSession | null = null;
           try {
-            parsed = parsePersistedSession(JSON.parse(fs.readFileSync(file, 'utf8')));
+            parsed = parsePersistedSession(JSON.parse(raw));
           } catch {
             parsed = null;
           }
