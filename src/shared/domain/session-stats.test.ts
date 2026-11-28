@@ -237,3 +237,19 @@ describe('buildSessionStats — cross-agent worker messages (S-56)', () => {
     expect(stats.contextTokens).toBeUndefined();
   });
 });
+
+describe('buildSessionStats ignores the <synthetic> pseudo-model (T-671)', () => {
+  it('does not take it as the last model nor as a cost bucket', () => {
+    const stats = buildSessionStats({
+      messages: [
+        { role: 'assistant', model: 'claude-sonnet-5-5', agentId: 'claude', usage: { costUsd: 1 } },
+        { role: 'assistant', model: '<synthetic>', agentId: 'claude', usage: { costUsd: 2 } },
+      ] as unknown as StatsSourceMessage[],
+      fallbackAgentId: 'claude',
+      now: 1,
+    });
+    expect(stats.model).toBe('claude-sonnet-5-5');
+    expect(stats.costByModel?.['<synthetic>']).toBeUndefined();
+    expect(stats.costByModel?.['claude-sonnet-5-5']).toBe(3);
+  });
+});

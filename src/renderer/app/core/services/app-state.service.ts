@@ -13,6 +13,7 @@ import type {
 import type { RunMode } from '../../features/chat/chat-panel/models/run-mode.model';
 import { diffSignature, reconcileComments } from '../../../../shared/domain/review-comment';
 import type { ReviewComment, ReviewSide } from '../../../../shared/domain/review-comment';
+import { isRealModel } from '../../../../shared/domain/model-name';
 import type { BranchRef, BranchCheckoutRef } from '../../../../shared/domain/git';
 import { getModelContextLength } from '../../../../shared/domain/context-budget';
 import { buildSessionStats } from '../../../../shared/domain/session-stats';
@@ -441,19 +442,19 @@ export class AppStateService implements OnDestroy {
     const project = this.focusedKey();
     if (!project) return null;
     const stream = this.assistantStreams().get(project);
-    if (stream?.model) return stream.model;
+    if (isRealModel(stream?.model)) return stream.model;
     // S-53: a session can change agent mid-way, so a recorded model only counts when
     // it was produced by the agent that runs NOW; otherwise the footer would keep
     // showing the previous agent's model.
     const agentId = this.effectiveAgentId();
     const isCurrent = (id: string | undefined): boolean => id === undefined || agentId === '' || id === agentId;
     const snap = this.sessionStats().get(project);
-    if (snap?.model && isCurrent(snap.agentId)) return snap.model;
+    if (isRealModel(snap?.model) && isCurrent(snap.agentId)) return snap.model;
     const msgs = this.chats().get(project);
     if (msgs) {
       for (let i = msgs.length - 1; i >= 0; i--) {
         const m = msgs[i];
-        if (m.role === 'assistant' && !m.worker && m.model && isCurrent(m.agentId)) return m.model;
+        if (m.role === 'assistant' && !m.worker && isRealModel(m.model) && isCurrent(m.agentId)) return m.model;
       }
     }
     const cfg = this.config();
@@ -2008,7 +2009,7 @@ export class AppStateService implements OnDestroy {
       case 'status':
         // TS-CLI-07: capture the model name reported in the initialising
         // status event. TS-CLI-08 will surface it in the status bar.
-        if (event.model) {
+        if (isRealModel(event.model)) {
           updated.model = event.model;
           changed = true;
         }
