@@ -64,11 +64,11 @@
                 <span class="badge off">no configurado</span>
               }
               @if (a.authStatus === 'ok') {
-                <span class="badge auth-ok" title="Autenticado">✓ auth</span>
+                <span class="badge auth-ok" title="Sesión iniciada: el agente puede usarse">✓ auth</span>
               } @else if (a.authStatus === 'missing') {
-                <span class="badge auth-miss" [title]="a.authMessage ?? 'No autenticado'">! auth</span>
+                <span class="badge auth-miss" [title]="'Sin sesión iniciada: ' + (a.authMessage ?? 'inicia sesión con el CLI del agente')">! auth</span>
               } @else if (a.authStatus === 'unknown' && a.providerType === 'cli' && a.available) {
-                <span class="badge auth-unk" title="Estado de autenticación desconocido">? auth</span>
+                <span class="badge auth-unk" title="No se puede comprobar si hay sesión; se sabrá al enviar el primer mensaje">? auth</span>
               }
             </div>
 
