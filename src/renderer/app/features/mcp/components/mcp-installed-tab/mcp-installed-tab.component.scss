@@ -47,6 +47,7 @@
 .srv-dot.s-green { background: var(--dv-success); }
 .srv-dot.s-amber { background: var(--dv-warn); animation: mcp-pulse 1.5s ease-in-out infinite; }
 .srv-dot.s-red { background: var(--dv-danger); }
+.srv-dot.s-gray { background: var(--dv-dim); }
 @keyframes mcp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .srv-info { flex: 1; min-width: 0; }
 .srv-name {
@@ -115,6 +116,8 @@
   padding: 0.1875rem 0.5rem;
   text-transform: uppercase;
 }
+.status-badge.s-error { background: var(--dv-danger-lo); border-color: var(--dv-danger-bor); color: var(--dv-danger); }
+.status-badge.s-unchecked { background: transparent; border-color: var(--dv-bor); color: var(--dv-dim); }
 .status-badge.s-connected { background: var(--dv-success-lo); border-color: var(--dv-success-bor); color: var(--dv-success); }
 .status-dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; }
 .section-lbl {

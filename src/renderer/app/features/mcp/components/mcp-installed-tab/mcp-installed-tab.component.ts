@@ -52,6 +52,13 @@ export class McpInstalledTabComponent {
   });
   readonly probeResults = signal<Record<string, McpProbeResult>>({});
 
+  /** T-691: installed != connected. Without a probe we do not know, so we do not claim it. */
+  statusOf(server: McpServerView): 'unchecked' | 'connected' | 'error' {
+    const probe = this.probeResults()[server.id];
+    if (!probe) return 'unchecked';
+    return probe.ok ? 'connected' : 'error';
+  }
+
   readonly exposureItems = computed(() => [
     { id: 'direct', label: this.translate.instant('mcp.modal.exposure_direct') },
     { id: 'codemode', label: this.translate.instant('mcp.modal.exposure_codemode') },

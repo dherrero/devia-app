@@ -189,7 +189,8 @@ describe('round trip against the real files', () => {
     // 371: both lines of work merged (353 on dev + 18 from cross-agent).
     // 373: +2 for the MCP env show/hide toggle (es/en only; S-27 translates).
     // 376: +3 for the agent Test verdicts (es/en only; S-27 translates).
-    expect(Object.keys(missing).length).toBe(376);
+    // 379: +3 for the MCP status badge (es/en only; S-27 translates).
+    expect(Object.keys(missing).length).toBe(379);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 
