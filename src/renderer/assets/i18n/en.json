@@ -228,6 +228,7 @@
     "executing": "running…",
     "searching": "searching…",
     "working": "working…",
+    "canceled": "canceled",
     "error": "error",
     "lines": "{{count}} lines",
     "matches": "{{count}} matches",

@@ -108,6 +108,24 @@ describe('ToolCallCardComponent — pure computeds', () => {
     expect(fixture.componentInstance.statusClass()).toBe('done');
   });
 
+  it('T-682: a call with no result in a CANCELED message is "canceled", not "done"', () => {
+    fixture.componentRef.setInput('toolCall', makeTc({ name: 'Bash', input: { command: 'sleep 25' } }));
+    fixture.componentRef.setInput('active', false);
+    fixture.componentRef.setInput('interrupted', true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.statusClass()).toBe('canceled');
+    expect(fixture.componentInstance.summary().key).toBe('tool_summary.canceled');
+    expect(fixture.componentInstance.chatBadgeStatus()).not.toBe('ok');
+  });
+
+  it('T-682: a call that DID finish keeps its result state even in a canceled message', () => {
+    fixture.componentRef.setInput('toolCall', makeTc({ name: 'Read', result: 'a\nb' }));
+    fixture.componentRef.setInput('active', false);
+    fixture.componentRef.setInput('interrupted', true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.statusClass()).toBe('done');
+  });
+
   it('isRunning() is false when result is present', () => {
     fixture.componentRef.setInput('toolCall', makeTc({ result: 'done', isError: false }));
     fixture.detectChanges();
