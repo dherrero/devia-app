@@ -557,6 +557,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         }
       },
       isLiveSessionWorktree: gitBuilt.exports.isLiveSessionWorktree,
+      projectDirExists: (abs) => fs.existsSync(abs),
     }),
     buildSessionsFeature({
       registry,

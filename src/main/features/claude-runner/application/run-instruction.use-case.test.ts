@@ -351,6 +351,7 @@ interface BuildExtras {
   isConfirmationGranted?: (project: string, action: string) => boolean;
   remoteRelayConnected?: () => boolean;
   isLiveSessionWorktree?: (workdir: string) => boolean;
+  projectDirExists?: (absPath: string) => boolean;
   outbox?: OutboxFlusher;
   starterKits?: StarterKitsPort;
   harnessCatalog?: HarnessCatalog;
@@ -416,6 +417,7 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
     ...(extras.isConfirmationGranted ? { isConfirmationGranted: extras.isConfirmationGranted } : {}),
     ...(extras.remoteRelayConnected ? { remoteRelayConnected: extras.remoteRelayConnected } : {}),
     ...(extras.isLiveSessionWorktree ? { isLiveSessionWorktree: extras.isLiveSessionWorktree } : {}),
+    ...(extras.projectDirExists ? { projectDirExists: extras.projectDirExists } : {}),
     ...(extras.turnContextTracker ? { turnContextTracker: extras.turnContextTracker } : {}),
     ...(extras.consumeMemoryReinjection ? { consumeMemoryReinjection: extras.consumeMemoryReinjection } : {}),
   });
@@ -425,6 +427,19 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
 // ── FR1 — happy path ──────────────────────────────────────────────────────
 
 describe('RunInstructionUseCase — happy path (FR1, AC6)', () => {
+  it('T-684: a project whose folder was deleted fails clearly BEFORE spawning the agent', () => {
+    const h = build({}, { projectDirExists: () => false });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    expect(h.runner.captured).toHaveLength(0);
+    const endMock = handlers.onProcessEnd as ReturnType<typeof vi.fn>;
+    expect(endMock).toHaveBeenCalledTimes(1);
+    const end = endMock.mock.calls[0]?.[0] as { code: number; error: string };
+    expect(end.code).toBe(1);
+    expect(end.error).toMatch(/carpeta del proyecto ya no existe/);
+    expect(end.error).not.toMatch(/ENOENT/);
+  });
+
   it('emits onProcessStart then onClaudeOutput then onProcessEnd, all carrying the same runId', () => {
     const h = build();
     const handlers = makeHandlers();

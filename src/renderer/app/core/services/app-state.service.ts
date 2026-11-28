@@ -761,8 +761,30 @@ export class AppStateService implements OnDestroy {
   async reloadProjects() {
     const list = await this.api.listProjects(this.navPath());
     this.projects.set(list);
+    this.dropVanishedSelection(list);
     this.reconcileRunning(list);
     this.syncPinnedFromVisible(list);
+  }
+
+  /**
+   * T-684: the selected project is a direct child of the folder just listed but is no
+   * longer in it (its folder was deleted outside Devia). Go back to "select a project"
+   * instead of showing a ghost with an enabled composer. Projects outside this level
+   * (nested, or in another folder) cannot be judged from this listing and are left alone.
+   */
+  private dropVanishedSelection(list: ProjectEntry[]): void {
+    const selected = this.selectedProject();
+    if (!selected) return;
+    const nav = this.navPath();
+    const idx = selected.lastIndexOf('/');
+    const parent = idx === -1 ? '' : selected.slice(0, idx);
+    if (parent !== nav) return;
+    if (list.some((p) => p.path === selected)) return;
+    this.selectedProject.set(null);
+    this.focusedWorkdir.set(null);
+    this.gitInfo.set(null);
+    this.availableSessions.set([]);
+    void this.api.setConfig({ lastProjectPath: '' });
   }
 
   /** Refresh the tech cache for any pinned project that happens to appear in

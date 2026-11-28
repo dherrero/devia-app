@@ -1135,3 +1135,43 @@ describe('transcriptQuestionId', () => {
     expect(transcriptQuestionId(s, 'ui-1234')).toBe('ui-1234');
   });
 });
+
+describe('AppStateService — a vanished active project (T-684)', () => {
+  let service: AppStateService;
+  const entry = (name: string) => ({ name, path: name, isRunning: false, tech: 'unknown' }) as never;
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    (mockApi as Record<string, unknown>)['setConfig'] = vi.fn().mockResolvedValue({});
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        AppStateService,
+        { provide: ElectronApiService, useValue: mockApi },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    service = TestBed.inject(AppStateService);
+  });
+
+  it('goes back to "select a project" when the selected project is no longer in its folder listing', async () => {
+    (mockApi as Record<string, unknown>)['listProjects'] = vi.fn().mockResolvedValue([entry('tienda-qa')]);
+    service.selectedProject.set('proyecto-borrable');
+    await service.reloadProjects();
+    expect(service.selectedProject()).toBeNull();
+  });
+
+  it('keeps the selection while the project is still listed', async () => {
+    (mockApi as Record<string, unknown>)['listProjects'] = vi.fn().mockResolvedValue([entry('tienda-qa')]);
+    service.selectedProject.set('tienda-qa');
+    await service.reloadProjects();
+    expect(service.selectedProject()).toBe('tienda-qa');
+  });
+
+  it('does not judge a project that lives outside the listed folder', async () => {
+    (mockApi as Record<string, unknown>)['listProjects'] = vi.fn().mockResolvedValue([entry('tienda-qa')]);
+    service.selectedProject.set('carpeta/otro');
+    await service.reloadProjects();
+    expect(service.selectedProject()).toBe('carpeta/otro');
+  });
+});
