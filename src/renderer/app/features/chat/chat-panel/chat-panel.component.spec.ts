@@ -91,6 +91,7 @@ function createMockState() {
     workerMessagesFor: () => [],
     pendingQuestions: _pendingQuestions.asReadonly(),
     gitInfo: _gitInfo.asReadonly(),
+    config: signal<{ workspaceRoot?: string } | null>(null),
     focusedDiffFile: _focusedDiffFile.asReadonly(),
     composerInjection: _composerInjection,
     clearComposerInjection: vi.fn(),
@@ -340,6 +341,36 @@ describe('ChatPanelComponent — windowing logic (S-4 T-75)', () => {
     // 1 message < WINDOW_SIZE → firstVisibleIdx = 0, all mounted
     expect(comp.firstVisibleIdx()).toBe(0);
     expect(comp.windowedMessages().length).toBe(1);
+  });
+
+  // ── T-675: opening another session of the same project re-engages follow ──
+  it('T-675: replacing the session (new first message) re-engages follow even when the user had scrolled up', () => {
+    const scroll = fixture.debugElement.injector.get(ChatScrollService);
+    mockState.setMessages(makeMsgs(40));
+    fixture.detectChanges();
+    scroll.stickToBottom.set(false);
+
+    const next = new Map(mockState._chats());
+    next.set(mockState._selectedProject()!, makeMsgs(60));
+    mockState._chats.set(next);
+    fixture.detectChanges();
+
+    expect(scroll.stickToBottom()).toBe(true);
+  });
+
+  it('T-675: appending to the same session while scrolled up does NOT re-engage follow', () => {
+    const scroll = fixture.debugElement.injector.get(ChatScrollService);
+    const base = makeMsgs(40);
+    mockState.setMessages(base);
+    fixture.detectChanges();
+    scroll.stickToBottom.set(false);
+
+    const next = new Map(mockState._chats());
+    next.set(mockState._selectedProject()!, [...base, makeMsg({ role: 'assistant', text: 'más' })]);
+    mockState._chats.set(next);
+    fixture.detectChanges();
+
+    expect(scroll.stickToBottom()).toBe(false);
   });
 
   // ── TC-5: regression — scrolled-up + new message → window unchanged ───────

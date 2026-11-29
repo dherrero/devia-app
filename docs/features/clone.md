@@ -36,11 +36,12 @@ None (writes the cloned repository under `workspaceRoot`).
 
 ## Gotchas
 
+- The URL is validated by `clone-url.ts` (`cloneUrlError`): only `https://`, `ssh://`, `git://` and scp-like `user@host:path` are accepted. A leading `-` (option injection such as `--upload-pack=…`), whitespace/control characters, `ext::`/`fd::` transports, `file://` and local paths are rejected, and git is invoked as `git clone -- <url> <dst>` as a second barrier (T-687).
 - A comment in the feature notes per-agent config is left alone when the cloned repo already ships its own.
 
 ## Tests
 
-None: `src/main/features/clone/` contains only `index.ts` (no test file).
+`src/main/features/clone/clone-url.test.ts` covers the URL validator (rejected: `--upload-pack=…`, `-c x=y`, `ext::…`, `file://`, local paths; accepted: https/ssh/scp-like).
 
 ## Related
 

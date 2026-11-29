@@ -6,6 +6,7 @@ import { IPC } from '../../../shared/contracts/ipc-channels';
 import type { CloneRequest } from '../../../shared/domain/clone';
 import { resolveInsideWorkspace } from '../../shared/workspace-paths';
 import { ensureAgentDefaults } from '../../shared/agent-defaults';
+import { cloneUrlError } from './clone-url';
 import { spawnOnPath } from '../cli-adapters/infrastructure/path-command';
 
 const NAME_RE = /^[a-zA-Z0-9._-]+$/;
@@ -70,7 +71,8 @@ async function runClone(
 ): Promise<void> {
   try {
     const url = (payload.repositoryUrl ?? '').trim();
-    if (!url) throw new Error('La URL del repositorio es obligatoria');
+    const urlError = cloneUrlError(url);
+    if (urlError) throw new Error(urlError);
 
     const name = (payload.projectName ?? '').trim();
     if (!name || !NAME_RE.test(name)) {
@@ -84,8 +86,8 @@ async function runClone(
     const { abs: dst } = resolveInsideWorkspace(config, fullPath);
     if (fs.existsSync(dst)) throw new Error(`Ya existe una carpeta en ${fullPath}`);
 
-    onOutput(`$ git clone ${url} ${dst}`);
-    const proc = spawnOnPath('git', ['clone', url, dst], { stdio: ['ignore', 'pipe', 'pipe'] });
+    onOutput(`$ git clone -- ${url} ${dst}`);
+    const proc = spawnOnPath('git', ['clone', '--', url, dst], { stdio: ['ignore', 'pipe', 'pipe'] });
     await streamProc(proc, onOutput, CLONE_TIMEOUT_MS);
 
     // No-op per agent when the cloned repo already ships its own config.

@@ -1,9 +1,6 @@
     .dsm-toasts {
-      position: absolute;
-      right: 1rem; bottom: calc(var(--dv-statusbar-h) + 0.875rem);
       display: flex; flex-direction: column;
       gap: 0.5rem;
-      z-index: 200;
       pointer-events: none;
     }
     .dsm-toast {

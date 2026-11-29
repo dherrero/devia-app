@@ -23,6 +23,7 @@ describe('ComposerDraftStore (S-14)', () => {
   let revokeSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
+    try { localStorage.clear(); } catch { /* unavailable */ }
     store = new ComposerDraftStore();
     revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
   });
@@ -119,5 +120,83 @@ describe('ComposerDraftStore (S-14)', () => {
     store.clear('s-1');
     store.save('s-1', snap('', [makeAttachment('kept')]));
     expect(store.snapshot('s-1')?.attachments.length).toBe(1);
+  });
+});
+
+describe('ComposerDraftStore persistence (T-673)', () => {
+  const KEY = 'devia.composerDrafts';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
+
+  it('writes the draft text to storage after the debounce and restores it in a new run', () => {
+    const first = new ComposerDraftStore();
+    first.save('/ws/a', snap('borrador largo'));
+    expect(localStorage.getItem(KEY)).toBeNull(); // debounced
+    vi.advanceTimersByTime(500);
+    expect(JSON.parse(localStorage.getItem(KEY) as string)).toEqual({ '/ws/a': 'borrador largo' });
+
+    const afterRestart = new ComposerDraftStore();
+    expect(afterRestart.snapshot('/ws/a')).toEqual({ draft: 'borrador largo', attachments: [] });
+    expect(afterRestart.snapshot('/ws/b')).toBeNull();
+  });
+
+  it('coalesces fast typing into one write with the latest text', () => {
+    const store = new ComposerDraftStore();
+    const spy = vi.spyOn(Storage.prototype, 'setItem');
+    store.save('/ws/a', snap('h'));
+    store.save('/ws/a', snap('ho'));
+    store.save('/ws/a', snap('hol'));
+    vi.advanceTimersByTime(500);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem(KEY) as string)['/ws/a']).toBe('hol');
+    spy.mockRestore();
+  });
+
+  it('forgets the persisted draft when it is sent (empty save), cleared or purged', () => {
+    const store = new ComposerDraftStore();
+    store.save('/ws/a', snap('uno'));
+    store.save('/ws/b', snap('dos'));
+    store.save('/ws/c', snap('tres'));
+    vi.advanceTimersByTime(500);
+    store.save('/ws/a', snap(''));
+    store.clear('/ws/b');
+    store.purge('/ws/c');
+    vi.advanceTimersByTime(500);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(new ComposerDraftStore().snapshot('/ws/a')).toBeNull();
+  });
+
+  it('keeps attachments memory-only: a restored draft has none', () => {
+    const store = new ComposerDraftStore();
+    store.save('/ws/a', snap('con adjunto', [makeAttachment('x')]));
+    vi.advanceTimersByTime(500);
+    expect(new ComposerDraftStore().snapshot('/ws/a')?.attachments).toEqual([]);
+  });
+
+  it('survives a corrupt storage entry', () => {
+    localStorage.setItem(KEY, '{no es json');
+    expect(new ComposerDraftStore().snapshot('/ws/a')).toBeNull();
+    localStorage.setItem(KEY, JSON.stringify({ '/ws/a': 42, '/ws/b': 'ok' }));
+    const store = new ComposerDraftStore();
+    expect(store.snapshot('/ws/a')).toBeNull();
+    expect(store.snapshot('/ws/b')?.draft).toBe('ok');
+  });
+
+  it('caps the stored drafts and their size', () => {
+    const store = new ComposerDraftStore();
+    for (let i = 0; i < 60; i++) store.save(`/ws/${i}`, snap(`d${i}`));
+    store.save('/ws/big', snap('x'.repeat(80_000)));
+    vi.advanceTimersByTime(500);
+    const stored = JSON.parse(localStorage.getItem(KEY) as string) as Record<string, string>;
+    expect(Object.keys(stored).length).toBeLessThanOrEqual(50);
+    expect(stored['/ws/0']).toBeUndefined();
+    expect(stored['/ws/big']?.length).toBe(50_000);
   });
 });

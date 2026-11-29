@@ -124,3 +124,24 @@ describe('FsConfigRepository - remoteControl.allowFileSend (S-32 T-370)', () => 
     });
   });
 });
+
+describe.skipIf(process.platform === 'win32')('FsConfigRepository - file mode (T-692)', () => {
+  it('writes the config owner-only, tightening a file created world-readable', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-cfg-'));
+    const prevHome = process.env['HOME'];
+    process.env['HOME'] = tmp;
+    try {
+      if (!os.homedir().startsWith(tmp)) return;
+      const repo = new FsConfigRepository();
+      fs.mkdirSync(repo.deviaDir(), { recursive: true });
+      fs.writeFileSync(repo.configPath(), '{}', { mode: 0o644 });
+      fs.chmodSync(repo.configPath(), 0o644);
+      repo.set({ ignoreFolders: ['x'] });
+      expect(fs.statSync(repo.configPath()).mode & 0o777).toBe(0o600);
+    } finally {
+      if (prevHome === undefined) delete process.env['HOME'];
+      else process.env['HOME'] = prevHome;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});

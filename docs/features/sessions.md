@@ -9,7 +9,7 @@ Persists each project's chat history on disk, with a native-agent identity per s
 
 ## Does
 
-- `FsSessionStore` (`src/main/features/sessions/infrastructure/fs-session-store.ts`) writes `~/.devia-app/sessions/<project>/session-<uuid>.json`; a per-project session index lives under `~/.devia-app/projects/<key>/`.
+- `FsSessionStore` (`src/main/features/sessions/infrastructure/fs-session-store.ts`) writes `~/.devia-app/projects/<key>/session-<uuid>.json` (`<key>` is the project's absolute path with separators turned into `-`, `projectKey()`), next to that project's kanban and memory.
 - Every read/write goes through `parsePersistedSession()` (`src/shared/domain/session.ts`), which tolerates missing optional fields.
 - `PersistedSession` carries: messages, `agentId` + `agentSessionId` (native conversation id, stamped by `SaveChatUseCase` from the transcript with `extractSessionIdentity()`), `runMode`, `stats`, `workdir` + `worktreeBranch` (isolated panes), title, and `preferredAgentId` (S-53: the agent chosen for this session; distinct from `agentId`, the last agent that produced it). Both save paths keep it: `SaveChatUseCase` never erases a stored value, and writes a choice made before the session existed.
 - Use cases: `LoadChatsUseCase`, `SaveChatUseCase` (`chats:save`, and `chats:save-as` for a split pane under its own `sessionId`), `ListSessionsUseCase`, `SwitchSessionUseCase`, `AdoptSessionUseCase` (`session:adopt`, loads a session under an additional pane's identity), `DeleteSessionUseCase`, `LoadActiveStatsUseCase`, `AggregateStatsUseCase`.
@@ -41,7 +41,7 @@ Persists each project's chat history on disk, with a native-agent identity per s
 
 ## Persistence
 
-`~/.devia-app/sessions/<project>/session-<uuid>.json`; `~/.devia-app/projects/<key>/` index. `preferredAgentId` is an optional string inside the session file.
+`~/.devia-app/projects/<key>/session-<uuid>.json`. `preferredAgentId` is an optional string inside the session file.
 
 ## Config
 
@@ -51,6 +51,8 @@ None specific.
 
 - Persistence for an additional pane is saved under the REAL base project with its own `sessionId` (not a synthetic folder), so `listSessions(base)` lists it and it survives restarts.
 - `closePane` and adoption call `flushSave(key)` BEFORE `clearChat(key)`, else a pending debounced save persists an empty transcript.
+- An unreadable `session-*.json` (truncated, empty, wrong types) is renamed to `session-*.json.corrupt` the next time the project's sessions are listed (T-685): it stops being listed but is never deleted. Files younger than 30 s are left alone because writes are not atomic. Still open: a UI notice for set-aside files, and opening a future `schemaVersion` read-only.
+- `messageCount` in the session list ignores `system` markers ("session reset"), so a fresh session reads 0, matching its "(sin mensajes)" title (T-676).
 - Rebuild of messages after load uses `PersistedAgentEvent`; usage fields must be added there to survive reload ([session-stats.md](session-stats.md)).
 
 ## Tests

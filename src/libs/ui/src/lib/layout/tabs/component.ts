@@ -45,8 +45,18 @@ export class TabsComponent {
   readonly value = model<string | null>(null);
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
   readonly variant = input<TabsVariant>('underline');
+  /** Prefix for the tab/panel DOM ids so several tab lists with the same tab ids (split panes) stay unique. */
+  readonly idScope = input('');
   readonly useViewTransition = input(true, { transform: booleanAttribute });
   readonly valueChange = output<string>();
+
+  protected tabDomId(id: string): string {
+    return this.idScope() ? `${this.idScope()}-tab-${id}` : `tab-${id}`;
+  }
+
+  protected panelDomId(id: string): string {
+    return this.idScope() ? `${this.idScope()}-panel-${id}` : `panel-${id}`;
+  }
 
   protected selectTab(tab: TabItem): void {
     if (tab.disabled) return;

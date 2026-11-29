@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, output, signal, untracked } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { LucideSparkles } from '@lucide/angular';
 import { ButtonComponent, IconComponent } from '@devia/ui';
@@ -27,6 +27,11 @@ export class StarterKitIntroComponent {
 
   readonly details = output<void>();
   readonly view = signal<StarterKitView | null>(null);
+  /**
+   * T-666: while the mandatory workspace modal is up, the card would sit under its veil,
+   * visible but not usable. It waits for a configured workspace.
+   */
+  readonly shown = computed(() => (this.state.config()?.hasWorkspace === true ? this.view() : null));
 
   constructor() {
     effect(() => {

@@ -101,7 +101,9 @@ export class FsConfigRepository implements ConfigRepository {
       remoteControl: mergedRemoteControl,
       ...(mergedCrossAgent !== undefined && { crossAgent: mergedCrossAgent }),
     };
-    fs.writeFileSync(this.configPath(), JSON.stringify(this.toDisk(this.cache), null, 2));
+    // 0600: the config holds the Telegram token; chmod also fixes files created before.
+    fs.writeFileSync(this.configPath(), JSON.stringify(this.toDisk(this.cache), null, 2), { mode: 0o600 });
+    try { fs.chmodSync(this.configPath(), 0o600); } catch { /* best effort (e.g. Windows) */ }
     return this.cache;
   }
 

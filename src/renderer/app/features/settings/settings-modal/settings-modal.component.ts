@@ -1,5 +1,5 @@
 import { DEFAULT_AGENT_ID } from '../../../../../shared/domain/agent';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Dialog } from '@angular/cdk/dialog';
 import { SessionImportModalComponent } from '../../session-import/session-import-modal.component';
 import type { MenuActionItemDef } from '@devia/ui';
@@ -75,6 +75,13 @@ export class SettingsModalComponent implements OnInit {
   readonly LucideX = LucideX;
 
   readonly isDark  = signal(isDarkTheme(resolveTheme()));
+  /** T-697: language shown in the dialog. Previewed live, persisted by Save, reverted on cancel. */
+  readonly language = signal('');
+  private initialLanguage = '';
+  private readonly languagePreview = effect(() => {
+    const lang = this.language();
+    if (lang) untracked(() => this.i18n.previewLanguage(lang));
+  });
   readonly isSharp = signal(resolveStyle() === 'sharp' || isNavyTheme(resolveTheme()));
   private initialTheme: Theme = resolveTheme();
   private initialStyle: 'rounded' | 'sharp' = resolveStyle();
@@ -110,6 +117,7 @@ export class SettingsModalComponent implements OnInit {
    *  (the language switcher lives in this very modal). */
   readonly sections = computed<ModalNavSection[]>(() => {
     this.i18n.currentLanguage();
+    this.language(); // the previewed language also re-translates the rail
     return [
       { id: 'workspace', label: this.translate.instant('modals.settings.tab_workspace'), icon: LucideFolder },
       { id: 'execution', label: this.translate.instant('modals.settings.tab_execution'), icon: LucideRocket },
@@ -178,6 +186,7 @@ export class SettingsModalComponent implements OnInit {
     // Appearance is applied live (localStorage) but reverts on close-without-save.
     // Tracking it here marks the form dirty so Save enables and commits it.
     appearance: { dark: this.isDark(), sharp: this.isSharp() },
+    language: this.language(),
   }));
   readonly hasChanges = computed(() => {
     const persisted = this.persistedSnapshot();
@@ -267,12 +276,15 @@ export class SettingsModalComponent implements OnInit {
 
     this.initialTheme = settingsThemeKey(this.isDark(), this.isSharp());
     this.initialStyle = this.isSharp() ? 'sharp' : 'rounded';
+    this.initialLanguage = this.i18n.currentLanguage();
+    this.language.set(this.initialLanguage);
     this.persistedSnapshot.set(this.currentSnapshot());
 
     // Revert the live preview if the user dismisses the dialog without
     // pressing Save (mat-dialog-close button, Esc, backdrop click).
     this.ref?.closed.subscribe((saved) => {
       if (saved === true) return;
+      this.i18n.previewLanguage(this.initialLanguage);
       const currentTheme = settingsThemeKey(this.isDark(), this.isSharp());
       const currentStyle = this.isSharp() ? 'sharp' : 'rounded';
       if (currentTheme !== this.initialTheme) {
@@ -383,6 +395,10 @@ export class SettingsModalComponent implements OnInit {
       // peek-then-close after save doesn't roll them back.
       this.initialTheme = settingsThemeKey(this.isDark(), this.isSharp());
       this.initialStyle = this.isSharp() ? 'sharp' : 'rounded';
+      if (this.language() !== this.initialLanguage) {
+        this.i18n.setLanguage(this.language());
+        this.initialLanguage = this.language();
+      }
 
       const agentId = this.selectedAgentId();
       // S-53: Settings sets the GLOBAL default, so the focused pane only changes agent

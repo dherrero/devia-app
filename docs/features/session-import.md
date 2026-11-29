@@ -41,7 +41,7 @@ Let a user who already used a CLI agent bring existing sessions into Devia, with
 
 ## Persistence
 
-Writes imported sessions into `~/.devia-app/sessions/` ([sessions.md](sessions.md)). Reads `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`), `~/.codex/sessions`, `~/.grok/grok.db`.
+Writes imported sessions into `~/.devia-app/projects/<key>/` ([sessions.md](sessions.md)). Reads `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`), `~/.codex/sessions`, `~/.grok/grok.db`.
 
 ## Config
 

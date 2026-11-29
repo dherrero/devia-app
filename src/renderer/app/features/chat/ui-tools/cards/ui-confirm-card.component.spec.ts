@@ -68,4 +68,18 @@ describe('UiConfirmCardComponent (S-25 F2.4)', () => {
 
     expect(el.querySelector('.dsm-confirm')).toBeNull();
   });
+
+  it('T-681: on a destructive action the safe answer is primary and "yes" is the dangerous button', async () => {
+    const { el } = await render({ action: 'rm -rf dist', danger: true });
+    const variantOf = (id: string): string | null => el.querySelector(`[data-testid="${id}"] button`)?.className ?? null;
+    expect(variantOf('confirm-no')).toContain('primary');
+    expect(variantOf('confirm-yes')).toContain('danger');
+  });
+
+  it('T-681: a normal action keeps "yes" as the primary button', async () => {
+    const { el } = await render({ action: 'x' });
+    const variantOf = (id: string): string | null => el.querySelector(`[data-testid="${id}"] button`)?.className ?? null;
+    expect(variantOf('confirm-yes')).toContain('primary');
+    expect(variantOf('confirm-no')).not.toContain('primary');
+  });
 });

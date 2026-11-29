@@ -1,8 +1,5 @@
 :host {
-  position: absolute;
-  right: 1rem;
-  bottom: calc(var(--dv-statusbar-h, 0px) + 0.875rem);
-  z-index: 210;
+  display: block;
   pointer-events: none;
 }
 .ds-kit-intro {

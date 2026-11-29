@@ -102,7 +102,7 @@ Gestión de proyectos y configuración de usuario.
 - **IPC**: `projects:list`, `projects:create`, `projects:delete`, `projects:rename`, `config:get`, `config:set`, `workspace:pick-folder`.
 
 ### `sessions`
-Historial de chat por proyecto, persistido como JSON en `~/.devia-app/sessions/`.
+Historial de chat por proyecto, persistido como JSON en `~/.devia-app/projects/<key>/`.
 
 - **`fs-session-store.ts`**: save/load/list con validación `parsePersistedSession()` en cada lectura y escritura. Guard de path traversal via `resolveInsideWorkspace`.
 - **IPC**: `sessions:list`, `sessions:load`, `sessions:save`, `sessions:delete`, `sessions:switch`.

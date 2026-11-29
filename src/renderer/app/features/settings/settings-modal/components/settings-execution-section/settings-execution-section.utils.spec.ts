@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DetectedAgentView } from '../../../../../../types/devia';
-import { filterVisibleAgents, getNextAgentPanelState, patchCrossAgent } from './settings-execution-section.utils';
+import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCrossAgent } from './settings-execution-section.utils';
 import { DEFAULT_CROSS_AGENT_CONFIG } from '../../../../../../../shared/domain/cross-agent-config';
 
 function agent(overrides: Partial<DetectedAgentView> & Pick<DetectedAgentView, 'id' | 'name'>): DetectedAgentView {
@@ -122,5 +122,21 @@ describe('patchCrossAgent (S-56)', () => {
 
   it('caps the concurrency at the global maximum', () => {
     expect(patchCrossAgent(base, { maxConcurrent: '99' }).maxConcurrent).toBe(8);
+  });
+});
+
+describe('agentTestVerdict (T-690)', () => {
+  it('only calls an agent ready when the binary runs AND the sign-in is confirmed', () => {
+    expect(agentTestVerdict({ available: true, authStatus: 'ok' })).toBe('ready');
+  });
+  it('does not show a green check for a binary that has no session', () => {
+    expect(agentTestVerdict({ available: true, authStatus: 'missing' })).toBe('no_auth');
+  });
+  it('says the sign-in is unverified when the agent cannot tell', () => {
+    expect(agentTestVerdict({ available: true, authStatus: 'unknown' })).toBe('unverified');
+    expect(agentTestVerdict({ available: true })).toBe('unverified');
+  });
+  it('is unavailable when the binary is not usable', () => {
+    expect(agentTestVerdict({ available: false, authStatus: 'ok' })).toBe('unavailable');
   });
 });

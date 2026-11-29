@@ -52,9 +52,9 @@ export class StatusbarComponent {
 
   readonly modeLabel = computed(() => {
     switch (this.mode()) {
-      case 'plan':       return 'mode.plan_label';
-      case 'apply':      return 'mode.apply_label';
-      case 'apply-yolo': return 'mode.yolo_label';
+      case 'plan':       return 'statusbar.mode_plan';
+      case 'apply':      return 'statusbar.mode_apply';
+      case 'apply-yolo': return 'statusbar.mode_yolo';
     }
   });
 

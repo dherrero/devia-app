@@ -7,9 +7,9 @@
 .agent-picker {
   display: flex;
   flex-direction: column;
-  background: var(--dv-surface, #1e1e1e);
-  color: var(--dv-text, #e6e6e6);
-  border-radius: var(--dv-radius-md, 8px);
+  background: var(--dv-surf);
+  color: var(--dv-fg);
+  border-radius: var(--dv-r-md);
   overflow: hidden;
 }
 
@@ -18,7 +18,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--dv-border, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--dv-bor);
 
   .title {
     font-weight: 600;
@@ -26,7 +26,7 @@
   }
 
   .ic {
-    color: var(--dv-text-muted, #9aa0a6);
+    color: var(--dv-muted);
   }
 }
 
@@ -35,11 +35,11 @@
   margin: 0;
   padding: 0.5rem 1rem 0;
   font-size: 0.8rem;
-  color: var(--dv-text-muted, #9aa0a6);
+  color: var(--dv-muted);
 }
 
 .ap-warn {
-  color: var(--dv-warning, #e0a43b);
+  color: var(--dv-warn);
 }
 
 .ap-list {
@@ -56,7 +56,7 @@
   padding: 0.4rem 0.625rem;
   background: none;
   border: 0;
-  border-radius: var(--dv-radius-sm, 6px);
+  border-radius: var(--dv-r-sm);
   color: inherit;
   font: inherit;
   font-size: 0.85rem;
@@ -64,17 +64,17 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--dv-surface-hover, rgba(255, 255, 255, 0.06));
+    background: var(--dv-surf-2);
   }
 
   &.current .name {
-    color: var(--dv-accent, #6ea8fe);
+    color: var(--dv-acc);
     font-weight: 600;
   }
 
   .aic {
     flex: 0 0 auto;
-    color: var(--dv-text-muted, #9aa0a6);
+    color: var(--dv-muted);
   }
 
   .name {
@@ -86,7 +86,7 @@
 
   .check {
     flex: 0 0 auto;
-    color: var(--dv-accent, #6ea8fe);
+    color: var(--dv-acc);
   }
 }
 
@@ -96,7 +96,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem 0.75rem;
-  border-top: 1px solid var(--dv-border, rgba(255, 255, 255, 0.08));
+  border-top: 1px solid var(--dv-bor);
 
   .link {
     display: inline-flex;
@@ -105,13 +105,13 @@
     background: none;
     border: 0;
     padding: 0;
-    color: var(--dv-text-muted, #9aa0a6);
+    color: var(--dv-muted);
     font: inherit;
     font-size: 0.8rem;
     cursor: pointer;
 
     &:hover {
-      color: var(--dv-text, #e6e6e6);
+      color: var(--dv-fg);
     }
   }
 

@@ -189,4 +189,15 @@ describe('MessagesFeedComponent (HT-CH-03)', () => {
       expect(el().querySelector('.worker-head')).toBeNull();
     });
   });
+
+  it('T-683: does not draw an empty finished assistant message, but keeps one with text', () => {
+    fixture.componentRef.setInput('messages', [
+      makeMessage({ id: 'u', role: 'user', text: 'hola' }),
+      makeMessage({ id: 'a-empty', role: 'assistant', text: '' }),
+      makeMessage({ id: 'a-text', role: 'assistant', text: 'respuesta' }),
+    ]);
+    fixture.detectChanges();
+    const bubbles = (fixture.nativeElement as HTMLElement).querySelectorAll('ds-message-bubble');
+    expect(bubbles.length).toBe(2);
+  });
 });

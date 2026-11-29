@@ -14,7 +14,9 @@
          activity bar. -->
     <ds-chat-header [projectName]="leafName()"
                     [projectPath]="state.selectedProject()!"
+                    [workspaceRoot]="state.config()?.workspaceRoot ?? ''"
                     [view]="view()"
+                    [paneId]="runKey() ?? ''"
                     [running]="currentRunning()"
                     [changesCount]="state.gitInfo()?.changedCount ?? 0"
                     [unisolated]="unisolated()"

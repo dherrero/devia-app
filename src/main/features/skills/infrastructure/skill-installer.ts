@@ -8,6 +8,7 @@ import type {
   SkillsRunResult,
   SkillAgent,
 } from '../../../../shared/domain/skill';
+import { skillNameError } from '../../../../shared/domain/skill';
 import { agentById } from '../domain/agent-map';
 import {
   cleanup as cleanupSource,
@@ -134,6 +135,12 @@ export class SkillInstaller {
       //    name (frontmatter or directory name).
       const found = findSkillsByName(scanRoot, names);
       for (const name of names) {
+        // T-693: a name like "[esto no es yaml valido" would become a folder and a symlink.
+        const nameError = skillNameError(name);
+        if (nameError !== null) {
+          pushLine(`! Skill "${name}" no instalada: ${nameError}`);
+          continue;
+        }
         const srcSkillDir = found.get(name);
         if (!srcSkillDir) {
           pushLine(`! Skill "${name}" no encontrada en la fuente`);

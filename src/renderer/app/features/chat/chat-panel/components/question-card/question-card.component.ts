@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ButtonComponent, DvAiBubbleComponent, IconComponent } from '@devia/ui';
 import { TranslateModule } from '@ngx-translate/core';
-import { LucidePlus } from '@lucide/angular';
+import { LucideCheck, LucidePlus } from '@lucide/angular';
+import { joinMultiSelectValues } from '../../../../../../../shared/domain/question-ask';
 import type { QuestionAskEvent, QuestionOption, QuestionPrompt } from '../../../../../../types/devia';
 
 type SelectionMap = Record<string, readonly string[]>;
@@ -30,6 +31,7 @@ type RenderQuestionPrompt = QuestionPrompt & { key: string; multiSelect: boolean
 })
 export class QuestionCardComponent {
   readonly LucidePlus = LucidePlus;
+  readonly LucideCheck = LucideCheck;
   /** Null or the current pending question for the selected project. */
   readonly question = input<QuestionAskEvent | null>(null);
   /** Emitted with the chosen option label when the user clicks an option pill. */
@@ -89,7 +91,7 @@ export class QuestionCardComponent {
         const values = this.selected()[prompt.key] ?? [];
         if (values.length === 0) return null;
         const label = prompt.header ?? prompt.question;
-        return `${label}: ${values.join(', ')}`;
+        return `${label}: ${joinMultiSelectValues(values)}`;
       })
       .filter((line): line is string => line !== null);
     if (lines.length === 0) return;

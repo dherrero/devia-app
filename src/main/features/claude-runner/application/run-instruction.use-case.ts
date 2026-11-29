@@ -434,6 +434,12 @@ export class RunInstructionUseCase {
      */
     isLiveSessionWorktree?: (workdir: string) => boolean;
     /**
+     * T-684: true when the project folder is still on disk. Without it a deleted
+     * project failed as `spawn <agent> ENOENT` (Node blames the binary for a missing
+     * cwd). Absent = no check.
+     */
+    projectDirExists?: (absPath: string) => boolean;
+    /**
      * S-40: which per-turn context block each native session already has, so an
      * unchanged one is not repeated. Defaults to a fresh in-memory tracker.
      */
@@ -544,6 +550,15 @@ export class RunInstructionUseCase {
     if (!cwdResult.ok) {
       console.log(`[devia:run] early-exit: cwd invalid — ${cwdResult.error}`);
       handlers.onProcessEnd({ runId, code: 1, error: cwdResult.error });
+      return;
+    }
+    if (this.deps.projectDirExists && !this.deps.projectDirExists(cwdResult.resolvedPath)) {
+      console.log(`[devia:run] early-exit: project folder missing — ${cwdResult.resolvedPath}`);
+      handlers.onProcessEnd({
+        runId,
+        code: 1,
+        error: `La carpeta del proyecto ya no existe: ${cwdResult.resolvedPath}. Quita el proyecto o restaura la carpeta.`,
+      });
       return;
     }
     let cwd = cwdResult.resolvedPath;

@@ -63,6 +63,7 @@ Decides WHAT a run needs (mode, composed system prompt, Devia's and the user's M
 - `Workflow` (Claude's built-in multi-agent tool, ~4.5k tokens of cached prefix) is disallowed in every mode except `plan` through the Claude mapper's `disallowedTools(mode)`.
 - "Accept plan" cannot change the mode of the run in flight (flags are fixed in argv): the tool result tells the agent to end its turn, Devia switches the session mode and queues a follow-up instruction.
 - Anything volatile (channel, mode, tools on offer, worktree notice) must NOT live in a frozen system prompt: see the per-turn-context section of [agents.md](agents.md).
+- `.claude/settings.local.json` is kept out of git without touching the user's tree: in a git repo Devia appends it to `.git/info/exclude` (never creates a versioned `.gitignore`); outside a repo, or when `.git` is a pointer file, it falls back to `.gitignore`. Other agents' own config folders (`.gemini/`, …) are created by those CLIs and are not excluded (T-672).
 - The grants file `.claude/settings.local.json` is read from the run's cwd, so grants stay on the effective cwd while memory/kanban identity uses the base checkout.
 
 ## Tests

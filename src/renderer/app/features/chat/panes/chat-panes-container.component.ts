@@ -69,6 +69,8 @@ export class ChatPanesContainerComponent {
 
   // A pane awaiting close confirmation (process running) — drives the modal.
   readonly pendingClose = signal<Pane | null>(null);
+  /** T-688: why the close modal is up — an agent still running, or uncommitted work in the worktree. */
+  readonly closeReason = signal<{ kind: 'running' } | { kind: 'dirty'; count: number }>({ kind: 'running' });
 
   readonly columns = computed(() => this.layout().columns);
   readonly focusedPaneId = computed(() => this.layout().focusedPaneId);
@@ -300,25 +302,28 @@ export class ChatPanesContainerComponent {
     if (pane.id === 'primary') return; // anchor — never closed
     const key = this.runKeyFor(pane);
     if (key && this.state.isRunning(key)) {
+      this.closeReason.set({ kind: 'running' });
       this.pendingClose.set(pane);
       return;
     }
-    if (await this.isWorktreeDirty(pane)) {
+    const dirty = await this.worktreeChangedCount(pane);
+    if (dirty > 0) {
+      this.closeReason.set({ kind: 'dirty', count: dirty });
       this.pendingClose.set(pane);
       return;
     }
     await this.closePane(pane);
   }
 
-  /** True when the pane's worktree has uncommitted changes. Best-effort: a
-   *  never-run pane (no worktree yet) or a non-isolated pane reads as clean. */
-  private async isWorktreeDirty(pane: Pane): Promise<boolean> {
-    if (!this.isolatedFor(pane)) return false;
+  /** Number of uncommitted changes in the pane's worktree. Best-effort: a
+   *  never-run pane (no worktree yet) or a non-isolated pane reads as clean (0). */
+  private async worktreeChangedCount(pane: Pane): Promise<number> {
+    if (!this.isolatedFor(pane)) return 0;
     try {
       const info = await this.api.getGitInfo(pane.sessionRef.workdir);
-      return (info?.changedCount ?? 0) > 0;
+      return info?.changedCount ?? 0;
     } catch {
-      return false;
+      return 0;
     }
   }
 

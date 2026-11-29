@@ -290,3 +290,41 @@ describe('grantClaudeWorkBranchAccess (S-60)', () => {
     expect(fs.readFileSync(settingsPath(), 'utf8')).toBe('{ not json');
   });
 });
+
+describe('local settings stay out of the user\'s git changes (T-672)', () => {
+  let dir: string;
+  beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-claude-git-')); });
+  afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+
+  it('in a git repo the entry goes to .git/info/exclude and NO .gitignore is created', () => {
+    fs.mkdirSync(path.join(dir, '.git'));
+    grantClaudeMcpAccess(dir, ['devia-kanban']);
+
+    expect(fs.existsSync(path.join(dir, '.gitignore'))).toBe(false);
+    const exclude = fs.readFileSync(path.join(dir, '.git', 'info', 'exclude'), 'utf8');
+    expect(exclude).toContain('.claude/settings.local.json');
+  });
+
+  it('does not duplicate the entry on a second run', () => {
+    fs.mkdirSync(path.join(dir, '.git'));
+    grantClaudeMcpAccess(dir, ['devia-kanban']);
+    grantClaudeMcpAccess(dir, ['devia-memory']);
+    const exclude = fs.readFileSync(path.join(dir, '.git', 'info', 'exclude'), 'utf8');
+    expect(exclude.split('\n').filter((l) => l.trim() === '.claude/settings.local.json')).toHaveLength(1);
+  });
+
+  it('respects an existing .gitignore that already covers it (touches nothing)', () => {
+    fs.mkdirSync(path.join(dir, '.git'));
+    fs.writeFileSync(path.join(dir, '.gitignore'), '.claude/\n');
+    grantClaudeMcpAccess(dir, ['devia-kanban']);
+    expect(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8')).toBe('.claude/\n');
+    expect(fs.existsSync(path.join(dir, '.git', 'info', 'exclude'))).toBe(false);
+  });
+
+  it('keeps an existing exclude file and appends on its own line', () => {
+    fs.mkdirSync(path.join(dir, '.git', 'info'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.git', 'info', 'exclude'), '*.log');
+    grantClaudeMcpAccess(dir, ['devia-kanban']);
+    expect(fs.readFileSync(path.join(dir, '.git', 'info', 'exclude'), 'utf8')).toBe('*.log\n.claude/settings.local.json\n');
+  });
+});

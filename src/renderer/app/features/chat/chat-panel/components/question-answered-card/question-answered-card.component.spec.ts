@@ -120,3 +120,28 @@ describe('QuestionAnsweredCardComponent', () => {
     expect(selected.map((s) => s.textContent?.trim())).toEqual(['Dog', 'Blue']);
   });
 });
+
+describe('QuestionAnsweredCardComponent — labels with commas (T-650)', () => {
+  const labels = ['Chat y composer', 'Proyectos, sesiones y split-view', 'Ajustes, agentes, MCP', 'Git, Cambios y revisión', 'Kanban'];
+  const input = { questions: [{ question: '¿Qué áreas cubrir?', multiSelect: true, options: labels.map((label) => ({ label })) }] };
+
+  async function selectedFor(result: string): Promise<{ selected: string[]; free: string | null }> {
+    const fixture = await mount({ id: 'toolu_c', name: 'devia_ask_user', input, result });
+    const prompts = (fixture.componentInstance as unknown as {
+      prompts(): Array<{ options: Array<{ label: string; selected: boolean }>; freeAnswer: string | null }>;
+    }).prompts();
+    return { selected: prompts[0]!.options.filter((o) => o.selected).map((o) => o.label), free: prompts[0]!.freeAnswer };
+  }
+
+  it('marks exactly the picked options when their labels contain commas (new "; " separator)', async () => {
+    const r = await selectedFor('Chat y composer; Proyectos, sesiones y split-view; Ajustes, agentes, MCP; Kanban');
+    expect(r.selected).toEqual(['Chat y composer', 'Proyectos, sesiones y split-view', 'Ajustes, agentes, MCP', 'Kanban']);
+    expect(r.free).toBeNull();
+  });
+
+  it('still resolves an answer saved with ", " (old data), without a bogus free-text chip', async () => {
+    const r = await selectedFor('Chat y composer, Proyectos, sesiones y split-view, Kanban');
+    expect(r.selected).toEqual(['Chat y composer', 'Proyectos, sesiones y split-view', 'Kanban']);
+    expect(r.free).toBeNull();
+  });
+});

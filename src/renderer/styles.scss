@@ -207,6 +207,10 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'ss01', 'cv11';
+  // T-632: what is shown must be what is written. The mono font (JetBrains Mono) fuses `<=`, `=>`,
+  // `===`, `!=`, `->` into one glyph through contextual alternates; in a diff or a code block that
+  // misleads a reviewer. Inherited everywhere (diff rows, chat code, tool cards), so it is set once.
+  font-variant-ligatures: none;
   overflow: hidden;
 }
 

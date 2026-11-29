@@ -14,7 +14,8 @@
     }
 
     <div class="dsm-confirm__actions">
-      <dv-button variant="secondary" size="sm" (clicked)="answer('no')">
+      <!-- T-681: on a destructive action the safe answer is the primary one and "yes" is marked as dangerous. -->
+      <dv-button [variant]="danger() ? 'primary' : 'secondary'" size="sm" data-testid="confirm-no" (clicked)="answer('no')">
         {{ 'ui_tools.confirm.no' | translate }}
       </dv-button>
       @if (canAlwaysAllow()) {
@@ -22,7 +23,7 @@
           {{ 'ui_tools.confirm.always' | translate }}
         </dv-button>
       }
-      <dv-button variant="primary" size="sm" (clicked)="answer('yes')">
+      <dv-button [variant]="danger() ? 'danger' : 'primary'" size="sm" data-testid="confirm-yes" (clicked)="answer('yes')">
         {{ 'ui_tools.confirm.yes' | translate }}
       </dv-button>
     </div>

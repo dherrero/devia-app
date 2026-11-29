@@ -167,6 +167,12 @@ describe('AppStateService — effective agent (S-53)', () => {
       expect(service.activeModel()).toBeNull();
     });
 
+    it('T-671: ignores the CLI pseudo-model <synthetic> in the stream, the snapshot and the messages', () => {
+      service.sessionStats.set(new Map([['proj-a', stats('codex', '<synthetic>')]]));
+      service.chats.set(new Map([['proj-a', [{ id: 'm', role: 'assistant', text: 'x', agentId: 'codex', model: '<synthetic>' } as never]]]));
+      expect(service.activeModel()).toBe('gpt-5-codex'); // the configured model, not the chip of a model that never ran
+    });
+
     it("still shows the effective agent's own last model", () => {
       service.sessionStats.set(new Map([['proj-a', stats('codex', 'gpt-5-codex-high')]]));
       expect(service.activeModel()).toBe('gpt-5-codex-high');

@@ -250,6 +250,17 @@ describe('ChatPanesContainerComponent (S-13 T-143)', () => {
     expect(c.pendingClose()?.id).toBe(pane.id);
     expect(paneCount(c.layout())).toBe(2);
     expect(api.stopProject).not.toHaveBeenCalled();
+    // T-688: the modal says WHY — unsaved work, not "an agent is working".
+    expect(c.closeReason()).toEqual({ kind: 'dirty', count: 3 });
+  });
+
+  it('T-688: a running pane is reported as running, not as unsaved work', async () => {
+    const c = build().componentInstance;
+    await c.onSplit(0);
+    const pane = c.layout().columns[1].panes[0];
+    state._running.add(pane.sessionRef.sessionId);
+    await c.onRequestClose(pane);
+    expect(c.closeReason()).toEqual({ kind: 'running' });
   });
 
   it('the primary pane cannot be closed', async () => {

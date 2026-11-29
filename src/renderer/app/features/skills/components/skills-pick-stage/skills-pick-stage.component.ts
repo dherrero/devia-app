@@ -47,6 +47,7 @@ export class SkillsPickStageComponent {
   }
 
   toggleSkill(name: string): void {
+    if (this.skills().some((s) => s.name === name && s.invalid)) return;
     const next = new Set(this.selected());
     if (next.has(name)) next.delete(name); else next.add(name);
     this.selected.set(next);
@@ -54,7 +55,7 @@ export class SkillsPickStageComponent {
 
   toggleAll(value: boolean): void {
     if (value) {
-      this.selected.set(new Set(this.skills().map((s) => s.name)));
+      this.selected.set(new Set(this.skills().filter((s) => !s.invalid).map((s) => s.name)));
     } else {
       this.selected.set(new Set<string>());
     }

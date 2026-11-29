@@ -29,7 +29,11 @@
     }
   </div>
   <ds-statusbar />
-  <ds-toasts />
-  <ds-upgrade-toast />
-  <ds-starter-kit-intro (details)="openSettings('starter-kit')" />
+  <!-- T-667: one stack for every transient notice, top-right under the title bar. At the
+       bottom they sat on the composer's Send/Stop buttons exactly when those are needed. -->
+  <div class="dsm-notices">
+    <ds-toasts />
+    <ds-upgrade-toast />
+    <ds-starter-kit-intro (details)="openSettings('starter-kit')" />
+  </div>
 </div>

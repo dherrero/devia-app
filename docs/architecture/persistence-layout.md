@@ -12,7 +12,7 @@ Verified: b08bff62130756f1e2eb66ac2578efbef65c2823
 | `window-state.json` | last window bounds + maximized flag (`src/main/shell/window-state.ts`) | shell |
 | `bases.json` | "new from base" templates | [workspace](../features/workspace.md) |
 | `agent-defs.json` | user-defined agents (incl. ACP) | [cli-adapters](../features/cli-adapters.md) |
-| `sessions/<project>/session-<uuid>.json` | chat history, stats, run mode, workdir | [sessions](../features/sessions.md) |
+| `projects/<key>/session-<uuid>.json` | chat history, stats, run mode, workdir | [sessions](../features/sessions.md) |
 | `projects/<key>/` | per-project data: session index, `kanban.json`, `memory.json`, `ui-confirmations.json` | sessions, [sdd](../features/sdd.md), [memory](../features/memory.md), [ui-tools](../features/ui-tools.md) |
 | `memory-global.json` | personal-scope memory | [memory](../features/memory.md) |
 | `queues.json` | per-session instruction queues | [queue](../features/queue.md) |

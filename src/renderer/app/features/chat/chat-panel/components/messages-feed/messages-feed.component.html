@@ -23,6 +23,8 @@
         <ds-ui-todo-card [input]="{ items: msg.todo ?? [] }" />
       } @else if (msg.kind === 'plan') {
         <ds-plan-message [msg]="msg" />
+      } @else if (isEmptyAssistant(msg)) {
+        <!-- T-683: no content to show (login failure, early exit) — the error card says it all. -->
       } @else {
         <ds-message-bubble
           [msg]="msg"

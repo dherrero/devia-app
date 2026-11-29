@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ElectronApiService } from './electron-api.service';
-import { ToastService } from './toast.service';
+import { HANDOFF_PENDING_TOAST_TAG, ToastService } from './toast.service';
 import { agentErrorText } from '../utils/agent-error-text';
 import { applyStyle, applyTheme, resolveStyle, resolveTheme } from '../theme/accent-palettes';
 import type {
@@ -13,6 +13,8 @@ import type {
 import type { RunMode } from '../../features/chat/chat-panel/models/run-mode.model';
 import { diffSignature, reconcileComments } from '../../../../shared/domain/review-comment';
 import type { ReviewComment, ReviewSide } from '../../../../shared/domain/review-comment';
+import { INTERRUPTED_FALLBACK_TEXT, withInterruptedMarker } from '../../../../shared/domain/interrupted-run';
+import { isRealModel } from '../../../../shared/domain/model-name';
 import type { BranchRef, BranchCheckoutRef } from '../../../../shared/domain/git';
 import { getModelContextLength } from '../../../../shared/domain/context-budget';
 import { buildSessionStats } from '../../../../shared/domain/session-stats';
@@ -441,19 +443,19 @@ export class AppStateService implements OnDestroy {
     const project = this.focusedKey();
     if (!project) return null;
     const stream = this.assistantStreams().get(project);
-    if (stream?.model) return stream.model;
+    if (isRealModel(stream?.model)) return stream.model;
     // S-53: a session can change agent mid-way, so a recorded model only counts when
     // it was produced by the agent that runs NOW; otherwise the footer would keep
     // showing the previous agent's model.
     const agentId = this.effectiveAgentId();
     const isCurrent = (id: string | undefined): boolean => id === undefined || agentId === '' || id === agentId;
     const snap = this.sessionStats().get(project);
-    if (snap?.model && isCurrent(snap.agentId)) return snap.model;
+    if (isRealModel(snap?.model) && isCurrent(snap.agentId)) return snap.model;
     const msgs = this.chats().get(project);
     if (msgs) {
       for (let i = msgs.length - 1; i >= 0; i--) {
         const m = msgs[i];
-        if (m.role === 'assistant' && !m.worker && m.model && isCurrent(m.agentId)) return m.model;
+        if (m.role === 'assistant' && !m.worker && isRealModel(m.model) && isCurrent(m.agentId)) return m.model;
       }
     }
     const cfg = this.config();
@@ -704,6 +706,17 @@ export class AppStateService implements OnDestroy {
     }
   }
 
+  /** T-680: a transcript that ends with an unanswered user message was cut short by an app close. */
+  private markInterruptedTail(messages: ChatMessage[], key?: string): ChatMessage[] {
+    // A run still live on this key is not interrupted (renderer reload while main keeps working).
+    if (key !== undefined && this.isRunning(key)) return messages;
+    // `instant` returns the KEY itself when the language file has not loaded yet or lacks it, and
+    // the marker is persisted: never let a raw key reach the transcript.
+    const translated = this.translate.instant('chat.run_interrupted') as string;
+    const text = translated && translated !== 'chat.run_interrupted' ? translated : INTERRUPTED_FALLBACK_TEXT;
+    return withInterruptedMarker(messages, text) as ChatMessage[];
+  }
+
   private async hydrateChats() {
     try {
       const loaded = await this.api.loadChats() as Record<string, ChatMessage[]>;
@@ -715,7 +728,8 @@ export class AppStateService implements OnDestroy {
           // deterministically. Falls back to the existing compacted shape
           // when events[] is absent or malformed.
           const hydrated = messages.map(m => this.rehydrateFromEvents(m));
-          map.set(projectPath, hydrated);
+          // T-680: the app starts with nothing running, so an unanswered user tail was interrupted.
+          map.set(projectPath, this.markInterruptedTail(hydrated, projectPath));
         }
       }
       this.chats.set(map);
@@ -758,10 +772,35 @@ export class AppStateService implements OnDestroy {
   }
 
   async reloadProjects() {
-    const list = await this.api.listProjects(this.navPath());
+    const nav = this.navPath();
+    const list = await this.api.listProjects(nav);
     this.projects.set(list);
+    // The user may have navigated while the listing was in flight: a listing of another
+    // folder says nothing about whether the selected project still exists.
+    if (this.navPath() === nav) this.dropVanishedSelection(list);
     this.reconcileRunning(list);
     this.syncPinnedFromVisible(list);
+  }
+
+  /**
+   * T-684: the selected project is a direct child of the folder just listed but is no
+   * longer in it (its folder was deleted outside Devia). Go back to "select a project"
+   * instead of showing a ghost with an enabled composer. Projects outside this level
+   * (nested, or in another folder) cannot be judged from this listing and are left alone.
+   */
+  private dropVanishedSelection(list: ProjectEntry[]): void {
+    const selected = this.selectedProject();
+    if (!selected) return;
+    const nav = this.navPath();
+    const idx = selected.lastIndexOf('/');
+    const parent = idx === -1 ? '' : selected.slice(0, idx);
+    if (parent !== nav) return;
+    if (list.some((p) => p.path === selected)) return;
+    this.selectedProject.set(null);
+    this.focusedWorkdir.set(null);
+    this.gitInfo.set(null);
+    this.availableSessions.set([]);
+    void this.api.setConfig({ lastProjectPath: '' });
   }
 
   /** Refresh the tech cache for any pinned project that happens to appear in
@@ -1006,6 +1045,8 @@ export class AppStateService implements OnDestroy {
       role: 'system',
       text: this.translate.instant('chat.session_reset'),
     });
+    // T-676: "this session started with X, context will be handed over" no longer holds.
+    this.toast.dismissTag(HANDOFF_PENDING_TOAST_TAG);
     await this.flushSave(key);
     // The available-sessions list is per base project (on disk).
     await this.refreshSessions(base);
@@ -1422,7 +1463,8 @@ export class AppStateService implements OnDestroy {
   loadSessionIntoKey(key: SessionKey, messages: ChatMessage[], stats?: SessionStats, runMode?: RunMode): void {
     this.restoreRunMode(key, runMode);
     const map = new Map(this.chats());
-    map.set(key, messages);
+    // T-680: only when no run is live on this key — a streaming turn is not an interrupted one.
+    map.set(key, this.markInterruptedTail(messages, key));
     this.chats.set(map);
     const statsMap = new Map(this.sessionStats());
     if (stats) statsMap.set(key, stats);
@@ -1706,7 +1748,14 @@ export class AppStateService implements OnDestroy {
           detail: { feature: e.cancelReason ?? 'agent-quota' },
         }));
       }
-      if (e.error && e.error !== 'busy' && e.error !== 'stopped' && (e.failoverReason !== 'quota_exceeded' || e.userError !== undefined)) {
+      // T-669: a failure reaches us twice — as an `error` stream event (classified, already a
+      // card on the assistant message) and again here as the exit code. When the stream already
+      // explained it, the exit adds a card only if it says something MORE specific.
+      const alreadyExplained = stream?.userError !== undefined
+        && e.cancelReason === undefined // a cancellation always gets its own message
+        && (e.userError === undefined || e.userError.code === 'unknown' || e.userError.code === stream.userError.code);
+      if (e.error && e.error !== 'busy' && e.error !== 'stopped' && !alreadyExplained
+          && (e.failoverReason !== 'quota_exceeded' || e.userError !== undefined)) {
         // REV-AGENT-CORE-011: structured cancellation gets a humanised label
         // and stamps `cancelReason` on the system message so the bubble can
         // hide the Retry button for user-initiated cancels.
@@ -1747,9 +1796,11 @@ export class AppStateService implements OnDestroy {
       // Clicking the toast jumps straight to that project's chat.
       if (stream && e.project !== this.selectedProject()
           && e.error !== 'busy' && e.error !== 'stopped') {
-        const leaf = e.project.split('/').pop() ?? e.project;
+        // T-689: a split pane runs under a synthetic key (a UUID); name its base project instead.
+        const base = this.sessionPersistence.get(e.project)?.baseProject ?? e.project;
+        const leaf = base.split('/').pop() ?? base;
         this.toast.show(this.translate.instant('app_state.process_finished', { project: leaf }), {
-          onClick: () => void this.navigateToProject(e.project),
+          onClick: () => void this.navigateToProject(base),
         });
       }
       // Branch/dirty may have shifted as Claude likely touched files.
@@ -2002,7 +2053,7 @@ export class AppStateService implements OnDestroy {
       case 'status':
         // TS-CLI-07: capture the model name reported in the initialising
         // status event. TS-CLI-08 will surface it in the status bar.
-        if (event.model) {
+        if (isRealModel(event.model)) {
           updated.model = event.model;
           changed = true;
         }

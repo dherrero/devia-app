@@ -16,6 +16,8 @@
  * functions only — NO Node.js / Electron / Angular imports.
  */
 
+import { isRealModel } from './model-name';
+
 /** One context-compaction event recorded for a session. `postTokens` may be
  *  absent when the CLI reports only the pre-compaction size. */
 export interface CompactionRecord {
@@ -118,12 +120,12 @@ export function buildSessionStats(opts: {
     const isWorker = m.worker !== undefined;
     if (!isWorker) turnCount++;
     if (!isWorker && m.agentId) lastAgentId = m.agentId;
-    if (!isWorker && m.model) lastModel = m.model;
+    if (!isWorker && isRealModel(m.model)) lastModel = m.model;
     const u = m.usage;
     if (!u) continue;
     if (u.costUsd !== undefined && u.costUsd > 0) {
       costUsd += u.costUsd;
-      const key = m.model ?? lastModel ?? 'unknown';
+      const key = (isRealModel(m.model) ? m.model : undefined) ?? lastModel ?? 'unknown';
       costByModel[key] = (costByModel[key] ?? 0) + u.costUsd;
     }
     if (isWorker) continue;

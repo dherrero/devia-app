@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { AppStateService } from './app-state.service';
 import { ElectronApiService } from './electron-api.service';
-import { ToastService } from './toast.service';
+import { HANDOFF_PENDING_TOAST_TAG, ToastService } from './toast.service';
 import {
   buildHandoffRequestPrompt,
   canRequestHandoffSummary,
@@ -48,7 +48,7 @@ export class AgentSwitchHandoffService {
           onAction: () => this.requestSummaryFrom(pending.fromAgentId),
         }
       : undefined;
-    this.toast.show(text, { kind: 'warning', durationMs: 10_000, ...(action !== undefined && { action }) });
+    this.toast.show(text, { kind: 'warning', durationMs: 10_000, tag: HANDOFF_PENDING_TOAST_TAG, ...(action !== undefined && { action }) });
   }
 
   /**

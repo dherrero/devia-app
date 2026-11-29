@@ -34,8 +34,8 @@
   <label>{{ 'modals.settings.language_label' | translate }}</label>
   <dv-select
     size="sm"
-    [ngModel]="i18n.currentLanguage()"
-    (valueChange)="i18n.setLanguage($event)"
+    [ngModel]="language()"
+    (valueChange)="language.set($event)"
     [options]="languages.map(l => ({value: l.code, label: l.nativeLabel}))">
   </dv-select>
 

@@ -149,6 +149,33 @@ describe('QuestionCardComponent', () => {
     expect(emitted).toBe('Frameworks: Vitest, Mocha');
   });
 
+  it('T-650: multi-select with comma labels sends an unambiguous "; " list and shows a check on picked options', () => {
+    fixture.componentRef.setInput('question', makeQuestion({
+      questions: [
+        {
+          id: 'areas',
+          header: 'Áreas',
+          question: '¿Qué áreas?',
+          multiSelect: true,
+          options: [{ label: 'Alfa, beta y gamma' }, { label: 'Delta, epsilon' }, { label: 'Zeta' }],
+        },
+      ],
+    }));
+    let emitted: string | undefined;
+    fixture.componentInstance.answer.subscribe((v) => (emitted = v));
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.q-options .q-opt') as NodeListOf<HTMLButtonElement>;
+    expect(fixture.nativeElement.querySelector('.q-opt-check')).toBeNull();
+    buttons[0]?.click();
+    buttons[1]?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.q-opt-check').length).toBe(2);
+    (fixture.nativeElement.querySelector('.q-actions dv-button button') as HTMLButtonElement).click();
+
+    expect(emitted).toBe('Áreas: Alfa, beta y gamma; Delta, epsilon');
+  });
+
   it('has role=status on the card for accessibility', () => {
     fixture.componentRef.setInput('question', makeQuestion());
     fixture.detectChanges();

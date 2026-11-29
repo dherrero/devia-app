@@ -37,7 +37,7 @@ Per-session rollup of agent, model, context fill, cost and compactions, shown in
 
 ## Persistence
 
-`stats` field of `~/.devia-app/sessions/<project>/session-<uuid>.json`.
+`stats` field of `~/.devia-app/projects/<key>/session-<uuid>.json`.
 
 ## Config
 

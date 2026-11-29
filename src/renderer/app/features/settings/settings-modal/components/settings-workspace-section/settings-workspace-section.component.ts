@@ -19,6 +19,8 @@ import type { WorkspaceForm } from '../../models/settings-forms.model';
 export class SettingsWorkspaceSectionComponent {
   readonly workspaceForm = model.required<WorkspaceForm>();
   readonly configPath = input('');
+  /** The language chosen in the dialog (previewed live, persisted only by the dialog's Save). */
+  readonly language = model.required<string>();
 
   private readonly api = inject(ElectronApiService);
   private readonly translate = inject(TranslateService);

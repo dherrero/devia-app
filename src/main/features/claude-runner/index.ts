@@ -187,6 +187,7 @@ export interface ClaudeRunnerDeps {
   remoteRelayConnected?: () => boolean;
   /** S-32: validates a live session worktree (an extra send root when it is the run cwd). */
   isLiveSessionWorktree?: (workdir: string) => boolean;
+  projectDirExists?: (absPath: string) => boolean;
 }
 
 export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
@@ -238,6 +239,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     ...(deps.assignAgents !== undefined && { assignAgents: deps.assignAgents }),
     ...(deps.cancelWorkers !== undefined && { cancelWorkers: deps.cancelWorkers }),
     ...(deps.isLiveSessionWorktree !== undefined && { isLiveSessionWorktree: deps.isLiveSessionWorktree }),
+    ...(deps.projectDirExists !== undefined && { projectDirExists: deps.projectDirExists }),
     mappers,
   });
   const stopProject  = new StopProjectUseCase(deps.registry);

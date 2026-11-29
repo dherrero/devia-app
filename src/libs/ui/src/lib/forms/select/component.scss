@@ -250,3 +250,24 @@
     transform: translateY(0);
   }
 }
+
+/* T-677: search box of long lists, pinned while the options scroll. */
+.dv-select__search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  margin-bottom: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--dv-fg);
+  background: var(--dv-surf-2);
+  border: 1px solid var(--dv-bor);
+  border-radius: var(--dv-r-md);
+  outline: none;
+
+  &:focus {
+    border-color: var(--dv-acc);
+  }
+}

@@ -107,4 +107,12 @@ describe('AgentErrorCardComponent', () => {
     render(error({ actions: [] }));
     expect(el().querySelector('.agent-error-card__actions')).toBeNull();
   });
+
+  it('shows one button when login and open_settings lead to the same screen (T-670)', () => {
+    render(error({
+      actions: [{ kind: 'login', agentId: 'claude' }, { kind: 'open_settings', section: 'execution' }, { kind: 'copy_details' }],
+    }));
+    expect(buttons().length).toBe(2);
+    expect(fixture.componentInstance.buttons().map((b) => b.kind)).toEqual(['login']);
+  });
 });

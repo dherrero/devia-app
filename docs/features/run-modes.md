@@ -50,7 +50,7 @@ Per-instruction permission level chosen in the composer, persisted per session, 
 
 ## Persistence
 
-`runMode` inside `~/.devia-app/sessions/<project>/session-<uuid>.json`.
+`runMode` inside `~/.devia-app/projects/<key>/session-<uuid>.json`.
 
 ## Config
 
@@ -68,3 +68,11 @@ None (mode is per session, not in `DeviaConfig`).
 ## Related
 
 - [claude-runner.md](claude-runner.md), [agents.md](agents.md), [sessions.md](sessions.md), [../reference/agents-matrix.md](../reference/agents-matrix.md)
+
+## Automatic mode detection
+
+The composer (and the Telegram router) switch mode from the **first word** of the message (`src/shared/domain/auto-mode.ts`):
+
+- Plan/analysis verbs (`plan`, `analiza`…) switch to `plan` from any other mode.
+- Execute verbs switch `plan` → `apply` only; `apply`/`apply-yolo` are never touched.
+- Latin-script execute verbs (`run`, `haz`, `ejecuta`, `implementa`, `fes-ho`, `mach`…) are matched as **whole words**, so "Runtime error…", "Hazard…", "implementation notes…" or "Ejecución de…" do not switch modes. Non-Latin scripts (ru/hi/ar/zh) still match by prefix.

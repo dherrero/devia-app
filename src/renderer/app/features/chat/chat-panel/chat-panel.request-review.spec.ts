@@ -47,6 +47,7 @@ function createMockState() {
     pendingQuestions: signal(new Map()),
     queue: signal(new Map()),
     gitInfo: signal(null),
+    config: signal<{ workspaceRoot?: string } | null>(null),
     runningPaths: signal(new Set<string>()),
     autoResumes: signal(new Map<string, number>()),
     focusedDiffFile: signal(null),

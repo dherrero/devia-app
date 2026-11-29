@@ -35,7 +35,7 @@
                 <div class="project-row" role="listitem">
                   <div class="project-row-left">
                     <span class="project-dot" [class.running]="p.isRunning" [class.stopped]="!p.isRunning"></span>
-                    <span class="project-name">{{ p.name }}</span>
+                    <span class="project-name" [title]="p.name">{{ p.name }}</span>
                   </div>
                   <div class="project-row-right">
                     @if (p.git) {
