@@ -1,5 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
+/** Tag of the "this session started with X" toast; a session reset dismisses it (T-676). */
+export const HANDOFF_PENDING_TOAST_TAG = 'agent-handoff-pending';
+
 export type ToastKind = 'info' | 'success' | 'warning' | 'error';
 
 export interface Toast {
@@ -12,6 +15,8 @@ export interface Toast {
   /** Optional explicit action button (S-2 F3.4). Independent from onClick:
    *  the button fires `onAction` and dismisses; the body stays inert. */
   action?: { label: string; onAction: () => void };
+  /** Groups toasts that go stale together (see `dismissTag`). */
+  tag?: string;
 }
 
 // Tiny stackable toast queue. The app-level snackbar shows one notification
@@ -26,6 +31,7 @@ export class ToastService {
     durationMs?: number;
     onClick?: () => void;
     action?: Toast['action'];
+    tag?: string;
   } = {}) {
     const id = crypto.randomUUID();
     const kind = opts.kind ?? 'success';
@@ -37,9 +43,15 @@ export class ToastService {
         kind,
         ...(opts.onClick !== undefined && { onClick: opts.onClick }),
         ...(opts.action !== undefined && { action: opts.action }),
+        ...(opts.tag !== undefined && { tag: opts.tag }),
       },
     ]);
     setTimeout(() => this.dismiss(id), opts.durationMs ?? 5000);
+  }
+
+  /** Drop every toast carrying `tag` (its premise no longer holds). */
+  dismissTag(tag: string) {
+    this.toasts.update((list) => list.filter((t) => t.tag !== tag));
   }
 
   dismiss(id: string) {

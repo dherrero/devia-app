@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AppStateService, transcriptQuestionId } from './app-state.service';
 import { ElectronApiService } from './electron-api.service';
 import { ToastService } from './toast.service';
@@ -42,6 +42,9 @@ const mockApi: Partial<ElectronApiService> = {
   onConfigChanged: noop as any,
   onNotificationClick: noop as any,
   onAgentChanged: noop as any,
+  onEffectiveAgentChanged: noop as any,
+  onWorkerChanged: noop as any,
+  getEffectiveAgent: (() => Promise.resolve({ agentId: 'claude', source: 'global' })) as any,
   onQueueChanged: noop as any,
   onQueueDispatched: noop as any,
   onTerminalData: noop as any,
@@ -64,6 +67,7 @@ const mockApi: Partial<ElectronApiService> = {
 
 const mockToast: Partial<ToastService> = {
   show: vi.fn(),
+  dismissTag: vi.fn(),
 };
 
 function makeConfig(overrides: Partial<DeviaConfigView> = {}): DeviaConfigView {
@@ -580,6 +584,13 @@ describe('AppStateService — session stats maintenance (S-7 T-81)', () => {
     expect((saveChat.mock.calls[0]?.[1] as unknown[])).toHaveLength(1);
   });
 
+  it('T-676: resetSessionLocal dismisses the stale "session started with X" handoff toast', async () => {
+    (mockApi as Record<string, unknown>)['saveChat'] = vi.fn().mockResolvedValue(true);
+    service['chats'].set(new Map([['/tmp/p', [makeAssistantMsg({ id: 'old-1' })]]]));
+    await service.resetSessionLocal('/tmp/p', '/tmp/p');
+    expect(mockToast.dismissTag).toHaveBeenCalledWith('agent-handoff-pending');
+  });
+
   it('resetSessionLocal drops the in-flight stream so the killed run cannot land in the fresh session (E-DSK-14)', async () => {
     (mockApi as Record<string, unknown>)['saveChat'] = vi.fn().mockResolvedValue(true);
     service['chats'].set(new Map([['/tmp/p', [makeAssistantMsg({ id: 'old-1' })]]]));
@@ -1012,6 +1023,87 @@ describe('AppStateService — onProcessEnd error message classification', () => 
     expect(msg?.errorClassification).toBeUndefined();
   });
 
+  it('S-54: stamps userError on the error message', () => {
+    const userError = { code: 'auth_required', title: 't', cause: 'c', actions: [], details: 'HTTP 401' };
+    fireProcessEnd!({ project: PROJECT, code: 1, error: 'HTTP 401', classification: 'auth', userError });
+    const msg = lastSystemMessage();
+    expect(msg?.userError).toEqual(userError);
+  });
+
+  it('S-54: a quota failure with a user reading is shown (the upsell event still fires)', () => {
+    const userError = { code: 'usage_limit', title: 't', cause: 'c', actions: [], details: 'limit' };
+    const paywall = vi.fn();
+    window.addEventListener('paywall-requested', paywall);
+    fireProcessEnd!({ project: PROJECT, code: 1, error: 'limit', failoverReason: 'quota_exceeded', userError });
+    window.removeEventListener('paywall-requested', paywall);
+    expect(lastSystemMessage()?.userError).toEqual(userError);
+    expect(paywall).toHaveBeenCalledOnce();
+  });
+
+  it('S-54: without userError a quota failure keeps being suppressed as before', () => {
+    fireProcessEnd!({ project: PROJECT, code: 1, error: 'limit', failoverReason: 'quota_exceeded' });
+    expect(lastSystemMessage()).toBeUndefined();
+  });
+
+  describe('T-689: finish toast names the project, not the pane key', () => {
+    it('uses the base project of a split pane in the toast text and navigation', () => {
+      const show = vi.fn();
+      (mockToast as Record<string, unknown>)['show'] = show;
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('en', { app_state: { process_finished: 'done in {{project}}' } });
+      translate.use('en');
+      const paneKey = '2ce86c15-1940-4624-839f-74d3edbb3e66';
+      service.selectedProject.set('/ws/otro');
+      service.registerSessionPersistence(paneKey, '/ws/tienda-qa', 'sess-1');
+      service['assistantStreams'].set(new Map([[paneKey, {
+        id: 's', role: 'assistant', text: 'x', streaming: true, runStatus: 'running',
+      } as ChatMessage]]));
+      fireProcessEnd!({ project: paneKey, code: 0 });
+      expect(show).toHaveBeenCalledTimes(1);
+      const text = JSON.stringify(show.mock.calls[0]);
+      expect(text).toContain('tienda-qa');
+      expect(text).not.toContain(paneKey);
+    });
+  });
+
+  describe('T-669: one failure, one card', () => {
+    const auth = { code: 'auth_required', title: 't', cause: 'c', actions: [], details: 'Not logged in' };
+    const unknown = { code: 'unknown', title: 't', cause: 'c', actions: [], details: 'claude salió con código 1' };
+
+    function startStream(userError?: typeof auth): void {
+      service['assistantStreams'].set(new Map([[PROJECT, {
+        id: 'stream-1', role: 'assistant', text: 'x', streaming: true, runStatus: 'running',
+        ...(userError !== undefined && { userError }),
+      } as ChatMessage]]));
+    }
+
+    it('adds no second card when the stream already showed the classified error and the exit is only "unknown"', () => {
+      startStream(auth);
+      fireProcessEnd!({ project: PROJECT, code: 1, error: 'claude salió con código 1', userError: unknown });
+      const chat = service.chats().get(PROJECT) ?? [];
+      expect(chat.filter((m) => m.userError !== undefined)).toHaveLength(1);
+      expect(chat.some((m) => m.role === 'system')).toBe(false);
+    });
+
+    it('adds no second card when the exit repeats the same classified code', () => {
+      startStream(auth);
+      fireProcessEnd!({ project: PROJECT, code: 1, error: 'Not logged in', userError: auth });
+      expect((service.chats().get(PROJECT) ?? []).some((m) => m.role === 'system')).toBe(false);
+    });
+
+    it('still adds the card when the stream had no error of its own', () => {
+      startStream();
+      fireProcessEnd!({ project: PROJECT, code: 1, error: 'claude salió con código 1', userError: unknown });
+      expect((service.chats().get(PROJECT) ?? []).some((m) => m.role === 'system' && m.userError !== undefined)).toBe(true);
+    });
+
+    it('still adds a different, more specific error the exit brings', () => {
+      startStream(unknown);
+      fireProcessEnd!({ project: PROJECT, code: 1, error: 'Not logged in', userError: auth });
+      expect((service.chats().get(PROJECT) ?? []).some((m) => m.role === 'system' && m.userError?.code === 'auth_required')).toBe(true);
+    });
+  });
+
   it('adds no system message for stopped/busy ends', () => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'stopped' });
     fireProcessEnd!({ project: PROJECT, code: null, error: 'busy' });
@@ -1041,5 +1133,143 @@ describe('transcriptQuestionId', () => {
   it('falls back to the callId when no question tool call is waiting', () => {
     const s = stream([{ id: 'toolu_ask', name: ASK, result: 'A' }]);
     expect(transcriptQuestionId(s, 'ui-1234')).toBe('ui-1234');
+  });
+});
+
+describe('AppStateService — a vanished active project (T-684)', () => {
+  let service: AppStateService;
+  const entry = (name: string) => ({ name, path: name, isRunning: false, tech: 'unknown' }) as never;
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    (mockApi as Record<string, unknown>)['setConfig'] = vi.fn().mockResolvedValue({});
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        AppStateService,
+        { provide: ElectronApiService, useValue: mockApi },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    service = TestBed.inject(AppStateService);
+  });
+
+  it('goes back to "select a project" when the selected project is no longer in its folder listing', async () => {
+    (mockApi as Record<string, unknown>)['listProjects'] = vi.fn().mockResolvedValue([entry('tienda-qa')]);
+    service.selectedProject.set('proyecto-borrable');
+    await service.reloadProjects();
+    expect(service.selectedProject()).toBeNull();
+  });
+
+  it('keeps the selection while the project is still listed', async () => {
+    (mockApi as Record<string, unknown>)['listProjects'] = vi.fn().mockResolvedValue([entry('tienda-qa')]);
+    service.selectedProject.set('tienda-qa');
+    await service.reloadProjects();
+    expect(service.selectedProject()).toBe('tienda-qa');
+  });
+
+  it('does not judge a project that lives outside the listed folder', async () => {
+    (mockApi as Record<string, unknown>)['listProjects'] = vi.fn().mockResolvedValue([entry('tienda-qa')]);
+    service.selectedProject.set('carpeta/otro');
+    await service.reloadProjects();
+    expect(service.selectedProject()).toBe('carpeta/otro');
+  });
+});
+
+describe('AppStateService — interrupted run marker (T-680)', () => {
+  let service: AppStateService;
+  const user = { id: 'u1', role: 'user', text: 'Planifica en 2 pasos' } as ChatMessage;
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        AppStateService,
+        { provide: ElectronApiService, useValue: mockApi },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    service = TestBed.inject(AppStateService);
+  });
+
+  it('a session loaded from disk that ends with an unanswered user message gets an "interrupted" marker with retry', () => {
+    service.loadSessionIntoKey('/ws/p', [user]);
+    const chat = service.chats().get('/ws/p') ?? [];
+    expect(chat).toHaveLength(2);
+    expect(chat[1]).toMatchObject({ role: 'system', errorClassification: 'transient' });
+  });
+
+  it('does not mark a session whose last message is an answer', () => {
+    service.loadSessionIntoKey('/ws/p', [user, { id: 'a1', role: 'assistant', text: 'ok' } as ChatMessage]);
+    expect(service.chats().get('/ws/p')).toHaveLength(2);
+  });
+
+  it('does not mark a session while a run is live on that key', () => {
+    service['markRunning']('/ws/p', true);
+    service.loadSessionIntoKey('/ws/p', [user]);
+    expect(service.chats().get('/ws/p')).toHaveLength(1);
+  });
+});
+
+describe('AppStateService — review follow-ups (T-669, T-680, T-684)', () => {
+  let service: AppStateService;
+  let fireProcessEnd: ((e: ProcessEndEvent) => void) | null = null;
+  const PROJECT = '/ws/review';
+  const auth = { code: 'auth_required', title: 't', cause: 'c', actions: [], details: 'Not logged in' };
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    fireProcessEnd = null;
+    (mockApi as Record<string, unknown>)['onProcessEnd'] = (cb: (e: ProcessEndEvent) => void) => { fireProcessEnd = cb; };
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        AppStateService,
+        { provide: ElectronApiService, useValue: mockApi },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    service = TestBed.inject(AppStateService);
+    service['wireBridgeEvents']();
+  });
+
+  it('a cancellation after a classified stream error still gets its own message', () => {
+    service['assistantStreams'].set(new Map([[PROJECT, {
+      id: 's', role: 'assistant', text: 'x', streaming: true, runStatus: 'running', userError: auth,
+    } as ChatMessage]]));
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'idle' });
+    const chat = service.chats().get(PROJECT) ?? [];
+    expect(chat.some((m) => m.role === 'system' && m.cancelReason === 'idle')).toBe(true);
+  });
+
+  it('the interrupted marker never carries a raw translation key', () => {
+    // No translations loaded: instant() would answer with the key itself.
+    service.loadSessionIntoKey('/ws/p', [{ id: 'u1', role: 'user', text: 'hola' } as ChatMessage]);
+    const marker = (service.chats().get('/ws/p') ?? [])[1];
+    expect(marker?.text).toBeTruthy();
+    expect(marker?.text).not.toBe('chat.run_interrupted');
+  });
+
+  it('a reload while a run is live does not mark it interrupted (hydrate path)', async () => {
+    (mockApi as Record<string, unknown>)['loadChats'] = vi.fn().mockResolvedValue({
+      [PROJECT]: [{ id: 'u1', role: 'user', text: 'hola' }],
+    });
+    service['markRunning'](PROJECT, true);
+    await service['hydrateChats']();
+    expect(service.chats().get(PROJECT)).toHaveLength(1);
+  });
+
+  it('a project listing that resolves after the user changed folder does not deselect the project', async () => {
+    let resolveList!: (v: unknown[]) => void;
+    (mockApi as Record<string, unknown>)['listProjects'] = vi.fn(() => new Promise((r) => { resolveList = r as (v: unknown[]) => void; }));
+    (mockApi as Record<string, unknown>)['setConfig'] = vi.fn().mockResolvedValue({});
+    service.selectedProject.set('a/b');
+    service.navPath.set('');
+    const pending = service.reloadProjects();
+    service.navPath.set('a'); // navigated while the root listing was in flight
+    resolveList([]);
+    await pending;
+    expect(service.selectedProject()).toBe('a/b');
   });
 });

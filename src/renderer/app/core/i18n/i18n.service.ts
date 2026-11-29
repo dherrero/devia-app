@@ -52,6 +52,16 @@ export class I18nService {
     this.state.saveConfig({ language: resolved });
   }
 
+  /**
+   * Show `lang` in the UI WITHOUT persisting it (the Settings dialog previews the language like
+   * it previews the theme; Save then calls `setLanguage`, closing without Save calls this again
+   * with the language the dialog opened on) — T-697.
+   */
+  previewLanguage(lang: string) {
+    const resolved = resolveLanguage(lang);
+    if (this.translate.currentLang !== resolved) this.translate.use(resolved);
+  }
+
   getCurrentLanguage(): string {
     return this.currentLanguage();
   }

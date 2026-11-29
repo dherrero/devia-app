@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
   ButtonComponent,
   DvAiBubbleComponent,
   IconComponent,
-  type DvChatAvatarSpeakFrames,
   type DvChatAvatarState,
 } from '@devia/ui';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -15,12 +14,14 @@ import {
 import type { ToolCallRecord } from '../../../../../../../../../shared/domain/chat';
 import { summarizeToolCall } from '../../../../../../../../../shared/domain/tool-summary';
 import { isAskUserTool } from '../../../../../../../../../shared/domain/question-ask';
+import { ElectronApiService } from '../../../../../../../core/services/electron-api.service';
 import { ToolCallCardComponent } from '../../../tool-call-card/tool-call-card.component';
 import { QuestionAnsweredCardComponent } from '../../../question-answered-card/question-answered-card.component';
 import type { ChatBubbleMessage } from '../../../../models/chat-bubble-contract.model';
 import { MarkdownRendererService } from '../../../../services/markdown-renderer.service';
 import { TypewriterDirective } from '../../../../directives/typewriter/typewriter.directive';
 import { toolArg } from '../../utils/message-bubble.utils';
+import { AVATAR_BLINK, AVATAR_OPEN, AVATAR_SPEAK_FRAMES } from '../../utils/devia-avatar';
 
 /** Pre-processed content block used by the template — computed once per CD. */
 type RenderedBlock =
@@ -64,18 +65,6 @@ const AVATAR_SEARCH_TOOLS = new Set(['Read', 'NotebookRead', 'Grep', 'Glob', 'We
 const AVATAR_WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'file_change']);
 const AVATAR_TERMINAL_TOOLS = new Set(['Bash', 'Execute']);
 
-/** 256px-wide copies of the Devia frames, sized for the avatar (not the full-res art). */
-const AVATAR_IMG = 'assets/images/avatar';
-const AVATAR_OPEN = `${AVATAR_IMG}/Devia.PNG`;
-const AVATAR_BLINK = `${AVATAR_IMG}/Devia_blink.png`;
-/** Mouth poses (open + closed-eye twin) cycled while the agent streams text. */
-const AVATAR_SPEAK_FRAMES: DvChatAvatarSpeakFrames = {
-  consonants: { open: `${AVATAR_IMG}/Devia_consonantes.png`, blink: `${AVATAR_IMG}/Devia_consonantes_blink.png` },
-  a: { open: `${AVATAR_IMG}/Devia_vocal_A.png`, blink: `${AVATAR_IMG}/Devia_vocal_A_blink.png` },
-  ei: { open: `${AVATAR_IMG}/Devia_vocal_E-i.png`, blink: `${AVATAR_IMG}/Devia_vocal_E-i_blink.png` },
-  ou: { open: `${AVATAR_IMG}/Devia_vocal_O-U.png`, blink: `${AVATAR_IMG}/Devia_vocal_O-U_blink.png` },
-};
-
 /** Minimum consecutive tool_ref blocks to collapse into a group. */
 const GROUP_THRESHOLD = 3;
 
@@ -105,6 +94,9 @@ function showsQuestionRecord(tc: ToolCallRecord, runStatus: string | undefined):
   return isAnsweredQuestion(tc) || (runStatus !== 'running' && tc.result === undefined);
 }
 
+import { AgentErrorCardComponent } from '../../../agent-error-card/agent-error-card.component';
+import { blockRemoteImages } from '../../../../../../../core/utils/block-remote-images';
+
 @Component({
   selector: 'ds-assistant-turn',
   standalone: true,
@@ -117,6 +109,7 @@ function showsQuestionRecord(tc: ToolCallRecord, runStatus: string | undefined):
     ToolCallCardComponent,
     QuestionAnsweredCardComponent,
     TypewriterDirective,
+    AgentErrorCardComponent,
   ],
   templateUrl: './assistant-turn.component.html',
   styleUrl: './assistant-turn.component.scss',
@@ -151,6 +144,37 @@ export class AssistantTurnComponent {
 
   readonly msg = input.required<ChatBubbleMessage>();
   readonly isLatest = input(true);
+  /** S-54: the error card's "Retry" action. */
+  readonly retry = output<void>();
+
+  // ── Cross-agent worker bubble (S-56 T11) ──────────────────────────────
+  private readonly api = inject(ElectronApiService);
+
+  /** Set when a worker of another agent wrote this message into the thread. */
+  readonly worker = computed(() => this.msg().worker ?? null);
+  readonly workerActive = computed(() => {
+    const state = this.worker()?.state;
+    return state === 'queued' || state === 'running';
+  });
+  /** `null` = follow the state (open while it runs, folded once it ends); a click overrides it. */
+  private readonly workerOpenOverride = signal<boolean | null>(null);
+  readonly workerOpen = computed(() => this.workerOpenOverride() ?? this.workerActive());
+  readonly workerDuration = computed(() => {
+    const w = this.worker();
+    if (!w || w.startedAt === undefined || w.endedAt === undefined || w.endedAt < w.startedAt) return null;
+    const seconds = Math.round((w.endedAt - w.startedAt) / 1000);
+    const minutes = Math.floor(seconds / 60);
+    return minutes > 0 ? `${minutes}m ${String(seconds % 60).padStart(2, '0')}s` : `${seconds}s`;
+  });
+
+  toggleWorker(): void {
+    this.workerOpenOverride.set(!this.workerOpen());
+  }
+
+  cancelWorker(): void {
+    const w = this.worker();
+    if (w) void this.api.cancelWorker(w.id);
+  }
 
   /** Flips to `true` once this bubble watches its message finish streaming, so
    *  the just-completed reply types itself in (see TypewriterDirective). History
@@ -397,7 +421,7 @@ export class AssistantTurnComponent {
     const raw = this.msg().thinking ?? '';
     if (!raw) return null;
     try {
-      return (typeof DOMPurify !== 'undefined') ? DOMPurify.sanitize(raw) : null;
+      return (typeof DOMPurify !== 'undefined') ? blockRemoteImages(DOMPurify.sanitize(raw)) : null;
     } catch {
       return null;
     }

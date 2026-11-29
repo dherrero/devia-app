@@ -9,6 +9,23 @@
       color: var(--dv-fg);
       white-space: pre-wrap;
     }
+    /* S-64: the design/plan being approved, readable above the buttons. */
+    .q-context {
+      margin: 0 0 0.75rem;
+      padding: 0.5rem 0.75rem;
+      max-height: 40vh;
+      overflow-y: auto;
+      border: 0.5px solid var(--dv-bor);
+      border-radius: var(--dv-r-lg);
+      background: var(--dv-surf);
+      font-size: var(--dv-fs-md);
+      line-height: 1.5;
+      color: var(--dv-fg);
+    }
+    .q-context--plain { white-space: pre-wrap; }
+    .q-context ::ng-deep > :first-child { margin-top: 0; }
+    .q-context ::ng-deep > :last-child { margin-bottom: 0; }
+    .q-context ::ng-deep pre { overflow-x: auto; }
     .q-prompt + .q-prompt {
       margin-top: 0.875rem;
       padding-top: 0.875rem;
@@ -65,7 +82,8 @@
       font-weight: 600;
     }
     .q-opt.primary .q-opt-desc { color: color-mix(in srgb, var(--dv-acc-fg, #fff) 78%, transparent); }
-    .q-opt.selected { border-color: var(--dv-acc); box-shadow: 0 0 0 2px var(--dv-acc-med); }
+    .q-opt.selected { border-color: var(--dv-acc); box-shadow: 0 0 0 2px var(--dv-acc-med); background: var(--dv-acc-lo); }
+    .q-opt-check { color: var(--dv-acc); flex: 0 0 auto; }
     .q-opt.primary:hover { filter: brightness(1.08); }
 
     /* Centered actions: optional submit + the always-present "write your own". */

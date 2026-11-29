@@ -26,7 +26,17 @@
     (ngModelChange)="updateFormText('argsText', $event)"
     [placeholder]="'mcp.modal.field_args_placeholder' | translate"
   />
+  <button
+    type="button"
+    class="env-toggle"
+    data-testid="mcp-env-toggle"
+    [attr.aria-pressed]="envVisible()"
+    (click)="toggleEnvVisible()">
+    {{ (envVisible() ? 'mcp.modal.env_hide' : 'mcp.modal.env_show') | translate }}
+  </button>
   <dv-textarea
+    class="env-field"
+    [class.env-masked]="!envVisible()"
     [label]="'mcp.modal.field_env' | translate"
     [rows]="3"
     [ngModel]="form().envText"

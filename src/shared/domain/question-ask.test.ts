@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { isAskUserTool, normalizeAskUserQuestionInput, resolveAskUserQuestionAnswers } from './question-ask';
+import {
+  isAskUserTool, joinMultiSelectValues, normalizeAskUserQuestionInput, resolveAskUserQuestionAnswers, splitMultiSelectAnswer,
+} from './question-ask';
 import type { QuestionPrompt } from '../contracts/events';
 
 const PET: QuestionPrompt = {
@@ -68,6 +70,27 @@ describe('normalizeAskUserQuestionInput — devia_ask_user payload', () => {
 // Some models send `questions` as a JSON-encoded STRING instead of an array.
 // Without tolerating it the card showed the raw JSON as the question text and
 // drew no option buttons.
+describe('normalizeAskUserQuestionInput — context (S-64)', () => {
+  it('keeps the markdown context of a nested question', () => {
+    const normalized = normalizeAskUserQuestionInput({
+      questions: [{ question: '¿Apruebas?', context: '## Diseño\n- uno', options: [{ label: 'Sí' }] }],
+    });
+    expect(normalized.questions[0]?.context).toBe('## Diseño\n- uno');
+  });
+
+  it('keeps the context of a flat question', () => {
+    const normalized = normalizeAskUserQuestionInput({ question: '¿Apruebas?', context: 'Diseño', options: ['Sí'] });
+    expect(normalized.questions[0]?.context).toBe('Diseño');
+  });
+
+  it('omits context when it is blank or absent', () => {
+    const blank = normalizeAskUserQuestionInput({ questions: [{ question: 'Q', context: '   ', options: ['a'] }] });
+    const absent = normalizeAskUserQuestionInput({ questions: [{ question: 'Q', options: ['a'] }] });
+    expect('context' in (blank.questions[0] ?? {})).toBe(false);
+    expect('context' in (absent.questions[0] ?? {})).toBe(false);
+  });
+});
+
 describe('normalizeAskUserQuestionInput — questions sent as a JSON string', () => {
   const payload = [{ question: '¿Qué camino?', options: [{ label: 'A', description: 'uno' }, { label: 'B' }] }];
 
@@ -183,5 +206,41 @@ describe('resolveAskUserQuestionAnswers', () => {
   it('returns {} for an empty result or no questions', () => {
     expect(resolveAskUserQuestionAnswers([PET], '   ')).toEqual({});
     expect(resolveAskUserQuestionAnswers([], 'Perros')).toEqual({});
+  });
+});
+
+describe('multi-select answers with commas in the labels (T-650)', () => {
+  const LABELS = ['Chat y composer', 'Proyectos, sesiones y split-view', 'Ajustes, agentes, MCP, skills, sub-agents', 'Git, Cambios y revisión', 'Kanban'];
+
+  it('joins with ", " exactly as before when no label has a comma', () => {
+    expect(joinMultiSelectValues(['Uno', 'Dos'])).toBe('Uno, Dos');
+  });
+
+  it('joins with "; " when a label has a comma, so the choices are not ambiguous', () => {
+    expect(joinMultiSelectValues(['Alfa, beta y gamma', 'Delta, epsilon', 'Zeta'])).toBe('Alfa, beta y gamma; Delta, epsilon; Zeta');
+  });
+
+  it('round-trips labels that contain commas', () => {
+    const picked = ['Chat y composer', 'Proyectos, sesiones y split-view', 'Ajustes, agentes, MCP, skills, sub-agents', 'Kanban'];
+    const split = splitMultiSelectAnswer(joinMultiSelectValues(picked), LABELS);
+    expect(split.selected.sort()).toEqual([...picked].sort());
+    expect(split.rest).toBe('');
+  });
+
+  it('still reads answers saved with ", " between labels that contain commas (longest label first)', () => {
+    const legacy = 'Chat y composer, Proyectos, sesiones y split-view, Git, Cambios y revisión';
+    const split = splitMultiSelectAnswer(legacy, LABELS);
+    expect(split.selected.sort()).toEqual(['Chat y composer', 'Git, Cambios y revisión', 'Proyectos, sesiones y split-view']);
+  });
+
+  it('keeps unmatched text as free-form rest next to the selected options', () => {
+    const split = splitMultiSelectAnswer('Kanban, otra cosa mía', LABELS);
+    expect(split.selected).toEqual(['Kanban']);
+    expect(split.rest).toBe('otra cosa mía');
+  });
+
+  it('matches case-insensitively and does not select a label that is only a prefix of another word', () => {
+    expect(splitMultiSelectAnswer('kanban', LABELS).selected).toEqual(['Kanban']);
+    expect(splitMultiSelectAnswer('Kanbanes', LABELS).selected).toEqual([]);
   });
 });

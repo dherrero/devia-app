@@ -85,7 +85,9 @@
     "no_git": "kein git",
     "no_project": "Kein Projekt ausgewählt",
     "agent_working": "agent arbeitet",
-    "mode_suffix": "modus",
+    "mode_plan": "Plan-Modus",
+    "mode_apply": "Apply-Modus",
+    "mode_yolo": "YOLO-Modus",
     "model_tooltip": "Aktives Modell",
     "agent_tooltip": "Aktiver Agent · Klicken zum Wechseln",
     "effort_tooltip": "Aufwandsstufe · Klicken zum Ändern",
@@ -160,6 +162,7 @@
     "tool_using": "verwendet {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "Frage beantwortet",
     "freeform": "Eigene Antwort schreiben",
     "unrecorded": "Antwort nicht gespeichert"
@@ -170,6 +173,7 @@
     "executing": "führe aus…",
     "searching": "suche…",
     "working": "arbeite…",
+    "canceled": "abgebrochen",
     "error": "Fehler",
     "lines": "{{count}} Zeilen",
     "matches": "{{count}} Treffer",
@@ -706,6 +710,16 @@
       "cancel": "Abbrechen",
       "send": "Auswählen"
     },
+    "assign": {
+      "aria": "Vom Agenten angeforderte Agentenzuweisung",
+      "badge": "Zuweisen",
+      "title": "Welcher Agent soll jeden Teil des Plans übernehmen?",
+      "role_implementer": "Aufgaben umsetzen",
+      "role_reviewer": "Aufgaben prüfen",
+      "main": "Hauptagent ({{agent}})",
+      "cost": "Jeder Worker ist ein vollständiger Lauf dieses Agenten und verbraucht dessen eigenes Kontingent. Wird für dieses Projekt gespeichert.",
+      "confirm": "Speichern"
+    },
     "review": {
       "requested": "Der Agent bittet dich, die Änderungen zu prüfen"
     },
@@ -718,7 +732,8 @@
       "note_always": "✓ Immer erlaubt: {{detail}}",
       "note_declined": "✕ Abgelehnt: {{detail}}",
       "note_picked": "✓ Ausgewählt: {{detail}}",
-      "note_pick_cancelled": "✕ Nichts ausgewählt"
+      "note_pick_cancelled": "✕ Nichts ausgewählt",
+      "note_assigned": "✓ Zugewiesen: {{detail}}"
     }
   },
   "codeGraph": {

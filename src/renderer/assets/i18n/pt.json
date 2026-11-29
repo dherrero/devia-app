@@ -85,7 +85,9 @@
     "no_git": "sem git",
     "no_project": "Nenhum projeto selecionado",
     "agent_working": "agente a trabalhar",
-    "mode_suffix": "modo",
+    "mode_plan": "Modo Plan",
+    "mode_apply": "Modo Apply",
+    "mode_yolo": "Modo YOLO",
     "model_tooltip": "Modelo ativo",
     "agent_tooltip": "Agente ativo · clique para alterar",
     "effort_tooltip": "Nível de esforço · clique para alterar",
@@ -160,6 +162,7 @@
     "tool_using": "a usar {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "Pergunta respondida",
     "freeform": "Escrever resposta",
     "unrecorded": "Resposta não registrada"
@@ -170,6 +173,7 @@
     "executing": "a executar…",
     "searching": "a procurar…",
     "working": "a trabalhar…",
+    "canceled": "cancelada",
     "error": "erro",
     "lines": "{{count}} linhas",
     "matches": "{{count}} resultados",
@@ -702,6 +706,16 @@
       "cancel": "Cancelar",
       "send": "Escolher"
     },
+    "assign": {
+      "aria": "Atribuição de agentes pedida pelo agente",
+      "badge": "Atribuir",
+      "title": "Qual agente deve fazer cada parte do plano?",
+      "role_implementer": "Implementar as tarefas",
+      "role_reviewer": "Revisar as tarefas",
+      "main": "Agente principal ({{agent}})",
+      "cost": "Cada worker é uma execução completa desse agente e gasta a sua própria cota. Guardado para este projeto.",
+      "confirm": "Guardar"
+    },
     "review": {
       "requested": "O agente pede que revejas as alterações"
     },
@@ -714,7 +728,8 @@
       "note_always": "✓ Sempre permitido: {{detail}}",
       "note_declined": "✕ Recusado: {{detail}}",
       "note_picked": "✓ Escolhido: {{detail}}",
-      "note_pick_cancelled": "✕ Nada escolhido"
+      "note_pick_cancelled": "✕ Nada escolhido",
+      "note_assigned": "✓ Atribuído: {{detail}}"
     }
   },
   "codeGraph": {

@@ -85,7 +85,9 @@
     "no_git": "sense git",
     "no_project": "Cap projecte seleccionat",
     "agent_working": "agent treballant",
-    "mode_suffix": "mode",
+    "mode_plan": "Mode Plan",
+    "mode_apply": "Mode Apply",
+    "mode_yolo": "Mode YOLO",
     "model_tooltip": "Model actiu",
     "agent_tooltip": "Agent actiu · clic per canviar",
     "effort_tooltip": "Nivell d'esforç · clic per canviar",
@@ -160,6 +162,7 @@
     "tool_using": "usant {{name}}"
   },
   "question_card": {
+    "context": "Detall",
     "answered": "Pregunta contestada",
     "freeform": "Escriure resposta",
     "unrecorded": "Resposta no registrada"
@@ -170,6 +173,7 @@
     "executing": "executant…",
     "searching": "cercant…",
     "working": "treballant…",
+    "canceled": "cancel·lada",
     "error": "error",
     "lines": "{{count}} línies",
     "matches": "{{count}} resultats",
@@ -706,6 +710,16 @@
       "cancel": "Cancel·lar",
       "send": "Triar"
     },
+    "assign": {
+      "aria": "Repartiment d'agents sol·licitat per l'agent",
+      "badge": "Assignar",
+      "title": "Quin agent ha de fer cada part del pla?",
+      "role_implementer": "Implementar les tasques",
+      "role_reviewer": "Revisar les tasques",
+      "main": "Agent principal ({{agent}})",
+      "cost": "Cada worker és una execució completa d'aquest agent i gasta la seva pròpia quota. Es desa per a aquest projecte.",
+      "confirm": "Desar"
+    },
     "review": {
       "requested": "L'agent demana que revisis els canvis"
     },
@@ -718,7 +732,8 @@
       "note_always": "✓ Permès sempre: {{detail}}",
       "note_declined": "✕ Rebutjat: {{detail}}",
       "note_picked": "✓ Triat: {{detail}}",
-      "note_pick_cancelled": "✕ No s'ha triat res"
+      "note_pick_cancelled": "✕ No s'ha triat res",
+      "note_assigned": "✓ Assignat: {{detail}}"
     }
   },
   "codeGraph": {

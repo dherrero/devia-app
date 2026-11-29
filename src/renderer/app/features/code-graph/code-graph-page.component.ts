@@ -31,7 +31,7 @@ type CodeGraphView =
     CodeGraphEmptyStateComponent, CodeGraphIndexProgressComponent, CodeGraphToolbarComponent, GraphCanvasComponent,
     GraphFiltersComponent, GraphSearchComponent, NodeDetailComponent,
   ],
-  // Mod+F belongs to this page only: the listener lives and dies with the /graph route.
+  // Mod+F and Esc belong to this page only: the listener lives and dies with the /graph route.
   host: { '(window:keydown)': 'onWindowKeydown($event)' },
   // Page-level so the explored view survives the canvas being re-created around a re-index.
   providers: [GraphViewStore],
@@ -113,6 +113,13 @@ export default class CodeGraphPageComponent {
   }
 
   onWindowKeydown(event: KeyboardEvent): void {
+    // Esc leaves the page like every other full-screen view, unless an inner control already used it
+    // (canvas clearing the selection, search closing its list) or a dialog is stacked on top.
+    if (event.key === 'Escape') {
+      if (event.defaultPrevented || document.querySelector('.cdk-overlay-pane')) return;
+      this.back();
+      return;
+    }
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
     if (event.key.toLowerCase() !== 'f') return;
     const search = this.search();

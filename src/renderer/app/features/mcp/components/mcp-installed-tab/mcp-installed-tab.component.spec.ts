@@ -104,3 +104,29 @@ describe('McpInstalledTabComponent — edit (T-562)', () => {
     expect(asked).toEqual([second]);
   });
 });
+
+describe('McpInstalledTabComponent — connection status (T-691)', () => {
+  const badge = (fixture: { nativeElement: unknown }): HTMLElement =>
+    (fixture.nativeElement as HTMLElement).querySelector('[data-testid="mcp-status-badge"]') as HTMLElement;
+
+  it('does not claim "connected" for a server nobody has probed', () => {
+    const { fixture, component } = setup([view({ command: '/no/existe' })]);
+    expect(component.statusOf(view())).toBe('unchecked');
+    expect(badge(fixture).classList.contains('s-connected')).toBe(false);
+    expect(badge(fixture).classList.contains('s-unchecked')).toBe(true);
+  });
+
+  it('shows connected only after a successful probe and error after a failed one', () => {
+    const { fixture, component } = setup([view()]);
+    component.probeResults.set({ tiendas: { ok: true } });
+    fixture.detectChanges();
+    expect(component.statusOf(view())).toBe('connected');
+    expect(badge(fixture).classList.contains('s-connected')).toBe(true);
+
+    component.probeResults.set({ tiendas: { ok: false, error: 'spawn /no/existe ENOENT' } });
+    fixture.detectChanges();
+    expect(component.statusOf(view())).toBe('error');
+    expect(badge(fixture).classList.contains('s-error')).toBe(true);
+  });
+});
+

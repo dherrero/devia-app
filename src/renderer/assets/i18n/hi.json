@@ -85,7 +85,9 @@
     "no_git": "git नहीं",
     "no_project": "कोई प्रोजेक्ट चयनित नहीं",
     "agent_working": "एजेंट काम कर रहा है",
-    "mode_suffix": "मोड",
+    "mode_plan": "Plan मोड",
+    "mode_apply": "Apply मोड",
+    "mode_yolo": "YOLO मोड",
     "model_tooltip": "सक्रिय मॉडल",
     "agent_tooltip": "सक्रिय एजेंट · बदलने के लिए क्लिक करें",
     "effort_tooltip": "प्रयास स्तर · बदलने के लिए क्लिक करें",
@@ -160,6 +162,7 @@
     "tool_using": "{{name}} का उपयोग कर रहा है"
   },
   "question_card": {
+    "context": "Details",
     "answered": "प्रश्न का उत्तर दिया गया",
     "freeform": "अपना उत्तर लिखें",
     "unrecorded": "उत्तर दर्ज नहीं किया गया"
@@ -170,6 +173,7 @@
     "executing": "चला रहा है…",
     "searching": "खोज रहा है…",
     "working": "काम कर रहा है…",
+    "canceled": "रद्द",
     "error": "त्रुटि",
     "lines": "{{count}} पंक्तियाँ",
     "matches": "{{count}} परिणाम",
@@ -702,6 +706,16 @@
       "cancel": "रद्द करें",
       "send": "चुनें"
     },
+    "assign": {
+      "aria": "एजेंट द्वारा माँगा गया एजेंट आवंटन",
+      "badge": "आवंटित करें",
+      "title": "योजना के हर हिस्से को कौन-सा एजेंट करे?",
+      "role_implementer": "कार्यों को लागू करें",
+      "role_reviewer": "कार्यों की समीक्षा करें",
+      "main": "मुख्य एजेंट ({{agent}})",
+      "cost": "हर वर्कर उस एजेंट का पूरा रन है और उसका अपना कोटा खर्च करता है। इस प्रोजेक्ट के लिए सहेजा जाता है।",
+      "confirm": "सहेजें"
+    },
     "review": {
       "requested": "एजेंट आपसे बदलावों की समीक्षा करने को कह रहा है"
     },
@@ -714,7 +728,8 @@
       "note_always": "✓ हमेशा अनुमति: {{detail}}",
       "note_declined": "✕ अस्वीकार: {{detail}}",
       "note_picked": "✓ चुना गया: {{detail}}",
-      "note_pick_cancelled": "✕ कुछ नहीं चुना गया"
+      "note_pick_cancelled": "✕ कुछ नहीं चुना गया",
+      "note_assigned": "✓ आवंटित: {{detail}}"
     }
   },
   "codeGraph": {

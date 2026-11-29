@@ -24,6 +24,14 @@ describe('createClaudeStreamNormalizedParser', () => {
     expect(start.protocolVersion).toBe(1);
   });
 
+  it('T-671: drops the <synthetic> pseudo-model from stream_start', () => {
+    const p = createClaudeStreamNormalizedParser();
+    const events = feed(p, line({ type: 'message_start', message: { model: '<synthetic>', usage: {} } }));
+    const start = events.find((e) => e.kind === 'stream_start') as Extract<NormalizedEvent, { kind: 'stream_start' }>;
+    expect(start).toBeDefined();
+    expect(start.model).toBeUndefined();
+  });
+
   it('emits usage with inputTokens from message_start', () => {
     const p = createClaudeStreamNormalizedParser();
     const events = feed(p, line({ type: 'message_start', message: { model: 'm', usage: { input_tokens: 100 } } }));

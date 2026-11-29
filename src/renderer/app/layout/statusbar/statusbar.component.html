@@ -66,6 +66,7 @@
                     class="agent-chip"
                     [dvTooltip]="'statusbar.agent_tooltip' | translate"
                     [attr.aria-label]="'statusbar.agent_tooltip' | translate"
+                    [disabled]="agentPickerLocked()"
                     (click)="openAgentSettings()">
               <dv-icon class="ic" [icon]="LucideBot" size="sm" />
               <span class="agent-label">{{ agent }}</span>
@@ -111,7 +112,7 @@
 
       <span class="mode-text"
             [attr.data-tone]="mode() === 'apply-yolo' ? 'danger' : 'info'">
-        {{ modeLabel() | translate }} {{ 'statusbar.mode_suffix' | translate }}
+        {{ modeLabel() | translate }}
       </span>
 
       @if (currentRunning()) {

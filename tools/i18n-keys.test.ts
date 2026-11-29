@@ -180,7 +180,20 @@ describe('round trip against the real files', () => {
     // 488: +71 for the graph search, filters and node detail panel (es/en only; T-513 translates).
     // 293: T-513 translated every codeGraph key into the nine locales (-195); what is
     // left is the pre-existing S-27 backlog, none of it under codeGraph.
-    expect(Object.keys(missing).length).toBe(293);
+    // 300: +7 for the footer agent picker (es/en only; S-27 translates).
+    // 302: +2 for the pane-scoped wording of the agent picker (es/en only; S-27 translates).
+    // 308: +6 for the cross-agent workers block in Settings (es/en only; S-27 translates).
+    // 308: the assign-agents card's 9 keys (ui_tools is a protected namespace) are translated in every language.
+    // 320: +12 for the cross-agent worker bubble (es/en only; S-27 translates).
+    // 344 → see S-54: +51 for the agent error card (es/en only; S-27 translates).
+    // 371: both lines of work merged (353 on dev + 18 from cross-agent).
+    // 373: +2 for the MCP env show/hide toggle (es/en only; S-27 translates).
+    // 376: +3 for the agent Test verdicts (es/en only; S-27 translates).
+    // 379: +3 for the MCP status badge (es/en only; S-27 translates).
+    // 379 → 383 (S-12 bugs, es/en only; S-27 translates): +1 duplicate project name hint, +2 close-pane
+    //   dirty-worktree modal, +1 interrupted-run marker. tool_summary.canceled is a protected key,
+    //   translated in every language, so it adds no gap.
+    expect(Object.keys(missing).length).toBe(383);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

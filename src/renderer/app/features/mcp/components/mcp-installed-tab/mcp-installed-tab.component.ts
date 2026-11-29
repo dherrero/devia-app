@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, inject, input, output, signal,
 } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { LucidePencil, LucidePlay, LucidePlus, LucideTrash2 } from '@lucide/angular';
+import { LucidePencil, LucidePlay, LucideTrash2 } from '@lucide/angular';
 import { ButtonComponent, ButtonToggleGroupComponent, IconComponent, SpinnerComponent } from '@devia/ui';
 import { ElectronApiService } from '../../../../core/services/electron-api.service';
 import { ALL_AGENTS } from '../../models/mcp-form.model';
@@ -29,7 +29,6 @@ export class McpInstalledTabComponent {
 
   readonly LucidePencil = LucidePencil;
   readonly LucidePlay = LucidePlay;
-  readonly LucidePlus = LucidePlus;
   readonly LucideTrash2 = LucideTrash2;
 
   readonly servers = input.required<McpServerView[]>();
@@ -38,7 +37,6 @@ export class McpInstalledTabComponent {
   readonly removeRequested = output<McpServerView>();
   /** T-562: the user wants to edit this server. */
   readonly editRequested = output<McpServerView>();
-  readonly addRequested = output<void>();
   /** S-50: the user switched a server between direct and code mode. */
   readonly exposureChanged = output<{ server: McpServerView; exposure: McpExposureChoice }>();
 
@@ -51,6 +49,13 @@ export class McpInstalledTabComponent {
     return all.find((server) => server.id === this.selectedServerId()) ?? all[0];
   });
   readonly probeResults = signal<Record<string, McpProbeResult>>({});
+
+  /** T-691: installed != connected. Without a probe we do not know, so we do not claim it. */
+  statusOf(server: McpServerView): 'unchecked' | 'connected' | 'error' {
+    const probe = this.probeResults()[server.id];
+    if (!probe) return 'unchecked';
+    return probe.ok ? 'connected' : 'error';
+  }
 
   readonly exposureItems = computed(() => [
     { id: 'direct', label: this.translate.instant('mcp.modal.exposure_direct') },

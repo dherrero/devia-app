@@ -5,6 +5,8 @@
     "close": "Cerrar este chat",
     "close_running_title": "Hay un proceso en ejecución",
     "close_running_body": "Este chat tiene un agente trabajando. Si lo cierras se detendrá el proceso y se perderá el trabajo no guardado de su worktree.",
+    "close_dirty_title": "Trabajo sin guardar en este chat",
+    "close_dirty_body": "El worktree de este chat tiene {{count}} cambio(s) sin guardar. Si lo cierras se descartan; el historial del chat se conserva.",
     "cancel": "Cancelar",
     "close_anyway": "Cerrar de todos modos",
     "no_isolation_chip": "Sin aislamiento",
@@ -123,7 +125,9 @@
     "no_git": "sin git",
     "no_project": "Sin proyecto seleccionado",
     "agent_working": "agente trabajando",
-    "mode_suffix": "modo",
+    "mode_plan": "Modo Plan",
+    "mode_apply": "Modo Apply",
+    "mode_yolo": "Modo YOLO",
     "token_meter": "Uso de tokens del agente",
     "ahead": "{{count}} commits por delante del upstream",
     "behind": "{{count}} commits por detrás del upstream",
@@ -131,6 +135,15 @@
     "changes_tooltip": "{{count}} archivos modificados o sin trackear",
     "model_tooltip": "Modelo activo",
     "agent_tooltip": "Agente activo · clic para cambiar",
+    "agent_picker_title": "Agente de este proyecto",
+    "agent_picker_hint": "Solo afecta a este proyecto. El agente predeterminado se elige en Ajustes.",
+    "agent_use_default": "Usar el agente predeterminado",
+    "agent_picker_hint_session": "Solo afecta a la sesión de este panel. El agente del proyecto no cambia.",
+    "agent_use_project": "Usar el agente del proyecto",
+    "agent_open_settings": "Ajustes de agentes…",
+    "agent_change_blocked": "Espera a que termine la instrucción en curso antes de cambiar de agente.",
+    "agent_change_failed": "No se pudo cambiar el agente.",
+    "agent_fallback_warning": "El agente \"{{agent}}\" no está disponible; se usa el siguiente nivel.",
     "effort_tooltip": "Nivel de esfuerzo · clic para cambiar",
     "context_tooltip": "{{used}} / {{total}} tokens",
     "context_compactions": "{{count}} compactaciones",
@@ -169,6 +182,7 @@
     "attachment_too_large": "No se pudo adjuntar {{name}}: supera el límite ({{max}} por archivo, {{total}} por envío)",
     "queued_position": "Encolada en la posición #{{pos}}",
     "session_reset": "Sesión reiniciada. El próximo mensaje abrirá una nueva conversación con el Agente.",
+    "run_interrupted": "La ejecución se interrumpió al cerrar la app. Puedes reintentar el último mensaje.",
     "wsl_clipboard_warning": "En WSL las imágenes del portapapeles no llegan al renderer. Arrastra el archivo al chat o usa una captura desde Linux.",
     "empty_title": "Empieza a conversar",
     "empty_hint": "Escribe un mensaje para comenzar",
@@ -209,6 +223,7 @@
     "tool_using": "usando {{name}}"
   },
   "question_card": {
+    "context": "Detalle",
     "answered": "Pregunta respondida",
     "freeform": "Escribir respuesta",
     "unrecorded": "Respuesta no registrada"
@@ -219,6 +234,7 @@
     "executing": "ejecutando…",
     "searching": "buscando…",
     "working": "trabajando…",
+    "canceled": "cancelada",
     "error": "error",
     "lines": "{{count}} líneas",
     "matches": "{{count}} resultados",
@@ -389,6 +405,7 @@
       "name_label": "Nombre del proyecto",
       "name_placeholder": "mi-proyecto",
       "name_hint": "Solo letras, números, punto, guion y guion bajo.",
+      "name_taken": "Ya existe un proyecto con ese nombre.",
       "intent_import_label": "¿Qué quieres hacer con este proyecto?",
       "intent_import_placeholder": "Ej.: añadir tests y CI, refactorizar el módulo de auth…",
       "cancel": "Cancelar",
@@ -534,6 +551,12 @@
       "remote_hint": "Controla Devia desde una plataforma de mensajería mientras la app está abierta. Lo que escribas se ejecuta en el proyecto activo y se refleja en la app.",
       "auto_continue_label": "Auto-continuar sesiones",
       "auto_continue_hint": "Devia automáticamente continuará una sesión que se haya interrumpido por agotarse el límite de tu cuenta de suscripción.",
+      "cross_agent_heading": "Workers de otros agentes",
+      "cross_agent_enabled_label": "Permitir que el agente reparta tareas a otros agentes",
+      "cross_agent_cost_warning": "Cada worker es una ejecución completa del CLI de ese agente y consume su propia cuota, igual que tú. Desactivado por defecto.",
+      "cross_agent_max_concurrent": "Workers a la vez (máx. 8)",
+      "cross_agent_max_per_turn": "Workers por turno",
+      "cross_agent_timeout_sec": "Parar un worker tras (segundos)",
       "remote_enable": "Habilitar Telegram",
       "remote_token": "API Key del bot",
       "remote_token_placeholder": "123456:ABC-DEF…",
@@ -617,8 +640,8 @@
       "snapshot_label": "Historial de cambios de configuración",
       "snapshot_hint": "(snapshots automáticos previos a cada cambio destructivo)",
       "snapshot_button": "Ver historial",
-      "agent_heading": "Agente activo",
-      "agent_hint": "Elige qué CLI ejecuta tus instrucciones.",
+      "agent_heading": "Agente predeterminado",
+      "agent_hint": "Lo usan los proyectos que no tienen agente propio. El agente de un proyecto se cambia desde el pie.",
       "detecting": "Detectando agentes…",
       "available": "disponible",
       "not_detected": "no detectado",
@@ -632,6 +655,9 @@
       "test": "Probar",
       "test_success": "✓ {{version}}",
       "test_success_detected": "✓ detectado",
+      "test_ready": "✓ listo para usar ({{version}})",
+      "test_no_auth": "✗ sin sesión iniciada {{message}}",
+      "test_unverified": "✓ {{version}} · sesión sin verificar",
       "test_error": "✗ {{message}}",
       "test_error_not_detected": "✗ no detectado",
       "cancel": "Cancelar",
@@ -825,7 +851,7 @@
   "sub_agents": {
     "badge": {
       "label": "Sub-agents ({{count}})",
-      "tooltip": "Gestionar sub-agentes del proyecto",
+      "tooltip": "Gestionar sub-agents del proyecto",
       "auto_import_toast": "Devia encontró {{count}} sub-agent(s) en el proyecto."
     },
     "modal": {
@@ -869,6 +895,9 @@
       "installed_empty": "Aún no hay servidores MCP instalados.",
       "probe": "Probar",
       "probe_ok": "OK",
+      "status_unchecked": "sin comprobar",
+      "status_connected": "conectado",
+      "status_error": "error",
       "probe_fail": "El servidor no respondió.",
       "remove": "Eliminar",
       "remove_ok": "Servidor eliminado.",
@@ -882,6 +911,8 @@
       "field_args": "Argumentos (separados por espacios)",
       "field_args_placeholder": "-y @scope/package",
       "field_env": "Variables de entorno (una por línea, KEY=valor)",
+      "env_show": "Mostrar valores",
+      "env_hide": "Ocultar valores",
       "field_env_placeholder": "GITHUB_TOKEN=ghp_xxx",
       "field_agents": "Agentes destino",
       "field_scope": "Ámbito",
@@ -922,7 +953,7 @@
     "new_task_placeholder": "Título de la tarea",
     "create": "Crear",
     "board_empty_title": "Este proyecto aún no tiene backlog",
-    "board_empty_sub": "Cuéntale a Devia qué quieres hacer y preparará el plan de tareas, o crea tareas manualmente.",
+    "board_empty_sub": "Cuéntale a Devia qué quieres hacer y preparará el plan de tareas.",
     "prepare_project": "Preparar proyecto",
     "spec_finished": "Spec finalizado",
     "close_spec": "Cerrar spec",
@@ -1026,6 +1057,16 @@
       "cancel": "Cancelar",
       "send": "Elegir"
     },
+    "assign": {
+      "aria": "Reparto de agentes pedido por el agente",
+      "badge": "Asignar",
+      "title": "¿Qué agente debe hacer cada parte del plan?",
+      "role_implementer": "Implementar las tareas",
+      "role_reviewer": "Revisar las tareas",
+      "main": "Agente principal ({{agent}})",
+      "cost": "Cada worker es una ejecución completa de ese agente y gasta su propia cuota. Se guarda para este proyecto.",
+      "confirm": "Guardar"
+    },
     "review": {
       "requested": "El agente pide que revises los cambios"
     },
@@ -1038,8 +1079,23 @@
       "note_always": "✓ Permitido siempre: {{detail}}",
       "note_declined": "✕ Rechazado: {{detail}}",
       "note_picked": "✓ Elegido: {{detail}}",
-      "note_pick_cancelled": "✕ No se eligió nada"
+      "note_pick_cancelled": "✕ No se eligió nada",
+      "note_assigned": "✓ Asignado: {{detail}}"
     }
+  },
+  "worker_bubble": {
+    "role_implementer": "implementador",
+    "role_reviewer": "revisor",
+    "state_queued": "En cola",
+    "state_running": "Trabajando",
+    "state_done": "Terminado",
+    "state_failed": "Falló",
+    "state_cancelled": "Cancelado",
+    "state_timeout": "Tiempo agotado",
+    "cancel": "Cancelar",
+    "cancel_aria": "Cancelar este worker",
+    "expand": "Ver",
+    "collapse": "Ocultar"
   },
   "starter_kit": {
     "intro": {
@@ -1284,6 +1340,97 @@
       "test": "Test",
       "hub": "Nodo central",
       "exported": "Exportado"
+    }
+  },
+  "agent_error": {
+    "details": "Detalles técnicos",
+    "copied": "Detalles copiados",
+    "auto_continue_enabled": "Auto-continuar activado",
+    "actions": {
+      "open_settings": "Abrir ajustes",
+      "pick_model": "Elegir modelo",
+      "login": "Iniciar sesión",
+      "enable_auto_continue": "Activar auto-continuar",
+      "retry": "Reintentar",
+      "copy_details": "Copiar detalles"
+    },
+    "usage_limit": {
+      "title": "Límite de uso alcanzado",
+      "cause_auto": "Tu plan ha alcanzado su límite de uso. Devia continuará esta sesión solo a las {{time}}.",
+      "cause_manual": "Tu plan ha alcanzado su límite de uso. Se reinicia a las {{time}}. Activa auto-continuar y Devia reanudará las sesiones por ti la próxima vez.",
+      "cause_notime": "Tu plan ha alcanzado su límite de uso. Podrás seguir cuando se reinicie la ventana."
+    },
+    "auth_required": {
+      "title": "El agente no tiene la sesión iniciada",
+      "cause": "Inicia sesión en el CLI del agente o define su clave de API en Ajustes › Ejecución."
+    },
+    "image_too_large": {
+      "title": "Una imagen es demasiado grande",
+      "cause": "Cada imagen está limitada a 5 MB. Reduce la imagen adjunta y vuelve a enviarla."
+    },
+    "context_too_large": {
+      "title": "La conversación es demasiado larga",
+      "cause": "El mensaje, los adjuntos o el historial superan lo que admite el modelo. Empieza una sesión nueva o acorta el mensaje."
+    },
+    "model_unavailable": {
+      "title": "Modelo no disponible",
+      "cause": "El modelo no existe o tu cuenta no tiene acceso. Elige otro en Ajustes › Ejecución."
+    },
+    "transient": {
+      "title": "Fallo temporal",
+      "cause": "El proveedor o la red han fallado un momento. Inténtalo de nuevo en breve."
+    },
+    "rate_limited": {
+      "title": "Demasiadas peticiones",
+      "cause": "El proveedor está limitando las peticiones. Espera un momento y reintenta."
+    },
+    "provider_quota": {
+      "title": "Sin saldo o cuota",
+      "cause": "El proveedor rechaza la petición porque la cuota o el saldo se han agotado. Revisa tu plan o cambia de modelo."
+    },
+    "invalid_provider_key": {
+      "title": "La clave de API del proveedor no es válida",
+      "cause_default": "{{agent}} no tiene un modelo elegido en Devia, así que usó el suyo por defecto. Revisa la clave de API de ese proveedor o elige un modelo en Ajustes › Ejecución.",
+      "cause_default_env": "{{agent}} no tiene un modelo elegido en Devia, así que usó el suyo por defecto. La clave heredada de la variable de entorno {{envVar}} no es válida: corrígela o quítala, o elige un modelo en Ajustes › Ejecución.",
+      "cause_model": "{{agent}} usa el modelo {{model}}, pero el proveedor rechaza la clave de API. Revisa esa clave.",
+      "cause_model_env": "{{agent}} usa el modelo {{model}}, pero el proveedor rechaza la clave heredada de la variable de entorno {{envVar}}. Corrígela o quítala.",
+      "cause": "El proveedor rechaza la clave de API. Revisa esa clave."
+    },
+    "no_provider": {
+      "title": "Sin proveedor configurado",
+      "cause": "Configura un proveedor en el agente o elige un modelo en Ajustes › Ejecución."
+    },
+    "openrouter_policy": {
+      "title": "OpenRouter bloquea este modelo",
+      "cause": "Tu política de datos de OpenRouter descarta todos los endpoints de este modelo. Ajústala en openrouter.ai/settings/privacy o elige otro modelo."
+    },
+    "ollama_down": {
+      "title": "Ollama no está en marcha",
+      "cause": "Arráncalo con `ollama serve` y vuelve a intentarlo."
+    },
+    "codex_mcp_sandbox": {
+      "title": "Codex ha cancelado una herramienta MCP",
+      "cause": "El sandbox gestionado de Codex (modo apply en macOS/Linux) cancela las herramientas MCP de Devia. Prueba en modo apply-yolo o en plan."
+    },
+    "copilot_access": {
+      "title": "Copilot no está disponible en tu cuenta",
+      "cause": "Hace falta una suscripción activa de GitHub Copilot, habilitada para tu cuenta u organización."
+    },
+    "not_installed": {
+      "title": "No se encuentra el agente",
+      "cause": "El ejecutable del agente no está instalado o no está en el PATH. Instálalo y revisa Ajustes › Ejecución."
+    },
+    "enterprise_mcp": {
+      "title": "Tu organización gestiona la configuración MCP de Claude",
+      "cause": "No se pueden añadir servidores MCP por ejecución. Define DEVIA_ASSUME_ENTERPRISE_MCP=1 para que Devia los omita, o pide a IT que añada los servidores de Devia."
+    },
+    "unknown": {
+      "title": "El agente ha fallado",
+      "cause": "Devia no reconoce este error. Los detalles técnicos muestran lo que devolvió el agente."
+    },
+    "quota_exceeded": {
+      "title": "Cuota o saldo agotado",
+      "cause": "El plan o el saldo del proveedor no permite más peticiones ahora mismo. Revisa tu plan."
     }
   }
 }

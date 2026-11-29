@@ -85,7 +85,9 @@
     "no_git": "بدون git",
     "no_project": "لم يتم اختيار مشروع",
     "agent_working": "الوكيل يعمل",
-    "mode_suffix": "وضع",
+    "mode_plan": "وضع Plan",
+    "mode_apply": "وضع Apply",
+    "mode_yolo": "وضع YOLO",
     "model_tooltip": "النموذج النشط",
     "agent_tooltip": "الوكيل النشط · انقر للتغيير",
     "effort_tooltip": "مستوى الجهد · انقر للتغيير",
@@ -160,6 +162,7 @@
     "tool_using": "يستخدم {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "تمت الإجابة على السؤال",
     "freeform": "اكتب إجابتك",
     "unrecorded": "لم يتم تسجيل الإجابة"
@@ -170,6 +173,7 @@
     "executing": "جارٍ التنفيذ…",
     "searching": "جارٍ البحث…",
     "working": "جارٍ العمل…",
+    "canceled": "أُلغيت",
     "error": "خطأ",
     "lines": "{{count}} سطر",
     "matches": "{{count}} نتيجة",
@@ -706,6 +710,16 @@
       "cancel": "إلغاء",
       "send": "اختيار"
     },
+    "assign": {
+      "aria": "توزيع الوكلاء الذي طلبه الوكيل",
+      "badge": "تعيين",
+      "title": "أي وكيل يجب أن ينفّذ كل جزء من الخطة؟",
+      "role_implementer": "تنفيذ المهام",
+      "role_reviewer": "مراجعة المهام",
+      "main": "الوكيل الرئيسي ({{agent}})",
+      "cost": "كل عامل هو تشغيل كامل لذلك الوكيل ويستهلك حصته الخاصة. يُحفظ لهذا المشروع.",
+      "confirm": "حفظ"
+    },
     "review": {
       "requested": "يطلب منك الوكيل مراجعة التغييرات"
     },
@@ -718,7 +732,8 @@
       "note_always": "✓ مسموح دائمًا: {{detail}}",
       "note_declined": "✕ تم الرفض: {{detail}}",
       "note_picked": "✓ تم الاختيار: {{detail}}",
-      "note_pick_cancelled": "✕ لم يتم اختيار شيء"
+      "note_pick_cancelled": "✕ لم يتم اختيار شيء",
+      "note_assigned": "✓ تم التعيين: {{detail}}"
     }
   },
   "codeGraph": {

@@ -93,11 +93,13 @@ function normalizeQuestionObject(obj: Record<string, unknown>, index: number): Q
   const id = readString(obj, 'id') ?? readString(obj, 'name') ?? `q${index + 1}`;
   const options = normalizeQuestionOptions(obj['options'] ?? obj['choices']);
   const multiSelect = obj['multiSelect'] === true || obj['multiple'] === true;
+  const context = readString(obj, 'context');
 
   return {
     id,
     ...(header !== undefined && { header }),
     question,
+    ...(context !== undefined && { context }),
     ...(options !== undefined && { options }),
     ...(multiSelect && { multiSelect }),
   };
@@ -120,6 +122,48 @@ function normalizeQuestionOptions(value: unknown): QuestionOption[] | undefined 
     options.push(description ? { label, description } : { label });
   }
   return options.length > 0 ? options : undefined;
+}
+
+/**
+ * Join the picked labels of a multi-select answer for the agent (T-650). The usual
+ * separator is ", ", but when a label itself contains a comma that cannot tell where
+ * one choice ends ("Alfa, beta" + "Gamma" vs three labels), so the choices are then
+ * separated by "; ". Without commas inside labels the text is exactly what it used to be.
+ */
+export function joinMultiSelectValues(values: readonly string[]): string {
+  return values.some((value) => value.includes(',')) ? values.join('; ') : values.join(', ');
+}
+
+/**
+ * Split a multi-select answer back into the options it picked (T-650). The known labels
+ * are matched longest-first, separated by ", " or "; ", so labels that contain commas
+ * survive, and answers saved before the "; " separator existed keep resolving. Whatever
+ * matches no label comes back in `rest` (free-form text).
+ */
+export function splitMultiSelectAnswer(
+  answer: string,
+  labels: readonly string[],
+): { selected: string[]; rest: string } {
+  let remaining = answer.trim();
+  const selected: string[] = [];
+  const ordered = [...labels].sort((a, b) => b.length - a.length);
+  const lower = (text: string): string => text.toLowerCase();
+  let progressed = true;
+  while (remaining.length > 0 && progressed) {
+    progressed = false;
+    for (const label of ordered) {
+      if (selected.includes(label) || label.length === 0) continue;
+      if (!lower(remaining).startsWith(lower(label))) continue;
+      const after = remaining.slice(label.length);
+      if (after.length === 0 || /^\s*[,;]\s*/.test(after)) {
+        selected.push(label);
+        remaining = after.replace(/^\s*[,;]\s*/, '');
+        progressed = true;
+        break;
+      }
+    }
+  }
+  return { selected, rest: remaining.trim() };
 }
 
 /**

@@ -66,14 +66,39 @@ const GITIGNORE_COVERING_PATTERNS = [
   '.claude/*',
 ];
 
+function coversEntry(content: string): boolean {
+  return content.split(/\r?\n/).map((l) => l.trim()).some((l) => GITIGNORE_COVERING_PATTERNS.includes(l));
+}
+
+function appendLine(file: string, existing: string, entry: string): void {
+  const prefix = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
+  fs.writeFileSync(file, existing + prefix + entry + '\n');
+}
+
+/**
+ * Keep a Devia-owned local file out of git. In a git repository the entry goes to
+ * `.git/info/exclude`: it is local by definition, so Devia never creates or edits a versioned
+ * `.gitignore`, and the file does not show up as a change of the user's (T-672). Outside a
+ * repo (or when `.git` is a worktree pointer file) the historical `.gitignore` is used.
+ */
 function appendGitignoreEntry(projectAbsPath: string, entry: string): void {
   const gitignorePath = path.join(projectAbsPath, '.gitignore');
-  const existing = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf8') : '';
-  const lines = existing.split(/\r?\n/).map((l) => l.trim());
-  if (lines.some((l) => GITIGNORE_COVERING_PATTERNS.includes(l))) return;
+  const gitDir = path.join(projectAbsPath, '.git');
+  const gitignore = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf8') : '';
+  if (coversEntry(gitignore)) return;
 
-  const prefix = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
-  fs.writeFileSync(gitignorePath, existing + prefix + entry + '\n');
+  let isRepo = false;
+  try { isRepo = fs.statSync(gitDir).isDirectory(); } catch { /* not a repo */ }
+  if (isRepo) {
+    const excludePath = path.join(gitDir, 'info', 'exclude');
+    try {
+      fs.mkdirSync(path.dirname(excludePath), { recursive: true });
+      const existing = fs.existsSync(excludePath) ? fs.readFileSync(excludePath, 'utf8') : '';
+      if (!coversEntry(existing)) appendLine(excludePath, existing, entry);
+      return;
+    } catch { /* fall through to .gitignore */ }
+  }
+  appendLine(gitignorePath, gitignore, entry);
 }
 
 // ── MCP permission (single source of truth) ─────────────────────────────────
@@ -142,6 +167,51 @@ export function grantClaudeMcpAccess(
   }
 
   if (!changed) return;
+  writeSettingsObject(settingsPath, settings);
+  if (creating) appendGitignoreEntry(projectAbsPath, CLAUDE_SETTINGS_REL);
+}
+
+/**
+ * Rules that let a headless `claude -p` apply run (`acceptEdits`) create its own
+ * work branch and commit on it (S-60). Nothing here can delete a branch, force
+ * anything, switch to an existing branch or push.
+ */
+export const CLAUDE_WORK_BRANCH_RULES: readonly string[] = [
+  'Bash(git checkout -b*)',
+  'Bash(git switch -c*)',
+  'Bash(git branch --show-current)',
+  'Bash(git branch --list*)',
+  'Bash(git status*)',
+  'Bash(git add*)',
+  'Bash(git commit*)',
+];
+
+/**
+ * Upserts {@link CLAUDE_WORK_BRANCH_RULES} into `permissions.allow` of the
+ * project's `.claude/settings.local.json`, so `git checkout -b` is not denied for
+ * lack of an interactive approver. Idempotent, preserves every other key, leaves
+ * a malformed file untouched. Only call it for apply runs: `apply-yolo` already
+ * skips permissions and `plan` must not create branches.
+ */
+export function grantClaudeWorkBranchAccess(projectAbsPath: string): void {
+  const settingsPath = path.join(projectAbsPath, CLAUDE_SETTINGS_REL);
+  const read = readSettingsObject(settingsPath);
+  if (read.kind === 'malformed') return;
+  const creating = read.kind === 'absent';
+  const settings: JsonObject = read.kind === 'object' ? read.data : {};
+  const permissions = isRecord(settings['permissions']) ? settings['permissions'] : {};
+  const rawAllow = permissions['allow'];
+  const allow: unknown[] = Array.isArray(rawAllow) ? [...rawAllow] : [];
+  let changed = creating;
+  for (const rule of CLAUDE_WORK_BRANCH_RULES) {
+    if (!allow.includes(rule)) {
+      allow.push(rule);
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  permissions['allow'] = allow;
+  settings['permissions'] = permissions;
   writeSettingsObject(settingsPath, settings);
   if (creating) appendGitignoreEntry(projectAbsPath, CLAUDE_SETTINGS_REL);
 }

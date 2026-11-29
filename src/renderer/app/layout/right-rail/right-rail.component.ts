@@ -83,7 +83,7 @@ export class RightRailComponent {
   // the user's session. Passed into the translate pipe so the label stays
   // reactive to language changes (using translate.instant inside a computed
   // would freeze it at construction-time language).
-  private readonly modKey = /Mac|iPhone|iPad/.test(navigator.platform) ? '?' : 'Ctrl';
+  private readonly modKey = /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318' : 'Ctrl';
   readonly terminalShortcut = `${this.modKey}+J`;
   readonly treeShortcut = `${this.modKey}+Shift+E`;
 

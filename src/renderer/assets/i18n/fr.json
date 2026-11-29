@@ -85,7 +85,9 @@
     "no_git": "sans git",
     "no_project": "Aucun projet sélectionné",
     "agent_working": "l'agent travaille",
-    "mode_suffix": "mode",
+    "mode_plan": "Mode Plan",
+    "mode_apply": "Mode Apply",
+    "mode_yolo": "Mode YOLO",
     "model_tooltip": "Modèle actif",
     "agent_tooltip": "Agent actif · cliquer pour changer",
     "effort_tooltip": "Niveau d'effort · cliquer pour changer",
@@ -160,6 +162,7 @@
     "tool_using": "utilisation de {{name}}"
   },
   "question_card": {
+    "context": "Détails",
     "answered": "Question répondue",
     "freeform": "Écrire une réponse",
     "unrecorded": "Réponse non enregistrée"
@@ -170,6 +173,7 @@
     "executing": "exécution…",
     "searching": "recherche…",
     "working": "en cours…",
+    "canceled": "annulé",
     "error": "erreur",
     "lines": "{{count}} lignes",
     "matches": "{{count}} résultats",
@@ -706,6 +710,16 @@
       "cancel": "Annuler",
       "send": "Choisir"
     },
+    "assign": {
+      "aria": "Répartition des agents demandée par l'agent",
+      "badge": "Assigner",
+      "title": "Quel agent doit réaliser chaque partie du plan ?",
+      "role_implementer": "Implémenter les tâches",
+      "role_reviewer": "Relire les tâches",
+      "main": "Agent principal ({{agent}})",
+      "cost": "Chaque worker est une exécution complète de cet agent et consomme son propre quota. Enregistré pour ce projet.",
+      "confirm": "Enregistrer"
+    },
     "review": {
       "requested": "L'agent vous demande de relire les modifications"
     },
@@ -718,7 +732,8 @@
       "note_always": "✓ Toujours autorisé : {{detail}}",
       "note_declined": "✕ Refusé : {{detail}}",
       "note_picked": "✓ Choisi : {{detail}}",
-      "note_pick_cancelled": "✕ Rien n'a été choisi"
+      "note_pick_cancelled": "✕ Rien n'a été choisi",
+      "note_assigned": "✓ Assigné : {{detail}}"
     }
   },
   "codeGraph": {

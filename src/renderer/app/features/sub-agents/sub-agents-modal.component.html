@@ -13,8 +13,8 @@
           } @else if (entries().length === 0) {
             <div class="empty empty-state">
               <div class="empty-icon"><dv-icon [icon]="LucideUsers" size="lg" /></div>
-              <p class="empty-title">No hay sub-agentes instalados</p>
-              <p class="empty-sub">Explora el catalogo o crea uno personalizado.</p>
+              <p class="empty-title">No hay sub-agents instalados</p>
+              <p class="empty-sub">Explora el catálogo o crea uno personalizado.</p>
             </div>
           } @else {
             <ul class="rows">
@@ -102,7 +102,7 @@
                 [label]="'sub_agents.modal.field_description' | translate"
                 [ngModel]="form().description"
                 (ngModelChange)="updateFormText('description', $event)"
-                placeholder="Breve descripcion del agente"
+                placeholder="Breve descripción del agente"
               />
             </div>
             <dv-input

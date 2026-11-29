@@ -14,7 +14,9 @@
          activity bar. -->
     <ds-chat-header [projectName]="leafName()"
                     [projectPath]="state.selectedProject()!"
+                    [workspaceRoot]="state.config()?.workspaceRoot ?? ''"
                     [view]="view()"
+                    [paneId]="runKey() ?? ''"
                     [running]="currentRunning()"
                     [changesCount]="state.gitInfo()?.changedCount ?? 0"
                     [unisolated]="unisolated()"
@@ -27,6 +29,7 @@
     @if (view() === 'chat') {
       <ds-messages-feed [messages]="windowedMessages()"
                         [stream]="currentStream()"
+                        [workerMessages]="currentWorkerMessages()"
                         [hasOlder]="firstVisibleIdx() > 0"
                         [pendingQuestion]="currentPendingQuestion()"
                         (loadOlder)="onLoadOlder($event)"

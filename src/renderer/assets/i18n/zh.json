@@ -85,7 +85,9 @@
     "no_git": "无 git",
     "no_project": "未选择项目",
     "agent_working": "智能体工作中",
-    "mode_suffix": "模式",
+    "mode_plan": "Plan 模式",
+    "mode_apply": "Apply 模式",
+    "mode_yolo": "YOLO 模式",
     "model_tooltip": "当前模型",
     "agent_tooltip": "当前代理 · 点击切换",
     "effort_tooltip": "投入程度 · 点击更改",
@@ -160,6 +162,7 @@
     "tool_using": "使用 {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "问题已回答",
     "freeform": "自定义回答",
     "unrecorded": "未记录回答"
@@ -170,6 +173,7 @@
     "executing": "执行中…",
     "searching": "搜索中…",
     "working": "处理中…",
+    "canceled": "已取消",
     "error": "错误",
     "lines": "{{count}} 行",
     "matches": "{{count}} 条结果",
@@ -702,6 +706,16 @@
       "cancel": "取消",
       "send": "选择"
     },
+    "assign": {
+      "aria": "代理请求的代理分配",
+      "badge": "分配",
+      "title": "计划的每一部分应由哪个代理来完成？",
+      "role_implementer": "实现任务",
+      "role_reviewer": "审查任务",
+      "main": "主代理（{{agent}}）",
+      "cost": "每个 worker 都是该代理的一次完整运行，会消耗它自己的配额。已为此项目保存。",
+      "confirm": "保存"
+    },
     "review": {
       "requested": "智能体请你复查这些变更"
     },
@@ -714,7 +728,8 @@
       "note_always": "✓ 始终允许：{{detail}}",
       "note_declined": "✕ 已拒绝：{{detail}}",
       "note_picked": "✓ 已选择：{{detail}}",
-      "note_pick_cancelled": "✕ 未选择任何内容"
+      "note_pick_cancelled": "✕ 未选择任何内容",
+      "note_assigned": "✓ 已分配：{{detail}}"
     }
   },
   "codeGraph": {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { SidebarLayoutService } from './sidebar-layout.service';
+import { SidebarLayoutService, nextOpenPanel, type SplitDragHandles } from './sidebar-layout.service';
 
 function makeService(): SidebarLayoutService {
   TestBed.resetTestingModule();
@@ -8,153 +8,159 @@ function makeService(): SidebarLayoutService {
   return TestBed.inject(SidebarLayoutService);
 }
 
-describe('SidebarLayoutService (HT-SB-01)', () => {
+const KEY = 'devia:sidebar:panelWeights';
+
+describe('SidebarLayoutService (HT-SB-01, S-63)', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  describe('hydration', () => {
-    it('defaults pinnedHeightPx to null (use 1fr/1fr split)', () => {
+  describe('weights', () => {
+    it('defaults to 1/1/1 and flexOf emits "1 1 0"', () => {
       const svc = makeService();
-      expect(svc.pinnedHeightPx()).toBeNull();
+      expect(svc.weights()).toEqual({ pinned: 1, projects: 1, sessions: 1 });
+      expect(svc.flexOf('pinned')).toBe('1 1 0');
+      expect(svc.flexOf('projects')).toBe('1 1 0');
+      expect(svc.flexOf('sessions')).toBe('1 1 0');
     });
 
-    it('hydrates pinnedHeightPx from persisted value', () => {
+    it('hydrates persisted weights', () => {
+      localStorage.setItem(KEY, JSON.stringify({ pinned: 2, projects: 1, sessions: 0.5 }));
+      const svc = makeService();
+      expect(svc.flexOf('pinned')).toBe('2 1 0');
+      expect(svc.flexOf('sessions')).toBe('0.5 1 0');
+    });
+
+    it('falls back to 1 for NaN, negative, missing or non-numeric weights', () => {
+      localStorage.setItem(KEY, JSON.stringify({ pinned: 'x', projects: -3 }));
+      expect(makeService().weights()).toEqual({ pinned: 1, projects: 1, sessions: 1 });
+      localStorage.setItem(KEY, 'not json');
+      expect(makeService().weights()).toEqual({ pinned: 1, projects: 1, sessions: 1 });
+    });
+
+    it('ignores the legacy px keys', () => {
       localStorage.setItem('devia:sidebar:pinnedHeightPx', '180');
-      const svc = makeService();
-      expect(svc.pinnedHeightPx()).toBe(180);
-    });
-
-    it('ignores garbage persisted pinned height', () => {
-      localStorage.setItem('devia:sidebar:pinnedHeightPx', 'NaN');
-      const svc = makeService();
-      expect(svc.pinnedHeightPx()).toBeNull();
-    });
-
-    it('defaults sessionsHeightPx to the historical 240px', () => {
-      const svc = makeService();
-      expect(svc.sessionsHeightPx()).toBe(SidebarLayoutService.DEFAULT_SESSIONS_PX);
-    });
-
-    it('hydrates sessionsCollapsed from persisted "1"', () => {
-      localStorage.setItem('devia:sidebar:sessionsCollapsed', '1');
-      const svc = makeService();
-      expect(svc.sessionsCollapsed()).toBe(true);
+      localStorage.setItem('devia:sidebar:sessionsHeightPx', '420');
+      expect(makeService().weights()).toEqual({ pinned: 1, projects: 1, sessions: 1 });
     });
   });
 
-  describe('flex computeds', () => {
-    it('pinnedFlex emits 1 1 0 when free-flex', () => {
-      const svc = makeService();
-      expect(svc.pinnedFlex()).toBe('1 1 0');
-    });
-
-    it('pinnedFlex pins a px height once dragged', () => {
-      localStorage.setItem('devia:sidebar:pinnedHeightPx', '200');
-      const svc = makeService();
-      expect(svc.pinnedFlex()).toBe('0 0 200px');
-    });
-
-    it('sessionsFlex collapses to "0 0 auto" when collapsed', () => {
+  describe('collapsed panels', () => {
+    it('flexOf emits "0 0 auto" when collapsed', () => {
       localStorage.setItem('devia:sidebar:sessionsCollapsed', '1');
+      localStorage.setItem('devia:sidebar:pinnedCollapsed', '1');
+      localStorage.setItem('devia:sidebar:projectsCollapsed', '1');
       const svc = makeService();
-      expect(svc.sessionsFlex()).toBe('0 0 auto');
+      expect(svc.flexOf('sessions')).toBe('0 0 auto');
+      expect(svc.flexOf('pinned')).toBe('0 0 auto');
+      expect(svc.flexOf('projects')).toBe('0 0 auto');
+      expect(svc.isCollapsed('sessions')).toBe(true);
     });
 
-    it('sessionsFlex pins the persisted height when expanded', () => {
-      const svc = makeService();
-      expect(svc.sessionsFlex()).toBe('0 0 240px');
-    });
-  });
-
-  describe('toggleSessionsCollapsed', () => {
-    it('flips the flag and persists it', () => {
+    it('toggleSessionsCollapsed flips the flag and persists it', () => {
       const svc = makeService();
       expect(svc.sessionsCollapsed()).toBe(false);
       svc.toggleSessionsCollapsed();
       expect(svc.sessionsCollapsed()).toBe(true);
       expect(localStorage.getItem('devia:sidebar:sessionsCollapsed')).toBe('1');
       svc.toggleSessionsCollapsed();
-      expect(svc.sessionsCollapsed()).toBe(false);
       expect(localStorage.getItem('devia:sidebar:sessionsCollapsed')).toBe('0');
     });
-  });
 
-  describe('reset splitters', () => {
-    it('resetPinnedSplitter clears pinned height + storage', () => {
-      localStorage.setItem('devia:sidebar:pinnedHeightPx', '180');
+    it('collapsing and expanding keeps the weights', () => {
+      localStorage.setItem(KEY, JSON.stringify({ pinned: 1, projects: 2, sessions: 1 }));
       const svc = makeService();
-      svc.resetPinnedSplitter();
-      expect(svc.pinnedHeightPx()).toBeNull();
-      expect(localStorage.getItem('devia:sidebar:pinnedHeightPx')).toBeNull();
-    });
-
-    it('resetSessionsSplitter restores default + clears storage', () => {
-      localStorage.setItem('devia:sidebar:sessionsHeightPx', '420');
-      const svc = makeService();
-      svc.resetSessionsSplitter();
-      expect(svc.sessionsHeightPx()).toBe(SidebarLayoutService.DEFAULT_SESSIONS_PX);
-      expect(localStorage.getItem('devia:sidebar:sessionsHeightPx')).toBeNull();
+      svc.toggleProjectsCollapsed();
+      expect(svc.flexOf('projects')).toBe('0 0 auto');
+      svc.toggleProjectsCollapsed();
+      expect(svc.flexOf('projects')).toBe('2 1 0');
     });
   });
 
-  describe('startPinnedDrag clamp logic', () => {
-    function fakeEvent(clientY: number): MouseEvent {
-      return new MouseEvent('mousedown', { button: 0, clientY, cancelable: true });
+  describe('resetWeights', () => {
+    it('restores 1/1/1 and clears storage', () => {
+      localStorage.setItem(KEY, JSON.stringify({ pinned: 3, projects: 1, sessions: 1 }));
+      const svc = makeService();
+      svc.resetWeights();
+      expect(svc.weights()).toEqual({ pinned: 1, projects: 1, sessions: 1 });
+      expect(localStorage.getItem(KEY)).toBeNull();
+    });
+  });
+
+  describe('startSplitDrag', () => {
+    function down(clientY: number, button = 0): MouseEvent {
+      return new MouseEvent('mousedown', { button, clientY, cancelable: true });
+    }
+    function drag(svc: SidebarLayoutService, to: number, h: SplitDragHandles = {
+      above: 'pinned', below: 'projects', aboveHeightPx: 100, belowHeightPx: 300,
+    }): void {
+      svc.startSplitDrag(down(0), h);
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: to }));
+      document.dispatchEvent(new MouseEvent('mouseup', { clientY: to }));
     }
 
-    it('persists and clamps to the available room', () => {
+    it('moves weight between the pair, keeps their sum and leaves the third alone', () => {
       const svc = makeService();
-      svc.startPinnedDrag(fakeEvent(0), {
-        anchorHeightPx: 100,
-        combinedHeightPx: 400,
-      });
-      // Drag down by 500 px → would set 600, but max = 400 - MIN = 344.
-      document.dispatchEvent(new MouseEvent('mousemove', { clientY: 500 }));
-      document.dispatchEvent(new MouseEvent('mouseup', { clientY: 500 }));
-      expect(svc.pinnedHeightPx()).toBeLessThanOrEqual(
-        400 - SidebarLayoutService.MIN_SECTION_PX,
-      );
-      expect(localStorage.getItem('devia:sidebar:pinnedHeightPx')).not.toBeNull();
+      drag(svc, 50); // above 100→150 of 400 px
+      const w = svc.weights();
+      expect(w.pinned).toBeCloseTo(0.75, 5);
+      expect(w.projects).toBeCloseTo(1.25, 5);
+      expect(w.pinned + w.projects).toBeCloseTo(2, 5);
+      expect(w.sessions).toBe(1);
     });
 
-    it('floors at MIN_SECTION_PX (drag up beyond the panel top)', () => {
+    it('clamps the lower neighbour to MIN_SECTION_PX', () => {
       const svc = makeService();
-      svc.startPinnedDrag(fakeEvent(0), {
-        anchorHeightPx: 100,
-        combinedHeightPx: 400,
-      });
-      document.dispatchEvent(new MouseEvent('mousemove', { clientY: -1000 }));
-      document.dispatchEvent(new MouseEvent('mouseup', { clientY: -1000 }));
-      expect(svc.pinnedHeightPx()).toBe(SidebarLayoutService.MIN_SECTION_PX);
+      drag(svc, 10_000);
+      const min = SidebarLayoutService.MIN_SECTION_PX;
+      expect(svc.weights().projects).toBeCloseTo(2 * (min / 400), 5);
+    });
+
+    it('clamps the upper panel to MIN_SECTION_PX', () => {
+      const svc = makeService();
+      drag(svc, -10_000);
+      const min = SidebarLayoutService.MIN_SECTION_PX;
+      expect(svc.weights().pinned).toBeCloseTo(2 * (min / 400), 5);
+    });
+
+    it('works with any pair (sessions above/below projects)', () => {
+      const svc = makeService();
+      drag(svc, 50, { above: 'projects', below: 'sessions', aboveHeightPx: 200, belowHeightPx: 200 });
+      expect(svc.weights().projects).toBeCloseTo(1.25, 5);
+      expect(svc.weights().sessions).toBeCloseTo(0.75, 5);
+      expect(svc.weights().pinned).toBe(1);
+    });
+
+    it('persists on mouseup', () => {
+      const svc = makeService();
+      drag(svc, 50);
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+      expect(saved.pinned).toBeCloseTo(0.75, 5);
+      expect(svc.isResizingSplit()).toBe(false);
     });
 
     it('ignores non-primary mouse buttons', () => {
       const svc = makeService();
-      const event = new MouseEvent('mousedown', { button: 2, clientY: 0, cancelable: true });
-      svc.startPinnedDrag(event, { anchorHeightPx: 100, combinedHeightPx: 400 });
-      // No movement listener should be attached — verifying by sending a
-      // bogus mousemove that ought to be ignored.
-      document.dispatchEvent(new MouseEvent('mousemove', { clientY: 500 }));
-      expect(svc.pinnedHeightPx()).toBeNull();
+      svc.startSplitDrag(down(0, 2), {
+        above: 'pinned', below: 'projects', aboveHeightPx: 100, belowHeightPx: 300,
+      });
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: 200 }));
+      expect(svc.weights()).toEqual({ pinned: 1, projects: 1, sessions: 1 });
+      expect(svc.isResizingSplit()).toBe(false);
     });
   });
 
-  describe('startSessionsDrag (inverse axis)', () => {
-    function fakeEvent(clientY: number): MouseEvent {
-      return new MouseEvent('mousedown', { button: 0, clientY, cancelable: true });
-    }
-
-    it('dragging DOWN shrinks the Sesiones panel (inverse delta)', () => {
-      const svc = makeService();
-      svc.startSessionsDrag(fakeEvent(0), {
-        anchorHeightPx: 240,
-        combinedHeightPx: 500,
-      });
-      // delta = +50 → next = 240 - 50 = 190
-      document.dispatchEvent(new MouseEvent('mousemove', { clientY: 50 }));
-      document.dispatchEvent(new MouseEvent('mouseup', { clientY: 50 }));
-      expect(svc.sessionsHeightPx()).toBe(190);
+  describe('nextOpenPanel', () => {
+    it('returns the following expanded panel', () => {
+      expect(nextOpenPanel(['pinned', 'projects', 'sessions'], 'pinned')).toBe('projects');
+    });
+    it('skips a collapsed panel in between (pinned → sessions)', () => {
+      expect(nextOpenPanel(['pinned', 'sessions'], 'pinned')).toBe('sessions');
+    });
+    it('returns null for the last panel, an unknown panel or a single panel', () => {
+      expect(nextOpenPanel(['projects', 'sessions'], 'sessions')).toBeNull();
+      expect(nextOpenPanel(['sessions'], 'pinned')).toBeNull();
+      expect(nextOpenPanel(['sessions'], 'sessions')).toBeNull();
     });
   });
 });

@@ -13,8 +13,8 @@
     [class.dv-tabs__tab--disabled]="tab.disabled"
     [attr.aria-selected]="value() === tab.id"
     [attr.tabindex]="value() === tab.id ? 0 : -1"
-    [attr.aria-controls]="'panel-' + tab.id"
-    [id]="'tab-' + tab.id"
+    [attr.aria-controls]="panelDomId(tab.id)"
+    [id]="tabDomId(tab.id)"
     [disabled]="tab.disabled"
     (click)="selectTab(tab)"
   >

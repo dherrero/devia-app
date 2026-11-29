@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { DvChatStatusBadgeComponent, IconComponent } from '@devia/ui';
-import { summarizeToolCall, type ToolSummaryState } from '../../../../../../../shared/domain/tool-summary';
+import { summarizeToolCall, type ToolSummary, type ToolSummaryState } from '../../../../../../../shared/domain/tool-summary';
 import { isRunScriptTool, summarizeScript } from '../../../../../../../shared/domain/code-mode-summary';
 import {
   LucideBrain, LucideCodeXml, LucideLayoutDashboard, LucideLoader, LucideNetwork, LucideWrench, type LucideIcon,
@@ -141,23 +141,31 @@ export class ToolCallCardComponent {
     return icon ?? LucideWrench;
   });
 
+  /**
+   * T-682: the message that owns this call was canceled. A call with no result that is not
+   * live any more never finished — it must not be painted as "done".
+   */
+  readonly interrupted = input(false);
+
   /** Contextual status summary (state + i18n key) shared with the Node tests. */
-  readonly summary = computed(() => {
+  readonly summary = computed<Omit<ToolSummary, 'state'> & { state: ToolSummaryState | 'canceled' }>(() => {
     const summary = summarizeToolCall(this.toolCall());
     if (summary.state !== 'running' || this.active()) return summary;
+    if (this.interrupted()) return { state: 'canceled' as const, key: 'tool_summary.canceled' };
     return { state: 'success' as const, key: 'tool_summary.done' };
   });
 
   readonly isRunning = computed(() => this.summary().state === 'running');
 
-  readonly statusClass = computed<'running' | 'done' | 'error'>(() => {
-    const state: ToolSummaryState = this.summary().state;
+  readonly statusClass = computed<'running' | 'done' | 'error' | 'canceled'>(() => {
+    const state = this.summary().state;
     return state === 'success' ? 'done' : state;
   });
 
-  readonly chatBadgeStatus = computed<'running' | 'ok' | 'error'>(() => {
-    const state: ToolSummaryState = this.summary().state;
-    return state === 'success' ? 'ok' : state;
+  readonly chatBadgeStatus = computed<'running' | 'ok' | 'error' | 'pending'>(() => {
+    const state = this.summary().state;
+    if (state === 'success') return 'ok';
+    return state === 'canceled' ? 'pending' : state;
   });
 
   /** File-editing tools that can produce a diff snapshot (TS-CLI-10). */

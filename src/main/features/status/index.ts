@@ -10,6 +10,7 @@ import { registerStatusIpc } from './ipc/status.ipc';
 export interface StatusDeps {
   registry: ProjectRegistry;
   git: GitInspector;
+  exists?: (name: string) => boolean;
 }
 
 export function buildStatusFeature(deps: StatusDeps): Feature {

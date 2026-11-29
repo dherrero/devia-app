@@ -149,10 +149,61 @@ describe('QuestionCardComponent', () => {
     expect(emitted).toBe('Frameworks: Vitest, Mocha');
   });
 
+  it('T-650: multi-select with comma labels sends an unambiguous "; " list and shows a check on picked options', () => {
+    fixture.componentRef.setInput('question', makeQuestion({
+      questions: [
+        {
+          id: 'areas',
+          header: 'Áreas',
+          question: '¿Qué áreas?',
+          multiSelect: true,
+          options: [{ label: 'Alfa, beta y gamma' }, { label: 'Delta, epsilon' }, { label: 'Zeta' }],
+        },
+      ],
+    }));
+    let emitted: string | undefined;
+    fixture.componentInstance.answer.subscribe((v) => (emitted = v));
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.q-options .q-opt') as NodeListOf<HTMLButtonElement>;
+    expect(fixture.nativeElement.querySelector('.q-opt-check')).toBeNull();
+    buttons[0]?.click();
+    buttons[1]?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.q-opt-check').length).toBe(2);
+    (fixture.nativeElement.querySelector('.q-actions dv-button button') as HTMLButtonElement).click();
+
+    expect(emitted).toBe('Áreas: Alfa, beta y gamma; Delta, epsilon');
+  });
+
   it('has role=status on the card for accessibility', () => {
     fixture.componentRef.setInput('question', makeQuestion());
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[role="status"]')).not.toBeNull();
+  });
+  it('S-64: shows the context (design being approved) above the question and options', () => {
+    fixture.componentRef.setInput('question', makeQuestion({
+      questions: [{ id: 'a', question: '¿Apruebas?', context: 'DISEÑO COMPLETO', options: [{ label: 'Sí' }] }],
+    }));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const ctx = el.querySelector('.q-context');
+    expect(ctx?.textContent).toContain('DISEÑO COMPLETO');
+    const q = el.querySelector('.q-text') as Node;
+    expect(ctx!.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('S-64: renders no context block when the question has none', () => {
+    fixture.componentRef.setInput('question', makeQuestion());
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.q-context')).toBeNull();
+  });
+
+  it('shows the Devia avatar image, not the "D" letter, while asking', () => {
+    fixture.componentRef.setInput('question', makeQuestion());
+    fixture.detectChanges();
+    const img = (fixture.nativeElement as HTMLElement).querySelector('dv-chat-avatar img') as HTMLImageElement | null;
+    expect(img?.getAttribute('src')).toContain('Devia');
   });
 });

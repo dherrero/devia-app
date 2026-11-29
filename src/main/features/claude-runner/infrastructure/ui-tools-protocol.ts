@@ -24,6 +24,7 @@ const ASK_USER_MANDATE = [
   '- **YOU MUST CALL `devia_ask_user` FOR EVERY QUESTION YOU HAVE FOR THE USER**: choices, approvals, yes/no, "shall I proceed?", "which approach?", "do you want X?" — AND ALSO OPEN-ENDED QUESTIONS. For an open-ended one, propose 2 to 4 likely answers as options: the card always has a "write your own answer" button.',
   '- **NEVER END A TURN WITH A QUESTION, A LIST OF OPTIONS OR "A OR B?" WRITTEN AS PLAIN TEXT. THAT IS A VIOLATION.**',
   '- **SELF-CHECK BEFORE EVERY REPLY: IF YOUR MESSAGE ENDS IN "?" OR OFFERS OPTIONS, STOP AND CALL `devia_ask_user` INSTEAD.** Pass everything you need in ONE call (`questions`, each with `options`, and `multiSelect` when several answers are valid). It blocks until the user picks, so wait for the answer instead of assuming one.',
+  '- **NEVER ASK THE USER TO APPROVE SOMETHING THEY HAVE NOT SEEN.** BEFORE asking "do you approve this design/plan/change?", the full content must already be readable: write it in your reply, or put it in the question\'s `context` field (markdown). A bare "approve this?" card is a violation.',
   '- **THIS RULE APPLIES ONLY WHILE THIS RUN OFFERS `devia_ask_user` AND THE USER IS ON THE DEVIA DESKTOP APP. IF A LATER DEVIA BLOCK SAYS THE CHANNEL IS TELEGRAM OR THE TOOL IS NOT AVAILABLE, THIS RULE IS VOID.**',
   `</${ASK_USER_MANDATE_TAG}>`,
 ].join('\n');
@@ -49,6 +50,10 @@ const TOOL_LINES: Record<UiToolName, string> = {
     'Call `devia_skill` with `op: "list"` to see the skills and sub-agents Devia manages for this project, then `op: "load"` for the one you need — a sub-agent loads as a role to take on when a task matches it.',
   send_file:
     'When the user asks for a file (screenshot, report, export) or a result is too long for the chat (one file beats ten messages), call `devia_send_file` with its path relative to your working directory. It is delivered after your reply, so do not also paste its content. Max 50 MB; secrets and credentials (.env, keys…) are refused.',
+  spawn_agent:
+    'To have another agent implement or review a kanban task, call `devia_spawn_agent` with its `role` and `taskId` and wait: the worker reports back with a STATUS that you handle like any subagent report. It starts with no memory of this chat, so the task itself must say everything.',
+  assign_agents:
+    'When your plan has tasks to implement and to review and Devia offers it, call `devia_assign_agents` ONCE before `devia_plan_approve`, listing the roles the plan uses: the user picks which agent runs each, and the choice is saved for the project. Tag each task with its role in its body.',
 };
 
 /**

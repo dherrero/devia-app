@@ -85,7 +85,9 @@
     "no_git": "senza git",
     "no_project": "Nessun progetto selezionato",
     "agent_working": "l'agente sta lavorando",
-    "mode_suffix": "modalità",
+    "mode_plan": "Modalità Plan",
+    "mode_apply": "Modalità Apply",
+    "mode_yolo": "Modalità YOLO",
     "model_tooltip": "Modello attivo",
     "agent_tooltip": "Agente attivo · clic per cambiare",
     "effort_tooltip": "Livello di impegno · clic per cambiare",
@@ -160,6 +162,7 @@
     "tool_using": "uso di {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "Domanda con risposta",
     "freeform": "Scrivi una risposta",
     "unrecorded": "Risposta non registrata"
@@ -170,6 +173,7 @@
     "executing": "esecuzione…",
     "searching": "ricerca…",
     "working": "in corso…",
+    "canceled": "annullata",
     "error": "errore",
     "lines": "{{count}} righe",
     "matches": "{{count}} risultati",
@@ -702,6 +706,16 @@
       "cancel": "Annulla",
       "send": "Scegli"
     },
+    "assign": {
+      "aria": "Assegnazione degli agenti richiesta dall'agente",
+      "badge": "Assegna",
+      "title": "Quale agente deve occuparsi di ogni parte del piano?",
+      "role_implementer": "Implementare i task",
+      "role_reviewer": "Revisionare i task",
+      "main": "Agente principale ({{agent}})",
+      "cost": "Ogni worker è un'esecuzione completa di quell'agente e consuma la sua quota. Salvato per questo progetto.",
+      "confirm": "Salva"
+    },
     "review": {
       "requested": "L'agente ti chiede di rivedere le modifiche"
     },
@@ -714,7 +728,8 @@
       "note_always": "✓ Sempre consentito: {{detail}}",
       "note_declined": "✕ Rifiutato: {{detail}}",
       "note_picked": "✓ Scelto: {{detail}}",
-      "note_pick_cancelled": "✕ Nessuna scelta"
+      "note_pick_cancelled": "✕ Nessuna scelta",
+      "note_assigned": "✓ Assegnato: {{detail}}"
     }
   },
   "codeGraph": {

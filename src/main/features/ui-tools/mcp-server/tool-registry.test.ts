@@ -9,7 +9,46 @@ describe('ask_user tool description', () => {
     expect(description).toContain('ALWAYS');
   });
 
+  it('advertises a context field so approvals carry what is approved (S-64)', () => {
+    const schema = JSON.stringify(UI_TOOL_REGISTRY.ask_user.inputSchema);
+    expect(schema).toContain('"context"');
+  });
+
   it('no longer sends open-ended questions to plain text', () => {
     expect(description).not.toContain('plain text in your reply');
+  });
+});
+
+describe('spawn_agent tool definition (S-56)', () => {
+  const def = UI_TOOL_REGISTRY.spawn_agent;
+
+  it('is blocking, with a role and a task id both required', () => {
+    expect(def.kind).toBe('blocking');
+    expect(def.publicName).toBe('devia_spawn_agent');
+    const schema = def.inputSchema as { required?: string[]; properties?: Record<string, { enum?: string[] }> };
+    expect(schema.required).toEqual(['role', 'taskId']);
+    expect(schema.properties?.['role']?.enum).toEqual(['implementer', 'reviewer']);
+  });
+
+  it('tells the model the worker has no context and works in its own worktree', () => {
+    expect(def.description).toMatch(/no context of this conversation/i);
+    expect(def.description).toMatch(/own worktree/i);
+    expect(def.description).toMatch(/STATUS/);
+  });
+});
+
+describe('assign_agents tool definition (S-56 T9)', () => {
+  const def = UI_TOOL_REGISTRY.assign_agents;
+
+  it('is a blocking tool with optional roles and reassign', () => {
+    expect(def.kind).toBe('blocking');
+    expect(def.publicName).toBe('devia_assign_agents');
+    const schema = def.inputSchema as { required?: string[]; properties?: Record<string, unknown> };
+    expect(schema.required ?? []).toEqual([]);
+    expect(Object.keys(schema.properties ?? {})).toEqual(['roles', 'reassign']);
+  });
+
+  it('says it asks the user once and that the answer is saved for the project', () => {
+    expect(def.description).toMatch(/saved for this project/i);
   });
 });

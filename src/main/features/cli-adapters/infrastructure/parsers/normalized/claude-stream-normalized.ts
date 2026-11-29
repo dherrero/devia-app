@@ -1,4 +1,5 @@
 import type { NormalizedEvent, StreamParser } from '../../../../../../shared/domain/normalized-event';
+import { isRealModel } from '../../../../../../shared/domain/model-name';
 import { BoundedLineBuffer } from '../bounded-line-buffer';
 
 // ── Minimal wire-shape types ──────────────────────────────────────────────────
@@ -82,7 +83,8 @@ export function createClaudeStreamNormalizedParser(): StreamParser {
     switch (evType) {
       case 'message_start': {
         const ev = raw as unknown as MessageStartEvent;
-        const model = ev.message?.model;
+        const rawModel = ev.message?.model;
+        const model = isRealModel(rawModel) ? rawModel : undefined;
         const sessionId: string | undefined = undefined;
         out.push({ kind: 'stream_start', protocolVersion: PROTOCOL_VERSION, ...(model ? { model } : {}), ...(sessionId ? { sessionId } : {}) });
         started = true;

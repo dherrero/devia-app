@@ -159,6 +159,8 @@ export class ChatPanelComponent {
   private static readonly WINDOW_SIZE = 20;
   private static readonly LOAD_CHUNK = 10;
   readonly firstVisibleIdx = signal(0);
+  /** Identity of the loaded session inside the project: its first message. */
+  private readonly sessionFirstMessageId = computed(() => this.currentMessages()[0]?.id ?? '');
   private lastSessionKey = '';
   /** Last intent the reactive auto-mode applied; gates on transitions only so
    *  a manual mode change after a switch is not undone by further typing. */
@@ -197,9 +199,13 @@ export class ChatPanelComponent {
     // read scrollHeight after layout has settled with the freshly-
     // hydrated messages. The argument-less `pin()` uses the container
     // registered by `MessagesFeedComponent` (HT-CH-03).
+    // T-675: opening another session of the SAME project (sessions list) keeps
+    // `sessionKey` but replaces the messages, so the first message id is part of the
+    // trigger too — otherwise a scrolled-up/stale follow flag leaves the view mid-way.
     effect(() => {
       this.sessionKey();
       this.view();
+      this.sessionFirstMessageId();
       this.scroll.reengageFollow();
       requestAnimationFrame(() => this.scroll.pin());
     });
@@ -346,6 +352,12 @@ export class ChatPanelComponent {
   readonly currentStream = computed<ChatMessage | null>(() => {
     const k = this.sessionKey();
     return k ? this.state.assistantStreams().get(k) ?? null : null;
+  });
+
+  /** S-56: workers of other agents talking in this controller's thread, not yet part of it. */
+  readonly currentWorkerMessages = computed<ChatMessage[]>(() => {
+    const k = this.sessionKey();
+    return k ? this.state.workerMessagesFor(k) : [];
   });
 
   // Stop button + "ejecutando" header chip. Reads the shared

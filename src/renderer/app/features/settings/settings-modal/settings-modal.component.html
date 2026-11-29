@@ -28,6 +28,7 @@
         @case ('workspace') {
           <ds-settings-workspace-section
             [(workspaceForm)]="workspaceForm"
+            [(language)]="language"
             [configPath]="configPath()"
           />
 
@@ -55,6 +56,7 @@
             [selectedAgentId]="selectedAgentId()"
             [(agentForm)]="agentForm"
             [(autoContinueSessions)]="autoContinueSessions"
+            [(crossAgent)]="crossAgent"
             (agentSelected)="selectAgent($event)"
             (importSessions)="openSessionImport()"
           />

@@ -1,77 +1,94 @@
 import { Injectable, computed, signal } from '@angular/core';
 
-/** Anchored at the corner of an element rectangle the splitter is
- *  resizing against. Both heights are in CSS pixels. */
-export interface SplitterDragHandles {
-  /** Height of the panel the drag is anchored on (Fijados or Sesiones). */
-  readonly anchorHeightPx: number;
-  /** Combined height of the anchor panel plus its neighbour (Projects). */
-  readonly combinedHeightPx: number;
+/** The three stacked areas of the sidebar, top to bottom. */
+export type SidebarPanel = 'pinned' | 'projects' | 'sessions';
+
+export const SIDEBAR_PANEL_ORDER: readonly SidebarPanel[] = ['pinned', 'projects', 'sessions'];
+
+/** Relative share of the free height each expanded panel gets. */
+export type SidebarWeights = Readonly<Record<SidebarPanel, number>>;
+
+/** Measured at the moment a splitter drag starts. `above` is the panel over
+ *  the handle, `below` the one under it; both must be expanded. */
+export interface SplitDragHandles {
+  readonly above: SidebarPanel;
+  readonly below: SidebarPanel;
+  readonly aboveHeightPx: number;
+  readonly belowHeightPx: number;
 }
 
-/** Direction of the gesture relative to the drag delta. */
-export type SplitterAxis = 'forward' | 'inverse';
+/** The expanded panel right after `from`, or null when there is none. */
+export function nextOpenPanel(
+  open: readonly SidebarPanel[],
+  from: SidebarPanel,
+): SidebarPanel | null {
+  const i = open.indexOf(from);
+  return i >= 0 && i < open.length - 1 ? open[i + 1] : null;
+}
+
+const DEFAULT_WEIGHTS: SidebarWeights = { pinned: 1, projects: 1, sessions: 1 };
 
 /**
- * Sidebar geometry + persistence (HT-SB-01).
+ * Sidebar geometry + persistence (HT-SB-01, S-63).
  *
- * Owns the two horizontal splitters inside the sidebar (Fijados ↔ Proyectos
- * and Proyectos ↔ Sesiones) and the collapsed state of the Sesiones panel.
- * The component still calls into `startSplitterDrag(...)` with element
- * rectangles measured at the moment the gesture starts — the service has
- * no DOM access of its own, which keeps it testable.
- *
- * Persistence keys preserve their legacy names so existing users keep
- * their layout across the upgrade.
+ * Fijados, Proyectos and Sesiones share the column height by weight:
+ * an expanded panel gets `weight / sum(weights of expanded panels)`, so
+ * three open panels get 33% each, a collapsed one keeps only its header and
+ * the rest split the space evenly. Dragging a splitter moves weight between
+ * the two expanded panels it separates; the third is untouched. The service
+ * has no DOM access: the component measures the panels and passes pixels in.
  */
 @Injectable({ providedIn: 'root' })
 export class SidebarLayoutService {
   static readonly MIN_SECTION_PX = 56;
-  static readonly DEFAULT_SESSIONS_PX = 240;
 
-  private static readonly PINNED_HEIGHT_KEY = 'devia:sidebar:pinnedHeightPx';
-  private static readonly SESSIONS_HEIGHT_KEY = 'devia:sidebar:sessionsHeightPx';
+  private static readonly WEIGHTS_KEY = 'devia:sidebar:panelWeights';
   private static readonly SESSIONS_COLLAPSED_KEY = 'devia:sidebar:sessionsCollapsed';
   private static readonly PINNED_COLLAPSED_KEY = 'devia:sidebar:pinnedCollapsed';
   private static readonly PROJECTS_COLLAPSED_KEY = 'devia:sidebar:projectsCollapsed';
 
-  // ── State signals ─────────────────────────────────────────────────────
+  private readonly _weights = signal<SidebarWeights>(this.loadWeights());
+  private readonly _sessionsCollapsed = signal<boolean>(
+    this.loadCollapsed(SidebarLayoutService.SESSIONS_COLLAPSED_KEY),
+  );
+  private readonly _pinnedCollapsed = signal<boolean>(
+    this.loadCollapsed(SidebarLayoutService.PINNED_COLLAPSED_KEY),
+  );
+  private readonly _projectsCollapsed = signal<boolean>(
+    this.loadCollapsed(SidebarLayoutService.PROJECTS_COLLAPSED_KEY),
+  );
+  private readonly _isResizingSplit = signal(false);
 
-  /** `null` = use the default 1fr/1fr split; a number pins Fijados at a
-   *  specific px height and Projects consumes the rest. */
-  private readonly _pinnedHeightPx = signal<number | null>(this.loadPinnedHeight());
-  /** Sesiones panel height in px. Defaults to the historical 240 px. */
-  private readonly _sessionsHeightPx = signal<number>(this.loadSessionsHeight());
-  private readonly _sessionsCollapsed = signal<boolean>(this.loadSessionsCollapsed());
-  private readonly _pinnedCollapsed = signal<boolean>(this.loadCollapsed(SidebarLayoutService.PINNED_COLLAPSED_KEY));
-  private readonly _projectsCollapsed = signal<boolean>(this.loadCollapsed(SidebarLayoutService.PROJECTS_COLLAPSED_KEY));
-  private readonly _isResizingPinned = signal(false);
-  private readonly _isResizingSessions = signal(false);
-
-  readonly pinnedHeightPx = this._pinnedHeightPx.asReadonly();
-  readonly sessionsHeightPx = this._sessionsHeightPx.asReadonly();
+  readonly weights = this._weights.asReadonly();
   readonly sessionsCollapsed = this._sessionsCollapsed.asReadonly();
   readonly pinnedCollapsed = this._pinnedCollapsed.asReadonly();
   readonly projectsCollapsed = this._projectsCollapsed.asReadonly();
-  readonly isResizingPinned = this._isResizingPinned.asReadonly();
-  readonly isResizingSessions = this._isResizingSessions.asReadonly();
+  readonly isResizingSplit = this._isResizingSplit.asReadonly();
 
-  /** CSS flex value driven by the persisted pinned height. Collapsing the
-   *  panel shrinks it to just its header. */
-  readonly pinnedFlex = computed(() => {
-    if (this._pinnedCollapsed()) return '0 0 auto';
-    const h = this._pinnedHeightPx();
-    return h === null ? '1 1 0' : `0 0 ${h}px`;
+  /** Collapsed panels shrink to their header; expanded ones grow by weight
+   *  from a zero basis so the split never depends on their content. */
+  readonly flexByPanel = computed<Record<SidebarPanel, string>>(() => {
+    const w = this._weights();
+    const flex = (p: SidebarPanel, collapsed: boolean): string =>
+      collapsed ? '0 0 auto' : `${w[p]} 1 0`;
+    return {
+      pinned: flex('pinned', this._pinnedCollapsed()),
+      projects: flex('projects', this._projectsCollapsed()),
+      sessions: flex('sessions', this._sessionsCollapsed()),
+    };
   });
 
-  readonly projectsFlex = computed(() =>
-    this._projectsCollapsed() ? '0 0 auto' : '1 1 0',
-  );
+  flexOf(panel: SidebarPanel): string {
+    return this.flexByPanel()[panel];
+  }
 
-  readonly sessionsFlex = computed(() => {
-    if (this._sessionsCollapsed()) return '0 0 auto';
-    return `0 0 ${this._sessionsHeightPx()}px`;
-  });
+  isCollapsed(panel: SidebarPanel): boolean {
+    switch (panel) {
+      case 'pinned': return this._pinnedCollapsed();
+      case 'projects': return this._projectsCollapsed();
+      case 'sessions': return this._sessionsCollapsed();
+    }
+  }
 
   // ── Actions ───────────────────────────────────────────────────────────
 
@@ -93,46 +110,59 @@ export class SidebarLayoutService {
     this.persist(SidebarLayoutService.PROJECTS_COLLAPSED_KEY, next ? '1' : '0');
   }
 
-  resetPinnedSplitter(): void {
-    this._pinnedHeightPx.set(null);
-    this.remove(SidebarLayoutService.PINNED_HEIGHT_KEY);
-  }
-
-  resetSessionsSplitter(): void {
-    this._sessionsHeightPx.set(SidebarLayoutService.DEFAULT_SESSIONS_PX);
-    this.remove(SidebarLayoutService.SESSIONS_HEIGHT_KEY);
+  /** Back to an even split (1/1/1). */
+  resetWeights(): void {
+    this._weights.set(DEFAULT_WEIGHTS);
+    this.remove(SidebarLayoutService.WEIGHTS_KEY);
   }
 
   /**
-   * Begin a Fijados ↔ Proyectos drag. The caller passes the measured
-   * heights so the service stays DOM-free.
-   *
-   * Dragging the handle DOWN expands Fijados (`axis: 'forward'`). The
-   * Sesiones splitter uses `axis: 'inverse'` because dragging DOWN must
-   * shrink the panel BELOW the handle.
+   * Begin a splitter drag between two expanded panels. Dragging DOWN grows
+   * `above` and shrinks `below`; their combined weight is preserved so the
+   * remaining panel keeps its share. Each side is clamped to MIN_SECTION_PX.
    */
-  startPinnedDrag(event: MouseEvent, handles: SplitterDragHandles): void {
-    this.runDrag({
-      event,
-      handles,
-      axis: 'forward',
-      isResizing: this._isResizingPinned,
-      onUpdate: (px) => this._pinnedHeightPx.set(px),
-      onCommit: (px) =>
-        this.persist(SidebarLayoutService.PINNED_HEIGHT_KEY, String(Math.round(px))),
-    });
-  }
+  startSplitDrag(event: MouseEvent, h: SplitDragHandles): void {
+    if (event.button !== 0) return;
+    event.preventDefault();
 
-  startSessionsDrag(event: MouseEvent, handles: SplitterDragHandles): void {
-    this.runDrag({
-      event,
-      handles,
-      axis: 'inverse',
-      isResizing: this._isResizingSessions,
-      onUpdate: (px) => this._sessionsHeightPx.set(px),
-      onCommit: (px) =>
-        this.persist(SidebarLayoutService.SESSIONS_HEIGHT_KEY, String(Math.round(px))),
-    });
+    const min = SidebarLayoutService.MIN_SECTION_PX;
+    const startWeights = this._weights();
+    const pairWeight = startWeights[h.above] + startWeights[h.below];
+    const totalPx = h.aboveHeightPx + h.belowHeightPx;
+    // Not enough room for two minimums: nothing sensible to drag.
+    if (totalPx <= 0 || pairWeight <= 0) return;
+    const lo = Math.min(min, totalPx / 2);
+    const hi = totalPx - lo;
+
+    const startY = event.clientY;
+    this._isResizingSplit.set(true);
+    const prevCursor = document.body.style.cursor;
+    const prevSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'row-resize';
+    document.body.style.userSelect = 'none';
+
+    const apply = (abovePx: number): void => {
+      const wAbove = pairWeight * (abovePx / totalPx);
+      this._weights.set({
+        ...startWeights,
+        [h.above]: wAbove,
+        [h.below]: pairWeight - wAbove,
+      });
+    };
+    const onMove = (e: MouseEvent) => {
+      const next = h.aboveHeightPx + (e.clientY - startY);
+      apply(Math.max(lo, Math.min(hi, next)));
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevSelect;
+      this._isResizingSplit.set(false);
+      this.persist(SidebarLayoutService.WEIGHTS_KEY, JSON.stringify(this._weights()));
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
   }
 
   /** Test seam — flips the collapsed flag without persisting. */
@@ -140,81 +170,21 @@ export class SidebarLayoutService {
     this._sessionsCollapsed.set(collapsed);
   }
 
-  // ── Shared drag mechanic ──────────────────────────────────────────────
-
-  private runDrag(opts: {
-    event: MouseEvent;
-    handles: SplitterDragHandles;
-    axis: SplitterAxis;
-    isResizing: ReturnType<typeof signal<boolean>>;
-    onUpdate: (px: number) => void;
-    onCommit: (px: number) => void;
-  }): void {
-    const { event, handles, axis, isResizing, onUpdate, onCommit } = opts;
-    if (event.button !== 0) return;
-    event.preventDefault();
-
-    const startY = event.clientY;
-    const startHeight = handles.anchorHeightPx;
-    const max = Math.max(
-      SidebarLayoutService.MIN_SECTION_PX,
-      handles.combinedHeightPx - SidebarLayoutService.MIN_SECTION_PX,
-    );
-
-    isResizing.set(true);
-    const prevCursor = document.body.style.cursor;
-    const prevSelect = document.body.style.userSelect;
-    document.body.style.cursor = 'row-resize';
-    document.body.style.userSelect = 'none';
-
-    let lastValue = startHeight;
-    const onMove = (e: MouseEvent) => {
-      const delta = e.clientY - startY;
-      const next = axis === 'forward' ? startHeight + delta : startHeight - delta;
-      const clamped = Math.max(SidebarLayoutService.MIN_SECTION_PX, Math.min(max, next));
-      lastValue = clamped;
-      onUpdate(clamped);
-    };
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-      document.body.style.cursor = prevCursor;
-      document.body.style.userSelect = prevSelect;
-      isResizing.set(false);
-      onCommit(lastValue);
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-  }
-
   // ── Persistence ───────────────────────────────────────────────────────
 
-  private loadPinnedHeight(): number | null {
+  private loadWeights(): SidebarWeights {
     try {
-      const raw = localStorage.getItem(SidebarLayoutService.PINNED_HEIGHT_KEY);
-      if (!raw) return null;
-      const n = Number.parseInt(raw, 10);
-      return Number.isFinite(n) && n >= 0 ? n : null;
+      const raw = localStorage.getItem(SidebarLayoutService.WEIGHTS_KEY);
+      if (!raw) return DEFAULT_WEIGHTS;
+      const parsed = JSON.parse(raw) as Partial<Record<SidebarPanel, unknown>> | null;
+      const pick = (p: SidebarPanel): number => {
+        const v = parsed?.[p];
+        return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 1;
+      };
+      return { pinned: pick('pinned'), projects: pick('projects'), sessions: pick('sessions') };
     } catch {
-      return null;
+      return DEFAULT_WEIGHTS;
     }
-  }
-
-  private loadSessionsHeight(): number {
-    try {
-      const raw = localStorage.getItem(SidebarLayoutService.SESSIONS_HEIGHT_KEY);
-      if (!raw) return SidebarLayoutService.DEFAULT_SESSIONS_PX;
-      const n = Number.parseInt(raw, 10);
-      return Number.isFinite(n) && n >= SidebarLayoutService.MIN_SECTION_PX
-        ? n
-        : SidebarLayoutService.DEFAULT_SESSIONS_PX;
-    } catch {
-      return SidebarLayoutService.DEFAULT_SESSIONS_PX;
-    }
-  }
-
-  private loadSessionsCollapsed(): boolean {
-    return this.loadCollapsed(SidebarLayoutService.SESSIONS_COLLAPSED_KEY);
   }
 
   private loadCollapsed(key: string): boolean {

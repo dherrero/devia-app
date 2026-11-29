@@ -90,9 +90,14 @@ export class CreateProjectModalComponent {
     const v = this.name().trim();
     return v.length > 0 && !NAME_RE.test(v);
   });
+  /** T-686: a project with this name already lives in the folder (case-insensitive: macOS/Windows volumes are). */
+  readonly nameTaken = computed(() => {
+    const n = this.name().trim().toLowerCase();
+    return n.length > 0 && this.state.projects().some((p) => p.name.toLowerCase() === n);
+  });
   readonly canCreate = computed(() => {
     const n = this.name().trim();
-    if (!n || !NAME_RE.test(n)) return false;
+    if (!n || !NAME_RE.test(n) || this.nameTaken()) return false;
     if (this.type() === 'base' && !this.base()) return false;
     if (this.type() === 'import' && !this.repoUrl().trim()) return false;
     return true;

@@ -219,9 +219,9 @@ export class SkillsModalComponent implements OnDestroy {
       this.discoveryId = result.discoveryId;
       this.committedSource.set(this.installSource().trim());
       this.discoveredSkills.set(result.skills);
-      // Pre-select everything — the most common case is "install the lot"
-      // and the user can deselect what they don't want with two clicks.
-      this.selectedDiscovered.set(new Set(result.skills.map((s) => s.name)));
+      // T-693: nothing is pre-selected. A repo with 40 skills used to install 40 with one click;
+      // "Select all" is an explicit choice. Invalid skills can never be selected.
+      this.selectedDiscovered.set(new Set<string>());
       this.discoverQuery.set('');
       this.stage.set('pick');
     } catch (err) {

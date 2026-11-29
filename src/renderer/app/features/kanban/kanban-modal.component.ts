@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, signal,
+  ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
@@ -23,7 +23,7 @@ import { BootstrapModalComponent } from './components/bootstrap-modal/bootstrap-
 import { KanbanBoardHeaderComponent } from './components/kanban-board-header/kanban-board-header.component';
 import { KanbanColumnComponent } from './components/kanban-column/kanban-column.component';
 import { KanbanBlockedColumnComponent } from './components/kanban-blocked-column/kanban-blocked-column.component';
-import { filterKanbanCards, type KanbanPriorityFilter } from './utils/kanban-filters';
+import { filterKanbanCards, pickInProgressSpec, type KanbanPriorityFilter } from './utils/kanban-filters';
 import type { KanbanCardView, KanbanColumn, KanbanSpec } from '../../../types/devia';
 
 const FLOW_COLUMNS: KanbanColumn[] = ['backlog', 'todo', 'in_progress', 'done'];
@@ -59,6 +59,7 @@ const DROP_IDS: Record<KanbanColumn, string> = {
   ],
   templateUrl: './kanban-modal.component.html',
   styleUrl: './kanban-modal.component.scss',
+  host: { '(document:keydown.escape)': 'onEscape($event)' },
 })
 export class KanbanModalComponent {
   private readonly state = inject(AppStateService);
@@ -70,6 +71,7 @@ export class KanbanModalComponent {
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ToastService);
   readonly dialogRef = inject<DialogRef<KanbanModalComponent>>(DialogRef, { optional: true });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly LucideRocket = LucideRocket;
   readonly LucideCircleCheck = LucideCircleCheck;
@@ -150,6 +152,15 @@ export class KanbanModalComponent {
     // on open guarantees the user never stares at yesterday's board.
     const project = this.project();
     if (project) void this.kanban.loadBoard(project);
+    // Open on the spec being worked on (S-65): once, when the first board
+    // arrives. A later user choice (incl. "all specs") is never overridden.
+    let initialSpecApplied = false;
+    effect(() => {
+      const board = this.kanban.board();
+      if (!board || initialSpecApplied) return;
+      initialSpecApplied = true;
+      this.specFilter.set(pickInProgressSpec(board.tasks, board.specs));
+    });
     effect(() => {
       const filter = this.specFilter();
       const specs = this.specs();
@@ -240,6 +251,23 @@ export class KanbanModalComponent {
       disableClose: true,
       data: { project, view },
     });
+  }
+
+  /**
+   * T-635: Esc closes the board like every other modal. It first backs out of what is open
+   * inside it (the create form, a quick-add) and never fires while a dialog stacked on top
+   * (ticket detail, confirmations) is the one Esc is meant for.
+   */
+  onEscape(event: Event): void {
+    if (event.defaultPrevented) return;
+    // A pane that CONTAINS this board is the board's own dialog host; only a pane stacked elsewhere
+    // (ticket detail, confirmation) owns the Esc.
+    const host = this.host.nativeElement;
+    const stacked = Array.from(document.querySelectorAll('.cdk-overlay-pane')).some((pane) => !pane.contains(host));
+    if (stacked) return;
+    if (this.creating()) { this.creating.set(false); return; }
+    if (this.quickAddColumn() !== null) { this.quickAddColumn.set(null); return; }
+    this.closeBoard();
   }
 
   closeBoard(): void {

@@ -11,7 +11,7 @@
           <button class="server-item" type="button"
                   [class.active]="selectedServerId() === s.id"
                   (click)="selectedServerId.set(s.id)">
-            <span class="srv-dot s-green"></span>
+            <span class="srv-dot" [class.s-green]="statusOf(s) === 'connected'" [class.s-red]="statusOf(s) === 'error'" [class.s-gray]="statusOf(s) === 'unchecked'"></span>
             <span class="srv-info">
               <span class="srv-name">{{ s.name }}</span>
               <span class="srv-scope">{{ s.scope }}</span>
@@ -23,19 +23,13 @@
           <button class="server-item" type="button"
                   [class.active]="selectedServerId() === s.id"
                   (click)="selectedServerId.set(s.id)">
-            <span class="srv-dot s-green"></span>
+            <span class="srv-dot" [class.s-green]="statusOf(s) === 'connected'" [class.s-red]="statusOf(s) === 'error'" [class.s-gray]="statusOf(s) === 'unchecked'"></span>
             <span class="srv-info">
               <span class="srv-name">{{ s.name }}</span>
               <span class="srv-scope">{{ s.scope }}</span>
             </span>
           </button>
         }
-      </div>
-      <div class="sidebar-footer">
-        <dv-button fullWidth variant="secondary" size="sm" (clicked)="addRequested.emit()">
-          <dv-icon [icon]="LucidePlus" size="sm" />
-          {{ 'mcp.modal.install' | translate }}
-        </dv-button>
       </div>
     </aside>
 
@@ -47,9 +41,10 @@
               <div class="detail-srv-name">{{ s.name }}</div>
               <code class="detail-cmd">{{ s.command }} {{ s.args.join(' ') }}</code>
             </div>
-            <span class="status-badge s-connected">
+            <span class="status-badge" [class.s-connected]="statusOf(s) === 'connected'" [class.s-error]="statusOf(s) === 'error'" [class.s-unchecked]="statusOf(s) === 'unchecked'"
+                  data-testid="mcp-status-badge">
               <span class="status-dot"></span>
-              connected
+              {{ ('mcp.modal.status_' + statusOf(s)) | translate }}
             </span>
           </div>
 
