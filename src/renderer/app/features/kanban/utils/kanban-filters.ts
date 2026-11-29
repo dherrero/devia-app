@@ -43,3 +43,16 @@ export function filterKanbanCards(
     return matchesSearch && matchesPriority;
   });
 }
+
+/** The id of the single existing spec with a task in `in_progress`, or '' when
+ *  there are none or several (the board then opens on the global view). */
+export function pickInProgressSpec(
+  tasks: ReadonlyArray<Pick<KanbanCardView, 'specId' | 'column'>>,
+  specs: ReadonlyArray<Pick<KanbanSpec, 'id'>>,
+): string {
+  const known = new Set(specs.map((spec) => spec.id));
+  const active = new Set(
+    tasks.filter((t) => t.column === 'in_progress' && known.has(t.specId)).map((t) => t.specId),
+  );
+  return active.size === 1 ? [...active][0] : '';
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterKanbanCards, type KanbanCardWithPriority } from './kanban-filters';
+import { filterKanbanCards, pickInProgressSpec, type KanbanCardWithPriority } from './kanban-filters';
 import type { KanbanSpec } from '../../../../types/devia';
 
 const specs: KanbanSpec[] = [
@@ -47,5 +47,27 @@ describe('filterKanbanCards', () => {
     expect(filterKanbanCards(cards, specs, 'audit', 'high')).toEqual([]);
     expect(filterKanbanCards(cards, specs, 'audit', 'low').map((c) => c.id)).toEqual(['T-2']);
     expect(cards).toEqual(before);
+  });
+});
+
+describe('pickInProgressSpec (S-65)', () => {
+  const task = (specId: string, column: string) => ({ specId, column }) as never;
+
+  it('returns the only spec that has an in-progress task', () => {
+    expect(pickInProgressSpec([task('S-1', 'in_progress'), task('S-2', 'todo')], specs)).toBe('S-1');
+  });
+
+  it('returns the spec once even with several in-progress tasks', () => {
+    expect(pickInProgressSpec([task('S-2', 'in_progress'), task('S-2', 'in_progress')], specs)).toBe('S-2');
+  });
+
+  it('returns empty when no spec or more than one spec is in progress', () => {
+    expect(pickInProgressSpec([task('S-1', 'todo'), task('S-2', 'blocked')], specs)).toBe('');
+    expect(pickInProgressSpec([task('S-1', 'in_progress'), task('S-2', 'in_progress')], specs)).toBe('');
+  });
+
+  it('ignores in-progress tasks whose spec no longer exists', () => {
+    expect(pickInProgressSpec([task('S-99', 'in_progress')], specs)).toBe('');
+    expect(pickInProgressSpec([task('S-99', 'in_progress'), task('S-1', 'in_progress')], specs)).toBe('S-1');
   });
 });
