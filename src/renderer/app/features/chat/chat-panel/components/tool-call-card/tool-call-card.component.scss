@@ -85,10 +85,10 @@
 }
 
 /* Contextual status pill (audit v2 · TC-02). Sits at the far right; when no
-   arg is present the name's flex keeps it there via margin-left:auto. */
+   arg is present the name's flex keeps it there via margin-inline-start:auto. */
 .tc-status-pill {
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
@@ -166,8 +166,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding-left: 0.625rem;
-  border-left: var(--dv-bd-thin) var(--dv-bd-style) var(--dv-bor);
+  padding-inline-start: 0.625rem;
+  border-inline-start: var(--dv-bd-thin) var(--dv-bd-style) var(--dv-bor);
 }
 .tc-subagent-report-label {
   font-size: var(--dv-fs-xs);
@@ -211,14 +211,14 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.375rem 0.5rem;
-  border-left: 2px solid var(--dv-bor);
+  border-inline-start: 2px solid var(--dv-bor);
 }
 .tc-script-note-title { font-size: var(--dv-fs-sm); font-weight: 600; }
 .tc-script-note-line { font-family: var(--dv-mono); font-size: var(--dv-fs-xs); color: var(--dv-muted); }
-.tc-script-note[data-kind="type_error"]    { border-left-color: var(--dv-acc); }
+.tc-script-note[data-kind="type_error"]    { border-inline-start-color: var(--dv-acc); }
 .tc-script-note[data-kind="runtime_error"],
-.tc-script-note[data-kind="error"]         { border-left-color: var(--dv-danger); }
-.tc-script-note[data-kind="denied"]        { border-left-color: var(--dv-warn); }
+.tc-script-note[data-kind="error"]         { border-inline-start-color: var(--dv-danger); }
+.tc-script-note[data-kind="denied"]        { border-inline-start-color: var(--dv-warn); }
 .tc-script-warn { color: var(--dv-warn); }
 
 .tc-script-calls {

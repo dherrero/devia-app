@@ -1,5 +1,5 @@
 /* Centered modal panel — matches the #m-ticket mockup (centered, not a
-   side drawer). Before: height:100% + border-left only (full-height drawer
+   side drawer). Before: height:100% + border-inline-start only (full-height drawer
    flush against the right edge). Now: content-height capped at the pane,
    full border + r-xl radius so it reads as a floating centered card. */
 :host {
@@ -53,7 +53,7 @@
 .close-btn-slot {
   position: absolute;
   top: 0.875rem;
-  right: 0.875rem;
+  inset-inline-end: 0.875rem;
 }
 .drawer-body {
   flex: 1;
@@ -67,7 +67,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  border-right: 1px solid var(--dv-bor);
+  border-inline-end: 1px solid var(--dv-bor);
 }
 .section-lbl {
   margin-bottom: 0.375rem;

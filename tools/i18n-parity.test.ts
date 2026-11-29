@@ -31,7 +31,7 @@ const DIR = path.resolve(__dirname, '..', 'src', 'renderer', 'assets', 'i18n');
 const REFERENCE = 'en';
 
 /** Whole-document parity. Grows one language per S-27 batch. */
-const COMPLETE_LANGUAGES: readonly string[] = ['es'];
+const COMPLETE_LANGUAGES: readonly string[] = ['es', 'de'];
 
 /** Enforced in EVERY language, finished or not. */
 const PROTECTED_NAMESPACES: readonly string[] = [
@@ -59,7 +59,7 @@ const PROTECTED_NAMESPACES: readonly string[] = [
  * file cannot appear without someone classifying it — an unclassified file
  * would otherwise be silently exempt from the whole-document check.
  */
-const KNOWN_INCOMPLETE: readonly string[] = ['ar', 'ca', 'de', 'fr', 'hi', 'it', 'pt', 'ru', 'zh'];
+const KNOWN_INCOMPLETE: readonly string[] = ['ar', 'ca', 'fr', 'hi', 'it', 'pt', 'ru', 'zh'];
 
 function leafKeys(value: unknown, prefix = ''): string[] {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return [prefix];

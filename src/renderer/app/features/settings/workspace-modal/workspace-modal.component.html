@@ -38,7 +38,7 @@
         }
         <dv-button size="sm" shape="pill" [disabled]="!picked()" [loading]="saving()" (clicked)="save()">
           {{ 'modals.workspace.start' | translate }}
-          <dv-icon [icon]="LucideArrowRight" size="sm" aria-hidden="true" />
+          <dv-icon class="rtl-flip" [icon]="LucideArrowRight" size="sm" aria-hidden="true" />
         </dv-button>
       </footer>
     </div>

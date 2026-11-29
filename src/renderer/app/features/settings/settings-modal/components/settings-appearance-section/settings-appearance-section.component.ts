@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToggleComponent } from '@devia/ui';
+import { TranslateModule } from '@ngx-translate/core';
 
 /**
  * Pure presentational appearance picker. The parent owns the theme/style
@@ -11,7 +12,7 @@ import { ToggleComponent } from '@devia/ui';
   selector: 'ds-settings-appearance-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ToggleComponent],
+  imports: [FormsModule, ToggleComponent, TranslateModule],
   templateUrl: './settings-appearance-section.component.html',
   styleUrl: './settings-appearance-section.component.scss',
 })

@@ -216,6 +216,22 @@ html, body {
 
 button { font-family: inherit; }
 
+// ─── Right-to-left (T-699) ──────────────────────────────────────────────────
+// Layout mirrors by itself (flex/grid follow `dir`, and the stylesheets use logical
+// properties). Source code, diffs and terminals are NOT mirrored: they stay left to right.
+[dir='rtl'] pre,
+[dir='rtl'] code,
+[dir='rtl'] kbd,
+[dir='rtl'] samp,
+[dir='rtl'] .dsm-diff-row,
+[dir='rtl'] .mono {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left; // physical-ok: code is always left-aligned
+}
+// Directional glyphs (chevrons, arrows) point the other way in RTL.
+[dir='rtl'] .rtl-flip { transform: scaleX(-1); }
+
 // ─── Focus ring (accessibility) ───────────────────────────────────────────
 *:focus-visible {
   outline: 2px solid var(--dv-acc);
@@ -470,6 +486,6 @@ select:focus-visible {
 // spaces. `pre-line` preserves the line breaks and left-aligns the list.
 .mat-mdc-tooltip.ds-tooltip-multiline .mdc-tooltip__surface {
   white-space: pre-line;
-  text-align: left;
+  text-align: start;
   max-width: 260px;
 }

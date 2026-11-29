@@ -16,10 +16,10 @@
     }
 
     &::before {
-      margin-right: 0.75rem;
+      margin-inline-end: 0.75rem;
     }
     &::after {
-      margin-left: 0.75rem;
+      margin-inline-start: 0.75rem;
     }
   }
 
@@ -47,7 +47,7 @@
 /* No label — single line */
 :host:not(:has(.dv-divider__label)) {
   &.dv-divider--horizontal::before {
-    margin-right: 0;
+    margin-inline-end: 0;
   }
   &.dv-divider--horizontal::after {
     display: none;

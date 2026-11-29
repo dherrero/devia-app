@@ -5,14 +5,14 @@
     </div>
     <span class="modal-title">{{ 'modals.settings.title' | translate }}</span>
   </div>
-  <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Cerrar" (clicked)="ref?.close()">
+  <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.close' | translate" (clicked)="ref?.close()">
     <dv-icon [icon]="LucideX" size="sm" />
   </dv-button>
 </div>
 
 <div class="modal-body">
-  <nav class="settings-nav" role="menu" aria-label="Secciones de configuracion">
-    <span class="nav-section-lbl">Secciones</span>
+  <nav class="settings-nav" role="menu" [attr.aria-label]="'modals.settings_ui.nav_aria' | translate">
+    <span class="nav-section-lbl">{{ 'modals.settings_ui.nav_sections' | translate }}</span>
     @for (item of settingsMenuItems(); track item.id) {
       <dv-menu-item
         [item]="item"

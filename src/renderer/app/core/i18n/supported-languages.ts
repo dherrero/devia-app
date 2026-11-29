@@ -58,6 +58,17 @@ export const SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = [
 
 export const DEFAULT_LANGUAGE = 'en';
 
+/** Languages written right to left. The document direction follows the UI language (T-699). */
+const RTL_LANGUAGES: ReadonlySet<string> = new Set(['ar']);
+
+export function isRtlLanguage(code: string | null | undefined): boolean {
+  return !!code && RTL_LANGUAGES.has(code.toLowerCase().split(/[-_]/)[0] ?? '');
+}
+
+export function textDirection(code: string | null | undefined): 'rtl' | 'ltr' {
+  return isRtlLanguage(code) ? 'rtl' : 'ltr';
+}
+
 const SUPPORTED_CODES = new Set(SUPPORTED_LANGUAGES.map((l) => l.code));
 
 /** Pick the closest supported language for an arbitrary BCP-47 tag.

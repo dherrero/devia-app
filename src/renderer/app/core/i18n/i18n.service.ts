@@ -1,10 +1,12 @@
 import { inject, Injectable, computed, effect } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
+import { take } from 'rxjs';
 import { AppStateService } from '../services/app-state.service';
 import {
   detectSystemLanguage,
   isSupportedLanguage,
   resolveLanguage,
+  textDirection,
 } from './supported-languages';
 
 /**
@@ -19,6 +21,16 @@ import {
  * Settings dropdown we write `language` to `devia-app.config.json`, and
  * from that point on detection is bypassed — user intent always wins.
  */
+/** Sets `lang` and `dir` on the document element. */
+export function applyDocumentLanguage(lang: string, root: HTMLElement | undefined = typeof document !== 'undefined' ? document.documentElement : undefined): void {
+  if (!root) return;
+  root.setAttribute('lang', lang);
+  root.setAttribute('dir', textDirection(lang));
+}
+
+/** Complete reference language: where a missing key is looked up. */
+export const FALLBACK_LANGUAGE = 'en';
+
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly translate = inject(TranslateService);
@@ -35,6 +47,15 @@ export class I18nService {
   });
 
   constructor() {
+    // T-698: ngx-translate falls back to the DEFAULT language for a key the active one lacks. The
+    // bootstrap default is the OS language (for a clean first paint), so a German user on a Spanish
+    // OS saw Spanish wherever German had a hole. Once the first language is in place the fallback
+    // becomes English — the one language that is always complete — whatever the OS says.
+    // T-699: <html lang dir> follows the UI language so the whole layout mirrors for Arabic.
+    // Listening to the language change (not to the persisted preference) also covers the live
+    // preview in Settings and its revert on Cancel.
+    this.translate.onLangChange.subscribe((e) => applyDocumentLanguage(e.lang));
+    this.translate.onLangChange.pipe(take(1)).subscribe(() => this.translate.setDefaultLang(FALLBACK_LANGUAGE));
     effect(() => {
       const lang = this.currentLanguage();
       if (this.translate.currentLang !== lang) {

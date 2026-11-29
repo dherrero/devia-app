@@ -123,7 +123,7 @@
            (dragover)="onDragOver($event, '__parent__')"
            (dragleave)="onDragLeave($event, '__parent__')"
            (drop)="onDrop($event, '__parent__')">
-        <dv-icon class="ic" [icon]="LucideArrowLeft" size="sm" />
+        <dv-icon class="ic rtl-flip" [icon]="LucideArrowLeft" size="sm" />
         <span class="path">{{ state.navPath() }}</span>
       </div>
     }
@@ -292,6 +292,6 @@
              [ariaLabel]="collapseTooltip()"
              [dvTooltip]="collapseTooltip()"
              (clicked)="sizes.toggleSidebarCollapse()">
-    <dv-icon [icon]="sizes.sidebarCollapsed() ? LucideChevronRight : LucideChevronLeft" size="sm" />
+    <dv-icon class="rtl-flip" [icon]="sizes.sidebarCollapsed() ? LucideChevronRight : LucideChevronLeft" size="sm" />
   </dv-button>
 </span>

@@ -713,6 +713,30 @@
       "replay_badge": "Reproducción",
       "resumable_hint": "Al continuar se reanuda la conversación real del agente con todo el contexto.",
       "replay_hint": "Sin reanudación nativa: el historial se reinyecta en el siguiente turno."
+    },
+    "settings_ui": {
+      "nav_sections": "Secciones",
+      "nav_aria": "Secciones de configuración",
+      "heading_workspace": "Directorio principal",
+      "heading_history": "Historial",
+      "heading_locale": "Localización",
+      "config_file": "Archivo de configuración",
+      "agent_search_placeholder": "Buscar agente...",
+      "agent_search_aria": "Buscar agente",
+      "agent_list_aria": "Agentes disponibles",
+      "badge_planned": "planeado",
+      "badge_planned_title": "Soporte planificado, aún no ejecutable",
+      "badge_configured": "configurado",
+      "badge_not_configured": "no configurado",
+      "auth_ok_title": "Sesión iniciada: el agente puede usarse",
+      "auth_missing_title": "Sin sesión iniciada: {{detail}}",
+      "auth_missing_default": "inicia sesión con el CLI del agente",
+      "auth_unknown_title": "No se puede comprobar si hay sesión; se sabrá al enviar el primer mensaje",
+      "secret_set": "Valor establecido",
+      "secret_edit": "Editar",
+      "theme_heading": "Tema",
+      "square_corners": "Bordes cuadrados (estilo Navy)",
+      "square_corners_aria": "Bordes cuadrados"
     }
   },
   "auto_resume": {

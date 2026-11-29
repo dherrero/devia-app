@@ -93,7 +93,7 @@
 .dsm-notices {
   position: absolute;
   top: calc(var(--dv-titlebar-h) + 0.75rem);
-  right: 1rem;
+  inset-inline-end: 1rem;
   z-index: 210;
   display: flex;
   flex-direction: column;
