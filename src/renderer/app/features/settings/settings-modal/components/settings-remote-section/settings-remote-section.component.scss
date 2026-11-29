@@ -13,7 +13,7 @@
 .remote-int-head dv-icon { color: var(--dv-acc); }
 .remote-int-name { font-weight: 600; }
 .remote-status {
-  margin-left: auto; font-size: var(--dv-fs-xs);
+  margin-inline-start: auto; font-size: var(--dv-fs-xs);
   padding: 2px 0.625rem; border-radius: 999px;
   background: var(--dv-surf-3); color: var(--dv-muted);
 }

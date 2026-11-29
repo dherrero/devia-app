@@ -8,7 +8,7 @@
 
 .ds-qa-card {
   border: 0.5px solid var(--dv-bor);
-  border-left: 2px solid var(--dv-acc-bor);
+  border-inline-start: 2px solid var(--dv-acc-bor);
   border-radius: var(--dv-r-lg);
   background: var(--dv-surf);
   padding: 0.625rem 0.75rem;

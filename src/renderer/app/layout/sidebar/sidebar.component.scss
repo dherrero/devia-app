@@ -11,7 +11,7 @@
   min-height: 0;
   height: 100%;
   background: var(--dv-surf-2);
-  border-right: 0.5px solid var(--dv-divider);
+  border-inline-end: 0.5px solid var(--dv-divider);
   overflow: hidden;
   will-change: width;
 }
@@ -26,7 +26,7 @@
 .dsm-collapse-toggle {
   position: absolute;
   top: 80%;
-  right: -0.9375rem;
+  inset-inline-end: -0.9375rem;
   z-index: 2;
 }
 
@@ -93,7 +93,7 @@
   cursor: pointer;
   transition:
     background var(--dv-dur-quick) var(--dv-ease-out),
-    padding-left var(--dv-dur-quick) var(--dv-ease-out);
+    padding-inline-start var(--dv-dur-quick) var(--dv-ease-out);
   user-select: none;
 
   &:hover {
@@ -109,7 +109,7 @@
     &::before {
       content: '';
       position: absolute;
-      left: 0;
+      inset-inline-start: 0;
       top: 0.375rem;
       bottom: 0.375rem;
       width: 2px;
@@ -219,7 +219,7 @@
     border: var(--dv-bd-width) var(--dv-bd-style) var(--dv-bor);
     border-radius: var(--dv-r-pill);
     font-size: 0.625rem;
-    margin-left: 0.375rem;
+    margin-inline-start: 0.375rem;
   }
 
 }
@@ -249,7 +249,7 @@
     flex: 1 1 auto;
 
     .count {
-      margin-left: auto;
+      margin-inline-start: auto;
     }
   }
 
@@ -338,7 +338,7 @@
   cursor: pointer;
   transition:
     background var(--dv-dur-quick) var(--dv-ease-out),
-    padding-left var(--dv-dur-quick) var(--dv-ease-out);
+    padding-inline-start var(--dv-dur-quick) var(--dv-ease-out);
   user-select: none;
 
   &:hover {
@@ -347,13 +347,13 @@
 
   &[data-active='true'] {
     background: var(--dv-acc-lo);
-    padding-left: 0.5625rem;
+    padding-inline-start: 0.5625rem;
     border: 1px solid var(--dv-acc-bor);
 
     &::before {
       content: '';
       position: absolute;
-      left: 0;
+      inset-inline-start: 0;
       top: 0.25rem;
       bottom: 0.25rem;
       width: 2px;
@@ -493,7 +493,7 @@
   }
 
   .count {
-    margin-left: auto;
+    margin-inline-start: auto;
     font-variant-numeric: tabular-nums;
     color: var(--dv-dim);
     font-weight: 500;
@@ -533,7 +533,7 @@
     &::before {
       content: '';
       position: absolute;
-      left: 0;
+      inset-inline-start: 0;
       top: 0.375rem;
       bottom: 0.375rem;
       width: 2px;
@@ -641,7 +641,7 @@
   .session-delete-slot {
     position: absolute;
     bottom: 0;
-    right: 0.25rem;
+    inset-inline-end: 0.25rem;
     opacity: 0;
     transition: opacity var(--dv-dur-quick) var(--dv-ease-out);
   }

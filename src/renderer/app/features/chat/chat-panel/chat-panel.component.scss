@@ -51,7 +51,7 @@
 // (~64px input rectangle + 16px wrap padding) plus a 12px gap.
 .dsm-scroll-fab-slot {
   position: absolute;
-  right: 1.5rem;
+  inset-inline-end: 1.5rem;
   bottom: 5.75rem;
   z-index: 20;
   animation: fab-in var(--dv-dur-enter) var(--dv-ease-out);

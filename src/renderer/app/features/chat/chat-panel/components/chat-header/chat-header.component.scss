@@ -67,7 +67,7 @@
   // split/close controls (ChatPanesContainerComponent .pane-controls), so the
   // "trabajando" badge never sits under them (S-13 T-143). Sized to clear both
   // the split and the close icon button on an additional pane.
-  margin-right: 3.5rem;
+  margin-inline-end: 3.5rem;
 }
 
 .ds-chat-header__working-dot {

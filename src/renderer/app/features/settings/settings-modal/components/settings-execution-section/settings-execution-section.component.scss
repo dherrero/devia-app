@@ -11,7 +11,7 @@
 
 .agent-search .search-icon {
   position: absolute;
-  left: 0.5625rem;
+  inset-inline-start: 0.5625rem;
   top: 50%;
   color: var(--dv-muted);
   pointer-events: none;
@@ -260,8 +260,8 @@
   flex-direction: column;
   gap: 0.625rem;
   min-width: 0;
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--dv-bor);
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--dv-bor);
   animation: cfg-in 180ms ease;
 }
 
@@ -315,7 +315,7 @@
 
 // S-18: Claude session import lives on the same row as "Probar", pushed right.
 .agent-import {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 0.5rem;

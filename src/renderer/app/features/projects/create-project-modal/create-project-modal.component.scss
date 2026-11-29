@@ -68,7 +68,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-right: 0.625rem;
+      margin-inline-end: 0.625rem;
       color: var(--dv-acc);
       flex: 0 0 auto;
     }
@@ -129,7 +129,7 @@
     .req {
       color: var(--dv-danger);
       font-size: 0.625rem;
-      margin-left: 0.125rem;
+      margin-inline-start: 0.125rem;
     }
     .output-log {
       background: oklch(9% 0.01 250);
