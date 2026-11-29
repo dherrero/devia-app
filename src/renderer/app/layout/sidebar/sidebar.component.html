@@ -7,7 +7,7 @@
     <section #pinnedSection
              class="dsm-panel dsm-pinned-panel"
              [class.is-collapsed]="layout.pinnedCollapsed()"
-             [style.flex]="layout.pinnedFlex()">
+             [style.flex]="layout.flexOf('pinned')">
       <div class="dsm-panel-head">
         <button type="button"
                 class="dsm-head-toggle dsm-head-toggle--full"
@@ -59,13 +59,13 @@
     <!-- Drag handle between Fijados and Proyectos. Hidden when no pinned
          projects, or when either neighbour is collapsed, so the layout
          collapses cleanly. -->
-    @if (!layout.pinnedCollapsed() && !layout.projectsCollapsed()) {
+    @if (pinnedProjectsSplitter()) {
     <div class="dsm-splitter"
          role="separator"
          aria-orientation="horizontal"
-         [class.is-active]="layout.isResizingPinned()"
-         (mousedown)="startPinnedSplitterDrag($event)"
-         (dblclick)="layout.resetPinnedSplitter()"
+         [class.is-active]="layout.isResizingSplit()"
+         (mousedown)="startSplit($event, 'pinned')"
+         (dblclick)="layout.resetWeights()"
          [title]="'sidebar.splitter_title' | translate">
       <span class="dsm-splitter-handle"></span>
     </div>
@@ -76,7 +76,7 @@
   <section #projectsSection
            class="dsm-panel"
            [class.is-collapsed]="layout.projectsCollapsed()"
-           [style.flex]="layout.projectsFlex()">
+           [style.flex]="layout.flexOf('projects')">
     <div class="dsm-panel-head">
       <button type="button"
               class="dsm-head-toggle"
@@ -185,13 +185,13 @@
 
   <!-- Drag handle between Proyectos and Sesiones. Only meaningful when
        both neighbours are expanded; collapsing either hides it. -->
-  @if (!layout.sessionsCollapsed() && !layout.projectsCollapsed()) {
+  @if (sessionsSplitAbove(); as above) {
     <div class="dsm-splitter"
          role="separator"
          aria-orientation="horizontal"
-         [class.is-active]="layout.isResizingSessions()"
-         (mousedown)="startSessionsSplitterDrag($event)"
-         (dblclick)="layout.resetSessionsSplitter()"
+         [class.is-active]="layout.isResizingSplit()"
+         (mousedown)="startSplit($event, above)"
+         (dblclick)="layout.resetWeights()"
          [title]="'sidebar.splitter_title' | translate">
       <span class="dsm-splitter-handle"></span>
     </div>
@@ -201,7 +201,7 @@
   <section #sessionsSection
            class="dsm-panel sessions-panel"
            [class.is-collapsed]="layout.sessionsCollapsed()"
-           [style.flex]="layout.sessionsFlex()">
+           [style.flex]="layout.flexOf('sessions')">
     <button type="button"
             class="dsm-panel-head dsm-panel-head--toggle"
             (click)="layout.toggleSessionsCollapsed()"
