@@ -352,6 +352,28 @@ describe('CodeGraphPageComponent', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/');
   });
 
+  describe('Esc', () => {
+    const esc = (): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      window.dispatchEvent(event);
+      return event;
+    };
+
+    it('navigates back to /', async () => {
+      await mount(graphStatus({ state: 'ready' }));
+      esc();
+      expect(navigateByUrl).toHaveBeenCalledWith('/');
+    });
+
+    it('does nothing when an inner control already consumed the key', async () => {
+      await mount(graphStatus({ state: 'ready' }));
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      event.preventDefault();
+      window.dispatchEvent(event);
+      expect(navigateByUrl).not.toHaveBeenCalled();
+    });
+  });
+
   it('shows the title in the header', async () => {
     await mount(graphStatus());
     expect(host().querySelector('header')?.textContent).toContain('codeGraph.title');
