@@ -2,7 +2,7 @@
 
 Generated from `kit.json` by `npm run kit:build` — edit the `note` there, not this file.
 
-Devia Method 1.0.0 started from an open-source skills library (MIT; the notice is in the repository's NOTICE file),
+Devia Method 1.1.0 started from an open-source skills library (MIT; the notice is in the repository's NOTICE file),
 at its tag `v7.0.1` (`2ce8aa1`). `LICENSE` is that project's, unchanged.
 
 - **literal** — copied from the pinned upstream; only the namespace prefix of a cross-reference is dropped.
