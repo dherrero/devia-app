@@ -91,6 +91,8 @@ Once you understand what they want and they've picked an approach, say how big t
 | A small change | a short one: what you already covered together, written down |
 | A project | the full written design (below) |
 
+There is a third tier, sensitive, for changes that touch a security trigger. Classify with `brainstorming/references/sizing.md`: the tier is the highest any signal reaches, and you never lower it on your own when a trigger applies.
+
 Short or full, the spec has an **Approaches** part: the two or three ways you considered building it, what each trades off, which one they picked, and why. They pick with the `devia_ask_user` card, in the conversation, before you write the spec.
 
 If it grows mid-task, stop, say so, and step up a size. If this is really several independent projects, say so, agree on an order, and brainstorm them one at a time (one spec each).
