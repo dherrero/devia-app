@@ -165,6 +165,8 @@
     "context": "Details",
     "answered": "प्रश्न का उत्तर दिया गया",
     "freeform": "अपना उत्तर लिखें",
+    "default_approve": "स्वीकृत करें",
+    "default_keep_planning": "योजना जारी रखें",
     "unrecorded": "उत्तर दर्ज नहीं किया गया"
   },
   "tool_summary": {
