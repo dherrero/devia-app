@@ -31,12 +31,6 @@
           </button>
         }
       </div>
-      <div class="sidebar-footer">
-        <dv-button fullWidth variant="secondary" size="sm" (clicked)="addRequested.emit()">
-          <dv-icon [icon]="LucidePlus" size="sm" />
-          {{ 'mcp.modal.install' | translate }}
-        </dv-button>
-      </div>
     </aside>
 
     @if (selectedServer(); as s) {
