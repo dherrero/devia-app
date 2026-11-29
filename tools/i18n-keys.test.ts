@@ -165,7 +165,8 @@ describe('round trip against the real files', () => {
     JSON.parse(readFileSync(path.join(DIR, `${lang}.json`), 'utf8')) as JsonDoc;
 
   it('extracts the real gap for a shipped language', () => {
-    const missing = extractMissing(read('en'), read('de'));
+    // `de` was completed by T-698; `fr` still carries the whole S-27 backlog and stands in for the rest.
+    const missing = extractMissing(read('en'), read('fr'));
 
     // Measured 2026-08-01. If this drifts, a batch landed (raise it) or a key
     // was added untranslated (the parity gate should have caught it).
@@ -194,7 +195,9 @@ describe('round trip against the real files', () => {
     // 379 → 383 (S-12 bugs, es/en only; S-27 translates): +1 duplicate project name hint, +2 close-pane
     //   dirty-worktree modal, +1 interrupted-run marker. tool_summary.canceled is a protected key,
     //   translated in every language, so it adds no gap.
-    expect(Object.keys(missing).length).toBe(384);
+    // 406: T-698 extracted 22 hard-coded Spanish strings of Settings into modals.settings_ui (es/en/de;
+    //   the other eight languages now fall back to English for them).
+    expect(Object.keys(missing).length).toBe(406);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

@@ -41,3 +41,24 @@ describe('I18nService language preview (T-697)', () => {
     expect(saveConfig).toHaveBeenCalledWith({ language: 'de' });
   });
 });
+
+describe('I18nService fallback language (T-698)', () => {
+  it('a key missing in the active language falls back to English, not to the OS language', async () => {
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot({ defaultLanguage: 'es' })],
+      providers: [{ provide: AppStateService, useValue: { config: signal({ language: 'de' }), saveConfig: vi.fn() } }],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('es', { only_es: 'solo en español', shared: 'compartido' });
+    translate.setTranslation('en', { only_en: 'only in English', shared: 'shared' });
+    translate.setTranslation('de', { shared: 'geteilt' });
+    TestBed.inject(I18nService);
+    TestBed.flushEffects();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(translate.currentLang).toBe('de');
+    expect(translate.instant('shared')).toBe('geteilt');
+    expect(translate.instant('only_en')).toBe('only in English'); // English, never the OS language
+    expect(translate.instant('only_es')).toBe('only_es'); // not rescued by Spanish
+  });
+});

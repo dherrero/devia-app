@@ -713,6 +713,30 @@
       "replay_badge": "Replay",
       "resumable_hint": "Continuing resumes the agent's real conversation with full context.",
       "replay_hint": "No native resume: the transcript is re-seeded on the next turn."
+    },
+    "settings_ui": {
+      "nav_sections": "Sections",
+      "nav_aria": "Settings sections",
+      "heading_workspace": "Main directory",
+      "heading_history": "History",
+      "heading_locale": "Localisation",
+      "config_file": "Configuration file",
+      "agent_search_placeholder": "Search agent...",
+      "agent_search_aria": "Search agent",
+      "agent_list_aria": "Available agents",
+      "badge_planned": "planned",
+      "badge_planned_title": "Planned support, not runnable yet",
+      "badge_configured": "configured",
+      "badge_not_configured": "not configured",
+      "auth_ok_title": "Signed in: the agent can be used",
+      "auth_missing_title": "Not signed in: {{detail}}",
+      "auth_missing_default": "sign in with the agent's CLI",
+      "auth_unknown_title": "Cannot tell whether it is signed in; you will find out when you send the first message",
+      "secret_set": "Value set",
+      "secret_edit": "Edit",
+      "theme_heading": "Theme",
+      "square_corners": "Square corners (Navy style)",
+      "square_corners_aria": "Square corners"
     }
   },
   "auto_resume": {
