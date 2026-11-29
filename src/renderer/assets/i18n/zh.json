@@ -165,6 +165,8 @@
     "context": "Details",
     "answered": "问题已回答",
     "freeform": "自定义回答",
+    "default_approve": "批准",
+    "default_keep_planning": "继续规划",
     "unrecorded": "未记录回答"
   },
   "tool_summary": {

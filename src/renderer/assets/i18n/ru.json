@@ -165,6 +165,8 @@
     "context": "Details",
     "answered": "Отвеченный вопрос",
     "freeform": "Свой ответ",
+    "default_approve": "Одобрить",
+    "default_keep_planning": "Продолжить планирование",
     "unrecorded": "Ответ не сохранён"
   },
   "tool_summary": {

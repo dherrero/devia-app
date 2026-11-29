@@ -226,6 +226,8 @@
     "context": "Details",
     "answered": "Question answered",
     "freeform": "Write your own",
+    "default_approve": "Approve",
+    "default_keep_planning": "Keep planning",
     "unrecorded": "Answer not recorded"
   },
   "tool_summary": {

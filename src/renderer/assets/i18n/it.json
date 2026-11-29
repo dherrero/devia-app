@@ -165,6 +165,8 @@
     "context": "Details",
     "answered": "Domanda con risposta",
     "freeform": "Scrivi una risposta",
+    "default_approve": "Approva",
+    "default_keep_planning": "Continua a pianificare",
     "unrecorded": "Risposta non registrata"
   },
   "tool_summary": {

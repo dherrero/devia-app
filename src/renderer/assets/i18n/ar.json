@@ -165,6 +165,8 @@
     "context": "Details",
     "answered": "تمت الإجابة على السؤال",
     "freeform": "اكتب إجابتك",
+    "default_approve": "موافقة",
+    "default_keep_planning": "متابعة التخطيط",
     "unrecorded": "لم يتم تسجيل الإجابة"
   },
   "tool_summary": {

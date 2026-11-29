@@ -226,6 +226,8 @@
     "context": "Detalle",
     "answered": "Pregunta respondida",
     "freeform": "Escribir respuesta",
+    "default_approve": "Aprobar",
+    "default_keep_planning": "Seguir planeando",
     "unrecorded": "Respuesta no registrada"
   },
   "tool_summary": {
