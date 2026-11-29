@@ -26,14 +26,19 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
 
   readonly agents = input<DetectedAgentView[]>([]);
   readonly loadingAgents = input(true);
+  /** The agent whose configuration is on screen (VIEWED). Clicking a row only changes this. */
   readonly selectedAgentId = input(DEFAULT_AGENT_ID);
+  /** The agent that will be the global default (radio). Only the radio changes it (T-678). */
+  readonly defaultAgentId = input(DEFAULT_AGENT_ID);
   readonly agentForm = model.required<AgentForm>();
   readonly autoContinueSessions = model<Record<string, boolean>>({});
   /** S-56: workers of other agents. Two-way with the modal, saved by its Save button. */
   readonly crossAgent = model<CrossAgentConfig>({ ...DEFAULT_CROSS_AGENT_CONFIG });
-  /** Emits the clicked agent id; the parent owns the selection (guards +
-   *  re-hydration of the agent form). */
+  /** Emits the clicked row's agent id: the parent loads that agent's form (guards +
+   *  re-hydration) WITHOUT touching the default. */
   readonly agentSelected = output<string>();
+  /** Emits when the user picks the radio: this agent becomes the global default. */
+  readonly agentDefaultSelected = output<string>();
   /** S-20: open the agent session import wizard (shown for agents with an importer). */
   readonly importSessions = output<void>();
 
@@ -108,6 +113,13 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
     if (nextPanelState.emitSelection) {
       this.agentSelected.emit(agent.id);
     }
+  }
+
+  /** The radio is the ONLY control that changes the default agent (T-678). */
+  chooseDefault(agent: DetectedAgentView, event: Event): void {
+    event.stopPropagation();
+    if (!agent.selectable) return;
+    this.agentDefaultSelected.emit(agent.id);
   }
 
   toggleEnv(): void {

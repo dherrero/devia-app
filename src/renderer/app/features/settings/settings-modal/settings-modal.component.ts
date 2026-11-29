@@ -162,19 +162,23 @@ export class SettingsModalComponent implements OnInit {
   readonly configPath = signal('');
   readonly saving = signal(false);
   private readonly persistedSnapshot = signal('');
+  /** Baseline of the agent being VIEWED (id + its form); re-based on every view switch so merely looking at another agent never reads as an unsaved change. */
+  private readonly persistedViewSnapshot = signal('');
 
   readonly agents = signal<DetectedAgentView[]>([]);
   /** The selected agent's view — carries its harness capabilities (S-30). */
   readonly selectedAgent = computed(() => this.agents().find((a) => a.id === this.selectedAgentId()));
   readonly loadingAgents = signal(true);
+  /** The agent whose configuration is on screen (VIEWED); drives the model/effort/env form and the per-agent sections. */
   readonly selectedAgentId = signal<string>(DEFAULT_AGENT_ID);
+  /** The agent Save will make the global default. Changed only by the radio (T-678). */
+  readonly defaultAgentId = signal<string>(DEFAULT_AGENT_ID);
   readonly errorBanner = signal<string | null>(null);
   private persistedAgentId = DEFAULT_AGENT_ID;
 
   readonly currentSnapshot = computed(() => stableSettingsSnapshot({
     workspace: this.workspaceForm(),
-    agentId: this.selectedAgentId(),
-    agent: this.agentForm(),
+    defaultAgentId: this.defaultAgentId(),
     memory: {
       enabled: this.memoryEnabled(),
       blockExternalMemory: this.memoryBlockExternal(),
@@ -188,9 +192,15 @@ export class SettingsModalComponent implements OnInit {
     appearance: { dark: this.isDark(), sharp: this.isSharp() },
     language: this.language(),
   }));
+  private readonly viewSnapshot = computed(() => stableSettingsSnapshot({
+    viewed: this.selectedAgentId(),
+    agent: this.agentForm(),
+  }));
   readonly hasChanges = computed(() => {
     const persisted = this.persistedSnapshot();
-    return persisted !== '' && this.currentSnapshot() !== persisted;
+    return persisted !== '' && (
+      this.currentSnapshot() !== persisted || this.viewSnapshot() !== this.persistedViewSnapshot()
+    );
   });
 
   // ── Audit Log tab ─────────────────────────────────────────────────
@@ -244,6 +254,7 @@ export class SettingsModalComponent implements OnInit {
     });
     this.persistedAgentId = cfg.agentId ?? DEFAULT_AGENT_ID;
     this.selectedAgentId.set(this.persistedAgentId);
+    this.defaultAgentId.set(this.persistedAgentId);
     this.hydrateAgentForm(cfg.agentId ?? DEFAULT_AGENT_ID, cfg.agentModels ?? {}, cfg.agentCliEnv ?? {});
 
     // S-3 F1.2: ref the session worktrees branch from.
@@ -279,6 +290,7 @@ export class SettingsModalComponent implements OnInit {
     this.initialLanguage = this.i18n.currentLanguage();
     this.language.set(this.initialLanguage);
     this.persistedSnapshot.set(this.currentSnapshot());
+    this.persistedViewSnapshot.set(this.viewSnapshot());
 
     // Revert the live preview if the user dismisses the dialog without
     // pressing Save (mat-dialog-close button, Esc, backdrop click).
@@ -327,17 +339,31 @@ export class SettingsModalComponent implements OnInit {
     });
   }
 
-  async selectAgent(agentId: string) {
+  /**
+   * Row click: show this agent's configuration. It does NOT change the default (T-678): merely
+   * looking used to flip the radio and leave "unsaved changes" behind.
+   */
+  async viewAgent(agentId: string) {
     if (agentId === this.selectedAgentId()) return;
-    // Refuse to highlight non-selectable entries (planned / api / mcp /
-    // local-model). The main process also rejects them via
-    // SelectAgentUseCase, but blocking here keeps the UI in sync.
+    // Refuse to open non-selectable entries (planned / api / mcp / local-model). The main
+    // process also rejects them via SelectAgentUseCase, but blocking here keeps the UI in sync.
     const target = this.agents().find((a) => a.id === agentId);
     if (target && !target.selectable) return;
     this.selectedAgentId.set(agentId);
     this.errorBanner.set(null);
     const cfg = await this.api.getConfig();
     this.hydrateAgentForm(agentId, cfg.agentModels ?? {}, cfg.agentCliEnv ?? {});
+    // Hydrating the form for another agent is not an edit: re-base the view baseline.
+    this.persistedViewSnapshot.set(this.viewSnapshot());
+  }
+
+  /** Radio: this agent becomes the global default on Save (and its configuration is shown). */
+  async setDefaultAgent(agentId: string) {
+    const target = this.agents().find((a) => a.id === agentId);
+    if (target && !target.selectable) return;
+    this.defaultAgentId.set(agentId);
+    this.errorBanner.set(null);
+    await this.viewAgent(agentId);
   }
 
   async save() {
@@ -400,7 +426,8 @@ export class SettingsModalComponent implements OnInit {
         this.initialLanguage = this.language();
       }
 
-      const agentId = this.selectedAgentId();
+      const agentId = this.defaultAgentId();
+      const viewedId = this.selectedAgentId();
       // S-53: Settings sets the GLOBAL default, so the focused pane only changes agent
       // when it follows that default (no project/session agent of its own).
       const effectiveBefore = this.state.effectiveAgent();
@@ -409,7 +436,8 @@ export class SettingsModalComponent implements OnInit {
       const result = await this.api.selectAgent(agentId);
 
       if (!result.accepted) {
-        this.selectedAgentId.set(this.persistedAgentId);
+        this.defaultAgentId.set(this.persistedAgentId);
+        void this.viewAgent(this.persistedAgentId);
         this.errorBanner.set(result.rejectedReason ?? 'No se pudo seleccionar el agente.');
         return;
       }
@@ -418,14 +446,16 @@ export class SettingsModalComponent implements OnInit {
       if (followsDefault) this.handoff.notify(previousEffectiveId, result.agentId);
 
       const af = this.agentForm();
+      // The form belongs to the VIEWED agent, which may not be the default.
       await this.api.setAgentModel({
-        agentId,
+        agentId: viewedId,
         model: af.model === 'default' ? null : af.model,
         reasoning: af.reasoning === 'default' ? null : af.reasoning,
       });
-      await this.api.setAgentEnv({ agentId, env: af.env });
+      await this.api.setAgentEnv({ agentId: viewedId, env: af.env });
 
       this.persistedSnapshot.set(this.currentSnapshot());
+      this.persistedViewSnapshot.set(this.viewSnapshot());
       this.ref?.close(true);
     } finally {
       this.saving.set(false);

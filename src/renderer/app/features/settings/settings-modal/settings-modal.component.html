@@ -54,10 +54,12 @@
             [agents]="agents()"
             [loadingAgents]="loadingAgents()"
             [selectedAgentId]="selectedAgentId()"
+            [defaultAgentId]="defaultAgentId()"
             [(agentForm)]="agentForm"
             [(autoContinueSessions)]="autoContinueSessions"
             [(crossAgent)]="crossAgent"
-            (agentSelected)="selectAgent($event)"
+            (agentSelected)="viewAgent($event)"
+            (agentDefaultSelected)="setDefaultAgent($event)"
             (importSessions)="openSessionImport()"
           />
         }

@@ -654,6 +654,7 @@
       "test": "Probar",
       "test_success": "✓ {{version}}",
       "test_success_detected": "✓ detectado",
+      "set_default_agent": "Usar como agente predeterminado",
       "test_ready": "✓ listo para usar ({{version}})",
       "test_no_auth": "✗ sin sesión iniciada {{message}}",
       "test_unverified": "✓ {{version}} · sesión sin verificar",
