@@ -15,7 +15,6 @@
         (removeRequested)="remove($event)"
         (editRequested)="edit($event)"
         (exposureChanged)="setExposure($event.server, $event.exposure)"
-        (addRequested)="active.set('custom')"
       />
     }
     <!-- -- Catálogo curado ------------------------------------ -->
@@ -37,6 +36,12 @@
   }
 
   <div shellActions>
+    @if (active() === 'installed') {
+      <dv-button variant="primary" size="sm" type="button" (clicked)="active.set('custom')">
+        <dv-icon [icon]="LucidePlus" size="sm" />
+        {{ 'mcp.modal.install' | translate }}
+      </dv-button>
+    }
     @if (active() === 'custom') {
       @if (editingId() !== null) {
         <dv-button variant="ghost" size="sm" type="button" (clicked)="cancelEdit()">{{ 'mcp.modal.cancel_edit' | translate }}</dv-button>
