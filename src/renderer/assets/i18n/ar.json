@@ -162,6 +162,7 @@
     "tool_using": "يستخدم {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "تمت الإجابة على السؤال",
     "freeform": "اكتب إجابتك",
     "unrecorded": "لم يتم تسجيل الإجابة"

@@ -18,6 +18,8 @@ interface AnsweredPrompt {
   key: string;
   header: string | null;
   question: string;
+  /** What was shown to approve (S-64); folded in the record. */
+  context: string | null;
   options: AnsweredOption[];
   /** The answer text when it matches no option (free-form reply). */
   freeAnswer: string | null;
@@ -68,6 +70,7 @@ export class QuestionAnsweredCardComponent {
         key: `${tc.id}:${prompt.id ?? index}`,
         header: prompt.header ?? null,
         question: prompt.question,
+        context: prompt.context ?? null,
         options,
         freeAnswer: answer && !matched ? answer : split.rest || null,
         unrecorded: answer.length === 0,

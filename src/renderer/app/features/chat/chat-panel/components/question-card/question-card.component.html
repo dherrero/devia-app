@@ -5,6 +5,13 @@
             @if (prompt.header) {
               <h3 class="q-header">{{ prompt.header }}</h3>
             }
+            @if (prompt.context) {
+              @if (prompt.contextHtml) {
+                <div class="q-context md-content" [innerHTML]="prompt.contextHtml"></div>
+              } @else {
+                <div class="q-context q-context--plain">{{ prompt.context }}</div>
+              }
+            }
             <p class="q-text">{{ prompt.question }}</p>
             @if (prompt.options?.length) {
               <div class="q-options" [attr.aria-label]="prompt.question">

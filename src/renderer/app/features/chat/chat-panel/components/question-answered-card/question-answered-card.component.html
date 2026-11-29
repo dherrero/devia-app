@@ -5,6 +5,12 @@
         <h3 class="ds-qa-card__header">{{ prompt.header }}</h3>
       }
       <p class="ds-qa-card__question">{{ prompt.question }}</p>
+      @if (prompt.context) {
+        <details class="ds-qa-card__context">
+          <summary>{{ 'question_card.context' | translate }}</summary>
+          <div class="ds-qa-card__context-body">{{ prompt.context }}</div>
+        </details>
+      }
       @if (prompt.options.length) {
         <div class="ds-qa-card__options">
           @for (opt of prompt.options; track opt.label) {

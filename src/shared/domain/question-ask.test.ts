@@ -70,6 +70,27 @@ describe('normalizeAskUserQuestionInput — devia_ask_user payload', () => {
 // Some models send `questions` as a JSON-encoded STRING instead of an array.
 // Without tolerating it the card showed the raw JSON as the question text and
 // drew no option buttons.
+describe('normalizeAskUserQuestionInput — context (S-64)', () => {
+  it('keeps the markdown context of a nested question', () => {
+    const normalized = normalizeAskUserQuestionInput({
+      questions: [{ question: '¿Apruebas?', context: '## Diseño\n- uno', options: [{ label: 'Sí' }] }],
+    });
+    expect(normalized.questions[0]?.context).toBe('## Diseño\n- uno');
+  });
+
+  it('keeps the context of a flat question', () => {
+    const normalized = normalizeAskUserQuestionInput({ question: '¿Apruebas?', context: 'Diseño', options: ['Sí'] });
+    expect(normalized.questions[0]?.context).toBe('Diseño');
+  });
+
+  it('omits context when it is blank or absent', () => {
+    const blank = normalizeAskUserQuestionInput({ questions: [{ question: 'Q', context: '   ', options: ['a'] }] });
+    const absent = normalizeAskUserQuestionInput({ questions: [{ question: 'Q', options: ['a'] }] });
+    expect('context' in (blank.questions[0] ?? {})).toBe(false);
+    expect('context' in (absent.questions[0] ?? {})).toBe(false);
+  });
+});
+
 describe('normalizeAskUserQuestionInput — questions sent as a JSON string', () => {
   const payload = [{ question: '¿Qué camino?', options: [{ label: 'A', description: 'uno' }, { label: 'B' }] }];
 

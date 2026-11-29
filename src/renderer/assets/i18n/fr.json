@@ -162,6 +162,7 @@
     "tool_using": "utilisation de {{name}}"
   },
   "question_card": {
+    "context": "Détails",
     "answered": "Question répondue",
     "freeform": "Écrire une réponse",
     "unrecorded": "Réponse non enregistrée"

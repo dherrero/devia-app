@@ -19,8 +19,8 @@ import { advertisedUiTools } from './tool-registry';
  * (`ui-tools-policy.ts`), not to raise the cap without a note saying why.
  */
 const CAPS = {
-  /** Measured at introduction: 2891 chars (~830 tokens); 3056 at S-32. */
-  plan: 3_200,
+  /** Measured at introduction: 2891 chars (~830 tokens); 3056 at S-32; 3208 at S-64 (+~110 for ask_user `context`, so approvals show what they approve). */
+  plan: 3_300,
   /**
    * Plan mode WITH a connected chat (S-32): 3494 chars measured. `send_file`
    * is kept in plan mode on purpose — sending a file that already exists is
@@ -29,7 +29,7 @@ const CAPS = {
    * (~125 tokens), paid ONLY on runs that relay to a chat (remote runs or the
    * desktop mirror with the bot connected); every other plan run is unchanged.
    */
-  planWithSendFile: 3_600,
+  planWithSendFile: 3_700,
   /** Measured at introduction: 4180 chars (~1200 tokens). */
   apply: 4_800,
   /**

@@ -205,6 +205,8 @@ export interface QuestionPrompt {
   id?: string;
   header?: string;
   question: string;
+  /** Markdown the user must read to answer (the design/plan being approved), shown inside the card. */
+  context?: string;
   multiSelect?: boolean;
   options?: QuestionOption[];
 }

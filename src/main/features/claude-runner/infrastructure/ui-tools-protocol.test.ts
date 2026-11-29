@@ -37,6 +37,12 @@ describe('buildUiToolsHint', () => {
     expect(hint).not.toMatch(/open-ended clarifications, just ask inline/i);
   });
 
+  it('forbids approvals of unseen content and points to the context field (S-64)', () => {
+    const hint = buildUiToolsHint([...UI_TOOL_NAMES]) as string;
+    expect(hint).toContain('NEVER ASK THE USER TO APPROVE SOMETHING THEY HAVE NOT SEEN');
+    expect(hint).toContain('`context`');
+  });
+
   it('has no mandate block without ask_user', () => {
     expect(buildUiToolsHint(['todo', 'confirm']) as string).not.toContain('devia-ask-user-protocol');
   });

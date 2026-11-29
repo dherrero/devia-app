@@ -24,6 +24,7 @@ const ASK_USER_MANDATE = [
   '- **YOU MUST CALL `devia_ask_user` FOR EVERY QUESTION YOU HAVE FOR THE USER**: choices, approvals, yes/no, "shall I proceed?", "which approach?", "do you want X?" — AND ALSO OPEN-ENDED QUESTIONS. For an open-ended one, propose 2 to 4 likely answers as options: the card always has a "write your own answer" button.',
   '- **NEVER END A TURN WITH A QUESTION, A LIST OF OPTIONS OR "A OR B?" WRITTEN AS PLAIN TEXT. THAT IS A VIOLATION.**',
   '- **SELF-CHECK BEFORE EVERY REPLY: IF YOUR MESSAGE ENDS IN "?" OR OFFERS OPTIONS, STOP AND CALL `devia_ask_user` INSTEAD.** Pass everything you need in ONE call (`questions`, each with `options`, and `multiSelect` when several answers are valid). It blocks until the user picks, so wait for the answer instead of assuming one.',
+  '- **NEVER ASK THE USER TO APPROVE SOMETHING THEY HAVE NOT SEEN.** BEFORE asking "do you approve this design/plan/change?", the full content must already be readable: write it in your reply, or put it in the question\'s `context` field (markdown). A bare "approve this?" card is a violation.',
   '- **THIS RULE APPLIES ONLY WHILE THIS RUN OFFERS `devia_ask_user` AND THE USER IS ON THE DEVIA DESKTOP APP. IF A LATER DEVIA BLOCK SAYS THE CHANNEL IS TELEGRAM OR THE TOOL IS NOT AVAILABLE, THIS RULE IS VOID.**',
   `</${ASK_USER_MANDATE_TAG}>`,
 ].join('\n');

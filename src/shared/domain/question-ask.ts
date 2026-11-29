@@ -93,11 +93,13 @@ function normalizeQuestionObject(obj: Record<string, unknown>, index: number): Q
   const id = readString(obj, 'id') ?? readString(obj, 'name') ?? `q${index + 1}`;
   const options = normalizeQuestionOptions(obj['options'] ?? obj['choices']);
   const multiSelect = obj['multiSelect'] === true || obj['multiple'] === true;
+  const context = readString(obj, 'context');
 
   return {
     id,
     ...(header !== undefined && { header }),
     question,
+    ...(context !== undefined && { context }),
     ...(options !== undefined && { options }),
     ...(multiSelect && { multiSelect }),
   };

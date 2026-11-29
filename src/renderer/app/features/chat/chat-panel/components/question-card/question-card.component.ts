@@ -1,12 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import type { SafeHtml } from '@angular/platform-browser';
 import { ButtonComponent, DvAiBubbleComponent, IconComponent } from '@devia/ui';
 import { TranslateModule } from '@ngx-translate/core';
 import { LucideCheck, LucidePlus } from '@lucide/angular';
 import { joinMultiSelectValues } from '../../../../../../../shared/domain/question-ask';
 import type { QuestionAskEvent, QuestionOption, QuestionPrompt } from '../../../../../../types/devia';
+import { MarkdownRendererService } from '../../services/markdown-renderer.service';
 
 type SelectionMap = Record<string, readonly string[]>;
-type RenderQuestionPrompt = QuestionPrompt & { key: string; multiSelect: boolean };
+type RenderQuestionPrompt = QuestionPrompt & {
+  key: string;
+  multiSelect: boolean;
+  /** Sanitized markdown of `context` (S-64), or null when it has none / markdown is unavailable. */
+  contextHtml: SafeHtml | null;
+};
 
 /**
  * Inline question card rendered above the chat input box when an agent emits an
@@ -30,6 +37,7 @@ type RenderQuestionPrompt = QuestionPrompt & { key: string; multiSelect: boolean
   styleUrl: './question-card.component.scss',
 })
 export class QuestionCardComponent {
+  private readonly markdown = inject(MarkdownRendererService);
   readonly LucidePlus = LucidePlus;
   readonly LucideCheck = LucideCheck;
   /** Null or the current pending question for the selected project. */
@@ -46,11 +54,16 @@ export class QuestionCardComponent {
     const source = question.questions?.length
       ? question.questions
       : [{ id: 'q1', question: question.question, ...(question.options ? { options: question.options } : {}) }];
-    return source.map((prompt, index) => ({
-      ...prompt,
-      key: `${question.toolUseId}:${prompt.id ?? index}`,
-      multiSelect: prompt.multiSelect === true,
-    }));
+    return source.map((prompt, index) => {
+      const key = `${question.toolUseId}:${prompt.id ?? index}`;
+      const rendered = prompt.context ? this.markdown.render(`question:${key}`, prompt.context) : null;
+      return {
+        ...prompt,
+        key,
+        multiSelect: prompt.multiSelect === true,
+        contextHtml: rendered && !rendered.plainTextFallback ? rendered.html : null,
+      };
+    });
   });
 
   protected readonly requiresSubmit = computed(() =>

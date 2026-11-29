@@ -223,6 +223,7 @@
     "tool_using": "using {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "Question answered",
     "freeform": "Write your own",
     "unrecorded": "Answer not recorded"

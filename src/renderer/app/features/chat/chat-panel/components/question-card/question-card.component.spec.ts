@@ -182,4 +182,21 @@ describe('QuestionCardComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[role="status"]')).not.toBeNull();
   });
+  it('S-64: shows the context (design being approved) above the question and options', () => {
+    fixture.componentRef.setInput('question', makeQuestion({
+      questions: [{ id: 'a', question: '¿Apruebas?', context: 'DISEÑO COMPLETO', options: [{ label: 'Sí' }] }],
+    }));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const ctx = el.querySelector('.q-context');
+    expect(ctx?.textContent).toContain('DISEÑO COMPLETO');
+    const q = el.querySelector('.q-text') as Node;
+    expect(ctx!.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('S-64: renders no context block when the question has none', () => {
+    fixture.componentRef.setInput('question', makeQuestion());
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.q-context')).toBeNull();
+  });
 });
