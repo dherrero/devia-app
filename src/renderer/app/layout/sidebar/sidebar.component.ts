@@ -57,7 +57,12 @@ import {
 import type { ProjectEntry, SessionMeta, SkillAgent } from '../../../types/devia';
 import { agentLabel } from '../../features/skills/models/skill-agents.model';
 import { firstValueFrom } from 'rxjs';
-import { SidebarLayoutService } from './services/sidebar-layout.service';
+import {
+  SIDEBAR_PANEL_ORDER,
+  SidebarLayoutService,
+  nextOpenPanel,
+  type SidebarPanel,
+} from './services/sidebar-layout.service';
 import { LayoutSizesService } from '../../core/layout/layout-sizes.service';
 import { SidebarSearchService } from './services/sidebar-search.service';
 import { SearchBoxComponent } from './components/search-box/search-box.component';
@@ -608,27 +613,49 @@ export class SidebarComponent {
 
   // ── Splitter drag — measures DOM, delegates math to layout service. ──
 
-  startPinnedSplitterDrag(event: MouseEvent): void {
-    const pinned = this.pinnedSection()?.nativeElement;
-    const projects = this.projectsSection()?.nativeElement;
-    if (!pinned || !projects) return;
-    const a = pinned.getBoundingClientRect().height;
-    const b = projects.getBoundingClientRect().height;
-    this.layout.startPinnedDrag(event, {
-      anchorHeightPx: a,
-      combinedHeightPx: a + b,
+  /** Panels that are rendered and expanded, top to bottom. Fijados only
+   *  exists while something is pinned. */
+  private readonly openPanels = computed<SidebarPanel[]>(() =>
+    SIDEBAR_PANEL_ORDER.filter(
+      (p) =>
+        !this.layout.isCollapsed(p) &&
+        (p !== 'pinned' || this.state.pinnedPaths().length > 0),
+    ),
+  );
+
+  /** Splitter between Fijados and Proyectos: both expanded. */
+  readonly pinnedProjectsSplitter = computed(
+    () => nextOpenPanel(this.openPanels(), 'pinned') === 'projects',
+  );
+
+  /** Panel above the splitter that sits over Sesiones, or null when there is
+   *  none. It is Proyectos, or Fijados when Proyectos is collapsed, so the
+   *  handle always separates the two expanded panels it drags. */
+  readonly sessionsSplitAbove = computed<SidebarPanel | null>(() => {
+    const open = this.openPanels();
+    const i = open.indexOf('sessions');
+    return i > 0 ? open[i - 1] : null;
+  });
+
+  startSplit(event: MouseEvent, panel: SidebarPanel): void {
+    const below = nextOpenPanel(this.openPanels(), panel);
+    if (!below) return;
+    const a = this.sectionOf(panel)?.getBoundingClientRect().height;
+    const b = this.sectionOf(below)?.getBoundingClientRect().height;
+    if (a === undefined || b === undefined) return;
+    this.layout.startSplitDrag(event, {
+      above: panel,
+      below,
+      aboveHeightPx: a,
+      belowHeightPx: b,
     });
   }
 
-  startSessionsSplitterDrag(event: MouseEvent): void {
-    const sessions = this.sessionsSection()?.nativeElement;
-    const projects = this.projectsSection()?.nativeElement;
-    if (!sessions || !projects) return;
-    const a = sessions.getBoundingClientRect().height;
-    const b = projects.getBoundingClientRect().height;
-    this.layout.startSessionsDrag(event, {
-      anchorHeightPx: a,
-      combinedHeightPx: a + b,
-    });
+  private sectionOf(panel: SidebarPanel): HTMLElement | undefined {
+    switch (panel) {
+      case 'pinned': return this.pinnedSection()?.nativeElement;
+      case 'projects': return this.projectsSection()?.nativeElement;
+      case 'sessions': return this.sessionsSection()?.nativeElement;
+    }
   }
 }

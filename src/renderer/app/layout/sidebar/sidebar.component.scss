@@ -43,6 +43,14 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  // Height comes from [style.flex] (weights, S-63). Expanded panels never
+  // shrink below a visible header so neighbours cannot overlap; their lists
+  // scroll internally.
+  overflow: hidden;
+}
+
+.dsm-panel:not(.is-collapsed) {
+  min-height: 56px; // keep in sync with SidebarLayoutService.MIN_SECTION_PX
 }
 
 .dsm-panel + .dsm-panel {
@@ -446,8 +454,8 @@
 }
 
 // ── Sessions panel ──────────────────────────────────────────────────────
-// Height is driven by [style.flex] from layout.sessionsFlex() — fixed
-// default of 240px when expanded, "0 0 auto" when collapsed.
+// Height is driven by [style.flex] from layout.flexOf('sessions') — a share
+// of the free height by weight when expanded, "0 0 auto" when collapsed.
 .sessions-panel.is-collapsed {
   flex: 0 0 auto !important;
 }
