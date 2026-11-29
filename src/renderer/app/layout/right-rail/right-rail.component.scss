@@ -39,7 +39,7 @@
       min-width: 0;
       min-height: 0;
       background: var(--dv-bg);
-      border-left: 0.5px solid var(--dv-divider);
+      border-inline-start: 0.5px solid var(--dv-divider);
       overflow: hidden;
     }
     .dsr-pane {
@@ -60,7 +60,7 @@
       /* 44px spec-locked per PART-08 sub-8.1. */
       width: 2.75rem;
       background: var(--dv-surf-2, var(--dv-surf, var(--dv-bg)));
-      border-left: var(--dv-bd-thin, 0.5px) var(--dv-bd-style, solid) var(--dv-divider);
+      border-inline-start: var(--dv-bd-thin, 0.5px) var(--dv-bd-style, solid) var(--dv-divider);
     }
     .dsr-rail-btn {
       width: 2rem;
@@ -94,7 +94,7 @@
       content: '';
       position: absolute;
       top: 0.375rem; bottom: 0.375rem;
-      left: -0.4375rem;
+      inset-inline-start: -0.4375rem;
       width: 2px;
       border-radius: 2px;
       background: var(--dv-acc);
@@ -114,7 +114,7 @@
     .dsr-count {
       position: absolute;
       top: -0.0625rem;
-      right: -0.0625rem;
+      inset-inline-end: -0.0625rem;
       min-width: 0.9375rem;
       height: 0.9375rem;
       padding: 0 0.1875rem;

@@ -76,6 +76,6 @@
 .dv-menu-item__shortcut {
   @include dv.dv-mono('xs');
   color: var(--dv-muted);
-  margin-left: auto;
+  margin-inline-start: auto;
   flex-shrink: 0;
 }

@@ -84,7 +84,7 @@
   color: var(--dv-muted);
   font: inherit;
   font-size: 12px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &:hover:not(:disabled) { background: var(--dv-surf-3); }
@@ -122,7 +122,7 @@
 }
 
 .dsm-pick__count {
-  margin-right: auto;
+  margin-inline-end: auto;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--dv-muted);

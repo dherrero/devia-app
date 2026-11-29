@@ -81,7 +81,7 @@
             </div>
 
             @if (a.selectable) {
-              <dv-icon class="agent-chevron" [icon]="LucideChevronRight" size="sm" />
+              <dv-icon class="agent-chevron rtl-flip" [icon]="LucideChevronRight" size="sm" />
             }
           </div>
 
@@ -136,7 +136,7 @@
                     (click)="toggleEnv()"
                   >
                     <span class="agent-detail-title">{{ 'modals.settings.env_heading' | translate }}</span>
-                    <dv-icon class="env-chevron" [icon]="LucideChevronRight" size="sm" />
+                    <dv-icon class="env-chevron rtl-flip" [icon]="LucideChevronRight" size="sm" />
                   </button>
 
                   @if (envExpanded()) {

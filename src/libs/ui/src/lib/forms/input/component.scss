@@ -14,7 +14,7 @@
 
 .dv-field__required {
   color: var(--dv-danger);
-  margin-left: 0.125rem;
+  margin-inline-start: 0.125rem;
 }
 
 .dv-field__control {
@@ -89,11 +89,11 @@
 }
 
 .dv-field__prefix {
-  margin-right: 0.5rem;
+  margin-inline-end: 0.5rem;
 }
 
 .dv-field__suffix {
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
 }
 
 .dv-field__hint {

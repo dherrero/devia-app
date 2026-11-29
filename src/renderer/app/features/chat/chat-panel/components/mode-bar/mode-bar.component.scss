@@ -20,7 +20,7 @@
 // Right-aligned projected slot (chat-panel's quick-actions). min-width:0 lets
 // its inner horizontal scroller shrink instead of pushing the row wider.
 .ds-mode-bar__end {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   min-width: 0;
