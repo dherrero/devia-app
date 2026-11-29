@@ -162,6 +162,7 @@
     "tool_using": "{{name}} का उपयोग कर रहा है"
   },
   "question_card": {
+    "context": "Details",
     "answered": "प्रश्न का उत्तर दिया गया",
     "freeform": "अपना उत्तर लिखें",
     "unrecorded": "उत्तर दर्ज नहीं किया गया"

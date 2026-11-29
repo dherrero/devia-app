@@ -99,3 +99,16 @@
   font-style: italic;
   color: var(--dv-muted);
 }
+
+.ds-qa-card__context {
+  margin: 0.25rem 0 0.5rem;
+  font-size: var(--dv-fs-sm);
+  color: var(--dv-fg-2, var(--dv-fg));
+}
+.ds-qa-card__context summary { cursor: pointer; }
+.ds-qa-card__context-body {
+  margin-top: 0.25rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}

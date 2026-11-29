@@ -162,6 +162,7 @@
     "tool_using": "использует {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "Отвеченный вопрос",
     "freeform": "Свой ответ",
     "unrecorded": "Ответ не сохранён"

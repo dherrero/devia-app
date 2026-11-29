@@ -9,6 +9,11 @@ describe('ask_user tool description', () => {
     expect(description).toContain('ALWAYS');
   });
 
+  it('advertises a context field so approvals carry what is approved (S-64)', () => {
+    const schema = JSON.stringify(UI_TOOL_REGISTRY.ask_user.inputSchema);
+    expect(schema).toContain('"context"');
+  });
+
   it('no longer sends open-ended questions to plain text', () => {
     expect(description).not.toContain('plain text in your reply');
   });

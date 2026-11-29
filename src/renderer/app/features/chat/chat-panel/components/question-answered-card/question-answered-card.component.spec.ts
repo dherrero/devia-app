@@ -144,4 +144,15 @@ describe('QuestionAnsweredCardComponent — labels with commas (T-650)', () => {
     expect(r.selected).toEqual(['Chat y composer', 'Proyectos, sesiones y split-view', 'Kanban']);
     expect(r.free).toBeNull();
   });
+  it('S-64: keeps the approved context folded in the record', async () => {
+    const fixture = await mount({
+      id: 'toolu_ctx',
+      name: 'mcp__devia-ui__devia_ask_user',
+      input: { questions: [{ question: '¿Apruebas?', context: 'DISEÑO COMPLETO', options: [{ label: 'Sí' }] }] },
+      result: 'Sí',
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.ds-qa-card__context-body')?.textContent).toContain('DISEÑO COMPLETO');
+    expect(el.querySelector('details.ds-qa-card__context')).not.toBeNull();
+  });
 });

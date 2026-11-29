@@ -162,6 +162,7 @@
     "tool_using": "使用 {{name}}"
   },
   "question_card": {
+    "context": "Details",
     "answered": "问题已回答",
     "freeform": "自定义回答",
     "unrecorded": "未记录回答"

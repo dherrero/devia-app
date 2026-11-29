@@ -223,6 +223,7 @@
     "tool_using": "usando {{name}}"
   },
   "question_card": {
+    "context": "Detalle",
     "answered": "Pregunta respondida",
     "freeform": "Escribir respuesta",
     "unrecorded": "Respuesta no registrada"

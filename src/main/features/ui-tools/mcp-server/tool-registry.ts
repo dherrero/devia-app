@@ -46,6 +46,10 @@ const askUserSchema: Record<string, unknown> = {
           id: { type: 'string', description: 'Optional stable id for this question.' },
           header: { type: 'string', description: 'Short title shown above the question.' },
           question: { type: 'string', description: 'The question, as the user reads it.' },
+          context: {
+            type: 'string',
+            description: 'Markdown shown in the card: the design/plan being approved.',
+          },
           multiSelect: { type: 'boolean', description: 'Allow picking more than one option.' },
           options: {
             type: 'array',

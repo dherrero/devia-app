@@ -1,9 +1,20 @@
     @if (question(); as q) {
-      <dv-ai-bubble class="question-bubble" avatarLabel="D" role="status" aria-live="polite">
+      <dv-ai-bubble class="question-bubble" avatarLabel="D" role="status" aria-live="polite"
+                    [avatarImageSrc]="avatarOpenSrc"
+                    [avatarBlinkSrc]="avatarBlinkSrc"
+                    [avatarSpeakFrames]="avatarSpeakFrames"
+                    avatarState="asking">
         @for (prompt of prompts(); track prompt.key) {
           <section class="q-prompt">
             @if (prompt.header) {
               <h3 class="q-header">{{ prompt.header }}</h3>
+            }
+            @if (prompt.context) {
+              @if (prompt.contextHtml) {
+                <div class="q-context md-content" [innerHTML]="prompt.contextHtml"></div>
+              } @else {
+                <div class="q-context q-context--plain">{{ prompt.context }}</div>
+              }
             }
             <p class="q-text">{{ prompt.question }}</p>
             @if (prompt.options?.length) {
