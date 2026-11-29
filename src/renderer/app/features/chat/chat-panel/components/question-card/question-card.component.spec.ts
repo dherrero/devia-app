@@ -199,4 +199,11 @@ describe('QuestionCardComponent', () => {
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('.q-context')).toBeNull();
   });
+
+  it('shows the Devia avatar image, not the "D" letter, while asking', () => {
+    fixture.componentRef.setInput('question', makeQuestion());
+    fixture.detectChanges();
+    const img = (fixture.nativeElement as HTMLElement).querySelector('dv-chat-avatar img') as HTMLImageElement | null;
+    expect(img?.getAttribute('src')).toContain('Devia');
+  });
 });

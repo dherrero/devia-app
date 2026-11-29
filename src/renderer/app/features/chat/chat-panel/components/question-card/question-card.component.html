@@ -1,5 +1,9 @@
     @if (question(); as q) {
-      <dv-ai-bubble class="question-bubble" avatarLabel="D" role="status" aria-live="polite">
+      <dv-ai-bubble class="question-bubble" avatarLabel="D" role="status" aria-live="polite"
+                    [avatarImageSrc]="avatarOpenSrc"
+                    [avatarBlinkSrc]="avatarBlinkSrc"
+                    [avatarSpeakFrames]="avatarSpeakFrames"
+                    avatarState="asking">
         @for (prompt of prompts(); track prompt.key) {
           <section class="q-prompt">
             @if (prompt.header) {

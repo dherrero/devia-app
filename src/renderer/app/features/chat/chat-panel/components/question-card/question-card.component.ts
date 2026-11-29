@@ -6,6 +6,7 @@ import { LucideCheck, LucidePlus } from '@lucide/angular';
 import { joinMultiSelectValues } from '../../../../../../../shared/domain/question-ask';
 import type { QuestionAskEvent, QuestionOption, QuestionPrompt } from '../../../../../../types/devia';
 import { MarkdownRendererService } from '../../services/markdown-renderer.service';
+import { AVATAR_BLINK, AVATAR_OPEN, AVATAR_SPEAK_FRAMES } from '../message-bubble/utils/devia-avatar';
 
 type SelectionMap = Record<string, readonly string[]>;
 type RenderQuestionPrompt = QuestionPrompt & {
@@ -38,6 +39,9 @@ type RenderQuestionPrompt = QuestionPrompt & {
 })
 export class QuestionCardComponent {
   private readonly markdown = inject(MarkdownRendererService);
+  readonly avatarOpenSrc = AVATAR_OPEN;
+  readonly avatarBlinkSrc = AVATAR_BLINK;
+  readonly avatarSpeakFrames = AVATAR_SPEAK_FRAMES;
   readonly LucidePlus = LucidePlus;
   readonly LucideCheck = LucideCheck;
   /** Null or the current pending question for the selected project. */
