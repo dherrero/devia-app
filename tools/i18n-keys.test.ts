@@ -190,6 +190,7 @@ describe('round trip against the real files', () => {
     // 373: +2 for the MCP env show/hide toggle (es/en only; S-27 translates).
     // 376: +3 for the agent Test verdicts (es/en only; S-27 translates).
     // 379: +3 for the MCP status badge (es/en only; S-27 translates).
+    // 384: +1 radio label of the default agent (T-678).
     // 379 → 383 (S-12 bugs, es/en only; S-27 translates): +1 duplicate project name hint, +2 close-pane
     //   dirty-worktree modal, +1 interrupted-run marker. tool_summary.canceled is a protected key,
     //   translated in every language, so it adds no gap.
@@ -199,6 +200,7 @@ describe('round trip against the real files', () => {
     // 412 → 421: +9 for the dual review settings (S-69, es/en only; S-27 translates).
     // 421 → 422: +1 for the reviewed range on the dual-review receipt (S-69, es/en only; S-27 translates).
     // 422 → 426: +4 for the checkpoint settings block (S-70, es/en only; S-27 translates).
+    // 494 → 495: +1 set_default_agent, the agent radio in Settings > Execution (T-678, es/en only; S-27 translates).
     // 514 → 494: -20 when the memory approval queue was removed (S-95).
     // 495 → 514: +19 for the Claude login dialog (S-80, es/en only; S-27 translates).
     // 493 → 495: +2 for the expired Claude login explanation (S-80, es/en only; S-27 translates).
@@ -207,7 +209,7 @@ describe('round trip against the real files', () => {
     // 442 → 445: +3 for the guard messages in the thread (S-71, es/en only; S-27 translates).
     // 432 → 442: +10 for the guards block in Settings (S-71, es/en only; S-27 translates).
     // 426 → 432: +6 for the checkpoint banner (S-70, es/en only; S-27 translates). The plan card keys live in the protected ui_tools namespace, translated in every language.
-    expect(Object.keys(missing).length).toBe(494);
+    expect(Object.keys(missing).length).toBe(495);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

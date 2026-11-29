@@ -22,20 +22,28 @@
           <div
             class="agent-row"
             role="option"
-            [class.active]="selectedAgentId() === a.id"
+            [class.active]="defaultAgentId() === a.id"
             [class.expanded]="expandedAgentId() === a.id"
             [class.unavailable]="!a.selectable"
             [class.planned]="a.applicability === 'planned'"
             [attr.tabindex]="a.selectable ? '0' : '-1'"
             [attr.aria-disabled]="!a.selectable"
-            [attr.aria-selected]="selectedAgentId() === a.id"
+            [attr.aria-selected]="defaultAgentId() === a.id"
             [attr.aria-expanded]="a.selectable ? expandedAgentId() === a.id : null"
             [title]="a.selectable ? '' : (a.unavailableReason ?? '')"
             (click)="selectAgent(a)"
             (keydown.enter)="selectAgent(a)"
             (keydown.space)="selectAgent(a); $event.preventDefault()"
           >
-            <span class="agent-radio" aria-hidden="true"></span>
+            <span class="agent-radio"
+                  role="radio"
+                  [attr.aria-checked]="defaultAgentId() === a.id"
+                  [attr.aria-label]="('modals.settings.set_default_agent' | translate) + ': ' + a.name"
+                  [attr.tabindex]="a.selectable ? '0' : '-1'"
+                  [title]="'modals.settings.set_default_agent' | translate"
+                  (click)="chooseDefault(a, $event)"
+                  (keydown.enter)="chooseDefault(a, $event)"
+                  (keydown.space)="chooseDefault(a, $event); $event.preventDefault()"></span>
 
             <div class="agent-row-main">
               <span class="agent-row-name">{{ a.name }}</span>

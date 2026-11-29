@@ -29,18 +29,23 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
 
   readonly agents = input<DetectedAgentView[]>([]);
   readonly loadingAgents = input(true);
+  /** The agent whose configuration is on screen (VIEWED). Clicking a row only changes this. */
   readonly selectedAgentId = input(DEFAULT_AGENT_ID);
   /** S-69: the selected project, for the per-project dual review setting. */
   readonly project = input('');
+  /** The agent that will be the global default (radio). Only the radio changes it (T-678). */
+  readonly defaultAgentId = input(DEFAULT_AGENT_ID);
   readonly agentForm = model.required<AgentForm>();
   readonly autoContinueSessions = model<Record<string, boolean>>({});
   /** S-56: workers of other agents. Two-way with the modal, saved by its Save button. */
   readonly crossAgent = model<CrossAgentConfig>({ ...DEFAULT_CROSS_AGENT_CONFIG });
   /** S-70: suggest a clean cut at the kanban's natural boundaries. Two-way with the modal. */
   readonly checkpoint = model<CheckpointSettings>({ ...DEFAULT_CHECKPOINT_SETTINGS });
-  /** Emits the clicked agent id; the parent owns the selection (guards +
-   *  re-hydration of the agent form). */
+  /** Emits the clicked row's agent id: the parent loads that agent's form (guards +
+   *  re-hydration) WITHOUT touching the default. */
   readonly agentSelected = output<string>();
+  /** Emits when the user picks the radio: this agent becomes the global default. */
+  readonly agentDefaultSelected = output<string>();
   /** S-71: guards on tool calls. Two-way with the modal. */
   readonly guards = model<GuardSettings>(normalizeGuardSettings(undefined));
   readonly guardRuleIds = [...BUILTIN_GUARDS.map((r) => r.id), EDIT_WITHOUT_READ];
@@ -118,6 +123,13 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
     if (nextPanelState.emitSelection) {
       this.agentSelected.emit(agent.id);
     }
+  }
+
+  /** The radio is the ONLY control that changes the default agent (T-678). */
+  chooseDefault(agent: DetectedAgentView, event: Event): void {
+    event.stopPropagation();
+    if (!agent.selectable) return;
+    this.agentDefaultSelected.emit(agent.id);
   }
 
   toggleEnv(): void {

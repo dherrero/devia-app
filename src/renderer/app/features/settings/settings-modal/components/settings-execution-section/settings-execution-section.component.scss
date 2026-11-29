@@ -104,6 +104,11 @@
   border: 1.5px solid var(--dv-bor-2);
   border-radius: var(--dv-r-pill);
   transition: border-color 120ms ease;
+  cursor: pointer;
+}
+
+.agent-row:not(.unavailable) .agent-radio:hover {
+  border-color: var(--dv-acc);
 }
 
 .agent-row.active .agent-radio {
