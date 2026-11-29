@@ -23,7 +23,7 @@ import { BootstrapModalComponent } from './components/bootstrap-modal/bootstrap-
 import { KanbanBoardHeaderComponent } from './components/kanban-board-header/kanban-board-header.component';
 import { KanbanColumnComponent } from './components/kanban-column/kanban-column.component';
 import { KanbanBlockedColumnComponent } from './components/kanban-blocked-column/kanban-blocked-column.component';
-import { filterKanbanCards, type KanbanPriorityFilter } from './utils/kanban-filters';
+import { filterKanbanCards, pickInProgressSpec, type KanbanPriorityFilter } from './utils/kanban-filters';
 import type { KanbanCardView, KanbanColumn, KanbanSpec } from '../../../types/devia';
 
 const FLOW_COLUMNS: KanbanColumn[] = ['backlog', 'todo', 'in_progress', 'done'];
@@ -152,6 +152,15 @@ export class KanbanModalComponent {
     // on open guarantees the user never stares at yesterday's board.
     const project = this.project();
     if (project) void this.kanban.loadBoard(project);
+    // Open on the spec being worked on (S-65): once, when the first board
+    // arrives. A later user choice (incl. "all specs") is never overridden.
+    let initialSpecApplied = false;
+    effect(() => {
+      const board = this.kanban.board();
+      if (!board || initialSpecApplied) return;
+      initialSpecApplied = true;
+      this.specFilter.set(pickInProgressSpec(board.tasks, board.specs));
+    });
     effect(() => {
       const filter = this.specFilter();
       const specs = this.specs();

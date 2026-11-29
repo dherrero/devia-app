@@ -84,4 +84,43 @@ describe('KanbanModalComponent shell (T-635, T-694)', () => {
     const fixture = mount();
     expect((fixture.nativeElement as HTMLElement).querySelector('.dsk-toolbar')).toBeNull();
   });
+  describe('opens on the in-progress spec (S-65)', () => {
+    const spec = (id: string) => ({ id, title: id, description: '', createdAt: 1 });
+    const task = (id: string, specId: string, column: string) => ({
+      id, specId, title: id, column, dependsOn: [], sortIndex: 0, unreadCount: 0, subagentNames: [], hasCommit: false,
+    });
+    const boardOf = (tasks: unknown[]) => ({ specs: [spec('S-1'), spec('S-2')], tasks });
+
+    it('preselects the single spec with an in-progress task', () => {
+      board.set(boardOf([task('T-1', 'S-2', 'in_progress'), task('T-2', 'S-1', 'todo')]));
+      expect(mount().componentInstance.specFilter()).toBe('S-2');
+    });
+
+    it('stays on the global view with no spec in progress', () => {
+      board.set(boardOf([task('T-1', 'S-1', 'todo')]));
+      expect(mount().componentInstance.specFilter()).toBe('');
+    });
+
+    it('stays on the global view when several specs are in progress', () => {
+      board.set(boardOf([task('T-1', 'S-1', 'in_progress'), task('T-2', 'S-2', 'in_progress')]));
+      expect(mount().componentInstance.specFilter()).toBe('');
+    });
+
+    it('applies once the board arrives after opening', () => {
+      const fixture = mount();
+      expect(fixture.componentInstance.specFilter()).toBe('');
+      board.set(boardOf([task('T-1', 'S-1', 'in_progress')]));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.specFilter()).toBe('S-1');
+    });
+
+    it('does not override the user choice on later board changes', () => {
+      board.set(boardOf([task('T-1', 'S-1', 'in_progress')]));
+      const fixture = mount();
+      fixture.componentInstance.specFilter.set('');
+      board.set(boardOf([task('T-1', 'S-1', 'in_progress'), task('T-2', 'S-1', 'todo')]));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.specFilter()).toBe('');
+    });
+  });
 });
