@@ -165,7 +165,8 @@ describe('round trip against the real files', () => {
     JSON.parse(readFileSync(path.join(DIR, `${lang}.json`), 'utf8')) as JsonDoc;
 
   it('extracts the real gap for a shipped language', () => {
-    const missing = extractMissing(read('en'), read('de'));
+    // `de` was completed by T-698; `fr` still carries the whole S-27 backlog and stands in for the rest.
+    const missing = extractMissing(read('en'), read('fr'));
 
     // Measured 2026-08-01. If this drifts, a batch landed (raise it) or a key
     // was added untranslated (the parity gate should have caught it).
@@ -209,7 +210,8 @@ describe('round trip against the real files', () => {
     // 442 → 445: +3 for the guard messages in the thread (S-71, es/en only; S-27 translates).
     // 432 → 442: +10 for the guards block in Settings (S-71, es/en only; S-27 translates).
     // 426 → 432: +6 for the checkpoint banner (S-70, es/en only; S-27 translates). The plan card keys live in the protected ui_tools namespace, translated in every language.
-    expect(Object.keys(missing).length).toBe(495);
+    // 495 → 517: +22 (T-698). 22 hard-coded Spanish strings of Settings moved into modals.settings_ui (es/en/de; the other eight languages fall back to English for them), and German completed.
+    expect(Object.keys(missing).length).toBe(517);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

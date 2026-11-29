@@ -1,5 +1,5 @@
 <section>
-  <h4>Directorio principal</h4>
+  <h4>{{ 'modals.settings_ui.heading_workspace' | translate }}</h4>
   <label>{{ 'modals.settings.workspace_label' | translate }}</label>
   <div class="picker">
     <dv-input
@@ -20,7 +20,7 @@
 <div class="hr"></div>
 
 <section>
-  <h4>Historial</h4>
+  <h4>{{ 'modals.settings_ui.heading_history' | translate }}</h4>
   <label>{{ 'modals.settings.snapshot_label' | translate }} <span class="hint">{{ 'modals.settings.snapshot_hint' | translate }}</span></label>
   <dv-button variant="secondary" size="sm" shape="pill" type="button" (clicked)="openSnapshotHistory()">
     {{ 'modals.settings.snapshot_button' | translate }}
@@ -30,7 +30,7 @@
 <div class="hr"></div>
 
 <section>
-  <h4>Localización</h4>
+  <h4>{{ 'modals.settings_ui.heading_locale' | translate }}</h4>
   <label>{{ 'modals.settings.language_label' | translate }}</label>
   <dv-select
     size="sm"
@@ -39,6 +39,6 @@
     [options]="languages.map(l => ({value: l.code, label: l.nativeLabel}))">
   </dv-select>
 
-  <label class="config-file-label">Archivo de configuración</label>
+  <label class="config-file-label">{{ 'modals.settings_ui.config_file' | translate }}</label>
   <code class="config-file">{{ configPath() || 'settings.json' }}</code>
 </section>

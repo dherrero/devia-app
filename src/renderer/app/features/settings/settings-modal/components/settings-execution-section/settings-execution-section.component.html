@@ -11,12 +11,12 @@
         type="search"
         [ngModel]="agentSearch()"
         (ngModelChange)="onAgentSearchChange($event)"
-        placeholder="Buscar agente..."
-        aria-label="Buscar agente"
+        [placeholder]="'modals.settings_ui.agent_search_placeholder' | translate"
+        [attr.aria-label]="'modals.settings_ui.agent_search_aria' | translate"
       />
     </div>
 
-    <div class="agent-list" role="listbox" aria-label="Agentes disponibles">
+    <div class="agent-list" role="listbox" [attr.aria-label]="'modals.settings_ui.agent_list_aria' | translate">
       @for (a of visibleAgents(); track a.id) {
         <div class="agent-entry">
           <div
@@ -60,23 +60,23 @@
                 <span class="badge kind" [attr.data-kind]="a.providerType">{{ a.providerType }}</span>
               }
               @if (a.applicability === 'planned') {
-                <span class="badge planned" title="Soporte planificado, aún no ejecutable">planeado</span>
+                <span class="badge planned" [title]="'modals.settings_ui.badge_planned_title' | translate">{{ 'modals.settings_ui.badge_planned' | translate }}</span>
               }
               @if (a.available) {
                 <span class="badge ok">{{ 'modals.settings.available' | translate }}</span>
               } @else if (a.providerType === 'cli') {
                 <span class="badge off">{{ 'modals.settings.not_detected' | translate }}</span>
               } @else if (a.configured) {
-                <span class="badge config">configurado</span>
+                <span class="badge config">{{ 'modals.settings_ui.badge_configured' | translate }}</span>
               } @else {
-                <span class="badge off">no configurado</span>
+                <span class="badge off">{{ 'modals.settings_ui.badge_not_configured' | translate }}</span>
               }
               @if (a.authStatus === 'ok') {
-                <span class="badge auth-ok" title="Sesión iniciada: el agente puede usarse">✓ auth</span>
+                <span class="badge auth-ok" [title]="'modals.settings_ui.auth_ok_title' | translate">✓ auth</span>
               } @else if (a.authStatus === 'missing') {
-                <span class="badge auth-miss" [title]="'Sin sesión iniciada: ' + (a.authMessage ?? 'inicia sesión con el CLI del agente')">! auth</span>
+                <span class="badge auth-miss" [title]="'modals.settings_ui.auth_missing_title' | translate:{ detail: a.authMessage ?? ('modals.settings_ui.auth_missing_default' | translate) }">! auth</span>
               } @else if (a.authStatus === 'unknown' && a.providerType === 'cli' && a.available) {
-                <span class="badge auth-unk" title="No se puede comprobar si hay sesión; se sabrá al enviar el primer mensaje">? auth</span>
+                <span class="badge auth-unk" [title]="'modals.settings_ui.auth_unknown_title' | translate">? auth</span>
               }
             </div>
 
@@ -147,8 +147,8 @@
                           <label>{{ k }}</label>
                           @if (isSecret(k) && !isEditingSecret(k) && agentForm().env[k]) {
                             <div class="secret-row">
-                              <span class="secret-mask" aria-label="Valor establecido">••••••••</span>
-                              <dv-button type="button" variant="secondary" size="sm" shape="pill" class="secret-edit-btn" (clicked)="startEditSecret(k)">Editar</dv-button>
+                              <span class="secret-mask" [attr.aria-label]="'modals.settings_ui.secret_set' | translate">••••••••</span>
+                              <dv-button type="button" variant="secondary" size="sm" shape="pill" class="secret-edit-btn" (clicked)="startEditSecret(k)">{{ 'modals.settings_ui.secret_edit' | translate }}</dv-button>
                             </div>
                           } @else {
                             <dv-input
