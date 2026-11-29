@@ -654,6 +654,7 @@
       "test": "Test",
       "test_success": "✓ {{version}}",
       "test_success_detected": "✓ detected",
+      "set_default_agent": "Make default agent",
       "test_ready": "✓ ready to use ({{version}})",
       "test_no_auth": "✗ not signed in {{message}}",
       "test_unverified": "✓ {{version}} · sign-in not verified",
