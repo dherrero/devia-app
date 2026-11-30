@@ -245,6 +245,7 @@
           <dv-input type="number" [ngModel]="crossAgent().defaultTimeoutSec" (ngModelChange)="setCrossAgent({ defaultTimeoutSec: $event })" />
         </label>
       </div>
+      <ds-settings-dual-review-section [project]="project()" [agents]="agents()" />
     }
   </div>
 </section>

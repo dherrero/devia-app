@@ -1,0 +1,35 @@
+<div class="dual-review">
+  <h4>{{ 'modals.settings.dual_review_heading' | translate }}</h4>
+  <p class="hint inline">{{ 'modals.settings.dual_review_hint' | translate }}</p>
+
+  @if (project()) {
+    <dv-button-toggle-group class="dr-toggle"
+                            [items]="modeItems()"
+                            [value]="mode()"
+                            (valueChange)="setMode($event === 'off' ? 'off' : $event === 'always' ? 'always' : 'sensitive')"
+                            ariaLabel="dual review mode">
+    </dv-button-toggle-group>
+
+    @if (mode() !== 'off') {
+      <label class="dr-label">{{ 'modals.settings.dual_review_reviewers_label' | translate }}</label>
+      <div class="dr-reviewers">
+        @for (index of [0, 1]; track index) {
+          <select class="dr-select"
+                  [attr.aria-label]="'modals.settings.dual_review_reviewers_label' | translate"
+                  [value]="slot(index === 0 ? 0 : 1)"
+                  (change)="setReviewer(index === 0 ? 0 : 1, $any($event.target).value)">
+            <option value="">{{ 'modals.settings.dual_review_auto' | translate }}</option>
+            @for (a of optionsFor(index === 0 ? 0 : 1); track a.id) {
+              <option [value]="a.id" [selected]="a.id === slot(index === 0 ? 0 : 1)">{{ a.name }}</option>
+            }
+          </select>
+        }
+      </div>
+    }
+
+    @switch (status()) {
+      @case ('same_agent') { <p class="hint inline">{{ 'modals.settings.dual_review_same_agent' | translate }}</p> }
+      @case ('error') { <p class="hint inline">{{ 'modals.settings.dual_review_error' | translate }}</p> }
+    }
+  }
+</div>
