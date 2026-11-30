@@ -11,6 +11,8 @@ import type { WorktreeRef } from '../git/domain/worktree-ref';
 import type { EnsureWorktreeResult } from '../git/infrastructure/cli-git-worktree-manager';
 import { AssignAgentsUseCase } from './application/assign-agents.use-case';
 import { SetRoleAgentsUseCase } from './application/set-role-agents.use-case';
+import { SetDualReviewUseCase } from './application/set-dual-review.use-case';
+import { DEFAULT_DUAL_REVIEW, sanitizeDualReview } from '../../../shared/domain/dual-review';
 import { integrateWorker } from './application/integrate-worker';
 import {
   listAvailableAgents,
@@ -129,6 +131,17 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
         typeof parentKey === 'string' ? registry.cancelParent(parentKey) : 0);
       ctx.ipc.handle(IPC.workerList, (_e, parentKey: unknown) =>
         typeof parentKey === 'string' ? registry.list(parentKey) : []);
+      ctx.ipc.handle(IPC.crossAgentDualReviewGet, (_e, project: unknown) =>
+        typeof project === 'string' && project.length > 0
+          ? sanitizeDualReview(deps.registry.find(project)?.dualReview)
+          : { ...DEFAULT_DUAL_REVIEW });
+      ctx.ipc.handle(IPC.crossAgentDualReviewSet, (_e, project: unknown, value: unknown) => {
+        const res = new SetDualReviewUseCase({ agents: deps.agents, projects: deps.registry, state: deps.state }).execute(
+          typeof project === 'string' ? project : '',
+          value as never,
+        );
+        return res.accepted ? { ok: true } : { ok: false, error: res.reason };
+      });
     },
     onBeforeQuit(): void {
       announce = null;

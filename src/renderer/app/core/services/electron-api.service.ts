@@ -306,6 +306,8 @@ export class ElectronApiService {
   }
 
   // Starter kits (S-38).
+  getDualReview(projectPath: string) { return this.api.dualReview.get(projectPath); }
+  setDualReview(projectPath: string, value: Parameters<typeof this.api.dualReview.set>[1]) { return this.api.dualReview.set(projectPath, value); }
   getVerification(projectPath: string) { return this.api.verification.get(projectPath); }
   setVerification(projectPath: string, value: Parameters<typeof this.api.verification.set>[1]) { return this.api.verification.set(projectPath, value); }
   starterKitStatus(projectPath?: string) { return this.api.starterKits.status(projectPath); }

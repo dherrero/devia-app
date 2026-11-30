@@ -1,4 +1,5 @@
 import type { ProjectVerification } from '../domain/verification';
+import type { ProjectDualReview } from '../domain/dual-review';
 import type { EffectiveAgent, EffectiveAgentChangedEvent, SetContextAgentInput, SetContextAgentResult } from '../domain/effective-agent';
 import type { StarterKitSetRequest, StarterKitView } from '../domain/starter-kit';
 import type { DeviaConfig, DeviaConfigView } from '../domain/config';
@@ -729,6 +730,11 @@ export interface DeviaBridge {
     notifyOs(title: string, body: string): Promise<void>;
   };
 
+  /** Dual review (S-69): the per-project mode and fixed reviewers. */
+  readonly dualReview: {
+    get(projectPath: string): Promise<ProjectDualReview>;
+    set(projectPath: string, value: ProjectDualReview | null): Promise<{ ok: boolean; error?: string }>;
+  };
   /** Verification commands for `kanban_verify_task` (S-68), keyed by workspace-relative project. */
   readonly verification: {
     get(projectPath: string): Promise<ProjectVerification | null>;

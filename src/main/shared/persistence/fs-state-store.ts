@@ -8,6 +8,7 @@ import type {
   StateStore,
 } from '../ports';
 import { sanitizeRoleAgents } from '../../../shared/domain/cross-agent';
+import { sanitizeDualReview, type ProjectDualReview } from '../../../shared/domain/dual-review';
 
 interface PersistedProject {
   newSession: boolean;
@@ -18,6 +19,8 @@ interface PersistedProject {
   preferredAgentId?: string | null;
   /** S-56: role → agent for cross-agent workers. Absent = every role runs with the main agent. */
   roleAgents?: Record<string, string>;
+  /** S-69: dual review setting. Absent = the default (sensitive, automatic reviewers). */
+  dualReview?: ProjectDualReview;
 }
 
 interface PersistedState {
@@ -52,6 +55,7 @@ export class FsStateStore implements StateStore {
         agentSessionAgentId: record.agentSessionAgentId,
         ...(record.preferredAgentId ? { preferredAgentId: record.preferredAgentId } : {}),
         ...(record.roleAgents && Object.keys(record.roleAgents).length > 0 ? { roleAgents: record.roleAgents } : {}),
+        ...(record.dualReview && !isDefaultDualReview(record.dualReview) ? { dualReview: record.dualReview } : {}),
       };
     }
     const payload: PersistedState = {
@@ -111,6 +115,11 @@ export class FsStateStore implements StateStore {
         ? info.preferredAgentId
         : null;
       record.roleAgents = sanitizeRoleAgents(info?.roleAgents);
+      record.dualReview = sanitizeDualReview(info?.dualReview);
     }
   }
+}
+
+function isDefaultDualReview(v: ProjectDualReview): boolean {
+  return v.mode === 'sensitive' && (v.reviewers === undefined || v.reviewers.length === 0);
 }

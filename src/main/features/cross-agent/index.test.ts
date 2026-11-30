@@ -204,6 +204,18 @@ describe('buildCrossAgentFeature — renderer surface (S-56 T10)', () => {
     await pending;
   });
 
+  it('reads and saves the dual-review setting of a project over IPC', () => {
+    const t = setup();
+    const { handles } = register(t);
+    expect(handles.get(IPC.crossAgentDualReviewGet)?.({}, 'proj-a')).toEqual({ mode: 'sensitive' });
+    expect(handles.get(IPC.crossAgentDualReviewSet)?.({}, 'proj-a', { mode: 'always', reviewers: ['pi', 'opencode'] })).toEqual({ ok: true });
+    expect(handles.get(IPC.crossAgentDualReviewGet)?.({}, 'proj-a')).toEqual({ mode: 'always', reviewers: ['pi', 'opencode'] });
+    expect(handles.get(IPC.crossAgentDualReviewSet)?.({}, 'proj-a', { mode: 'nope' })).toMatchObject({ ok: false });
+    expect(handles.get(IPC.crossAgentDualReviewSet)?.({}, 42, { mode: 'off' })).toMatchObject({ ok: false });
+    expect(handles.get(IPC.crossAgentDualReviewSet)?.({}, 'proj-a', null)).toEqual({ ok: true });
+    expect(handles.get(IPC.crossAgentDualReviewGet)?.({}, 'proj-a')).toEqual({ mode: 'sensitive' });
+  });
+
   it('lists the workers of a controller so a reloaded window can redraw them', async () => {
     const t = setup({ roleAgents: { implementer: 'pi' } });
     const { handles } = register(t);
