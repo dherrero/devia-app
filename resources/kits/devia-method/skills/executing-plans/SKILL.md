@@ -86,7 +86,7 @@ Before you close a task, all of the following are true, with evidence from this 
 
 ### 4. Complete the task
 
-Run the task's whole-task test command through `task-verify` (a script of the `subagent-driven-development` skill; `devia_skill` prints that skill's directory when you load it): `bash <directory>/scripts/task-verify -- <test command>`. It runs the tests, keeps the full output in a git-ignored file, prints the tail, and exits with the command's status.
+If the project has verification commands configured (Settings → Devia Method), call `kanban_verify_task` for the task first: Devia runs those commands and stores the receipt, and `kanban_close_task` checks it (a project may block closing without one). The agent never supplies a command. Then, or when none are configured, run the task's whole-task test command through `task-verify` (a script of the `subagent-driven-development` skill; `devia_skill` prints that skill's directory when you load it): `bash <directory>/scripts/task-verify -- <test command>`. It runs the tests, keeps the full output in a git-ignored file, prints the tail, and exits with the command's status.
 
 Only if it exited 0: `kanban_close_task` with the closing commit and, in the same turn, a `kanban_comment` with the evidence (`commits <base7>..<head7>, tests: <command> → <result>`), and mark the `devia_todo` item done. A failing run closes nothing: the task is not complete.
 

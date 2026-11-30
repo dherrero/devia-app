@@ -1,7 +1,7 @@
 # SDD board (`devia-kanban`)
 
 Status: implemented
-Verified: b08bff62130756f1e2eb66ac2578efbef65c2823
+Verified: c5fb84ed50cea1da7e534035aca1d859a872d68f
 
 ## Purpose
 
@@ -10,7 +10,8 @@ Spec-driven development: a per-project kanban of specs and tasks that the agent 
 ## Does
 
 - Storage `~/.devia-app/projects/<key>/kanban.json` via `KanbanStore`; `KanbanUseCase` implements the board; `KanbanWatcher` reflects MCP-side mutations into the UI (`kanban:changed`). State never lives in the repo.
-- `devia-kanban` MCP server (`src/main/features/sdd/mcp-server/server.ts`, `kanban-tools.ts:KANBAN_TOOLS`): `kanban_create_spec`, `kanban_create_task`, `kanban_list`, `kanban_list_specs`, `kanban_get_task`, `kanban_update_task`, `kanban_move_task`, `kanban_comment`, `kanban_close_task`, `kanban_request_user_input`, `kanban_record_subagent`, `kanban_archive_spec`, `kanban_reopen_spec` (13).
+- `devia-kanban` MCP server (`src/main/features/sdd/mcp-server/server.ts`, `kanban-tools.ts:KANBAN_TOOLS`): `kanban_create_spec`, `kanban_create_task`, `kanban_list`, `kanban_list_specs`, `kanban_get_task`, `kanban_update_task`, `kanban_move_task`, `kanban_comment`, `kanban_close_task`, `kanban_request_user_input`, `kanban_record_subagent`, `kanban_archive_spec`, `kanban_reopen_spec`, `kanban_verify_task` (14).
+- Verification receipts (S-68): `kanban_verify_task(taskId)` runs the project's configured commands (`DeviaConfig.verification.projects[<base checkout>]`: `mode` `warn|block` + `commands[{id,label,command,args[]}]`, edited only in Settings → Devia Method). `src/main/features/sdd/verification/run-verification.ts` spawns each command with `shell: false` and an argv array, in a cwd whose real path is inside the project or `<deviaDir>/worktrees`, with an allow-listed env, a 10-minute timeout per command (tree kill) and a 5 MiB log in `<cwd>/.devia/review/` (self-ignoring); the receipt (`KanbanTask.verification`: commit = HEAD, per command exit code, sha256 of the output, last 20 lines with `KEY=value`-style secrets redacted) is stored on the task and a thread event is added. `kanban_close_task` calls `decideClose` (`src/shared/domain/verification.ts`): with no config it behaves as before; in `warn` it closes and marks the task `unverified`/`failed` (card badge `dsk-verify`, text ` (unverified)` in the tool result); in `block` it refuses unless a passing receipt exists for the current HEAD. The agent never passes a command.
 - Empty-board tool gating: `tools/list` advertises only `kanban_create_spec` and `kanban_create_task` while the board has 0 specs and 0 tasks (`advertisedKanbanTools`), saving ~2k tokens per turn; `callKanbanTool` still dispatches the full set.
 - `kanban_list` is paginated and filtered (`specId`, `column`, `includeArchived`, `verbose`, `limit` default 30, `offset`) and returns lightweight cards unless `verbose`; `kanban_list_specs` is the cheapest overview.
 - `kanban_update_task` edits title/body/specId/dependsOn and re-runs the dependency block state (clearing the last unmet dependency unblocks; adding one blocks a live task). Tasks are `backlog | todo | in_progress | blocked | done`; a task with unmet `dependsOn` is created blocked.
@@ -26,6 +27,9 @@ Spec-driven development: a per-project kanban of specs and tasks that the agent 
 - Does NOT let the board edit a spec after creation (only archive/reopen); tasks can be edited.
 - Does NOT keep the board in the repository or export specs to files.
 - Does NOT migrate orphan boards created under worktree keys (fixed going forward by base-checkout identity).
+- Does NOT sandbox verification: the configured commands (tests) run code the agent wrote, and the config lives in `devia-app.config.json`, which an agent with file access could edit. The guarantee is that an agent cannot pass a command, not isolation.
+- Does NOT let an agent waive `block`; closing from the board UI is unchanged and is the user's way out for tasks without code.
+- Does NOT yet let a task choose among the configured commands (planned evolution).
 - The renderer hides archived specs automatically; reopen has no UI.
 
 ## Entry points
@@ -43,7 +47,7 @@ Spec-driven development: a per-project kanban of specs and tasks that the agent 
 
 ## IPC / MCP surface
 
-- MCP tools above; IPC `kanban:board`, `kanban:task`, `kanban:create-task`, `kanban:update-task`, `kanban:move-task`, `kanban:comment`, `kanban:close-task`, `kanban:block-task`, `kanban:unblock-task`, `kanban:delete-task`, `kanban:archive-spec`, `kanban:mark-read`, `kanban:agent-wake`, `kanban:changed`, `sdd:bootstrap`, `sdd:prepare`, `sdd:create-spec`, `sdd:notifications:*`, `sdd:notification`, `sdd:notify-os`, `sdd:mark-engaged`, `sdd:mark-handled`.
+- MCP tools above; IPC `kanban:board`, `kanban:task`, `kanban:create-task`, `kanban:update-task`, `kanban:move-task`, `kanban:comment`, `kanban:close-task`, `kanban:block-task`, `kanban:unblock-task`, `kanban:delete-task`, `kanban:archive-spec`, `kanban:mark-read`, `kanban:agent-wake`, `kanban:changed`, `sdd:bootstrap`, `sdd:prepare`, `sdd:create-spec`, `sdd:notifications:*`, `sdd:notification`, `sdd:notify-os`, `sdd:mark-engaged`, `sdd:mark-handled`, `verification:get`, `verification:set` (S-68).
 
 ## Persistence
 
@@ -51,12 +55,15 @@ Spec-driven development: a per-project kanban of specs and tasks that the agent 
 
 ## Config
 
-None.
+`verification.projects[<base checkout>]` (S-68) in `devia-app.config.json`; written only through `verification:set`, which validates with `parseProjectVerification` (a malformed value is rejected; a malformed value on disk is treated as not configured).
 
 ## Gotchas
 
 - Identity is the BASE checkout (a session worktree path would fragment boards).
 - The server is injected for every Claude run (the planner needs it even in plan mode), hence the empty-board gating.
+- UNVERIFIED: that the MCP child's `process.cwd()` equals the agent's working directory for every CLI; `kanban_verify_task` fails closed with `cwd not allowed` when it is outside the project and `<deviaDir>/worktrees`.
+- UNVERIFIED on Windows: with `shell: false` a bare `npm` does not resolve (`npm.cmd`); configure `npm.cmd`.
+- The receipt is valid only for the commit it ran on: a new commit makes it stale (`unverified`/refused).
 - The Devia Method keeps its plan, ledger and "done" state on this board (no plan or ledger files): see [starter-kits.md](starter-kits.md).
 
 ## Tests

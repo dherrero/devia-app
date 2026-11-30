@@ -65,7 +65,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | MCP manager delivering servers to 9 agents' native configs | implemented | [mcp](features/mcp.md) | 8-entry catalog; kimi/hermes via ACP; qoder/deepseek none |
 | Interactive cards for any agent (questions, plan approval, review, confirm, pick) | implemented | [ui-tools](features/ui-tools.md) | desktop only; withheld on Telegram |
 | Persistent memory (`devia-memory`) with optional semantic re-rank | implemented | [memory](features/memory.md) | |
-| Spec/task kanban driven by the agent (`devia-kanban`) | implemented | [sdd](features/sdd.md) | 13 tools |
+| Spec/task kanban driven by the agent (`devia-kanban`) | implemented | [sdd](features/sdd.md) | 14 tools; verification receipts (S-68) |
 | Skills manager across agents | implemented | [skills](features/skills.md), [skill-registry](features/skill-registry.md) | |
 | Sub-agent definitions synced to CLIs | implemented | [sub-agents](features/sub-agents.md) | |
 | Prompt packs | partial | [prompt-packs](features/prompt-packs.md) | scanner and compose exist; no UI, no built-in packs, never selected in a run |

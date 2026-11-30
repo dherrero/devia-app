@@ -111,7 +111,7 @@ When it triggers, read `references/fix-loop.md` and follow it. Read it again bef
 
 ### 5. Complete the task
 
-When the review comes back clean, or every open finding is parked with a ruling at the cap, run the tests for the task once more through `bash scripts/task-verify -- <test command>` and, only if it exits 0, close the task: `kanban_close_task` with the closing commit and, in the same turn, a comment with the evidence:
+When the review comes back clean, or every open finding is parked with a ruling at the cap, call `kanban_verify_task` for the task when the project has verification commands configured (Devia runs them and stores the receipt; you never pass a command), then run the tests for the task once more through `bash scripts/task-verify -- <test command>` and, only if it exits 0, close the task: `kanban_close_task` with the closing commit and, in the same turn, a comment with the evidence:
 
 - `Complete (commits <base7>..<head7>, review clean)`
 - `Complete (commits <base7>..<head7>, <K> parked)` after a tripped breaker

@@ -126,6 +126,12 @@ describe('the Devia Method kit', () => {
     expect(missing).toEqual([]);
   });
 
+  it('tells the executing skills to verify through kanban_verify_task when the project configures it', () => {
+    for (const skill of ['executing-plans', 'subagent-driven-development']) {
+      expect(text(`skills/${skill}/SKILL.md`), skill).toContain('kanban_verify_task');
+    }
+  });
+
   it('keeps the bootstrap short: it is in the cached prompt prefix on every turn', () => {
     const body = text(`skills/${manifest?.bootstrap}/SKILL.md`);
     expect(body.length).toBeLessThan(3600);
