@@ -1,6 +1,7 @@
 import { isKanbanColumn } from '../../../../shared/domain/kanban';
 import { decideClose, type CloseVerdict } from '../../../../shared/domain/verification';
 import type { VerificationPorts } from '../verification/verification-ports';
+import type { VerificationStatus } from '../../../../shared/domain/verification';
 import type { KanbanUseCase } from '../kanban/application/kanban.use-case';
 import type { KanbanStore } from '../kanban/infrastructure/kanban-store';
 
@@ -253,6 +254,27 @@ function strArr(args: Args, key: string): string[] | undefined {
  * `tools/call` result. Throws on validation / not-found so the server
  * can wrap it as `isError`.
  */
+const INVALID_CONFIG =
+  'The verification configuration for this project is invalid or unreadable. Fix it in Settings → Devia Method before closing tasks.';
+
+/**
+ * The single place that decides whether a task may become done. Returns the
+ * status to store (undefined when the project has no verification) or throws.
+ */
+function verificationGate(deps: KanbanToolDeps, taskId: string): VerificationStatus | undefined {
+  const ports = deps.verification;
+  if (!ports) return undefined;
+  const cfg = ports.load();
+  if (cfg === 'invalid') throw new Error(INVALID_CONFIG);
+  const verdict: CloseVerdict = decideClose(cfg, deps.store.taskView(deps.projectPath, taskId)?.verification, ports.head());
+  if (!verdict.allow) throw new Error(verdict.reason);
+  return verdict.status === 'not_configured' ? undefined : verdict.status;
+}
+
+function verificationMark(status: VerificationStatus | undefined): string {
+  return status === 'unverified' ? ' (unverified)' : status === 'failed' ? ' (verification failed)' : '';
+}
+
 export interface KanbanToolDeps {
   useCase: KanbanUseCase;
   store: KanbanStore;
@@ -269,6 +291,7 @@ export async function callKanbanToolAsync(deps: KanbanToolDeps, name: string, ra
   if (!ports) throw new Error('Verification is not available in this run.');
   if (!deps.store.taskView(deps.projectPath, taskId)) throw new Error(`Task ${taskId} not found`);
   const cfg = ports.load();
+  if (cfg === 'invalid') throw new Error(INVALID_CONFIG);
   if (!cfg || cfg.commands.length === 0) {
     throw new Error('Verification is not configured for this project. The user sets the commands in Settings.');
   }
@@ -276,6 +299,9 @@ export async function callKanbanToolAsync(deps: KanbanToolDeps, name: string, ra
   if (!commit) throw new Error('Not inside a git repository: the receipt cannot be tied to a commit.');
   const results = await ports.run(cfg.commands);
   const passed = results.every((r) => r.exitCode === 0 && !r.timedOut);
+  // The commands may have run for minutes: re-read the board so what the user
+  // or the app wrote meanwhile is not overwritten by a stale cache.
+  deps.store.invalidate(deps.projectPath);
   deps.useCase.recordVerification(deps.projectPath, taskId, {
     taskId,
     commit,
@@ -385,8 +411,18 @@ export function callKanbanTool(
     case 'kanban_move_task': {
       const column = str(args, 'column');
       if (!isKanbanColumn(column)) throw new Error(`Invalid column "${column}"`);
-      const task = useCase.moveTask(projectPath, str(args, 'taskId'), column);
-      if (!task) throw new Error(`Task ${str(args, 'taskId')} not found`);
+      const moveId = str(args, 'taskId');
+      if (column === 'done') {
+        // Moving to done is closing: it must pass the same gate.
+        const status = verificationGate(deps, moveId);
+        if (status !== undefined) {
+          const closed = useCase.closeTask(projectPath, moveId, undefined, status);
+          if (!closed) throw new Error(`Task ${moveId} not found`);
+          return `Moved ${closed.id} to done${verificationMark(status)}.`;
+        }
+      }
+      const task = useCase.moveTask(projectPath, moveId, column);
+      if (!task) throw new Error(`Task ${moveId} not found`);
       return `Moved ${task.id} to ${task.column}.`;
     }
     case 'kanban_comment': {
@@ -411,16 +447,10 @@ export function callKanbanTool(
     }
     case 'kanban_close_task': {
       const taskId = str(args, 'taskId');
-      const ports = deps.verification;
-      const verdict: CloseVerdict = ports
-        ? decideClose(ports.load(), store.taskView(projectPath, taskId)?.verification, ports.head())
-        : { allow: true, status: 'not_configured' };
-      if (!verdict.allow) throw new Error(verdict.reason);
-      const status = verdict.status === 'not_configured' ? undefined : verdict.status;
+      const status = verificationGate(deps, taskId);
       const task = useCase.closeTask(projectPath, taskId, optStr(args, 'commit'), status);
       if (!task) throw new Error(`Task ${taskId} not found`);
-      const mark = status === 'unverified' ? ' (unverified)' : status === 'failed' ? ' (verification failed)' : '';
-      return `Closed ${task.id}${mark}.`;
+      return `Closed ${task.id}${verificationMark(status)}.`;
     }
     default:
       throw new Error(`Unknown tool "${name}"`);

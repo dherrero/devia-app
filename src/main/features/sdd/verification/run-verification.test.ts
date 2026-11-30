@@ -5,7 +5,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import type { VerificationCommand } from '../../../../shared/domain/verification';
-import { isContained, runVerification } from './run-verification';
+import { isContained, redactSecrets, runVerification } from './run-verification';
 
 const node = (id: string, ...args: string[]): VerificationCommand => ({
   id,
@@ -17,20 +17,25 @@ const node = (id: string, ...args: string[]): VerificationCommand => ({
 describe('runVerification', () => {
   let root: string;
   let outside: string;
+  let logDir: string;
 
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'verif-root-')));
     outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'verif-out-')));
+    logDir = path.join(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'verif-logs-'))), 'logs');
   });
   afterEach(() => {
     fs.rmSync(root, { recursive: true, force: true });
     fs.rmSync(outside, { recursive: true, force: true });
+    fs.chmodSync(path.dirname(logDir), 0o700);
+    fs.rmSync(path.dirname(logDir), { recursive: true, force: true });
   });
 
   const run = (commands: VerificationCommand[], extra: { timeoutMs?: number; baseEnv?: NodeJS.ProcessEnv; cwd?: string } = {}) =>
     runVerification({
       cwd: extra.cwd ?? root,
       allowedRoots: [root],
+      logDir,
       commands,
       baseEnv: extra.baseEnv ?? { PATH: process.env['PATH'] },
       ...(extra.timeoutMs !== undefined ? { timeoutMs: extra.timeoutMs } : {}),
@@ -43,8 +48,29 @@ describe('runVerification', () => {
     const log = fs.readFileSync(r?.logPath ?? '', 'utf8');
     expect(log).toContain('hello');
     expect(r?.outputDigest).toBe(crypto.createHash('sha256').update(log).digest('hex'));
-    expect(path.dirname(r?.logPath ?? '')).toBe(path.join(root, '.devia', 'review'));
-    expect(fs.readFileSync(path.join(root, '.devia', 'review', '.gitignore'), 'utf8')).toContain('*');
+    expect(path.dirname(r?.logPath ?? '')).toBe(logDir);
+    expect(fs.existsSync(path.join(root, '.devia'))).toBe(false);
+  });
+
+  it('never writes through a .devia symlink planted in the cwd', async () => {
+    fs.symlinkSync(outside, path.join(root, '.devia'));
+    await run([node('ok', '-e', 'console.log("x")')]);
+    expect(fs.readdirSync(outside)).toEqual([]);
+  });
+
+  it('survives a log directory it cannot write: the result still carries the digest and the tail', async () => {
+    if (process.platform === 'win32' || process.getuid?.() === 0) return;
+    fs.mkdirSync(logDir, { recursive: true });
+    fs.chmodSync(logDir, 0o500);
+    const [r] = await run([node('ok', '-e', 'console.log("still here")')]);
+    expect(r?.exitCode).toBe(0);
+    expect(r?.tail).toContain('still here');
+    expect(r?.outputDigest).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('caps the tail: a single huge line cannot bloat the board', async () => {
+    const [r] = await run([node('big', '-e', 'console.log("a".repeat(200000))')]);
+    expect((r?.tail ?? '').length).toBeLessThanOrEqual(4096);
   });
 
   it('reports a non-zero exit and still runs the next command', async () => {
@@ -90,5 +116,27 @@ describe('runVerification', () => {
     const lines = (r?.tail ?? '').split('\n').filter(Boolean);
     expect(lines).toHaveLength(20);
     expect(lines.at(-1)).toBe('line50');
+  });
+});
+
+describe('redactSecrets', () => {
+  const secrets: Array<[string, string]> = [
+    ['{"apiKey": "abc123secretvalue"}', 'abc123secretvalue'],
+    ['PASSWORD="a b secretword"', 'secretword'],
+    ['run --password hunter2value now', 'hunter2value'],
+    ['Authorization: Bearer abcDEF123tokenvalue', 'abcDEF123tokenvalue'],
+    ['fetch https://user:pw0rdvalue@host.example/x', 'pw0rdvalue'],
+    ['token ghp_abcdefghijklmnopqrstuvwxyz0123456789', 'ghp_abcdefghijklmnopqrstuvwxyz0123456789'],
+    ['key sk-abcdefghijklmnopqrstuvwxyz012345', 'sk-abcdefghijklmnopqrstuvwxyz012345'],
+    ['aws AKIAIOSFODNN7EXAMPLE', 'AKIAIOSFODNN7EXAMPLE'],
+    ['jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U', 'eyJhbGciOiJIUzI1NiJ9'],
+    ['-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----', 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASC'],
+  ];
+  it.each(secrets)('redacts %s', (input, secret) => {
+    expect(redactSecrets(input)).not.toContain(secret);
+  });
+
+  it('keeps ordinary output readable', () => {
+    expect(redactSecrets('PASS src/a.test.ts (12 tests) 1.2s')).toBe('PASS src/a.test.ts (12 tests) 1.2s');
   });
 });

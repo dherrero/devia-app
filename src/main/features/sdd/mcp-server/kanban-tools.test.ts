@@ -256,6 +256,47 @@ describe('kanban verification tools (S-68)', () => {
     expect(callKanbanTool(depsWith(block), 'kanban_close_task', { taskId: id })).toBe(`Closed ${id}.`);
   });
 
+  it('moving a task to done goes through the same gate as closing it', async () => {
+    const id = oneTask();
+    const block = ports({ load: () => ({ mode: 'block', commands: [command] }) });
+    expect(() => callKanbanTool(depsWith(block), 'kanban_move_task', { taskId: id, column: 'done' })).toThrow('kanban_verify_task');
+    expect(store.taskView(project, id)?.column).not.toBe('done');
+    const warn = callKanbanTool(depsWith(ports()), 'kanban_move_task', { taskId: id, column: 'done' });
+    expect(warn).toContain('(unverified)');
+    expect(store.taskView(project, id)?.verificationStatus).toBe('unverified');
+  });
+
+  it('moving to another column, or without ports, is unaffected', () => {
+    const id = oneTask();
+    const block = ports({ load: () => ({ mode: 'block', commands: [command] }) });
+    expect(callKanbanTool(depsWith(block), 'kanban_move_task', { taskId: id, column: 'in_progress' })).toBe(`Moved ${id} to in_progress.`);
+    expect(callKanbanTool(depsWith(), 'kanban_move_task', { taskId: id, column: 'done' })).toBe(`Moved ${id} to done.`);
+  });
+
+  it('an unreadable or invalid configuration never opens the gate: close, move-to-done and verify all refuse', async () => {
+    const id = oneTask();
+    const bad = ports({ load: () => 'invalid' });
+    expect(() => callKanbanTool(depsWith(bad), 'kanban_close_task', { taskId: id })).toThrow('invalid');
+    expect(() => callKanbanTool(depsWith(bad), 'kanban_move_task', { taskId: id, column: 'done' })).toThrow('invalid');
+    await expect(callKanbanToolAsync(depsWith(bad), 'kanban_verify_task', { taskId: id })).rejects.toThrow('invalid');
+    expect(store.taskView(project, id)?.column).not.toBe('done');
+  });
+
+  it('a long verification does not overwrite what was written to the board meanwhile', async () => {
+    const id = oneTask();
+    const other = new KanbanUseCase(new KanbanStore(() => dir));
+    const slow = ports({
+      run: async () => {
+        other.comment(project, id, 'user', 'written while the commands ran');
+        return [ok];
+      },
+    });
+    await callKanbanToolAsync(depsWith(slow), 'kanban_verify_task', { taskId: id });
+    const thread = store.taskView(project, id)?.thread.map((m) => m.body) ?? [];
+    expect(thread).toContain('written while the commands ran');
+    expect(store.taskView(project, id)?.verification?.passed).toBe(true);
+  });
+
   it('without ports (or with nothing configured) closing behaves exactly as before', () => {
     const id = oneTask();
     expect(callKanbanTool(depsWith(), 'kanban_close_task', { taskId: id })).toBe(`Closed ${id}.`);
