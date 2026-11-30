@@ -20,7 +20,8 @@
       "from": "brainstorming",
       "own": [
         "SKILL.md",
-        "builder-check-prompt.md"
+        "builder-check-prompt.md",
+        "references/sizing.md"
       ],
       "drop": [
         "visual-companion.md",

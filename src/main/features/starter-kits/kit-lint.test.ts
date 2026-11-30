@@ -139,6 +139,16 @@ describe('the Devia Method kit', () => {
     expect(body).toMatch(/never approve/i);
   });
 
+  it('keeps ONE sizing reference with the three tiers and the seven triggers, linked from the three skills that use it', () => {
+    const ref = text('skills/brainstorming/references/sizing.md');
+    for (const word of ['sensitive', 'unchanged', 'authentication', 'user input', 'database quer', 'file path', 'external API', 'cryptograph', 'secret']) {
+      expect(ref.toLowerCase(), word).toContain(word.toLowerCase());
+    }
+    for (const skill of ['brainstorming', 'writing-plans', 'requesting-code-review']) {
+      expect(text(`skills/${skill}/SKILL.md`), skill).toContain('brainstorming/references/sizing.md');
+    }
+  });
+
   it('keeps the bootstrap short: it is in the cached prompt prefix on every turn', () => {
     const body = text(`skills/${manifest?.bootstrap}/SKILL.md`);
     expect(body.length).toBeLessThan(3600);

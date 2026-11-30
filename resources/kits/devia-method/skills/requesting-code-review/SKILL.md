@@ -33,6 +33,8 @@ HEAD_SHA=$(git rev-parse HEAD)
 
 Dispatch a `general-purpose` subagent, filling the template at `code-reviewer.md` in this directory. Log it with `kanban_record_subagent` on the task.
 
+When the work is sensitive-tier (`brainstorming/references/sizing.md`), the review is mandatory: put the triggers the change touches in `{DESCRIPTION}` and ask the reviewer for a security-focused pass that gives a verdict per trigger.
+
 **Placeholders:**
 - `{DESCRIPTION}` - Brief summary of what you built
 - `{PLAN_OR_REQUIREMENTS}` - What it should do: the kanban task id (the reviewer reads it with `kanban_get_task`), or the requirements pasted
