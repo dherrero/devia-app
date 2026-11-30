@@ -132,6 +132,13 @@ describe('the Devia Method kit', () => {
     }
   });
 
+  it('tells requesting-code-review when to call devia_review_dual and never to approve a lone review', () => {
+    const body = text('skills/requesting-code-review/SKILL.md');
+    expect(body).toContain('devia_review_dual');
+    expect(body).toMatch(/incomplete/);
+    expect(body).toMatch(/never approve/i);
+  });
+
   it('keeps the bootstrap short: it is in the cached prompt prefix on every turn', () => {
     const body = text(`skills/${manifest?.bootstrap}/SKILL.md`);
     expect(body.length).toBeLessThan(3600);
