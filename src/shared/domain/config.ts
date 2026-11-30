@@ -1,4 +1,5 @@
 import type { StarterKitsConfig } from './starter-kit';
+import type { VerificationConfig } from './verification';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from './cross-agent-config';
 
 /**
@@ -146,6 +147,8 @@ export interface DeviaConfig {
   /** Bundled methodology kits (S-38). Absent = no decision yet. */
   starterKits?: StarterKitsConfig;
 
+  /** Per-project verification commands for `kanban_verify_task` (S-68). */
+  verification?: VerificationConfig;
 
   /** Remote-control settings (E-DSK-14). Telegram is the only integration today. */
   remoteControl: RemoteControlConfig;
