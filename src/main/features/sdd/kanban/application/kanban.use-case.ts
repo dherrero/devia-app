@@ -8,6 +8,7 @@ import type {
   KanbanTask,
   ThreadMessage,
 } from '../../../../../shared/domain/kanban';
+import type { DualReviewReceipt } from '../../../../../shared/domain/dual-review';
 import type { VerificationReceipt, VerificationStatus } from '../../../../../shared/domain/verification';
 import { KanbanStore } from '../infrastructure/kanban-store';
 
@@ -217,6 +218,20 @@ export class KanbanUseCase {
     if (to === 'in_progress') {
       this.hooks.onAgentWake?.(projectPath, task, 'started');
     }
+    return task;
+  }
+
+  recordDualReview(projectPath: string, taskId: string, receipt: DualReviewReceipt): KanbanTask | null {
+    const board = this.store.load(projectPath);
+    const task = board.tasks.find((t) => t.id === taskId);
+    if (!task) return null;
+    task.reviewReceipt = receipt;
+    task.updatedAt = Date.now();
+    this.pushSystem(task, undefined, 'sdd.event.dual_review', {
+      verdict: receipt.verdict,
+      commit: receipt.commit.slice(0, 8),
+    });
+    this.commit(board);
     return task;
   }
 

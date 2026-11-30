@@ -135,3 +135,31 @@ describe('KanbanStore — verification fields (S-68)', () => {
     expect(reloaded?.verification).toEqual(r);
   });
 });
+
+describe('KanbanStore — review receipt (S-69)', () => {
+  let fx: ReturnType<typeof setup>;
+  beforeEach(() => { fx = setup(); });
+  afterEach(() => fx.cleanup());
+
+  const good = {
+    taskId: 'T-1', commit: 'abc', checkedAt: 'now', verdict: 'approved',
+    reviewers: [{ agentId: 'a', status: 'DONE', summary: 's', trusted: true }, { agentId: 'b', status: 'DONE', summary: 's', trusted: true }],
+  };
+
+  it('keeps a well-formed receipt across a reload', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 'x', '');
+    fx.uc.recordDualReview(fx.project, t.id, good as never);
+    expect(new KanbanStore(() => fx.deviaDir).taskView(fx.project, t.id)?.reviewReceipt).toEqual(good);
+  });
+
+  it('drops a malformed receipt on load', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 'x', '');
+    const file = path.join(fx.deviaDir, 'projects', KanbanStore.keyForPath(fx.project), 'kanban.json');
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    raw.tasks[0].reviewReceipt = { ...good, verdict: 'great', reviewers: 'x' };
+    fs.writeFileSync(file, JSON.stringify(raw));
+    expect(new KanbanStore(() => fx.deviaDir).taskView(fx.project, t.id)?.reviewReceipt).toBeUndefined();
+  });
+});

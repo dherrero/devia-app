@@ -1,0 +1,9 @@
+:host { display: block; }
+.review-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+.review-verdict { font-weight: 600; }
+.review-verdict[data-verdict='approved'] { color: var(--dv-ok, var(--dv-acc)); }
+.review-verdict[data-verdict='incomplete'] { color: var(--dv-err, var(--dv-warn)); }
+.review-commit, code { font-family: var(--dv-mono); font-size: 0.6875rem; }
+.review-row { padding: 0.125rem 0; font-size: 0.8125rem; }
+.review-row[data-trusted='false'] { color: var(--dv-warn); }
+.review-summary { color: var(--dv-muted); font-size: 0.75rem; white-space: pre-wrap; }

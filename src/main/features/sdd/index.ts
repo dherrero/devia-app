@@ -2,9 +2,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import type { Feature, FeatureContext } from '../../shared/feature';
-import type { ConfigRepository, SddProjectPurger } from '../../shared/ports';
+import type { ConfigRepository, ReviewReceiptSink, SddProjectPurger } from '../../shared/ports';
 import type { McpServerConfig } from '../../../shared/domain/mcp';
 import { KanbanStore } from './kanban/infrastructure/kanban-store';
+import type { KanbanUseCase } from './kanban/application/kanban.use-case';
 import { BootstrapDetector } from './bootstrap/bootstrap';
 import { NotificationStore } from './notifications/notification-store';
 import { KanbanMcpInjector } from './mcp-server/kanban-mcp-injector';
@@ -39,6 +40,8 @@ export interface SddFeatureBuilt {
   readonly feature: Feature;
   /** Purges a project's SDD cache on trash (consumed by workspace). */
   readonly purger: SddProjectPurger;
+  /** Records a dual-review receipt on a task (S-69), through the use case the UI watches. */
+  readonly reviewReceipts: ReviewReceiptSink;
   /** Builds the bundled devia-kanban MCP server config for a project, so
    *  the Claude runner can deliver it via `--mcp-config` (T5). */
   readonly kanbanMcpServer: (projectAbs: string) => McpServerConfig;
@@ -51,6 +54,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
   const notifications = new NotificationStore(deviaDir);
   const injector = new KanbanMcpInjector(deviaDir);
   const watcherRef: { current: KanbanWatcher | null } = { current: null };
+  const useCaseRef: { current: KanbanUseCase | null } = { current: null };
 
   // Remove the per-project board + bootstrap marker so recreating a
   // project at the same path is treated as first contact again. The
@@ -76,6 +80,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
         detector,
         notifications,
         watcherRef,
+        useCaseRef,
       });
       registerVerificationIpc(ctx, deps.config);
     },
@@ -87,6 +92,14 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
   return {
     feature,
     purger,
+    reviewReceipts: {
+      record: (projectAbs, taskId, receipt) => {
+        const useCase = useCaseRef.current;
+        if (!useCase) return false;
+        store.invalidate(projectAbs);
+        return useCase.recordDualReview(projectAbs, taskId, receipt) !== null;
+      },
+    },
     kanbanMcpServer: (projectAbs: string): McpServerConfig => injector.serverConfig(projectAbs),
   };
 }
