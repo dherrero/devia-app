@@ -546,6 +546,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         finish: (project, question, text) => crossAgent.assignAgents.finish(project, question, text),
       },
       usableAgentCount: crossAgent.usableAgentCount,
+      reviewDual: crossAgent.reviewDual,
+      dualReviewMode: crossAgent.dualReviewModeOf,
       cancelWorkers: crossAgent.cancelWorkers,
       // A reset session starts over in plan mode.
       onSessionReset: (project) => runModes.reset(project),

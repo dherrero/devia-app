@@ -23,7 +23,7 @@ import { UI_TOOL_NAMES, type UiToolName } from './ui-tools';
  */
 const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
   plan: ['ask_user', 'todo', 'plan_approve', 'skill', 'send_file', 'assign_agents'],
-  apply: ['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'send_file', 'spawn_agent'],
+  apply: ['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual'],
   'apply-yolo': [
     'ask_user',
     'todo',
@@ -34,6 +34,7 @@ const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
     'skill',
     'send_file',
     'spawn_agent',
+    'review_dual',
   ],
 };
 
@@ -50,7 +51,7 @@ const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
  * a remote turn then carries three or four schemas in its cached prefix
  * instead of seven.
  */
-const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_file', 'spawn_agent', 'assign_agents'];
+const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual', 'assign_agents'];
 
 /**
  * A cross-agent worker (S-56) has nobody at the keyboard: nobody will click a
@@ -89,6 +90,11 @@ export interface UiToolPolicyInput {
    */
   canSpawnAgents?: boolean;
   /**
+   * `review_dual` (S-69) needs the feature on, a project mode other than `off`
+   * and two or more usable agents. Opt-in: absent means OFF.
+   */
+  canDualReview?: boolean;
+  /**
    * `assign_agents` (plan mode) needs the feature on and two or more usable
    * agents to choose between. Opt-in: absent means OFF.
    */
@@ -116,6 +122,7 @@ export function resolveAdvertisedUiTools(input: UiToolPolicyInput): UiToolName[]
     if (name === 'notify' && input.canNotify === false) continue;
     if (name === 'send_file' && input.canSendFiles !== true) continue;
     if (name === 'spawn_agent' && input.canSpawnAgents !== true) continue;
+    if (name === 'review_dual' && input.canDualReview !== true) continue;
     if (name === 'assign_agents' && input.canAssignAgents !== true) continue;
     out.push(name);
   }
@@ -142,6 +149,7 @@ export const IMPLEMENTED_UI_TOOLS: readonly UiToolName[] = [
   'request_review',
   'send_file',
   'spawn_agent',
+  'review_dual',
   'assign_agents',
 ];
 

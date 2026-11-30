@@ -32,6 +32,35 @@ describe('resolveAdvertisedUiTools — spawn_agent (S-56)', () => {
   });
 });
 
+describe('resolveAdvertisedUiTools — review_dual (S-69)', () => {
+  const on = { mode: 'apply', isRemote: false, delivered: true, canDualReview: true } as const;
+
+  it('is opt-in: absent unless the run can dual-review', () => {
+    expect(resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true })).not.toContain('review_dual');
+    expect(resolveAdvertisedUiTools({ ...on, canDualReview: false })).not.toContain('review_dual');
+  });
+
+  it('is offered in apply and apply-yolo, never in plan', () => {
+    expect(resolveAdvertisedUiTools(on)).toContain('review_dual');
+    expect(resolveAdvertisedUiTools({ ...on, mode: 'apply-yolo' })).toContain('review_dual');
+    expect(resolveAdvertisedUiTools({ ...on, mode: 'plan' })).not.toContain('review_dual');
+  });
+
+  it('survives on a remote run (it needs no click) and is never offered to a worker', () => {
+    expect(resolveAdvertisedUiTools({ ...on, isRemote: true })).toContain('review_dual');
+    expect(resolveAdvertisedUiTools({ ...on, isWorker: true })).not.toContain('review_dual');
+  });
+
+  it('does not change the rest of the set', () => {
+    const without = resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true });
+    expect(resolveAdvertisedUiTools(on).filter((n) => n !== 'review_dual')).toEqual(without);
+  });
+
+  it('can be switched off by the user preference like any tool', () => {
+    expect(resolveAdvertisedUiTools({ ...on, preferences: { review_dual: false } })).not.toContain('review_dual');
+  });
+});
+
 describe('resolveAdvertisedUiTools — assign_agents (S-56 T9)', () => {
   const on = { mode: 'plan', isRemote: false, delivered: true, canAssignAgents: true } as const;
 

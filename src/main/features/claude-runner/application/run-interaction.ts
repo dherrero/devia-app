@@ -11,9 +11,11 @@ import {
   isBlockingUiTool,
   isServerHandledUiTool,
   normalizeAssignAgentsInput,
+  normalizeReviewDualInput,
   normalizeSpawnAgentInput,
   normalizeUiToolInput,
   type AssignAgentsInput,
+  type ReviewDualInput,
   type SpawnAgentInput,
   renderConfirmResult,
   uiToolPublicName,
@@ -65,6 +67,8 @@ export interface RunInteractionContext {
    * is the tool result. Absent ⇒ the tool is not served.
    */
   readonly spawnWorker?: (input: SpawnAgentInput) => Promise<string>;
+  /** S-69: runs the two independent reviewers for `devia_review_dual`; the returned text is the answer. */
+  readonly reviewDual?: (input: ReviewDualInput) => Promise<string>;
   /** S-56: how often the idle watchdog is nudged while a worker runs (default 30 s). */
   readonly workerHeartbeatMs?: number;
   /**
@@ -184,6 +188,43 @@ export class RunInteraction {
       .catch((err: unknown) => {
         const message = err instanceof Error ? err.message : String(err);
         answer(`The worker could not run: ${message}. Continue without it, or try again later.`, 'failed');
+      })
+      .finally(() => {
+        this.pendingWorkers = Math.max(0, this.pendingWorkers - 1);
+        if (this.pendingWorkers === 0) this.stopWorkerHeartbeat();
+      });
+  }
+
+  /**
+   * `devia_review_dual` (S-69): the main process runs two independent reviewers
+   * and writes their combined verdict as the answer. Like `spawn_agent` there is
+   * no card and no question timer; the idle watchdog is nudged while it waits.
+   */
+  private serveReviewDual(callId: string, input: unknown): void {
+    const reviewDual = this.ctx.reviewDual;
+    if (!reviewDual || !this.firstSighting(callId)) return;
+    const normalized = normalizeReviewDualInput(input);
+    if (normalized === null) {
+      writeUiAnswer(
+        this.ctx.uiDir,
+        callId,
+        'The arguments were unusable. `taskId` must be a kanban task id such as T-12 and `baseSha`, if given, a commit hash of 7 to 40 hexadecimal characters. Fix them and call the tool again, or continue without it. The work is NOT reviewed.',
+      );
+      return;
+    }
+    this.audit('review_dual', callId, 'request');
+    this.pendingWorkers += 1;
+    this.startWorkerHeartbeat();
+    const answer = (text: string, phase: string): void => {
+      if (this.ended) return;
+      this.audit('review_dual', callId, phase);
+      writeUiAnswer(this.ctx.uiDir, callId, text);
+    };
+    void reviewDual(normalized)
+      .then((text) => answer(text, 'answered'))
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        answer(`The reviewers could not run: ${message}. The work is NOT reviewed: tell the user, do not treat it as approved.`, 'failed');
       })
       .finally(() => {
         this.pendingWorkers = Math.max(0, this.pendingWorkers - 1);
@@ -470,6 +511,9 @@ export class RunInteraction {
     // Served by the main process itself: no card, so it needs no renderer handler.
     if (this.ctx.spawnWorker && this.ctx.advertised.includes('spawn_agent')) {
       this.uiToolHandlers.spawn_agent = (callId, input): void => this.serveSpawnAgent(callId, input);
+    }
+    if (this.ctx.reviewDual && this.ctx.advertised.includes('review_dual')) {
+      this.uiToolHandlers.review_dual = (callId, input): void => this.serveReviewDual(callId, input);
     }
     if (this.ctx.assignAgents && this.ctx.advertised.includes('assign_agents')) {
       this.uiToolHandlers.assign_agents = (callId, input): void => this.serveAssignAgents(callId, input);

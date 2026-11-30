@@ -16,7 +16,7 @@
  * lightweight recording fake instead.
  */
 import { DEFAULT_CROSS_AGENT_CONFIG } from '../../../../shared/domain/cross-agent-config';
-import type { AssignAgentsPort, SpawnWorkerCall } from './run-instruction.use-case';
+import type { AssignAgentsPort, ReviewDualCall, SpawnWorkerCall } from './run-instruction.use-case';
 import { workerRunKey } from '../../../../shared/domain/cross-agent';
 import {
   ASK_USER_MANDATE_TAG,
@@ -346,6 +346,8 @@ interface BuildExtras {
   /** S-56: launches a cross-agent worker for devia_spawn_agent. */
   spawnWorker?: (req: SpawnWorkerCall) => Promise<string>;
   usableAgentCount?: () => number;
+  reviewDual?: (req: ReviewDualCall) => Promise<string>;
+  dualReviewMode?: (project: string) => 'off' | 'sensitive' | 'always';
   assignAgents?: AssignAgentsPort;
   cancelWorkers?: (parentKey: string) => number;
   isConfirmationGranted?: (project: string, action: string) => boolean;
@@ -412,6 +414,8 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
     ...(extras.implementedUiTools ? { implementedUiTools: extras.implementedUiTools } : {}),
     ...(extras.spawnWorker ? { spawnWorker: extras.spawnWorker } : {}),
     ...(extras.usableAgentCount ? { usableAgentCount: extras.usableAgentCount } : {}),
+    ...(extras.reviewDual ? { reviewDual: extras.reviewDual } : {}),
+    ...(extras.dualReviewMode ? { dualReviewMode: extras.dualReviewMode } : {}),
     ...(extras.assignAgents ? { assignAgents: extras.assignAgents } : {}),
     ...(extras.cancelWorkers ? { cancelWorkers: extras.cancelWorkers } : {}),
     ...(extras.isConfirmationGranted ? { isConfirmationGranted: extras.isConfirmationGranted } : {}),
@@ -1315,6 +1319,62 @@ describe('RunInstructionUseCase — devia-ui delivery (S-25)', () => {
         expect.objectContaining({ project: 'proj-a', parentKey: 'proj-a', turnId: startArg.runId, role: 'implementer', taskId: 'T-1', mode: 'apply' }),
       );
       expect(typeof (spawnWorker.mock.calls[0] as unknown as [SpawnWorkerCall])[0].controllerCwd).toBe('string');
+    });
+
+    describe('devia_review_dual (S-69)', () => {
+      const dualTools = (
+        config: FakeConfig,
+        o: { agents?: number; mode?: 'off' | 'sensitive' | 'always'; port?: boolean; runMode?: 'plan' | 'apply'; runKey?: string } = {},
+      ) => {
+        let tools: readonly string[] | undefined;
+        let harness: { workerToolTimeoutMs?: number } | undefined;
+        const h = build({ id: 'claude', name: 'Claude Code' }, {
+          config,
+          uiMcpServer: (_dir, t, hn) => { tools = t; harness = hn; return enabledServer('devia-ui'); },
+          ...(o.port !== false && { reviewDual: async () => 'ok', dualReviewMode: () => o.mode ?? 'sensitive' }),
+          usableAgentCount: () => o.agents ?? 2,
+        });
+        h.uc.execute('proj-a', 'do thing', [], makeHandlers(), o.runMode ?? 'apply', [], 'renderer', false, o.runKey);
+        return { tools, harness };
+      };
+
+      it('is offered when the feature is on, the mode is not off and two agents are usable', () => {
+        expect(dualTools(crossOn()).tools).toContain('review_dual');
+        expect(dualTools(crossOn(), { mode: 'always' }).tools).toContain('review_dual');
+      });
+
+      it('is not offered with the feature off, mode off, one agent, no runner, in plan mode or to a worker', () => {
+        expect(dualTools(projectConfig()).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { mode: 'off' }).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { agents: 1 }).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { port: false }).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { runMode: 'plan' }).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { runKey: 'devia-worker:proj-a:T-1:1' }).tools).not.toContain('review_dual');
+      });
+
+      it('gives the MCP server a wait longer than the worker timeout', () => {
+        expect(dualTools(crossOn({ defaultTimeoutSec: 600 })).harness?.workerToolTimeoutMs).toBe((600 + 120) * 1000);
+      });
+
+      it('serves a request: the reviewers get the project, the run, the mode, the cwd and the controller agent', async () => {
+        const reviewDual = vi.fn(async () => 'DUAL REVIEW: approved');
+        const h = build({ id: 'claude', name: 'Claude Code' }, {
+          config: crossOn(),
+          uiMcpServer: () => enabledServer('devia-ui'),
+          reviewDual,
+          dualReviewMode: () => 'sensitive',
+          usableAgentCount: () => 2,
+        });
+        const handlers = makeHandlers();
+        h.uc.execute('proj-a', 'do thing', [], handlers);
+        const dir = uiDirFor(handlers);
+        writeUiRequest(dir, { callId: 'dr-1', tool: 'review_dual', toolInput: { taskId: 'T-1', baseSha: 'abcdef0' } });
+        await vi.advanceTimersByTimeAsync(150);
+        const startArg = (handlers.onProcessStart as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as { runId: RunId };
+        expect(reviewDual).toHaveBeenCalledWith(
+          expect.objectContaining({ project: 'proj-a', parentKey: 'proj-a', turnId: startArg.runId, taskId: 'T-1', baseSha: 'abcdef0', mode: 'apply', controllerAgent: 'claude' }),
+        );
+      });
     });
 
     describe('devia_assign_agents', () => {
