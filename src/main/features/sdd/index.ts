@@ -10,6 +10,7 @@ import { NotificationStore } from './notifications/notification-store';
 import { KanbanMcpInjector } from './mcp-server/kanban-mcp-injector';
 import type { KanbanWatcher } from './watch/kanban-watcher';
 import { registerSddIpc } from './ipc/sdd.ipc';
+import { registerVerificationIpc } from './ipc/verification.ipc';
 
 /**
  * Devia-native SDD feature (E-DSK-12).
@@ -76,6 +77,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
         notifications,
         watcherRef,
       });
+      registerVerificationIpc(ctx, deps.config);
     },
     onBeforeQuit() {
       watcherRef.current?.unwatch();

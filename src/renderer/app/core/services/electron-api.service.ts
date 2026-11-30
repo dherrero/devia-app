@@ -306,6 +306,8 @@ export class ElectronApiService {
   }
 
   // Starter kits (S-38).
+  getVerification(projectPath: string) { return this.api.verification.get(projectPath); }
+  setVerification(projectPath: string, value: Parameters<typeof this.api.verification.set>[1]) { return this.api.verification.set(projectPath, value); }
   starterKitStatus(projectPath?: string) { return this.api.starterKits.status(projectPath); }
   setStarterKit(req: Parameters<typeof this.api.starterKits.set>[0]) { return this.api.starterKits.set(req); }
 

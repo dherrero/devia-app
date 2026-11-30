@@ -194,7 +194,8 @@ describe('round trip against the real files', () => {
     //   dirty-worktree modal, +1 interrupted-run marker. tool_summary.canceled is a protected key,
     //   translated in every language, so it adds no gap.
     // 383 → 385: +2 sdd.event.verified / verification_failed (S-68, es/en only; S-27 translates).
-    expect(Object.keys(missing).length).toBe(385);
+    // 385 → 406: +21 for the task verification settings, card badge and receipt (S-68, es/en only; S-27 translates).
+    expect(Object.keys(missing).length).toBe(406);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

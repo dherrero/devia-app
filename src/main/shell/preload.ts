@@ -282,6 +282,12 @@ const bridge: DeviaBridge = {
     notifyOs:             (title, body)    => ipcRenderer.invoke('sdd:notify-os', title, body),
   },
 
+  // Verification commands per project (S-68).
+  verification: {
+    get: (projectPath) => ipcRenderer.invoke('verification:get', projectPath),
+    set: (projectPath, value) => ipcRenderer.invoke('verification:set', projectPath, value),
+  },
+
   // Starter kits (S-38).
   starterKits: {
     status: (projectPath) => ipcRenderer.invoke('starter-kits:status', projectPath),

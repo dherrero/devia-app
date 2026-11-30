@@ -255,6 +255,10 @@ export const IPC = {
   starterKitsStatus:     'starter-kits:status',
   starterKitsSet:        'starter-kits:set',
 
+  // Verification commands per project (S-68).
+  verificationGet:       'verification:get',
+  verificationSet:       'verification:set',
+
   // Devia internal memory + engram integration (S-1). Detect/import the
   // external engram store; search/list Devia's own memory.
   memoryDetectEngram:    'memory:detect-engram',

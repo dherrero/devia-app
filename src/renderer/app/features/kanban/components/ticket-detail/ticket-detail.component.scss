@@ -77,6 +77,13 @@
   text-transform: uppercase;
   color: var(--dv-muted);
 }
+.receipt-tail {
+  margin: 0.25rem 0 0.5rem;
+  font-family: var(--dv-mono);
+  font-size: 0.6875rem;
+  white-space: pre-wrap;
+  color: var(--dv-muted);
+}
 .body-text {
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--dv-bor);

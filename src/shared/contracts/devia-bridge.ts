@@ -1,3 +1,4 @@
+import type { ProjectVerification } from '../domain/verification';
 import type { EffectiveAgent, EffectiveAgentChangedEvent, SetContextAgentInput, SetContextAgentResult } from '../domain/effective-agent';
 import type { StarterKitSetRequest, StarterKitView } from '../domain/starter-kit';
 import type { DeviaConfig, DeviaConfigView } from '../domain/config';
@@ -728,6 +729,11 @@ export interface DeviaBridge {
     notifyOs(title: string, body: string): Promise<void>;
   };
 
+  /** Verification commands for `kanban_verify_task` (S-68), keyed by workspace-relative project. */
+  readonly verification: {
+    get(projectPath: string): Promise<ProjectVerification | null>;
+    set(projectPath: string, value: ProjectVerification | null): Promise<{ ok: boolean; error?: string }>;
+  };
   /** Bundled methodology kits (S-38): current state for a project, and the switches. */
   readonly starterKits: {
     status(projectPath?: string): Promise<StarterKitView>;

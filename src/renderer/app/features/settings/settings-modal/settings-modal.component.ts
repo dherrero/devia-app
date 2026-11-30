@@ -27,6 +27,7 @@ import type { AgentForm, RemoteForm, WorkspaceForm } from './models/settings-for
 import { SettingsAppearanceSectionComponent } from './components/settings-appearance-section/settings-appearance-section.component';
 import { SettingsExecutionSectionComponent } from './components/settings-execution-section/settings-execution-section.component';
 import { SettingsMemorySectionComponent } from './components/settings-memory-section/settings-memory-section.component';
+import { SettingsVerificationSectionComponent } from './components/settings-verification-section/settings-verification-section.component';
 import { SettingsStarterKitSectionComponent } from './components/settings-starter-kit-section/settings-starter-kit-section.component';
 import { SettingsUiToolsSectionComponent } from './components/settings-ui-tools-section/settings-ui-tools-section.component';
 import type { UiToolName } from '../../../../../shared/domain/ui-tools';
@@ -63,6 +64,7 @@ function settingsThemeKey(dark: boolean, sharp: boolean): Theme {
     SettingsExecutionSectionComponent,
     SettingsMemorySectionComponent,
     SettingsStarterKitSectionComponent,
+    SettingsVerificationSectionComponent,
     SettingsUiToolsSectionComponent,
     SettingsRemoteSectionComponent,
     SettingsWorkspaceSectionComponent,

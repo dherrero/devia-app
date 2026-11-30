@@ -82,6 +82,8 @@
 
         @case ('starter-kit') {
           <ds-settings-starter-kit-section [selectedAgentId]="selectedAgentId()" />
+          <div class="hr"></div>
+          <ds-settings-verification-section [project]="state.selectedProject() ?? ''" />
         }
 
         @case ('ui-tools') {
