@@ -10,8 +10,8 @@ const stored: ProjectVerification = {
   mode: 'warn',
   commands: [{ id: 'test', label: 'Tests', command: 'npm', args: ['test'] }],
 };
-const getVerification = vi.fn(async (_p: string): Promise<ProjectVerification | null> => stored);
-const setVerification = vi.fn(async (_p: string, _v: ProjectVerification | null) => ({ ok: true }));
+const getVerification = vi.fn<(project: string) => Promise<ProjectVerification | null>>(async () => stored);
+const setVerification = vi.fn<(project: string, value: ProjectVerification | null) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
 
 async function mount() {
   const fixture = TestBed.createComponent(SettingsVerificationSectionComponent);
