@@ -455,6 +455,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       const resolved = resolveAndValidateCwd(project, workspaceRoot);
       return resolved.ok ? resolved.resolvedPath : null;
     },
+    // S-69: dual review writes its receipt on the task through the use case the UI watches.
+    reviewReceipts: sddBuilt.reviewReceipts,
   });
   void crossAgent.refreshAgents();
   setInterval(() => void crossAgent.refreshAgents(), 60_000).unref();

@@ -42,13 +42,15 @@ function setup(over: { detected?: DetectedAgentLike[]; roleAgents?: Record<strin
       gitCalls.push([...args]);
       if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { ok: true, stdout: 'deadbeef', stderr: '' };
       if (args[0] === 'status') return { ok: true, stdout: '', stderr: '' };
+      if (args[0] === 'merge-base') return { ok: true, stdout: 'cafebabe', stderr: '' };
       if (args[0] === 'rev-parse') return { ok: true, stdout: 'x', stderr: '' };
       if (args[0] === 'log') return { ok: true, stdout: 'abc1234', stderr: '' };
       return { ok: true, stdout: '', stderr: '' };
     },
   };
-  const record: { roleAgents: Record<string, string> } = { roleAgents: over.roleAgents ?? {} };
+  const record: { roleAgents: Record<string, string>; dualReview?: { mode: 'off' | 'sensitive' | 'always'; reviewers?: string[] } } = { roleAgents: over.roleAgents ?? {} };
   const stateSave = vi.fn();
+  const receipts: Array<{ project: string; taskId: string; verdict: string }> = [];
   const deps: CrossAgentBuildDeps = {
     config: {
       get: () => ({ crossAgent: { ...DEFAULT_CROSS_AGENT_CONFIG, enabled: over.enabled ?? true }, workspaceRoot: '/ws', agentId: 'claude' }),
@@ -67,9 +69,11 @@ function setup(over: { detected?: DetectedAgentLike[]; roleAgents?: Record<strin
     git,
     ensureWorktree: () => ({ ok: true, created: true }),
     projectDir: (project) => `/ws/${project}`,
+    reviewReceipts: { record: (project, taskId, receipt) => { receipts.push({ project, taskId, verdict: receipt.verdict }); return true; } },
+    treeIdentity: () => 'deadbeef',
   };
   const built = buildCrossAgentFeature(deps);
-  return { built, submitted, stop, gitCalls, gateway, record, stateSave };
+  return { built, submitted, stop, gitCalls, gateway, record, stateSave, receipts };
 }
 
 const CALL = {
@@ -133,6 +137,53 @@ describe('buildCrossAgentFeature', () => {
     // the run was killed: the gateway reports its end as cancelled
     t.gateway.publish({ type: 'end', project: t.stop.mock.calls[0]?.[0] as string, code: null, cancelReason: 'user' });
     await expect(pending).resolves.toMatch(/cancel/i);
+  });
+});
+
+describe('buildCrossAgentFeature — reviewDual (S-69)', () => {
+  const REQ = {
+    project: 'proj-a',
+    parentKey: 'proj-a',
+    turnId: 'turn-1',
+    taskId: 'T-1',
+    mode: 'apply' as const,
+    controllerCwd: '/ws/proj-a',
+    controllerAgent: 'claude',
+  };
+  const three = [agent('claude'), agent('pi'), agent('codex')];
+
+  it('runs two different agents through the gateway, approves, and records the receipt', async () => {
+    const t = setup({ detected: three });
+    const text = await t.built.reviewDual(REQ);
+    expect(text).toContain('DUAL REVIEW: approved');
+    expect(t.submitted).toHaveLength(2);
+    expect(t.submitted.every((s) => /^devia-worker:proj-a:T-1:/.test(s.runKey ?? ''))).toBe(true);
+    expect(t.receipts).toEqual([{ project: '/ws/proj-a', taskId: 'T-1', verdict: 'approved' }]);
+    // both reviewer worktrees and branches are removed afterwards
+    expect(t.gitCalls.filter((a) => a[0] === 'worktree' && a[1] === 'remove')).toHaveLength(2);
+    expect(t.gitCalls.filter((a) => a[0] === 'branch' && a[1] === '-D')).toHaveLength(2);
+  });
+
+  it('refuses, launching nothing, when only one agent is usable', async () => {
+    const t = setup({ detected: [agent('claude')] });
+    const text = await t.built.reviewDual(REQ);
+    expect(text).toMatch(/two different/i);
+    expect(t.submitted).toHaveLength(0);
+    expect(t.receipts).toHaveLength(0);
+  });
+
+  it('honours the project mode: off launches nothing', async () => {
+    const t = setup({ detected: three });
+    t.record.dualReview = { mode: 'off' };
+    expect(await t.built.reviewDual(REQ)).toMatch(/turned off for this project/i);
+    expect(t.submitted).toHaveLength(0);
+  });
+
+  it('exposes the project setting and the reviewer role for the policy', () => {
+    const t = setup({ roleAgents: { reviewer: 'pi' } });
+    t.record.dualReview = { mode: 'always' };
+    expect(t.built.dualReviewModeOf('proj-a')).toBe('always');
+    expect(t.built.dualReviewModeOf('unknown')).toBe('always'); // the fake registry returns the same record
   });
 });
 
