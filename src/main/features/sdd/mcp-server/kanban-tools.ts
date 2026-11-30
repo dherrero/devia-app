@@ -1,4 +1,6 @@
 import { isKanbanColumn } from '../../../../shared/domain/kanban';
+import { decideClose, type CloseVerdict } from '../../../../shared/domain/verification';
+import type { VerificationPorts } from '../verification/verification-ports';
 import type { KanbanUseCase } from '../kanban/application/kanban.use-case';
 import type { KanbanStore } from '../kanban/infrastructure/kanban-store';
 
@@ -181,6 +183,16 @@ export const KANBAN_TOOLS: McpToolDef[] = [
     },
   },
   {
+    name: 'kanban_verify_task',
+    description:
+      "Run the project's configured verification commands (set by the user in Settings) and store the result as a receipt on the task. Takes no command: it only runs what the user configured. Call it before kanban_close_task.",
+    inputSchema: {
+      type: 'object',
+      properties: { taskId: { type: 'string' } },
+      required: ['taskId'],
+    },
+  },
+  {
     name: 'kanban_close_task',
     description: 'Mark a task done, optionally linking the closing commit sha.',
     inputSchema: {
@@ -241,8 +253,42 @@ function strArr(args: Args, key: string): string[] | undefined {
  * `tools/call` result. Throws on validation / not-found so the server
  * can wrap it as `isError`.
  */
+export interface KanbanToolDeps {
+  useCase: KanbanUseCase;
+  store: KanbanStore;
+  projectPath: string;
+  verification?: VerificationPorts;
+}
+
+/** Same as `callKanbanTool`, plus the tools that wait for a process. */
+export async function callKanbanToolAsync(deps: KanbanToolDeps, name: string, rawArgs: unknown): Promise<string> {
+  if (name !== 'kanban_verify_task') return callKanbanTool(deps, name, rawArgs);
+  const args: Args = rawArgs && typeof rawArgs === 'object' ? (rawArgs as Args) : {};
+  const taskId = str(args, 'taskId');
+  const ports = deps.verification;
+  if (!ports) throw new Error('Verification is not available in this run.');
+  if (!deps.store.taskView(deps.projectPath, taskId)) throw new Error(`Task ${taskId} not found`);
+  const cfg = ports.load();
+  if (!cfg || cfg.commands.length === 0) {
+    throw new Error('Verification is not configured for this project. The user sets the commands in Settings.');
+  }
+  const commit = ports.head();
+  if (!commit) throw new Error('Not inside a git repository: the receipt cannot be tied to a commit.');
+  const results = await ports.run(cfg.commands);
+  const passed = results.every((r) => r.exitCode === 0 && !r.timedOut);
+  deps.useCase.recordVerification(deps.projectPath, taskId, {
+    taskId,
+    commit,
+    checkedAt: ports.now(),
+    passed,
+    results,
+  });
+  const lines = results.map((r) => `${r.id}: ${r.timedOut ? 'timeout' : r.exitCode === 0 ? 'ok' : `exit ${r.exitCode}`}`);
+  return `${lines.join('\n')}\n${passed ? 'passed' : 'failed'} at ${commit.slice(0, 8)}`;
+}
+
 export function callKanbanTool(
-  deps: { useCase: KanbanUseCase; store: KanbanStore; projectPath: string },
+  deps: KanbanToolDeps,
   name: string,
   rawArgs: unknown,
 ): string {
@@ -364,9 +410,17 @@ export function callKanbanTool(
       return `Logged sub-agent ${optStr(args, 'subagentName')} on ${task.id}.`;
     }
     case 'kanban_close_task': {
-      const task = useCase.closeTask(projectPath, str(args, 'taskId'), optStr(args, 'commit'));
-      if (!task) throw new Error(`Task ${str(args, 'taskId')} not found`);
-      return `Closed ${task.id}.`;
+      const taskId = str(args, 'taskId');
+      const ports = deps.verification;
+      const verdict: CloseVerdict = ports
+        ? decideClose(ports.load(), store.taskView(projectPath, taskId)?.verification, ports.head())
+        : { allow: true, status: 'not_configured' };
+      if (!verdict.allow) throw new Error(verdict.reason);
+      const status = verdict.status === 'not_configured' ? undefined : verdict.status;
+      const task = useCase.closeTask(projectPath, taskId, optStr(args, 'commit'), status);
+      if (!task) throw new Error(`Task ${taskId} not found`);
+      const mark = status === 'unverified' ? ' (unverified)' : status === 'failed' ? ' (verification failed)' : '';
+      return `Closed ${task.id}${mark}.`;
     }
     default:
       throw new Error(`Unknown tool "${name}"`);
