@@ -993,6 +993,8 @@
       "moved": "Tarjeta movida",
       "closed": "Cerrado",
       "closed_commit": "Cerrado · {{commit}}",
+      "verified": "Verificada · {{commit}}",
+      "verification_failed": "Verificación fallida · {{commit}}",
       "blocked_user": "Esperando al usuario",
       "blocked_dependency": "Bloqueado por {{target}}",
       "blocked_subagent": "Delegado a {{target}}",

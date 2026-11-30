@@ -193,7 +193,8 @@ describe('round trip against the real files', () => {
     // 379 → 383 (S-12 bugs, es/en only; S-27 translates): +1 duplicate project name hint, +2 close-pane
     //   dirty-worktree modal, +1 interrupted-run marker. tool_summary.canceled is a protected key,
     //   translated in every language, so it adds no gap.
-    expect(Object.keys(missing).length).toBe(383);
+    // 383 → 385: +2 sdd.event.verified / verification_failed (S-68, es/en only; S-27 translates).
+    expect(Object.keys(missing).length).toBe(385);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

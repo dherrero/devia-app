@@ -993,6 +993,8 @@
       "moved": "Card moved",
       "closed": "Closed",
       "closed_commit": "Closed · {{commit}}",
+      "verified": "Verified · {{commit}}",
+      "verification_failed": "Verification failed · {{commit}}",
       "blocked_user": "Waiting for the user",
       "blocked_dependency": "Blocked by {{target}}",
       "blocked_subagent": "Delegated to {{target}}",

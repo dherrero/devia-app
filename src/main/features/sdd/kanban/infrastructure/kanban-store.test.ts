@@ -106,3 +106,32 @@ describe('KanbanStore — listBoard pagination + filters (T-141)', () => {
     expect(fx.store.listBoard(fx.project, { specId: s1.id, column: 'todo' }).total).toBe(1);
   });
 });
+
+describe('KanbanStore — verification fields (S-68)', () => {
+  let fx: ReturnType<typeof setup>;
+  beforeEach(() => { fx = setup(); });
+  afterEach(() => fx.cleanup());
+
+  it('loads a board written before the fields existed, and drops malformed ones', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 'x', '');
+    const file = path.join(fx.deviaDir, 'projects', KanbanStore.keyForPath(fx.project), 'kanban.json');
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    raw.tasks[0].verification = { commit: 5, passed: 'yes' };
+    raw.tasks[0].verificationStatus = 'bogus';
+    fs.writeFileSync(file, JSON.stringify(raw));
+    const reloaded = new KanbanStore(() => fx.deviaDir).taskView(fx.project, t.id);
+    expect(reloaded?.verification).toBeUndefined();
+    expect(reloaded?.verificationStatus).toBeUndefined();
+    expect(reloaded?.title).toBe('x');
+  });
+
+  it('keeps a well-formed receipt across a reload', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 'x', '');
+    const r = { taskId: t.id, commit: 'abc', checkedAt: 'now', passed: true, results: [] };
+    fx.uc.recordVerification(fx.project, t.id, r);
+    const reloaded = new KanbanStore(() => fx.deviaDir).taskView(fx.project, t.id);
+    expect(reloaded?.verification).toEqual(r);
+  });
+});
