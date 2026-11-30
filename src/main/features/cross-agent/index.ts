@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { IPC } from '../../../shared/contracts/ipc-channels';
 import type { Feature, FeatureContext } from '../../shared/feature';
 import { normalizeCrossAgentConfig } from '../../../shared/domain/cross-agent-config';
@@ -154,6 +154,23 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
     },
     identity: deps.treeIdentity ?? defaultTreeIdentity,
     baseFor: (cwd) => mergeBaseWithDefault(deps.git, cwd),
+    isAncestor: (cwd, ancestor, descendant) => deps.git.run(cwd, ['merge-base', '--is-ancestor', ancestor, descendant]).ok,
+    commitCount: (cwd, base, head) => {
+      const out = deps.git.run(cwd, ['rev-list', '--count', `${base}..${head}`]);
+      const n = Number.parseInt(out.stdout, 10);
+      return out.ok && Number.isFinite(n) ? n : null;
+    },
+    guard: (cwd) => {
+      // HEAD, the working tree and every ref except the throwaway reviewer branches.
+      const head = deps.git.run(cwd, ['rev-parse', 'HEAD']).stdout;
+      const status = deps.git.run(cwd, ['status', '--porcelain']).stdout;
+      const refs = deps.git
+        .run(cwd, ['for-each-ref', '--format=%(refname) %(objectname)'])
+        .stdout.split('\n')
+        .filter((line) => !line.startsWith('refs/heads/devia/session-'))
+        .join('\n');
+      return createHash('sha256').update(`${head}\n${status}\n${refs}`).digest('hex');
+    },
     sink: deps.reviewReceipts,
     now: () => new Date().toISOString(),
   });

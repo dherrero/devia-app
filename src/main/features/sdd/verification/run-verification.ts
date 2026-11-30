@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import type { VerificationCommand, VerificationResultEntry } from '../../../../shared/domain/verification';
+import { redactSecrets } from '../../../shared/redact-secrets';
 
 export interface RunVerificationOptions {
   cwd: string;
@@ -38,24 +39,8 @@ const ENV_ALLOWLIST: ReadonlyArray<string> = [
   'SystemRoot', 'ComSpec', 'PATHEXT',
 ];
 
-const NAME = '(?:key|token|secret|password|passwd|credential)';
-const REDACTIONS: ReadonlyArray<[RegExp, string]> = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, '[redacted private key]'],
-  [/\b(Authorization|Proxy-Authorization|Cookie|Set-Cookie)\s*:[^\n]*/gi, '$1: [redacted]'],
-  [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, '$1 [redacted]'],
-  [/(\b[a-z][a-z0-9+.-]*:\/\/)([^\s/:@]+):([^\s/@]+)@/gi, '$1$2:[redacted]@'],
-  [new RegExp(`(--?[A-Za-z-]{0,40}${NAME}[A-Za-z-]{0,40})(\\s+|=)(?!--)("[^"]*"|'[^']*'|\\S+)`, 'gi'), '$1$2[redacted]'],
-  [new RegExp(`(["']?[A-Za-z0-9_.-]{0,40}${NAME}[A-Za-z0-9_.-]{0,40}["']?\\s*[:=]\\s*)("[^"]*"|'[^']*'|\\S+)`, 'gi'), '$1[redacted]'],
-  [
-    /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})/g,
-    '[redacted]',
-  ],
-];
-
-/** Best effort over the text we STORE (tail, thread, IPC). The raw log is not redacted. */
-export function redactSecrets(text: string): string {
-  return REDACTIONS.reduce((acc, [re, to]) => acc.replace(re, to), text);
-}
+/** Kept here for callers and tests of the runner; the implementation is shared. */
+export { redactSecrets };
 
 function real(p: string): string | undefined {
   try {

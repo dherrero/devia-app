@@ -22,6 +22,8 @@ function setup(over: { detected?: DetectedAgentLike[]; roleAgents?: Record<strin
   // A fake runner: starting a run publishes its stream through the gateway, like the real one does.
   gateway.bindSubmit((project, text, opts) => {
     submitted.push({ project, text, ...(opts?.runKey !== undefined && { runKey: opts.runKey }) });
+    // A dual-review reviewer must end with the nonce of ITS prompt; a worker keeps the plain report.
+    const nonce = /nonce: (\S+)/i.exec(text)?.[1];
     const key = opts?.runKey ?? project;
     queueMicrotask(() => {
       gateway.publish({ type: 'start', project: key, runId: 'r1' as RunId, agentId: opts?.agentIdOverride ?? 'x' });
@@ -29,7 +31,10 @@ function setup(over: { detected?: DetectedAgentLike[]; roleAgents?: Record<strin
         type: 'output',
         project: key,
         runId: 'r1' as RunId,
-        line: JSON.stringify({ type: 'text_delta', delta: 'STATUS: DONE\nBuilt it.\ncommit abc1234' }),
+        line: JSON.stringify({
+          type: 'text_delta',
+          delta: nonce ? `Looks fine.\nSTATUS: DONE ${nonce}` : 'STATUS: DONE\nBuilt it.\ncommit abc1234',
+        }),
       });
       gateway.publish({ type: 'end', project: key, runId: 'r1' as RunId, code: 0 });
     });
@@ -42,6 +47,7 @@ function setup(over: { detected?: DetectedAgentLike[]; roleAgents?: Record<strin
       gitCalls.push([...args]);
       if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { ok: true, stdout: 'deadbeef', stderr: '' };
       if (args[0] === 'status') return { ok: true, stdout: '', stderr: '' };
+      if (args[0] === 'rev-list') return { ok: true, stdout: '3', stderr: '' };
       if (args[0] === 'merge-base') return { ok: true, stdout: 'cafebabe', stderr: '' };
       if (args[0] === 'rev-parse') return { ok: true, stdout: 'x', stderr: '' };
       if (args[0] === 'log') return { ok: true, stdout: 'abc1234', stderr: '' };

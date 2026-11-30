@@ -1005,6 +1005,7 @@
     "dual_review_approved": "Approved by both reviewers",
     "dual_review_concerns": "Approved with concerns",
     "dual_review_incomplete": "Review incomplete",
+    "dual_review_commits": "{{count}} commit(s) reviewed",
     "dual_review_untrusted": "verdict not trusted (it changed the files)",
     "has_commit": "Has a linked commit",
     "block_dependency": "Dependency",

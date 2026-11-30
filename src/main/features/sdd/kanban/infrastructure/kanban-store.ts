@@ -327,6 +327,8 @@ function isDualReceipt(v: unknown): v is DualReviewReceipt {
     isObj(v) &&
     typeof v['taskId'] === 'string' &&
     typeof v['commit'] === 'string' &&
+    typeof v['base'] === 'string' &&
+    typeof v['commitCount'] === 'number' &&
     typeof v['checkedAt'] === 'string' &&
     (v['verdict'] === 'approved' || v['verdict'] === 'concerns' || v['verdict'] === 'incomplete') &&
     Array.isArray(v['reviewers']) &&

@@ -142,7 +142,7 @@ describe('KanbanStore — review receipt (S-69)', () => {
   afterEach(() => fx.cleanup());
 
   const good = {
-    taskId: 'T-1', commit: 'abc', checkedAt: 'now', verdict: 'approved',
+    taskId: 'T-1', commit: 'abc', base: 'def', commitCount: 1, checkedAt: 'now', verdict: 'approved',
     reviewers: [{ agentId: 'a', status: 'DONE', summary: 's', trusted: true }, { agentId: 'b', status: 'DONE', summary: 's', trusted: true }],
   };
 
@@ -151,6 +151,17 @@ describe('KanbanStore — review receipt (S-69)', () => {
     const t = fx.uc.createTask(fx.project, s.id, 'x', '');
     fx.uc.recordDualReview(fx.project, t.id, good as never);
     expect(new KanbanStore(() => fx.deviaDir).taskView(fx.project, t.id)?.reviewReceipt).toEqual(good);
+  });
+
+  it('drops a receipt that has no recorded range', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 'x', '');
+    const file = path.join(fx.deviaDir, 'projects', KanbanStore.keyForPath(fx.project), 'kanban.json');
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const { base: _b, commitCount: _c, ...noRange } = good;
+    raw.tasks[0].reviewReceipt = noRange;
+    fs.writeFileSync(file, JSON.stringify(raw));
+    expect(new KanbanStore(() => fx.deviaDir).taskView(fx.project, t.id)?.reviewReceipt).toBeUndefined();
   });
 
   it('drops a malformed receipt on load', () => {

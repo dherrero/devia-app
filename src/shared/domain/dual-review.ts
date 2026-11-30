@@ -81,6 +81,9 @@ export function combineVerdicts(a: ReviewerOutcome, b: ReviewerOutcome): DualVer
 
 export interface DualReviewReceipt {
   taskId: string;
+  /** Where the reviewed range starts, and how many commits it holds: a narrowed range must be visible. */
+  base: string;
+  commitCount: number;
   /** HEAD, or `<HEAD>+<tree>` when the working tree differs: the code that was reviewed. */
   commit: string;
   checkedAt: string;
@@ -94,4 +97,27 @@ export function shouldOfferDualReview(input: {
   distinctUsable: number;
 }): boolean {
   return input.crossAgentEnabled && input.mode !== 'off' && input.distinctUsable >= 2;
+}
+
+const FINAL_STATUS = /^STATUS:\s*(DONE_WITH_CONCERNS|DONE|NEEDS_CONTEXT|BLOCKED)\s+(\S+)\s*$/;
+
+/**
+ * The status of ONE reviewer's report. It is read only from the LAST non-empty
+ * line, and only when that line carries the nonce Devia put in THIS reviewer's
+ * prompt: a `STATUS:` line planted in the work under review (a commit message,
+ * a file, the task) neither comes last nor knows the nonce. Anything else is
+ * `BLOCKED`, so a forged or missing line can never approve. Never throws.
+ */
+export function parseDualStatus(text: string, nonce: string): { status: WorkerStatus; summary: string } {
+  const raw = typeof text === 'string' ? text : '';
+  const lines = raw.replace(/\s+$/, '').split('\n');
+  const last = lines[lines.length - 1] ?? '';
+  const match = FINAL_STATUS.exec(last.trim());
+  if (match && nonce.length > 0 && match[2] === nonce) {
+    return { status: match[1] as WorkerStatus, summary: lines.slice(0, -1).join('\n').trim() };
+  }
+  return {
+    status: 'BLOCKED',
+    summary: 'The reviewer did not end its report with the required final STATUS line, so nothing it said counts as a verdict.',
+  };
 }

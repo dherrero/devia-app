@@ -8,6 +8,8 @@ import { TicketReviewReceiptComponent } from './ticket-review-receipt.component'
 const receipt = (verdict: DualReviewReceipt['verdict']): DualReviewReceipt => ({
   taskId: 'T-1',
   commit: 'abcdef0123456789',
+  base: '0123456789abcdef',
+  commitCount: 4,
   checkedAt: '2026-11-30T00:00:00.000Z',
   verdict,
   reviewers: [
@@ -38,5 +40,8 @@ describe('TicketReviewReceiptComponent (S-69)', () => {
     expect(rows[1]).toContain('gemini');
     expect(el.querySelectorAll('.review-row[data-trusted="false"]')).toHaveLength(1);
     expect(el.textContent).toContain('abcdef01');
+    // the reviewed range is visible, so a narrowed one cannot hide
+    expect(el.textContent).toContain('01234567');
+    expect(el.textContent).toContain('4');
   });
 });

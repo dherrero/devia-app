@@ -335,6 +335,8 @@ describe('KanbanUseCase — dual review receipt (S-69)', () => {
   const receipt = (verdict: 'approved' | 'concerns' | 'incomplete') => ({
     taskId: 'T-1',
     commit: 'abcdef0123456789',
+    base: '0123456789abcdef',
+    commitCount: 2,
     checkedAt: '2026-11-30T00:00:00.000Z',
     verdict,
     reviewers: [

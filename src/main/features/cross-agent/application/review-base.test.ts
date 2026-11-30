@@ -28,6 +28,15 @@ describe('mergeBaseWithDefault', () => {
     expect(mergeBaseWithDefault(g, '/p')).toBe('base1');
   });
 
+  it('prefers remote-tracking refs over local branches the author can move', () => {
+    const g = git({
+      'rev-parse HEAD': ok('head1'),
+      'merge-base HEAD origin/dev': ok('remote-base'),
+      'merge-base HEAD dev': ok('moved-local-base'),
+    });
+    expect(mergeBaseWithDefault(g, '/p')).toBe('remote-base');
+  });
+
   it('falls back to dev, develop, main, master in that order', () => {
     const g = git({ 'rev-parse HEAD': ok('head1'), 'merge-base HEAD develop': ok('base2'), 'merge-base HEAD main': ok('base3') });
     expect(mergeBaseWithDefault(g, '/p')).toBe('base2');

@@ -1,11 +1,8 @@
-import {
-  parseWorkerReport,
-  renderWorkerReport,
-  type WorkerReport,
-} from '../../../../shared/domain/cross-agent';
+import { renderWorkerReport, type WorkerReport } from '../../../../shared/domain/cross-agent';
 import type { CrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
 import {
   combineVerdicts,
+  parseDualStatus,
   pickReviewers,
   type DualReviewReceipt,
   type DualVerdict,
@@ -14,6 +11,7 @@ import {
 } from '../../../../shared/domain/dual-review';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import type { SendInstructionResult } from '../../../../shared/domain/queue';
+import { redactSecrets } from '../../../shared/redact-secrets';
 import type { ReviewReceiptSink } from '../../../shared/ports/review-receipt.port';
 import type { RunCompletion } from '../../../shared/ports/run-completion.port';
 import type { RunSubmitOptions } from '../../../shared/run-gateway';
@@ -44,6 +42,17 @@ export interface ReviewDualDeps {
   identity: (cwd: string) => string | undefined;
   /** Merge-base of HEAD with the project's default branch. */
   baseFor: (cwd: string) => string | null;
+  /** True when `ancestor` is `descendant` or lies in its history. */
+  isAncestor: (cwd: string, ancestor: string, descendant: string) => boolean;
+  /** Number of commits in `base..head`, or null when it cannot be told. */
+  commitCount: (cwd: string, base: string, head: string) => number | null;
+  /**
+   * A fingerprint of the controller checkout and its refs (HEAD, working tree, branches
+   * other than Devia's own session branches). A reviewer that moves anything shows here.
+   */
+  guard: (cwd: string) => string;
+  /** How long to wait for the second slot before giving up (default 60 s). */
+  slotWaitMs?: number;
   sink: ReviewReceiptSink;
   now: () => string;
 }
@@ -68,6 +77,25 @@ export interface ReviewDualResult {
 }
 
 const SHA_RE = /^[0-9a-f]{7,40}$/i;
+const SLOT_WAIT_MS = 60_000;
+const SUMMARY_CAP = 2000;
+
+function cap(text: string): string {
+  return text.length > SUMMARY_CAP ? `${text.slice(0, SUMMARY_CAP)}…` : text;
+}
+
+/** Resolves with the value, or 'timeout' when it takes longer. The late value is left to the caller. */
+async function waitFor<T>(promise: Promise<T>, ms: number): Promise<T | 'timeout'> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), ms);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Two independent reviewers of the controller's own commits (S-69).
@@ -110,9 +138,26 @@ export class ReviewDualUseCase {
     }
     const head = deps.headOf(req.controllerCwd);
     if (head === null) return incomplete('Could not read the controller HEAD.');
-    const base = req.baseSha ?? deps.baseFor(req.controllerCwd);
+    const defaultBase = deps.baseFor(req.controllerCwd);
+    let base: string | null = defaultBase;
+    if (req.baseSha !== undefined) {
+      // An explicit base may WIDEN the range (an older commit), never narrow it: the author
+      // picks it, and a base at HEAD would leave nothing to review.
+      if (!deps.isAncestor(req.controllerCwd, req.baseSha, head)) {
+        return incomplete('The baseSha is not an ancestor of HEAD, so it does not describe the work to review.');
+      }
+      if (defaultBase !== null && !deps.isAncestor(req.controllerCwd, req.baseSha, defaultBase)) {
+        return incomplete('The baseSha would narrow the review: it must be the default merge-base or an older commit.');
+      }
+      base = req.baseSha;
+    }
     if (base === null) {
       return incomplete('Could not find where this work starts (no merge-base with the default branch). Pass baseSha.');
+    }
+    const commitCount = deps.commitCount(req.controllerCwd, base, head);
+    if (commitCount === null) return incomplete('Could not count the commits to review.');
+    if (commitCount === 0) {
+      return incomplete('There are no commits in the range to review (the work starts at HEAD). Check the base or commit your work.');
     }
     const checkout = deps.projectDir(req.project);
     if (checkout === null) return incomplete(`The project "${req.project}" is outside the workspace; no worktree can be made.`);
@@ -127,38 +172,57 @@ export class ReviewDualUseCase {
 
     const slots: WorkerSlot[] = [];
     try {
-      for (const agentId of picked.agents) {
-        slots.push(
-          await deps.registry.acquire(req.parentKey, { taskId: req.taskId, role: 'reviewer', agentId, turnId: req.turnId }),
-        );
+      slots.push(await deps.registry.acquire(req.parentKey, { taskId: req.taskId, role: 'reviewer', agentId: picked.agents[0], turnId: req.turnId }));
+      const second = deps.registry.acquire(req.parentKey, { taskId: req.taskId, role: 'reviewer', agentId: picked.agents[1], turnId: req.turnId });
+      const waited = await waitFor(second, deps.slotWaitMs ?? SLOT_WAIT_MS);
+      if (waited === 'timeout') {
+        // Never sit on one slot waiting for another: two dual reviews (or one plus a worker) could wait for each other forever.
+        for (const slot of slots) slot.release('cancelled');
+        void second.then((late) => late.release('cancelled'), () => undefined);
+        return incomplete('The other workers are busy: two reviewer slots could not be had in time. Try again when they finish.');
       }
+      slots.push(waited);
     } catch (err) {
       for (const slot of slots) slot.release('failed');
       if (err instanceof WorkerLimitError) return incomplete(err.message);
       throw err;
     }
 
-    const prompt = buildDualReviewPrompt({ taskId: req.taskId, baseSha: base, headSha: head });
+    const guardBefore = deps.guard(req.controllerCwd);
     const settled = await Promise.all(
-      picked.agents.map((agentId, i) => this.runReviewer(req, agentId, slots[i] as WorkerSlot, prompt, head, cfg)),
+      picked.agents.map((agentId, i) =>
+        this.runReviewer(req, agentId, slots[i] as WorkerSlot, { base: base as string, head }, cfg),
+      ),
     );
+    // A reviewer is told not to touch anything, but nothing enforces it: if the controller's
+    // checkout or refs moved while they ran, no verdict can be relied on.
+    const controllerMoved = deps.guard(req.controllerCwd) !== guardBefore;
     const [a, b] = [settled[0] as Settled, settled[1] as Settled];
+    if (controllerMoved) {
+      a.outcome.trusted = false;
+      b.outcome.trusted = false;
+    }
     const verdict = combineVerdicts(a.outcome, b.outcome);
     const receipt: DualReviewReceipt = {
       taskId: req.taskId,
       commit: identity,
+      base,
+      commitCount,
       checkedAt: deps.now(),
       verdict,
       reviewers: [a.outcome, b.outcome],
     };
-    deps.sink.record(checkout, req.taskId, receipt);
+    const stored = deps.sink.record(checkout, req.taskId, receipt);
 
     const untrusted = [a, b].filter((s) => !s.outcome.trusted).map((s) => s.outcome.agentId);
     const lines = [
       `DUAL REVIEW: ${verdict} (${a.outcome.agentId} + ${b.outcome.agentId}) at ${identity.slice(0, 8)}`,
-      ...(untrusted.length > 0
-        ? [`Not trusted (they changed their worktree): ${untrusted.join(', ')}. Their verdict does not count.`]
-        : []),
+      ...(controllerMoved
+        ? ['The controller checkout or its branches changed while the reviewers ran: no verdict can be trusted.']
+        : untrusted.length > 0
+          ? [`Not trusted (they changed their worktree): ${untrusted.join(', ')}. Their verdict does not count.`]
+          : []),
+      ...(stored ? [] : ['The receipt could not be stored on the task (task not found or the board is not ready).']),
       ...(verdict === 'incomplete' ? ['Do NOT treat this work as reviewed.'] : []),
       '',
       a.rendered,
@@ -172,12 +236,13 @@ export class ReviewDualUseCase {
     req: ReviewDualRequest,
     agentId: string,
     slot: WorkerSlot,
-    prompt: string,
-    head: string,
+    range: { base: string; head: string },
     cfg: CrossAgentConfig,
   ): Promise<Settled> {
     const { deps } = this;
     const { run } = slot;
+    const nonce = deps.newId().replaceAll('-', '').slice(0, 16);
+    const prompt = buildDualReviewPrompt({ taskId: req.taskId, baseSha: range.base, headSha: range.head, nonce });
     const failed = (summary: string, trusted = true): Settled => {
       const report: WorkerReport = { status: 'BLOCKED', summary, commits: [], raw: summary };
       return {
@@ -194,10 +259,15 @@ export class ReviewDualUseCase {
         slot.release('cancelled');
         return failed('The review was cancelled before it started.');
       }
-      const ensured = deps.ensureWorktree(ref, head);
+      const ensured = deps.ensureWorktree(ref, range.head);
       if (!ensured.ok) {
         slot.release('failed');
         return failed(`Could not create the reviewer's worktree (${ensured.code}); this reviewer did not run.`);
+      }
+      if (!ensured.created) {
+        // It already existed: it is not ours, so it is neither used nor removed.
+        slot.release('failed');
+        return failed('The reviewer worktree already existed, so it was not used (and was not removed).');
       }
       created = true;
       const before = deps.inspect(ref.worktreeDir);
@@ -233,11 +303,13 @@ export class ReviewDualUseCase {
               : `The ${agentId} reviewer run failed: ${result.error ?? 'unknown error'}.`;
         return failed(why);
       }
-      const report = parseWorkerReport(result.finalText);
+      const parsed = parseDualStatus(result.finalText, nonce);
+      const summary = cap(redactSecrets(parsed.summary));
+      const report: WorkerReport = { status: parsed.status, summary, commits: [], raw: summary };
       const after = deps.inspect(ref.worktreeDir);
       const trusted = after.head === before.head && !(after.dirty && !before.dirty);
       slot.release('done', report.status);
-      const outcome: ReviewerOutcome = { agentId, status: report.status, summary: report.summary, trusted };
+      const outcome: ReviewerOutcome = { agentId, status: report.status, summary, trusted };
       return {
         outcome,
         rendered: renderWorkerReport({ ...report, agentId, role: 'reviewer', taskId: req.taskId }),

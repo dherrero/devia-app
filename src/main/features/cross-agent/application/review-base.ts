@@ -1,6 +1,8 @@
 import type { GitRunner } from '../infrastructure/git-runner';
 
-const FALLBACKS = ['dev', 'develop', 'main', 'master'];
+const NAMES = ['dev', 'develop', 'main', 'master'];
+/** Remote-tracking refs first: a local branch can be moved by the author to shrink the range. */
+const FALLBACKS = [...NAMES.map((n) => `origin/${n}`), ...NAMES];
 
 /**
  * Where the controller's work starts: the merge-base of HEAD with the project's
