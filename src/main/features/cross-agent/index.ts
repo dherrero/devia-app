@@ -14,6 +14,7 @@ import { SetRoleAgentsUseCase } from './application/set-role-agents.use-case';
 import { SetDualReviewUseCase } from './application/set-dual-review.use-case';
 import { DEFAULT_DUAL_REVIEW, sanitizeDualReview, type DualReviewMode } from '../../../shared/domain/dual-review';
 import { treeIdentity as defaultTreeIdentity } from '../../shared/tree-identity';
+import { inspectWorktree } from './application/inspect-worktree';
 import { mergeBaseWithDefault } from './application/review-base';
 import { ReviewDualUseCase, type ReviewDualRequest } from './application/review-dual.use-case';
 import { integrateWorker } from './application/integrate-worker';
@@ -116,10 +117,7 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
     ensureWorktree: deps.ensureWorktree,
     newId: () => randomUUID(),
     integrate: (input) => integrateWorker({ git: deps.git }, input),
-    inspect: (cwd) => ({
-      head: headOf(cwd),
-      dirty: deps.git.run(cwd, ['status', '--porcelain']).stdout.length > 0,
-    }),
+    inspect: (cwd) => inspectWorktree(deps.git, cwd),
     roleIsSplit: (project, role) => isRoleSplit(deps.registry.find(project)?.roleAgents, role),
   });
 
@@ -139,10 +137,7 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
       deps.git.run(ref.baseProject, ['branch', '-D', ref.branch]);
     },
     newId: () => randomUUID(),
-    inspect: (cwd) => ({
-      head: headOf(cwd),
-      dirty: deps.git.run(cwd, ['status', '--porcelain']).stdout.length > 0,
-    }),
+    inspect: (cwd) => inspectWorktree(deps.git, cwd),
     usableAgents: () => listAvailableAgents(deps),
     settings: (project) => {
       const record = deps.registry.find(project);
