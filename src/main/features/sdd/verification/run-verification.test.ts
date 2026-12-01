@@ -136,6 +136,15 @@ describe('redactSecrets', () => {
     expect(redactSecrets(input)).not.toContain(secret);
   });
 
+  it('keeps a reviewer verdict line about secrets readable (found in the first real dual review)', () => {
+    for (const line of ['secrets: OK', 'secrets: ISSUE the .env is committed', 'secrets: ok', '- secrets: OK']) {
+      expect(redactSecrets(line)).toBe(line);
+    }
+    // ...while a real value after a secret-looking name is still hidden
+    expect(redactSecrets('secrets: hunter2value')).not.toContain('hunter2value');
+    expect(redactSecrets('password: OKAY-this-is-real')).not.toContain('OKAY-this-is-real');
+  });
+
   it('keeps ordinary output readable', () => {
     expect(redactSecrets('PASS src/a.test.ts (12 tests) 1.2s')).toBe('PASS src/a.test.ts (12 tests) 1.2s');
   });
