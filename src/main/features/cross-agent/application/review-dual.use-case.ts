@@ -80,8 +80,9 @@ const SHA_RE = /^[0-9a-f]{7,40}$/i;
 const SLOT_WAIT_MS = 60_000;
 const SUMMARY_CAP = 2000;
 
+/** Keeps the END: a report narrates first and lists its findings last. */
 function cap(text: string): string {
-  return text.length > SUMMARY_CAP ? `${text.slice(0, SUMMARY_CAP)}…` : text;
+  return text.length > SUMMARY_CAP ? `…${text.slice(-SUMMARY_CAP)}` : text;
 }
 
 /** Resolves with the value, or 'timeout' when it takes longer. The late value is left to the caller. */

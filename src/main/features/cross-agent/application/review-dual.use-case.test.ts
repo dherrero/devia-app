@@ -328,6 +328,18 @@ describe('ReviewDualUseCase', () => {
     expect(Math.max(...(t.receipts[0]?.receipt.reviewers.map((x) => x.summary.length) ?? [0]))).toBeLessThanOrEqual(2100);
   });
 
+  it('keeps the END of a long report, where the findings are, not the narration at the start', async () => {
+    const narration = 'Voy a leer el rango de commits. '.repeat(300);
+    const t = setup({
+      outcomes: { codex: { status: 'done', finalText: `${narration}\nImportant: docs/x.md:4 is stale.\nSTATUS: DONE_WITH_CONCERNS {NONCE}` } },
+    });
+    const r = await t.uc.execute(t.req);
+    const stored = t.receipts[0]?.receipt.reviewers.find((x) => x.agentId === 'codex')?.summary ?? '';
+    expect(stored).toContain('Important: docs/x.md:4 is stale.');
+    expect(stored.length).toBeLessThanOrEqual(2100);
+    expect(r.rendered).toContain('Important: docs/x.md:4 is stale.');
+  });
+
   it('tells the controller when the receipt could not be stored', async () => {
     const t = setup({ sink: { record: () => false } });
     const r = await t.uc.execute(t.req);
