@@ -1,0 +1,12 @@
+<section class="dsm-checkpoint" role="status">
+  <p class="dsm-checkpoint__text">{{ messageKey() | translate: messageParams() }}</p>
+  <div class="dsm-checkpoint__actions">
+    <dv-button variant="primary" size="sm" [title]="'chat.checkpoint.continue_hint' | translate" (clicked)="continueFresh.emit()">
+      {{ 'chat.checkpoint.continue' | translate }}
+    </dv-button>
+    <dv-button variant="secondary" size="sm" (clicked)="dismissed.emit()">
+      {{ 'chat.checkpoint.dismiss' | translate }}
+    </dv-button>
+  </div>
+  <small class="dsm-checkpoint__hint">{{ 'chat.checkpoint.continue_hint' | translate }}</small>
+</section>

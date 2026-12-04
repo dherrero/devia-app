@@ -388,6 +388,16 @@ describe('devia_spawn_agent (S-56)', () => {
   });
 });
 
+describe('PlanApproveResult.freshSession (S-70)', () => {
+  it('never changes what the agent is told: the choice is Devia\'s, not the model\'s', () => {
+    const plain = renderPlanApproveResult({ decision: 'approve_and_run' });
+    expect(renderPlanApproveResult({ decision: 'approve_and_run', freshSession: true })).toBe(plain);
+    expect(renderPlanApproveResult({ decision: 'approve_and_run_yolo', freshSession: true })).toBe(
+      renderPlanApproveResult({ decision: 'approve_and_run_yolo' }),
+    );
+  });
+});
+
 describe('devia_review_dual (S-69)', () => {
   it('is blocking and served by the main process, not drawn as a card', () => {
     expect(uiToolPublicName('review_dual')).toBe('devia_review_dual');

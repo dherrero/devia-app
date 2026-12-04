@@ -24,6 +24,9 @@ import { DiffViewerComponent } from './components/diff-viewer/diff-viewer.compon
 import { VoiceRecorder, VoiceState } from './services/voice-recorder';
 import { QueuePanelComponent } from '../queue/queue-panel.component';
 import { AutoResumeBannerComponent } from '../auto-resume/auto-resume-banner.component';
+import { CheckpointBannerComponent } from '../checkpoint/checkpoint-banner.component';
+import { CheckpointStateService } from '../checkpoint/checkpoint-state.service';
+import { buildFreshSessionPrompt } from '../../../../../shared/domain/checkpoint';
 import { UiToolHostComponent, type UiFollowUpRun } from '../ui-tools/ui-tool-host.component';
 import { UiToolsService } from '../ui-tools/ui-tools.service';
 import { renderRequestReviewResult } from '../../../../../shared/domain/ui-tools';
@@ -72,6 +75,7 @@ import type { ChatView } from './models/chat-view.model';
     DiffViewerComponent,
     QueuePanelComponent,
     AutoResumeBannerComponent,
+    CheckpointBannerComponent,
     UiToolHostComponent,
     ChatHeaderComponent,
     MessagesFeedComponent,
@@ -113,6 +117,9 @@ export class ChatPanelComponent {
   // pane it equals the base project (single-pane unchanged); an additional pane
   // carries its runKey (worktree dir). ALL live-state reads key by this.
   readonly sessionKey = computed(() => this.runKey() ?? this.effectiveProject() ?? '');
+
+  /** S-70: the clean-cut suggestion of this panel's project, if any. */
+  readonly checkpointSuggestion = computed(() => this.checkpoints.forProject(this.effectiveProject()));
   // True for an isolated additional pane that has its own git worktree (the
   // container sets it after creating the worktree). The state is still keyed by
   // runKey regardless; this only controls whether the run executes in a worktree.
@@ -125,6 +132,7 @@ export class ChatPanelComponent {
   readonly workdir = input<string | null>(null);
   readonly worktreeBranch = input<string | null>(null);
   private readonly translate = inject(TranslateService);
+  private readonly checkpoints = inject(CheckpointStateService);
   private readonly injector = inject(Injector);
   private readonly draftStore = inject(ComposerDraftStore);
   private readonly uiTools = inject(UiToolsService);
@@ -654,6 +662,8 @@ export class ChatPanelComponent {
     const key = this.sessionKey();
     if (!base || !key) return;
 
+    // S-70: the plan travels inlined in the prompt, so the run can start in a fresh session.
+    if (followUp.freshSession) await this.resetSession();
     this.state.setRunMode(key, followUp.mode);
     try {
       await this.api.sendInstruction(
@@ -674,6 +684,26 @@ export class ChatPanelComponent {
       console.error('[chat] plan follow-up failed:', err);
       this.toast.show(this.translate.instant('ui_tools.plan.follow_up_failed'), { kind: 'error' });
     }
+  }
+
+  /** S-70: resume from the saved checkpoint in a fresh session of the same agent. */
+  async continueFromCheckpoint(): Promise<void> {
+    const suggestion = this.checkpointSuggestion();
+    const base = this.effectiveProject();
+    const key = this.sessionKey();
+    if (!suggestion || !base || !key) return;
+    this.checkpoints.dismiss(base);
+    await this.runFollowUp({
+      prompt: buildFreshSessionPrompt(suggestion.brief),
+      displayText: this.translate.instant('chat.checkpoint.resume_message') as string,
+      mode: this.state.runMode(key),
+      freshSession: true,
+    });
+  }
+
+  dismissCheckpoint(): void {
+    const base = this.effectiveProject();
+    if (base) this.checkpoints.dismiss(base);
   }
 
   async resetSession(): Promise<void> {

@@ -109,6 +109,9 @@ const mockApi = {
     emitUiTool = cb;
   },
   sendUiToolResult,
+  // S-70: the checkpoint state service subscribes on construction.
+  onCheckpointSuggested: vi.fn(),
+  decideCheckpoint: vi.fn().mockResolvedValue({ suggest: false, contextPercent: null }),
 };
 
 describe('ChatPanelComponent — request_review routing (S-25 F2.3)', () => {

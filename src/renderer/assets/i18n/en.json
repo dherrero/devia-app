@@ -182,6 +182,14 @@
     "attachment_too_large": "Could not attach {{name}}: over the limit ({{max}} per file, {{total}} per message)",
     "queued_position": "Queued at position #{{pos}}",
     "session_reset": "Session reset. The next message will start a new conversation with the Agent.",
+    "checkpoint": {
+      "task_closed": "Task {{task}} is closed and the context is at {{percent}}%. A good moment to continue in a fresh session: the state is already saved.",
+      "spec_done": "Spec {{spec}} is finished. A good moment to continue in a fresh session: the state is already saved.",
+      "continue": "Continue in a fresh session",
+      "continue_hint": "It stops the run in progress and resumes from the board and the memory.",
+      "dismiss": "Not now",
+      "resume_message": "Resume from the checkpoint in a fresh session"
+    },
     "run_interrupted": "The run was interrupted when the app closed. You can retry the last message.",
     "wsl_clipboard_warning": "On WSL, clipboard images don't reach the renderer. Drag the file to chat or use a screenshot from Linux.",
     "empty_title": "Start a conversation",
@@ -1070,6 +1078,8 @@
       "approve_ask": "Accept and ask",
       "approve_yolo": "Accept and don't ask",
       "approve_yolo_hint": "Runs the plan in yolo mode: the agent will not ask for permissions",
+      "fresh_session": "Run it in a fresh session",
+      "fresh_session_hint": "The context is heavy. The plan travels in full in the first message, so nothing is lost.",
       "cancel": "Cancel",
       "comment_aria": "Comment to keep planning (optional)",
       "comment_placeholder": "What is missing, what to change or what to add (optional)",

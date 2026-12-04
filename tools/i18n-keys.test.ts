@@ -199,7 +199,8 @@ describe('round trip against the real files', () => {
     // 412 → 421: +9 for the dual review settings (S-69, es/en only; S-27 translates).
     // 421 → 422: +1 for the reviewed range on the dual-review receipt (S-69, es/en only; S-27 translates).
     // 422 → 426: +4 for the checkpoint settings block (S-70, es/en only; S-27 translates).
-    expect(Object.keys(missing).length).toBe(426);
+    // 426 → 432: +6 for the checkpoint banner (S-70, es/en only; S-27 translates). The plan card keys live in the protected ui_tools namespace, translated in every language.
+    expect(Object.keys(missing).length).toBe(432);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

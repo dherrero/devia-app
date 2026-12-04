@@ -40,6 +40,17 @@
         </div>
       </div>
     } @else {
+      @if (freshOffered()) {
+        <label class="dsm-plan__fresh">
+          <input type="checkbox"
+                 [checked]="fresh()"
+                 (change)="onFreshChange($any($event.target).checked)" />
+          <span>
+            {{ 'ui_tools.plan.fresh_session' | translate }}
+            <small class="dsm-plan__fresh-hint">{{ 'ui_tools.plan.fresh_session_hint' | translate }}</small>
+          </span>
+        </label>
+      }
       <div class="dsm-plan__actions">
         <dv-button variant="secondary" size="sm" (clicked)="startKeepPlanning()">
           {{ 'ui_tools.plan.keep_planning' | translate }}

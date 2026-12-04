@@ -45,6 +45,8 @@ describe('ElectronApiService.onMcpListChanged', () => {
       onAgentChanged: noop,
       onEffectiveAgentChanged: noop,
       onWorkerChanged: noop,
+      onCheckpointSuggested: noop,
+      decideCheckpoint: noop,
       onQueueChanged: noop,
       onQueueDispatched: noop,
       onTerminalData: noop,

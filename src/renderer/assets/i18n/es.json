@@ -182,6 +182,14 @@
     "attachment_too_large": "No se pudo adjuntar {{name}}: supera el límite ({{max}} por archivo, {{total}} por envío)",
     "queued_position": "Encolada en la posición #{{pos}}",
     "session_reset": "Sesión reiniciada. El próximo mensaje abrirá una nueva conversación con el Agente.",
+    "checkpoint": {
+      "task_closed": "La tarea {{task}} está cerrada y el contexto va al {{percent}} %. Buen momento para continuar en una sesión nueva: el estado ya está guardado.",
+      "spec_done": "El spec {{spec}} ha terminado. Buen momento para continuar en una sesión nueva: el estado ya está guardado.",
+      "continue": "Continuar en una sesión nueva",
+      "continue_hint": "Detiene la ejecución en curso y retoma desde el tablero y la memoria.",
+      "dismiss": "Ahora no",
+      "resume_message": "Retoma desde el checkpoint en una sesión nueva"
+    },
     "run_interrupted": "La ejecución se interrumpió al cerrar la app. Puedes reintentar el último mensaje.",
     "wsl_clipboard_warning": "En WSL las imágenes del portapapeles no llegan al renderer. Arrastra el archivo al chat o usa una captura desde Linux.",
     "empty_title": "Empieza a conversar",
@@ -1070,6 +1078,8 @@
       "approve_ask": "Aceptar y preguntar",
       "approve_yolo": "Aceptar y no preguntes",
       "approve_yolo_hint": "Ejecuta el plan en modo yolo: el agente no pedirá permisos",
+      "fresh_session": "Ejecutarlo en una sesión nueva",
+      "fresh_session_hint": "El contexto está pesado. El plan viaja completo en el primer mensaje, así que no se pierde nada.",
       "cancel": "Cancelar",
       "comment_aria": "Comentario para seguir planeando (opcional)",
       "comment_placeholder": "Qué falta, qué cambiar o qué información añadir (opcional)",

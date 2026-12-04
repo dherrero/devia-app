@@ -203,6 +203,11 @@ export function isPlanRunDecision(decision: PlanDecision): boolean {
 export interface PlanApproveResult {
   decision: PlanDecision;
   comment?: string;
+  /**
+   * S-70: the user chose to run an approved plan in a FRESH session. Devia's own
+   * choice: it never reaches the agent (`renderPlanApproveResult` ignores it).
+   */
+  freshSession?: boolean;
 }
 
 /**
