@@ -71,6 +71,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Prompt packs | partial | [prompt-packs](features/prompt-packs.md) | scanner and compose exist; no UI, no built-in packs, never selected in a run |
 | Built-in development method (Devia Method) | implemented | [starter-kits](features/starter-kits.md) | |
 | Workers of other agents for the method loop | implemented | [cross-agent](features/cross-agent.md) | S-56: off by default; tools `devia_assign_agents` (plan) and `devia_spawn_agent` (apply), worker bubbles, Telegram flow; not yet run with real agents |
+| Clean-cut suggestions at kanban boundaries | partial | [checkpoint](features/checkpoint.md) | S-70: decision, settings and the service exist; the banner, the plan card option and the Telegram line are being wired |
 | Dual review by two different agents | implemented | [cross-agent](features/cross-agent.md) | S-69: `devia_review_dual`, verdict computed from both STATUS reports, receipt on the task; per-project mode and reviewers in Settings; only exercised with fakes, not a closing gate |
 | Own code graph (6 languages) served over MCP and a `/graph` view | implemented | [code-graph](features/code-graph.md) | |
 | Sandboxed TypeScript scripts over MCP servers (code mode) | implemented | [code-mode](features/code-mode.md) | read-only v1 |
