@@ -186,7 +186,7 @@
       "task_closed": "Task {{task}} is closed and the context is at {{percent}}%. A good moment to continue in a fresh session: the state is already saved.",
       "spec_done": "Spec {{spec}} is finished. A good moment to continue in a fresh session: the state is already saved.",
       "continue": "Continue in a fresh session",
-      "continue_hint": "It stops the run in progress and resumes from the board and the memory.",
+      "continue_hint": "It stops the run in progress, empties the queue and starts a clean thread; the previous session stays in the list.",
       "dismiss": "Not now",
       "resume_message": "Resume from the checkpoint in a fresh session"
     },

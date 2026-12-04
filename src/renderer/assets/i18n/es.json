@@ -186,7 +186,7 @@
       "task_closed": "La tarea {{task}} está cerrada y el contexto va al {{percent}} %. Buen momento para continuar en una sesión nueva: el estado ya está guardado.",
       "spec_done": "El spec {{spec}} ha terminado. Buen momento para continuar en una sesión nueva: el estado ya está guardado.",
       "continue": "Continuar en una sesión nueva",
-      "continue_hint": "Detiene la ejecución en curso y retoma desde el tablero y la memoria.",
+      "continue_hint": "Detiene la ejecución en curso, vacía la cola y empieza un hilo limpio; la sesión anterior queda en la lista.",
       "dismiss": "Ahora no",
       "resume_message": "Retoma desde el checkpoint en una sesión nueva"
     },

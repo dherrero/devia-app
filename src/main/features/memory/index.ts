@@ -54,14 +54,14 @@ export interface MemoryFeatureBuilt {
   ) => void;
   /** Cross-agent handoff record (S-2 F2.2): NOT auto (must enter recall) and
    *  appended standalone so run summaries never overwrite it. */
-  /** S-70: stores a checkpoint brief as a plain session summary of the project. */
-  readonly saveCheckpoint: (projectPath: string, content: string) => boolean;
   readonly saveMemoryHandoff: (
     projectPath: string,
     content: string,
     sessionId?: string,
     agentId?: string,
   ) => void;
+  /** S-70: stores a checkpoint brief as a plain session summary of the project. */
+  readonly saveCheckpoint: (projectPath: string, content: string) => boolean;
   /** S-2 F3.4: fresh rich summary a specific agent recorded for a session. */
   readonly recentHandoffSummary: (
     projectPath: string,

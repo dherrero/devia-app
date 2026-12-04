@@ -17,6 +17,8 @@ export class CheckpointStateService {
     this.api.onCheckpointSuggested((suggestion) => {
       this.latest.update((m) => new Map(m).set(suggestion.project, suggestion));
     });
+    // A reset ends the session the brief was about: do not keep offering it.
+    this.api.onSessionReset((e) => this.dismiss(e.project));
   }
 
   forProject(project: string | null | undefined): CheckpointSuggestion | null {

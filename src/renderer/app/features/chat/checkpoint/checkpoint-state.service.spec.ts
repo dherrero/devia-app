@@ -9,6 +9,10 @@ let push: (e: CheckpointSuggestion) => void = () => undefined;
 const onCheckpointSuggested = vi.fn((cb: (e: CheckpointSuggestion) => void) => {
   push = cb;
 });
+let reset: (e: { project: string }) => void = () => undefined;
+const onSessionReset = vi.fn((cb: (e: { project: string }) => void) => {
+  reset = cb;
+});
 
 const suggestion = (over: Partial<CheckpointSuggestion> = {}): CheckpointSuggestion => ({
   checkpointId: 'c1',
@@ -24,7 +28,7 @@ const suggestion = (over: Partial<CheckpointSuggestion> = {}): CheckpointSuggest
 describe('CheckpointStateService (S-70)', () => {
   beforeEach(() => {
     onCheckpointSuggested.mockClear();
-    TestBed.configureTestingModule({ providers: [{ provide: ElectronApiService, useValue: { onCheckpointSuggested } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: ElectronApiService, useValue: { onCheckpointSuggested, onSessionReset } }] });
   });
 
   it('starts empty and listens to main once', () => {
@@ -48,6 +52,15 @@ describe('CheckpointStateService (S-70)', () => {
     push(suggestion());
     push(suggestion({ checkpointId: 'c2', project: 'proj-b' }));
     svc.dismiss('proj-a');
+    expect(svc.forProject('proj-a')).toBeNull();
+    expect(svc.forProject('proj-b')).not.toBeNull();
+  });
+
+  it('a session reset forgets that project\'s suggestion: its brief describes a session that is gone', () => {
+    const svc = TestBed.inject(CheckpointStateService);
+    push(suggestion());
+    push(suggestion({ checkpointId: 'c2', project: 'proj-b' }));
+    reset({ project: 'proj-a' });
     expect(svc.forProject('proj-a')).toBeNull();
     expect(svc.forProject('proj-b')).not.toBeNull();
   });

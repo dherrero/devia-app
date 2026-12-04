@@ -56,7 +56,8 @@ export function decideCheckpoint(input: {
   if (boundary === 'spec_done') return { suggest: true, reason: 'spec_done' };
   if (contextPercent === null) return { suggest: false, reason: 'unknown_context' };
   if (contextPercent < settings.thresholdPercent) return { suggest: false, reason: 'under_threshold' };
-  if (typeof lastSuggestedPercent === 'number' && contextPercent < lastSuggestedPercent + RENOTIFY_POINTS) {
+  // Capped at 100: a suggestion at 95% must not silence every later one for good.
+  if (typeof lastSuggestedPercent === 'number' && contextPercent < Math.min(lastSuggestedPercent + RENOTIFY_POINTS, 100)) {
     return { suggest: false, reason: 'too_soon' };
   }
   return { suggest: true, reason: 'over_threshold' };
@@ -73,20 +74,31 @@ export interface CheckpointBriefInput {
   contextPercent: number | null;
 }
 
+const TITLE_MAX = 200;
+
+/**
+ * Titles come from the agent through the kanban: collapse any newline or run of
+ * spaces so a title cannot forge extra lines of the brief, and cap its length.
+ */
+function oneLine(text: string, max = TITLE_MAX): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max)}…` : flat;
+}
+
 /** The text saved in memory at a checkpoint: where the work stands, not what was said. */
 export function buildCheckpointBrief(input: CheckpointBriefInput): string {
-  const lines: string[] = [`Checkpoint for spec ${input.specId}: ${input.specTitle}`];
+  const lines: string[] = [`Checkpoint for spec ${oneLine(input.specId, 64)}: ${oneLine(input.specTitle)}`];
   if (input.boundary === 'spec_done') lines.push('The spec is finished: there are no open tasks left.');
   else if (input.boundary === 'plan_approved') lines.push('The plan was just approved and execution is about to start.');
-  else if (input.closedTaskId) lines.push(`Task ${input.closedTaskId} was just closed.`);
+  else if (input.closedTaskId) lines.push(`Task ${oneLine(input.closedTaskId, 64)} was just closed.`);
   if (input.boundary !== 'spec_done') {
     if (input.openTasks.length === 0) lines.push('Open tasks: none.');
     else {
       lines.push('Open tasks:');
-      for (const t of input.openTasks) lines.push(`- ${t.id} [${t.column}] ${t.title}`);
+      for (const t of input.openTasks) lines.push(`- ${oneLine(t.id, 64)} [${oneLine(t.column, 32)}] ${oneLine(t.title)}`);
     }
   }
-  if (input.branch) lines.push(`Branch: ${input.branch}`);
+  if (input.branch) lines.push(`Branch: ${oneLine(input.branch)}`);
   if (input.head) lines.push(`HEAD: ${input.head.slice(0, 8)}`);
   if (input.contextPercent !== null) lines.push(`Context fill when this was saved: ${Math.round(input.contextPercent)}%.`);
   return lines.join('\n');

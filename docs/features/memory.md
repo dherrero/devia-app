@@ -19,6 +19,8 @@ Devia's own persistent memory (observations, session summaries, prompts) for eve
 - Settings → Memory panel lists observations and SESSION summaries (newest first, capped at 10), project/personal toggle, forget, clear, pin.
 - Startup toast (once per launch) when engram is installed, memory is on and engram is not blocked.
 
+- Checkpoint entries (S-70): `memoryBuilt.saveCheckpoint` stores a clean-cut brief as a plain, non-auto session summary (it starts with `Checkpoint for spec …`), readable by `mem_context`. See [checkpoint.md](checkpoint.md).
+
 ## Does NOT
 
 - Does NOT use embeddings for primary search: only the optional re-rank over the lexical pool; no vector index.
