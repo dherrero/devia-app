@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { IPC } from '../../../shared/contracts/ipc-channels';
 import { normalizeCheckpointSettings } from '../../../shared/domain/checkpoint';
 import type { Feature, FeatureContext } from '../../shared/feature';
+import type { RunGateway } from '../../shared/run-gateway';
 import type {
   ActiveContextReader,
   BoardTransitionSink,
@@ -15,6 +16,8 @@ export interface CheckpointBuildDeps {
   config: Pick<ConfigRepository, 'get'>;
   context: ActiveContextReader;
   memory: CheckpointMemoryWriter;
+  /** Where the Telegram relay hears about a suggestion. Absent = no relay line. */
+  gateway?: Pick<RunGateway, 'publish'>;
   newId?: () => string;
 }
 
@@ -35,6 +38,17 @@ export function buildCheckpointFeature(deps: CheckpointBuildDeps): CheckpointBui
     context: deps.context,
     memory: deps.memory,
     newId: deps.newId ?? (() => randomUUID()),
+  });
+  service.onSuggested((s) => {
+    deps.gateway?.publish({
+      type: 'checkpoint',
+      project: s.project,
+      checkpointId: s.checkpointId,
+      boundary: s.boundary,
+      contextPercent: s.contextPercent,
+      specId: s.specId,
+      ...(s.taskId !== undefined && { taskId: s.taskId }),
+    });
   });
   const feature: Feature = {
     id: 'checkpoint',

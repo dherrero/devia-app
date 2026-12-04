@@ -1,3 +1,4 @@
+import type { CheckpointBoundary } from '../../shared/domain/checkpoint';
 import type { UserFacingError } from '../../shared/domain/user-facing-error';
 import type { RunId } from '../../shared/domain/agent';
 import type { CancelReason } from '../../shared/domain/agent-event';
@@ -149,6 +150,18 @@ export interface RunWorkerEvent {
   worker: WorkerRun;
 }
 
+/** S-70: Devia suggests a clean cut after a task or a spec closed. Carries no brief. */
+export interface RunCheckpointEvent {
+  type: 'checkpoint';
+  /** The base project name, like the other project-keyed events. */
+  project: string;
+  checkpointId: string;
+  boundary: CheckpointBoundary;
+  contextPercent: number | null;
+  specId: string;
+  taskId?: string;
+}
+
 export type RunGatewayEvent =
   | RunStartEvent
   | RunOutputEvent
@@ -156,7 +169,8 @@ export type RunGatewayEvent =
   | RunFileEvent
   | RunFileRejectedEvent
   | RunAskEvent
-  | RunWorkerEvent;
+  | RunWorkerEvent
+  | RunCheckpointEvent;
 
 export type RunGatewayListener = (event: RunGatewayEvent) => void;
 

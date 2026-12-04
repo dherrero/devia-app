@@ -6,6 +6,7 @@ import { buildCheckpointFeature } from './index';
 
 function setup(over: { percent?: number | null; enabled?: boolean } = {}) {
   const saved: string[] = [];
+  const published: unknown[] = [];
   const built = buildCheckpointFeature({
     config: { get: () => ({ checkpoint: { enabled: over.enabled ?? true, thresholdPercent: 50 } }) as never },
     context: {
@@ -13,6 +14,7 @@ function setup(over: { percent?: number | null; enabled?: boolean } = {}) {
       branchAndHead: () => ({ branch: 'feature/x', head: 'abcdef0123' }),
     },
     memory: { save: (_p, brief) => { saved.push(brief); return true; } },
+    gateway: { publish: (e) => { published.push(e); } },
     newId: () => 'ckpt-1',
   });
   const handles = new Map<string, (...args: unknown[]) => unknown>();
@@ -23,7 +25,7 @@ function setup(over: { percent?: number | null; enabled?: boolean } = {}) {
     getMainWindow: () => null,
   } as unknown as FeatureContext;
   built.feature.register(ctx);
-  return { built, handles, send, saved };
+  return { built, handles, send, saved, published };
 }
 
 const closure = {
@@ -48,10 +50,19 @@ describe('buildCheckpointFeature', () => {
     expect(t.saved).toHaveLength(1);
   });
 
+  it('also tells the Telegram relay, through the gateway, WITHOUT the brief', () => {
+    const t = setup();
+    t.built.sink.taskClosed(closure);
+    expect(t.published).toEqual([
+      { type: 'checkpoint', project: 'proj-a', checkpointId: 'ckpt-1', boundary: 'task_closed', contextPercent: 60, specId: 'S-9', taskId: 'T-1' },
+    ]);
+  });
+
   it('nothing is sent when the context is low or the feature is off', () => {
     const low = setup({ percent: 20 });
     low.built.sink.taskClosed(closure);
     expect(low.send).not.toHaveBeenCalled();
+    expect(low.published).toEqual([]);
     const off = setup({ enabled: false });
     off.built.sink.taskClosed(closure);
     off.built.sink.taskClosed({ ...closure, specDone: true, openTasks: [] });

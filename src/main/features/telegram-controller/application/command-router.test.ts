@@ -1179,6 +1179,29 @@ describe('createCommandRouter — assignment question and workers (S-56 T12)', (
     expect(t.replies.slice(before)).toEqual(['A · pi · desarrollo · T-1: DONE']);
   });
 
+  it('announces a checkpoint suggestion once, to the chat that owns the project', async () => {
+    const t = await setupRun();
+    await flush();
+    const before = t.replies.length;
+    const event = { type: 'checkpoint' as const, project: PROJECT, checkpointId: 'c1', boundary: 'task_closed' as const, contextPercent: 62, specId: 'S-9', taskId: 'T-12' };
+    t.gateway.publish(event);
+    t.gateway.publish(event);
+    await flush();
+    const lines = t.replies.slice(before);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('T-12');
+    expect(lines[0]).toContain('62 %');
+  });
+
+  it('says nothing about a checkpoint for a project no chat is driving', async () => {
+    const t = await setupRun();
+    await flush();
+    const before = t.replies.length;
+    t.gateway.publish({ type: 'checkpoint', project: 'another-project', checkpointId: 'c2', boundary: 'spec_done', contextPercent: null, specId: 'S-1' });
+    await flush();
+    expect(t.replies.slice(before)).toEqual([]);
+  });
+
   it('reports a failed or cancelled worker plainly', async () => {
     const t = await setupRun();
     t.gateway.publish({ type: 'worker', project: PROJECT, worker: worker({ id: 'W-2', taskId: 'T-2', state: 'failed' }) });

@@ -481,6 +481,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       },
     },
     memory: { save: (projectAbs, brief) => memoryBuilt.saveCheckpoint(projectAbs, brief) },
+    gateway: runGateway,
   });
   sddBuilt.bindBoardTransitionSink(checkpoint.sink);
   void crossAgent.refreshAgents();
