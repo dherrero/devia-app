@@ -164,6 +164,8 @@ const bridge: DeviaBridge = {
   onAgentChanged:   (cb) => { ipcRenderer.on('agent:changed',     (_e, d) => cb(d)); },
   onEffectiveAgentChanged: (cb) => { ipcRenderer.on('agents:effective-changed', (_e, d) => cb(d)); },
   onWorkerChanged:  (cb) => { ipcRenderer.on('worker:changed',    (_e, d) => cb(d)); },
+  onCheckpointSuggested: (cb) => { ipcRenderer.on('checkpoint:suggested', (_e, d) => cb(d)); },
+  decideCheckpoint: (project) => ipcRenderer.invoke('checkpoint:decide', project),
   cancelWorker:     (workerId)  => ipcRenderer.invoke('worker:cancel', workerId),
   cancelAllWorkers: (parentKey) => ipcRenderer.invoke('worker:cancel-all', parentKey),
   listWorkers:      (parentKey) => ipcRenderer.invoke('worker:list', parentKey),

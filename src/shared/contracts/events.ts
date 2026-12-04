@@ -1,3 +1,4 @@
+import type { CheckpointSuggestion } from '../domain/checkpoint';
 import type { UserFacingError } from '../domain/user-facing-error';
 import type { DeviaConfigView } from '../domain/config';
 import type { DiffFile, GitInfo } from '../domain/git';
@@ -307,6 +308,7 @@ export interface RendererEvents {
   'agent:changed': AgentChangedEvent;
   'agents:effective-changed': EffectiveAgentChangedEvent;
   'worker:changed': WorkerChangedEvent;
+  'checkpoint:suggested': CheckpointSuggestion;
   'queue:changed': QueueChangedEvent;
   'queue:dispatched': QueueDispatchedEvent;
   'terminal:data': TerminalDataEvent;

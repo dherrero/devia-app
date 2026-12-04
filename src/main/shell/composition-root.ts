@@ -77,6 +77,8 @@ import {
 import { RunGateway } from '../shared/run-gateway';
 import { buildCrossAgentFeature } from '../features/cross-agent';
 import { createGitRunner } from '../features/cross-agent/infrastructure/git-runner';
+import { buildCheckpointFeature } from '../features/checkpoint';
+import { contextPercentOf } from '../../shared/domain/checkpoint';
 import { ensureWorktreeSync } from '../features/git/infrastructure/cli-git-worktree-manager';
 import { resolveAndValidateCwd } from '../features/cli-adapters/infrastructure/resolve-cwd';
 import { RunModeStore } from '../shared/run-mode-store';
@@ -458,6 +460,29 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     // S-69: dual review writes its receipt on the task through the use case the UI watches.
     reviewReceipts: sddBuilt.reviewReceipts,
   });
+  // S-70: suggests a clean cut at the kanban's natural boundaries. `sdd` reports every task that
+  // becomes done; the context comes from the persisted stats of the project's active session.
+  const checkpointGit = createGitRunner();
+  const checkpoint = buildCheckpointFeature({
+    config,
+    context: {
+      contextPercent: (project) => {
+        const record = registry.find(project);
+        if (!record?.activeSessionId) return null;
+        return contextPercentOf(sessionStore.load(project, record.activeSessionId)?.stats);
+      },
+      branchAndHead: (projectAbs) => {
+        const branch = checkpointGit.run(projectAbs, ['rev-parse', '--abbrev-ref', 'HEAD']);
+        const head = checkpointGit.run(projectAbs, ['rev-parse', 'HEAD']);
+        return {
+          ...(branch.ok && branch.stdout.length > 0 && { branch: branch.stdout }),
+          ...(head.ok && head.stdout.length > 0 && { head: head.stdout }),
+        };
+      },
+    },
+    memory: { save: (projectAbs, brief) => memoryBuilt.saveCheckpoint(projectAbs, brief) },
+  });
+  sddBuilt.bindBoardTransitionSink(checkpoint.sink);
   void crossAgent.refreshAgents();
   setInterval(() => void crossAgent.refreshAgents(), 60_000).unref();
 
@@ -473,6 +498,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     }),
     cliAdapters.feature,
     crossAgent.feature,
+    checkpoint.feature,
     promptPacksBuilt.feature,
     mcpBuilt.feature,
     queueBuilt.feature,

@@ -4,6 +4,7 @@ import {
   DEFAULT_CHECKPOINT_SETTINGS,
   buildCheckpointBrief,
   buildFreshSessionPrompt,
+  contextPercentOf,
   decideCheckpoint,
   normalizeCheckpointSettings,
   type CheckpointSettings,
@@ -121,5 +122,26 @@ describe('buildFreshSessionPrompt', () => {
   it('is a plain resume request: no transcript and no instruction to redo finished tasks', () => {
     const prompt = buildFreshSessionPrompt(brief);
     expect(prompt).toMatch(/do not redo|don't redo/i);
+  });
+});
+
+describe('contextPercentOf', () => {
+  it('is the rounded fill of the window', () => {
+    expect(contextPercentOf({ contextTokens: 100_000, contextWindow: 200_000 })).toBe(50);
+    expect(contextPercentOf({ contextTokens: 123_456, contextWindow: 200_000 })).toBe(62);
+  });
+
+  it('is null whenever the agent did not report it: never a guess', () => {
+    expect(contextPercentOf(undefined)).toBeNull();
+    expect(contextPercentOf({})).toBeNull();
+    expect(contextPercentOf({ contextTokens: 10 })).toBeNull();
+    expect(contextPercentOf({ contextWindow: 200_000 })).toBeNull();
+    expect(contextPercentOf({ contextTokens: 10, contextWindow: 0 })).toBeNull();
+    expect(contextPercentOf({ contextTokens: Number.NaN, contextWindow: 200_000 })).toBeNull();
+  });
+
+  it('stays within 0..100', () => {
+    expect(contextPercentOf({ contextTokens: 300_000, contextWindow: 200_000 })).toBe(100);
+    expect(contextPercentOf({ contextTokens: -5, contextWindow: 200_000 })).toBe(0);
   });
 });

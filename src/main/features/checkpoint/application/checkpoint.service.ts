@@ -2,20 +2,13 @@ import {
   buildCheckpointBrief,
   decideCheckpoint,
   type CheckpointBoundary,
+  type CheckpointPlanDecision,
   type CheckpointSettings,
+  type CheckpointSuggestion,
 } from '../../../../shared/domain/checkpoint';
-import type { ActiveContextReader, BoardTransition, CheckpointMemoryWriter } from '../../../shared/ports';
 
-export interface CheckpointSuggestion {
-  checkpointId: string;
-  project: string;
-  boundary: CheckpointBoundary;
-  contextPercent: number | null;
-  specId: string;
-  taskId?: string;
-  /** What was saved in memory; the fresh session starts from it. */
-  brief: string;
-}
+export type { CheckpointSuggestion };
+import type { ActiveContextReader, BoardTransition, CheckpointMemoryWriter } from '../../../shared/ports';
 
 export interface CheckpointServiceDeps {
   /** Read on every call, so a change in Settings applies at once. */
@@ -95,7 +88,7 @@ export class CheckpointService {
   }
 
   /** The plan-approval question: no memory write and no event, the card just asks. */
-  decideForPlan(project: string): { suggest: boolean; contextPercent: number | null } {
+  decideForPlan(project: string): CheckpointPlanDecision {
     const percent = this.deps.context.contextPercent(project);
     const decision = decideCheckpoint({
       boundary: 'plan_approved',

@@ -103,3 +103,34 @@ export function buildFreshSessionPrompt(brief: string): string {
     'Then continue with the next open task, or tell me if nothing is left.'
   );
 }
+
+/** What main tells the renderer when it suggests a clean cut. */
+export interface CheckpointSuggestion {
+  checkpointId: string;
+  /** The workspace-relative project name (the renderer's own key). */
+  project: string;
+  boundary: CheckpointBoundary;
+  contextPercent: number | null;
+  specId: string;
+  taskId?: string;
+  /** What was saved in memory; the fresh session starts from it. */
+  brief: string;
+}
+
+/** The answer to "should the plan card offer a fresh session?". */
+export interface CheckpointPlanDecision {
+  suggest: boolean;
+  contextPercent: number | null;
+}
+
+/**
+ * Context fill (0..100) from a session's stats, or null when the agent did not
+ * report both the tokens and the window. Never a guess.
+ */
+export function contextPercentOf(stats: { contextTokens?: number; contextWindow?: number } | null | undefined): number | null {
+  const tokens = stats?.contextTokens;
+  const window = stats?.contextWindow;
+  if (typeof tokens !== 'number' || typeof window !== 'number') return null;
+  if (!Number.isFinite(tokens) || !Number.isFinite(window) || window <= 0) return null;
+  return Math.min(100, Math.max(0, Math.round((tokens / window) * 100)));
+}

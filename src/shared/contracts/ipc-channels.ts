@@ -257,6 +257,9 @@ export const IPC = {
   starterKitsStatus:     'starter-kits:status',
   starterKitsSet:        'starter-kits:set',
 
+  // Checkpoint suggestions (S-70): the plan card asks whether to offer a fresh session.
+  checkpointDecide:      'checkpoint:decide',
+
   // Verification commands per project (S-68).
   verificationGet:       'verification:get',
   verificationSet:       'verification:set',

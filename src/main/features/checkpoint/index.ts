@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
+import { IPC } from '../../../shared/contracts/ipc-channels';
 import { normalizeCheckpointSettings } from '../../../shared/domain/checkpoint';
-import type { Feature } from '../../shared/feature';
+import type { Feature, FeatureContext } from '../../shared/feature';
 import type {
   ActiveContextReader,
   BoardTransitionSink,
@@ -37,9 +38,29 @@ export function buildCheckpointFeature(deps: CheckpointBuildDeps): CheckpointBui
   });
   const feature: Feature = {
     id: 'checkpoint',
-    register() {
-      /* the renderer surface (event and channel) is registered with the wiring task */
+    register(ctx: FeatureContext): void {
+      service.onSuggested((suggestion) => ctx.send('checkpoint:suggested', suggestion));
+      ctx.ipc.handle(IPC.checkpointDecide, (_e, project: unknown) => {
+        if (typeof project !== 'string' || project.length === 0) return { suggest: false, contextPercent: null };
+        try {
+          return service.decideForPlan(project);
+        } catch {
+          return { suggest: false, contextPercent: null };
+        }
+      });
     },
   };
-  return { feature, service, sink: { taskClosed: (t) => void service.taskClosed(t) } };
+  return {
+    feature,
+    service,
+    sink: {
+      taskClosed: (t) => {
+        try {
+          service.taskClosed(t);
+        } catch {
+          /* a checkpoint must never break whoever reported the task */
+        }
+      },
+    },
+  };
 }
