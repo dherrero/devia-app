@@ -1,6 +1,7 @@
+import { DEFAULT_GUARD_SETTINGS } from '../../../../../../../shared/domain/guards';
 import { describe, expect, it } from 'vitest';
 import type { DetectedAgentView } from '../../../../../../types/devia';
-import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCheckpoint, patchCrossAgent } from './settings-execution-section.utils';
+import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCheckpoint, patchCrossAgent, patchGuards } from './settings-execution-section.utils';
 import { DEFAULT_CROSS_AGENT_CONFIG } from '../../../../../../../shared/domain/cross-agent-config';
 
 function agent(overrides: Partial<DetectedAgentView> & Pick<DetectedAgentView, 'id' | 'name'>): DetectedAgentView {
@@ -158,5 +159,31 @@ describe('patchCheckpoint (S-70)', () => {
   it('ignores a value that is not a number, keeping the current one (a half-typed field must not reset to the default)', () => {
     expect(patchCheckpoint({ enabled: true, thresholdPercent: 70 }, { thresholdPercent: Number.NaN }).thresholdPercent).toBe(70);
     expect(patchCheckpoint({ enabled: true, thresholdPercent: 70 }, { thresholdPercent: '' as never }).thresholdPercent).toBe(70);
+  });
+});
+
+describe('patchGuards (S-71)', () => {
+  const base = DEFAULT_GUARD_SETTINGS;
+
+  it('flips the master switch and keeps the rules', () => {
+    const next = patchGuards(base, { enabled: false });
+    expect(next.enabled).toBe(false);
+    expect(next.rules).toEqual(base.rules);
+  });
+
+  it('changes one rule at a time', () => {
+    const next = patchGuards(base, { rule: { id: 'force-push', action: 'stop' } });
+    expect(next.rules['force-push']).toEqual({ enabled: true, action: 'stop' });
+    expect(next.rules['hard-reset']).toEqual(base.rules['hard-reset']);
+    expect(patchGuards(next, { rule: { id: 'force-push', enabled: false } }).rules['force-push']).toEqual({ enabled: false, action: 'stop' });
+  });
+
+  it('turns on the opt-in rule', () => {
+    expect(patchGuards(base, { rule: { id: 'edit-without-read', enabled: true } }).rules['edit-without-read']).toEqual({ enabled: true, action: 'warn' });
+  });
+
+  it('ignores an unknown rule id or an action it does not know', () => {
+    expect(patchGuards(base, { rule: { id: 'ghost', enabled: true } })).toEqual(base);
+    expect(patchGuards(base, { rule: { id: 'force-push', action: 'explode' as never } })).toEqual(base);
   });
 });

@@ -2,6 +2,7 @@ import type { StarterKitsConfig } from './starter-kit';
 import type { VerificationConfig } from './verification';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from './cross-agent-config';
 import { DEFAULT_CHECKPOINT_SETTINGS, type CheckpointSettings } from './checkpoint';
+import { DEFAULT_GUARD_SETTINGS, type GuardSettings } from './guards';
 
 /**
  * Per-agent CLI preferences (model + reasoning effort). Keyed by the
@@ -166,6 +167,8 @@ export interface DeviaConfig {
 
   /** S-70: suggest a clean cut at the kanban's natural boundaries. On by default. */
   checkpoint?: CheckpointSettings;
+  /** Tool-call guards (S-71): detect risky calls an agent emitted; warn or stop. */
+  guards?: GuardSettings;
 
   /**
    * @deprecated S-3 F1.1: worktree isolation is MANDATORY for additional split
@@ -214,6 +217,7 @@ export const DEFAULT_CONFIG: Readonly<DeviaConfig> = Object.freeze({
   uiTools: { enabled: {} },
   crossAgent: DEFAULT_CROSS_AGENT_CONFIG,
   checkpoint: DEFAULT_CHECKPOINT_SETTINGS,
+  guards: DEFAULT_GUARD_SETTINGS,
   worktreePerSession: false,
   worktreeBaseRef: 'default-branch',
 });
