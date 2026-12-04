@@ -8,8 +8,9 @@ import type { DetectedAgentView } from '../../../../../../types/devia';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 import type { AgentForm } from '../../models/settings-forms.model';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from '../../../../../../../shared/domain/cross-agent-config';
+import { DEFAULT_CHECKPOINT_SETTINGS, type CheckpointSettings } from '../../../../../../../shared/domain/checkpoint';
 import { SettingsDualReviewSectionComponent } from '../settings-dual-review-section/settings-dual-review-section.component';
-import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCrossAgent, type CrossAgentPatch } from './settings-execution-section.utils';
+import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCheckpoint, patchCrossAgent, type CheckpointPatch, type CrossAgentPatch } from './settings-execution-section.utils';
 
 @Component({
   selector: 'ds-settings-execution-section',
@@ -34,6 +35,8 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
   readonly autoContinueSessions = model<Record<string, boolean>>({});
   /** S-56: workers of other agents. Two-way with the modal, saved by its Save button. */
   readonly crossAgent = model<CrossAgentConfig>({ ...DEFAULT_CROSS_AGENT_CONFIG });
+  /** S-70: suggest a clean cut at the kanban's natural boundaries. Two-way with the modal. */
+  readonly checkpoint = model<CheckpointSettings>({ ...DEFAULT_CHECKPOINT_SETTINGS });
   /** Emits the clicked agent id; the parent owns the selection (guards +
    *  re-hydration of the agent form). */
   readonly agentSelected = output<string>();
@@ -119,6 +122,10 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
 
   updateAgentForm<K extends keyof Omit<AgentForm, 'env'>>(key: K, value: AgentForm[K]): void {
     this.agentForm.update((form) => ({ ...form, [key]: value }));
+  }
+
+  setCheckpoint(patch: CheckpointPatch): void {
+    this.checkpoint.update((current) => patchCheckpoint(current, patch));
   }
 
   setCrossAgent(patch: CrossAgentPatch): void {

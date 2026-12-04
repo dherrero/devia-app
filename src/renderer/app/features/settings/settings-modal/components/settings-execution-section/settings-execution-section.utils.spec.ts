@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DetectedAgentView } from '../../../../../../types/devia';
-import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCrossAgent } from './settings-execution-section.utils';
+import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCheckpoint, patchCrossAgent } from './settings-execution-section.utils';
 import { DEFAULT_CROSS_AGENT_CONFIG } from '../../../../../../../shared/domain/cross-agent-config';
 
 function agent(overrides: Partial<DetectedAgentView> & Pick<DetectedAgentView, 'id' | 'name'>): DetectedAgentView {
@@ -138,5 +138,25 @@ describe('agentTestVerdict (T-690)', () => {
   });
   it('is unavailable when the binary is not usable', () => {
     expect(agentTestVerdict({ available: false, authStatus: 'ok' })).toBe('unavailable');
+  });
+});
+
+describe('patchCheckpoint (S-70)', () => {
+  const base = { enabled: true, thresholdPercent: 50 };
+
+  it('flips the switch and keeps the threshold', () => {
+    expect(patchCheckpoint(base, { enabled: false })).toEqual({ enabled: false, thresholdPercent: 50 });
+  });
+
+  it('sets the threshold, rounding and clamping it to 10..95', () => {
+    expect(patchCheckpoint(base, { thresholdPercent: 70 }).thresholdPercent).toBe(70);
+    expect(patchCheckpoint(base, { thresholdPercent: 5 }).thresholdPercent).toBe(10);
+    expect(patchCheckpoint(base, { thresholdPercent: 150 }).thresholdPercent).toBe(95);
+    expect(patchCheckpoint(base, { thresholdPercent: 61.4 }).thresholdPercent).toBe(61);
+  });
+
+  it('ignores a value that is not a number, keeping the current one (a half-typed field must not reset to the default)', () => {
+    expect(patchCheckpoint({ enabled: true, thresholdPercent: 70 }, { thresholdPercent: Number.NaN }).thresholdPercent).toBe(70);
+    expect(patchCheckpoint({ enabled: true, thresholdPercent: 70 }, { thresholdPercent: '' as never }).thresholdPercent).toBe(70);
   });
 });

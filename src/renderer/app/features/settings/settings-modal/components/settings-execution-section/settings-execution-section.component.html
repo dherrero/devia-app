@@ -222,6 +222,25 @@
       }
     </div>
   }
+  <div class="cross-agent checkpoint-settings">
+    <h4>{{ 'modals.settings.checkpoint_heading' | translate }}</h4>
+    <div class="agent-option">
+      <dv-toggle
+        [ngModel]="checkpoint().enabled"
+        (ngModelChange)="setCheckpoint({ enabled: $event })"
+        [ariaLabel]="'modals.settings.checkpoint_enabled_label' | translate"
+      />
+      <span class="agent-option-label">{{ 'modals.settings.checkpoint_enabled_label' | translate }}</span>
+    </div>
+    <p class="hint inline">{{ 'modals.settings.checkpoint_hint' | translate }}</p>
+    @if (checkpoint().enabled) {
+      <div class="cross-agent-limits">
+        <label>{{ 'modals.settings.checkpoint_threshold' | translate }}
+          <dv-input type="number" [ngModel]="checkpoint().thresholdPercent" (ngModelChange)="setCheckpoint({ thresholdPercent: $event })" />
+        </label>
+      </div>
+    }
+  </div>
   <div class="cross-agent">
     <h4>{{ 'modals.settings.cross_agent_heading' | translate }}</h4>
     <div class="agent-option">

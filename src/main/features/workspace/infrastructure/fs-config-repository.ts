@@ -13,6 +13,7 @@ import {
   type TelegramIntegrationConfig,
 } from '../../../../shared/domain/config';
 import { normalizeCrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
+import { normalizeCheckpointSettings } from '../../../../shared/domain/checkpoint';
 
 const DIR_NAME = '.devia-app';
 const CONFIG_FILENAME = 'devia-app.config.json';
@@ -53,6 +54,7 @@ export class FsConfigRepository implements ConfigRepository {
         memory: mergeMemory(partial.memory),
         remoteControl: mergeRemoteControl(partial.remoteControl),
         crossAgent: normalizeCrossAgentConfig(partial.crossAgent),
+        checkpoint: normalizeCheckpointSettings(partial.checkpoint),
       };
       // Decrypt the bot token sealed on disk so callers always see plaintext.
       if (this.sealer) {
@@ -94,12 +96,17 @@ export class FsConfigRepository implements ConfigRepository {
       partial.crossAgent !== undefined
         ? normalizeCrossAgentConfig({ ...current.crossAgent, ...partial.crossAgent })
         : current.crossAgent;
+    const mergedCheckpoint =
+      partial.checkpoint !== undefined
+        ? normalizeCheckpointSettings({ ...current.checkpoint, ...partial.checkpoint })
+        : current.checkpoint;
     this.cache = {
       ...current,
       ...partial,
       memory: mergedMemory,
       remoteControl: mergedRemoteControl,
       ...(mergedCrossAgent !== undefined && { crossAgent: mergedCrossAgent }),
+      ...(mergedCheckpoint !== undefined && { checkpoint: mergedCheckpoint }),
     };
     // 0600: the config holds the Telegram token; chmod also fixes files created before.
     fs.writeFileSync(this.configPath(), JSON.stringify(this.toDisk(this.cache), null, 2), { mode: 0o600 });
