@@ -33,7 +33,7 @@ function cleanDescription(body: string, id: string): string {
 export function parseGuardFile(text: string, fileName: string): ParsedGuardFile {
   void fileName;
   if (typeof text !== 'string') return { error: 'the file is not text' };
-  const lines = text.replace(/^﻿/, '').replace(/\r\n/g, '\n').split('\n');
+  const lines = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').split('\n');
   if (lines[0]?.trim() !== '---') return { error: 'it must start with a --- frontmatter line' };
   const end = lines.findIndex((l, i) => i > 0 && l.trim() === '---');
   if (end < 0) return { error: 'the frontmatter is never closed with ---' };
