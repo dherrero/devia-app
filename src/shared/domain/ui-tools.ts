@@ -23,6 +23,7 @@ export type UiToolName =
   | 'skill'
   | 'send_file'
   | 'spawn_agent'
+  | 'review_dual'
   | 'assign_agents';
 
 export const UI_TOOL_NAMES: readonly UiToolName[] = [
@@ -36,6 +37,7 @@ export const UI_TOOL_NAMES: readonly UiToolName[] = [
   'skill',
   'send_file',
   'spawn_agent',
+  'review_dual',
   'assign_agents',
 ] as const;
 
@@ -58,6 +60,8 @@ export const UI_TOOL_KIND: Record<UiToolName, UiToolKind> = {
   send_file: 'fire_and_forget',
   // Blocking, but nobody clicks: the main process runs a worker and answers when it ends.
   spawn_agent: 'blocking',
+  // Blocking, served by the main process like `spawn_agent`: two reviewers run, then it answers (S-69).
+  review_dual: 'blocking',
   // Blocking, drawn as a card in the desktop app (S-56): which agent runs which role.
   assign_agents: 'blocking',
 };
@@ -67,7 +71,7 @@ export const UI_TOOL_KIND: Record<UiToolName, UiToolKind> = {
  * the user (S-56 `spawn_agent`). They must never arm the runner's question
  * timer: they wait for work, not for a person.
  */
-const SERVER_HANDLED: readonly UiToolName[] = ['spawn_agent'];
+const SERVER_HANDLED: readonly UiToolName[] = ['spawn_agent', 'review_dual'];
 
 export function isServerHandledUiTool(name: UiToolName): boolean {
   return SERVER_HANDLED.includes(name);
@@ -519,6 +523,35 @@ export function normalizeSpawnAgentInput(input: unknown): SpawnAgentInput | null
 }
 
 // ---------------------------------------------------------------------------
+// devia_review_dual (S-69)
+// ---------------------------------------------------------------------------
+
+export interface ReviewDualInput {
+  taskId: string;
+  /** Where the work starts; absent = merge-base with the default branch. */
+  baseSha?: string;
+}
+
+const BASE_SHA_RE = /^[0-9a-f]{7,40}$/i;
+
+/**
+ * `{ taskId, baseSha? }`, or null when either is unusable. `baseSha` reaches a
+ * git command line, so it must be a bare commit hash: anything else (a flag, a
+ * revision expression, a path) is rejected, never repaired. Never throws.
+ */
+export function normalizeReviewDualInput(input: unknown): ReviewDualInput | null {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) return null;
+  const record = input as Record<string, unknown>;
+  const taskId = typeof record['taskId'] === 'string' ? record['taskId'].trim() : '';
+  if (!TASK_ID_RE.test(taskId)) return null;
+  if (record['baseSha'] === undefined) return { taskId };
+  if (typeof record['baseSha'] !== 'string') return null;
+  const baseSha = record['baseSha'].trim();
+  if (!BASE_SHA_RE.test(baseSha)) return null;
+  return { taskId, baseSha: baseSha.toLowerCase() };
+}
+
+// ---------------------------------------------------------------------------
 // devia_assign_agents (S-56)
 // ---------------------------------------------------------------------------
 
@@ -561,6 +594,8 @@ export function normalizeUiToolInput(tool: UiToolName, input: unknown): unknown 
       return normalizeSendFileInput(input);
     case 'spawn_agent':
       return normalizeSpawnAgentInput(input);
+    case 'review_dual':
+      return normalizeReviewDualInput(input);
     case 'assign_agents':
       return normalizeAssignAgentsInput(input);
     case 'ask_user':

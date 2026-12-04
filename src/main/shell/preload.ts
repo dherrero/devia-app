@@ -282,6 +282,12 @@ const bridge: DeviaBridge = {
     notifyOs:             (title, body)    => ipcRenderer.invoke('sdd:notify-os', title, body),
   },
 
+  // Dual review setting per project (S-69).
+  dualReview: {
+    get: (projectPath) => ipcRenderer.invoke('cross-agent:dual-review:get', projectPath),
+    set: (projectPath, value) => ipcRenderer.invoke('cross-agent:dual-review:set', projectPath, value),
+  },
+
   // Verification commands per project (S-68).
   verification: {
     get: (projectPath) => ipcRenderer.invoke('verification:get', projectPath),

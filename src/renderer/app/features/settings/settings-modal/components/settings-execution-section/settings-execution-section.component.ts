@@ -8,13 +8,14 @@ import type { DetectedAgentView } from '../../../../../../types/devia';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 import type { AgentForm } from '../../models/settings-forms.model';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from '../../../../../../../shared/domain/cross-agent-config';
+import { SettingsDualReviewSectionComponent } from '../settings-dual-review-section/settings-dual-review-section.component';
 import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCrossAgent, type CrossAgentPatch } from './settings-execution-section.utils';
 
 @Component({
   selector: 'ds-settings-execution-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, AlertComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, ToggleComponent, TooltipDirective, TranslateModule],
+  imports: [FormsModule, SettingsDualReviewSectionComponent, AlertComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, ToggleComponent, TooltipDirective, TranslateModule],
   templateUrl: './settings-execution-section.component.html',
   styleUrl: './settings-execution-section.component.scss',
 })
@@ -27,6 +28,8 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
   readonly agents = input<DetectedAgentView[]>([]);
   readonly loadingAgents = input(true);
   readonly selectedAgentId = input(DEFAULT_AGENT_ID);
+  /** S-69: the selected project, for the per-project dual review setting. */
+  readonly project = input('');
   readonly agentForm = model.required<AgentForm>();
   readonly autoContinueSessions = model<Record<string, boolean>>({});
   /** S-56: workers of other agents. Two-way with the modal, saved by its Save button. */

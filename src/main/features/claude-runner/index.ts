@@ -179,6 +179,10 @@ export interface ClaudeRunnerDeps {
   assignAgents?: import('./application/run-instruction.use-case').AssignAgentsPort;
   /** S-56: how many agents can take a worker right now (cached snapshot). */
   usableAgentCount?: () => number;
+  /** S-69: the two independent reviewers of `devia_review_dual`; absent ⇒ the tool is never offered. */
+  reviewDual?: (call: import('./application/run-instruction.use-case').ReviewDualCall) => Promise<string>;
+  /** S-69: the project's dual-review mode. */
+  dualReviewMode?: (project: string) => import('../../../shared/domain/dual-review').DualReviewMode;
   /** S-56: cancels the workers of a controller run when it ends. */
   cancelWorkers?: (parentKey: string) => number;
   /** Notified after a session reset (the run mode goes back to its default). */
@@ -236,6 +240,8 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     ...(deps.remoteRelayConnected !== undefined && { remoteRelayConnected: deps.remoteRelayConnected }),
     ...(deps.spawnWorker !== undefined && { spawnWorker: deps.spawnWorker }),
     ...(deps.usableAgentCount !== undefined && { usableAgentCount: deps.usableAgentCount }),
+    ...(deps.reviewDual !== undefined && { reviewDual: deps.reviewDual }),
+    ...(deps.dualReviewMode !== undefined && { dualReviewMode: deps.dualReviewMode }),
     ...(deps.assignAgents !== undefined && { assignAgents: deps.assignAgents }),
     ...(deps.cancelWorkers !== undefined && { cancelWorkers: deps.cancelWorkers }),
     ...(deps.isLiveSessionWorktree !== undefined && { isLiveSessionWorktree: deps.isLiveSessionWorktree }),

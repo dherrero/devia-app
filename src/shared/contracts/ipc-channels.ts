@@ -127,6 +127,8 @@ export const IPC = {
   workerCancel:    'worker:cancel',
   workerCancelAll: 'worker:cancel-all',
   workerList:      'worker:list',
+  crossAgentDualReviewGet: 'cross-agent:dual-review:get',
+  crossAgentDualReviewSet: 'cross-agent:dual-review:set',
 
   // Integrated terminal (one PTY per project)
   terminalStart:   'terminal:start',

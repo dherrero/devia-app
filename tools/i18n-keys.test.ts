@@ -195,7 +195,10 @@ describe('round trip against the real files', () => {
     //   translated in every language, so it adds no gap.
     // 383 → 385: +2 sdd.event.verified / verification_failed (S-68, es/en only; S-27 translates).
     // 385 → 406: +21 for the task verification settings, card badge and receipt (S-68, es/en only; S-27 translates).
-    expect(Object.keys(missing).length).toBe(406);
+    // 406 → 412: +6 for the dual-review receipt on tasks (S-69, es/en only; S-27 translates).
+    // 412 → 421: +9 for the dual review settings (S-69, es/en only; S-27 translates).
+    // 421 → 422: +1 for the reviewed range on the dual-review receipt (S-69, es/en only; S-27 translates).
+    expect(Object.keys(missing).length).toBe(422);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

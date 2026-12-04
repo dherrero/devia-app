@@ -44,6 +44,8 @@ export interface SddIpcDeps {
   notifications: NotificationStore;
   /** Created here so onBeforeQuit can tear it down. */
   watcherRef: { current: KanbanWatcher | null };
+  /** Filled with the use case that emits renderer events, for the receipt sink. */
+  useCaseRef?: { current: KanbanUseCase | null };
 }
 
 export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
@@ -96,6 +98,8 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
       });
     },
   });
+
+  if (deps.useCaseRef) deps.useCaseRef.current = useCase;
 
   const prepare = new PrepareUseCase(useCase);
   const watcher = new KanbanWatcher(store, (abs) => emitChanged(abs));

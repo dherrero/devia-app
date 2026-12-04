@@ -167,3 +167,18 @@ describe('send_file (S-32 T-368)', () => {
     expect(buildUiFallbackHint(['ask_user', 'plan_approve', 'request_review', 'confirm'], { mode: 'apply' })).toBeNull();
   });
 });
+
+describe('review_dual hint (S-69)', () => {
+  it('is announced only when the tool is offered', () => {
+    expect(buildUiToolsHint(['todo']) as string).not.toContain('devia_review_dual');
+    expect(buildUiToolsHint(['todo', 'review_dual']) as string).toContain('devia_review_dual');
+  });
+
+  it('tells the agent to commit first, to treat incomplete as NOT reviewed and never to approve it itself', () => {
+    const hint = buildUiToolsHint(['review_dual']) as string;
+    expect(hint).toMatch(/COMMIT/);
+    expect(hint).toMatch(/incomplete/);
+    expect(hint).toMatch(/NOT reviewed/);
+    expect(hint).toMatch(/never approve it yourself/i);
+  });
+});
