@@ -1,7 +1,7 @@
 # Guards
 
 Status: implemented (rule engine, settings, run hook, thread message and Telegram line; only tested with fakes, never with a real agent)
-Verified: PENDING
+Verified: b3d898ddabd42cb94fee91e1429479e97cdac881
 
 ## Purpose
 
