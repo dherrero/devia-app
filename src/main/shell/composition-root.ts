@@ -320,6 +320,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const skillsFeature = buildSkillsFeature({
     config,
     snapshot: snapshotFeature.create,
+    audit: auditLog,
   });
 
   // E-DSK-12: built before the array so its purger can be injected into

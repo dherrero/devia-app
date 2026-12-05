@@ -87,6 +87,8 @@ import type {
 } from '../domain/queue';
 import type {
   DiscoverSkillsRequest,
+  SkillAuditRequest,
+  SkillAuditResult,
   DiscoverSkillsResult,
   InstallSkillsRequest,
   ListSkillsResult,
@@ -416,6 +418,8 @@ export interface DeviaBridge {
   installSkills(req: InstallSkillsRequest): Promise<SkillsRunResult>;
   removeSkill(req: RemoveSkillRequest): Promise<SkillsRunResult>;
   discoverSkills(req: DiscoverSkillsRequest): Promise<DiscoverSkillsResult>;
+  /** S-72: audit the skills of a discovery before installing them. */
+  auditSkills(req: SkillAuditRequest): Promise<SkillAuditResult>;
   cancelSkillDiscovery(discoveryId: string): Promise<{ ok: boolean }>;
 
   // CLI adapters

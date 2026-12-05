@@ -131,6 +131,7 @@ const bridge: DeviaBridge = {
   installSkills:        (req)             => ipcRenderer.invoke('skills:install', req),
   removeSkill:          (req)             => ipcRenderer.invoke('skills:remove', req),
   discoverSkills:       (req)             => ipcRenderer.invoke('skills:discover', req),
+  auditSkills:          (req)             => ipcRenderer.invoke('skills:audit', req),
   cancelSkillDiscovery: (id)              => ipcRenderer.invoke('skills:cancel-discovery', id),
 
   // CLI adapters

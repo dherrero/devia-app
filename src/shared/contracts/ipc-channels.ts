@@ -144,6 +144,7 @@ export const IPC = {
   skillsRemove:    'skills:remove',
   skillsDiscover:        'skills:discover',
   skillsCancelDiscovery: 'skills:cancel-discovery',
+  skillsAudit:           'skills:audit',
 
   // Project tree (file explorer with git status overlay)
   projectTreeList: 'projectTree:list',
