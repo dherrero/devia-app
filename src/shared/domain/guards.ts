@@ -89,7 +89,7 @@ export const BUILTIN_GUARDS: readonly GuardRule[] = Object.freeze([
     id: 'destructive-shell',
     description: 'A recursive force delete of the root, the home folder, a wildcard or the parent folder',
     kind: 'shell',
-    pattern: '\\brm\\s+-[a-z]*(?:r[a-z]*f|f[a-z]*r)[a-z]*\\s+(?:--\\s+)?(?:/|~|\\$home|\\*|\\.{1,2})(?:\\s|/|$)',
+    pattern: '\\brm\\s+-(?=[a-z]*r)(?=[a-z]*f)[a-z]+\\s+(?:--\\s+)?["\']?(?:/|~|\\$home|\\*|\\.{1,2})\\*?["\']?(?:\\s|/|;|&|\\||$)',
     action: 'warn',
     builtin: true,
   },
@@ -154,6 +154,7 @@ export function normalizeGuardSettings(raw: unknown): GuardSettings {
 }
 
 const MAX_PATTERN = 200;
+const MAX_UNBOUNDED = 2;
 
 /**
  * A pattern is safe to run over hostile input when it compiles, is short and
@@ -172,6 +173,7 @@ export function isSafePattern(pattern: string): boolean {
 
   // frames[i]: does the open group contain an unbounded quantifier or an alternation?
   const frames: boolean[] = [];
+  let unbounded = 0;
   let inClass = false;
   for (let i = 0; i < pattern.length; i++) {
     const c = pattern[i] as string;
@@ -196,6 +198,8 @@ export function isSafePattern(pattern: string): boolean {
       continue;
     }
     if (c === '*' || c === '+' || (c === '{' && /^\{\d+,\d*\}/.test(pattern.slice(i)))) {
+      // Adjacent unbounded quantifiers multiply (`.*.*.*x` is cubic): at most two per pattern.
+      if (++unbounded > MAX_UNBOUNDED) return false;
       if (frames.length > 0) frames[frames.length - 1] = true;
       continue;
     }
@@ -266,6 +270,16 @@ export interface GuardTriggeredEvent {
 }
 
 const MAX_JUDGED = 4096;
+/** Beyond this the text is judged in overlapping windows (head and tail included), so padding cannot hide a command. */
+const MAX_SCANNED = 65536;
+
+function windows(text: string): string[] {
+  if (text.length <= MAX_JUDGED) return [text];
+  const scanned = text.length > MAX_SCANNED ? text.slice(0, MAX_SCANNED / 2) + '\n' + text.slice(-MAX_SCANNED / 2) : text;
+  const out: string[] = [];
+  for (let at = 0; at < scanned.length; at += MAX_JUDGED / 2) out.push(scanned.slice(at, at + MAX_JUDGED));
+  return out;
+}
 
 function normalizePath(path: string): string {
   const parts: string[] = [];
@@ -299,13 +313,15 @@ export function evaluateGuards(input: {
     return hits;
   }
 
-  const judged = (call.kind === 'shell' ? call.command : call.path)?.slice(0, MAX_JUDGED);
-  if (judged !== undefined) {
+  const judgedText = call.kind === 'shell' ? call.command : call.path;
+  if (judgedText !== undefined) {
+    const parts = windows(judgedText);
     for (const rule of input.rules) {
       if (rule.kind !== call.kind) continue;
       let matched = false;
       try {
-        matched = new RegExp(rule.pattern, 'i').test(judged);
+        const re = new RegExp(rule.pattern, 'i');
+        matched = parts.some((part) => re.test(part));
       } catch {
         matched = false;
       }

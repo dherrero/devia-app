@@ -107,7 +107,7 @@ export class FsConfigRepository implements ConfigRepository {
         ? normalizeGuardSettings({
             ...current.guards,
             ...partial.guards,
-            rules: { ...current.guards?.rules, ...partial.guards.rules },
+            rules: { ...current.guards?.rules, ...partial.guards?.rules },
           })
         : current.guards;
     this.cache = {

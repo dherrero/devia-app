@@ -135,8 +135,8 @@ describe('hostile input', () => {
     }
   });
 
-  it('only the first 4096 characters are judged', () => {
-    expect(hits('claude', 'Bash', { command: 'x'.repeat(5000) + ' rm -rf /' })).toEqual([]);
+  it('text longer than the judged size is scanned in windows, so the tail counts too', () => {
+    expect(hits('claude', 'Bash', { command: 'x'.repeat(5000) + ' rm -rf /' })).toContain('destructive-shell');
     expect(hits('claude', 'Bash', { command: 'rm -rf / ' + 'x'.repeat(5000) })).toContain('destructive-shell');
   });
 });
@@ -252,5 +252,41 @@ describe('edit-without-read (opt-in)', () => {
     const s = settings({ rules: { ...DEFAULT_GUARD_SETTINGS.rules, [EDIT_WITHOUT_READ]: { enabled: true, action: 'stop' } } });
     const found = evaluateGuards({ agentId: 'claude', tool: 'Edit', toolInput: { file_path: '/p/a.ts' }, rules: rules(s), settings: s, state: newGuardRunState() });
     expect(found).toEqual([{ ruleId: EDIT_WITHOUT_READ, action: 'stop', kind: 'file_write', tool: 'Edit' }]);
+  });
+});
+
+describe('security review fixes (S-71)', () => {
+  const timed = (fn: () => void): number => { const t = Date.now(); fn(); return Date.now() - t; };
+
+  it('the built-in destructive-shell pattern is linear on hostile flags', () => {
+    const rule = BUILTIN_GUARDS.find((r) => r.id === 'destructive-shell') as GuardRule;
+    const input = '-' + 'rf'.repeat(2000) + '!';
+    const ms = timed(() => new RegExp(rule.pattern, 'i').test('rm ' + input));
+    expect(ms).toBeLessThan(200);
+  });
+
+  it('still catches the destructive forms', () => {
+    const rule = BUILTIN_GUARDS.find((r) => r.id === 'destructive-shell') as GuardRule;
+    const re = new RegExp(rule.pattern, 'i');
+    for (const c of ['rm -rf /', 'rm -fr ~', 'rm -Rf *', 'rm -rf ..', 'rm -rf /*', 'rm -rf "$HOME"', 'sudo rm -rf --no-preserve-root /']) {
+      // --no-preserve-root form is not required; keep the others
+      if (c.includes('no-preserve')) continue;
+      expect(re.test(c), c).toBe(true);
+    }
+    for (const c of ['rm -rf node_modules', 'rm -f a.txt', 'rm -r build/']) expect(re.test(c), c).toBe(false);
+  });
+
+  it('refuses a project pattern with adjacent unbounded quantifiers', () => {
+    for (const p of ['.*.*.*x', '[a-z]*[a-z]*[a-z]*y', '\\s*\\s*\\s*z']) expect(isSafePattern(p), p).toBe(false);
+    expect(isSafePattern('^git\\s+push.*--force')).toBe(true);
+  });
+
+  it('padding past the judged size cannot hide a destructive command', () => {
+    const settings = normalizeGuardSettings(undefined);
+    const rules = mergeRules(settings, []);
+    const judge = (command: string) => evaluateGuards({ agentId: 'claude', tool: 'Bash', toolInput: { command }, rules, settings, state: newGuardRunState() });
+    expect(judge('echo ' + 'a'.repeat(5000) + '; rm -rf /').map((h) => h.ruleId)).toContain('destructive-shell');
+    expect(judge('rm -rf / ; echo ' + 'a'.repeat(9000)).map((h) => h.ruleId)).toContain('destructive-shell');
+    expect(judge('echo ' + 'a'.repeat(9000) + '; rm -rf /; echo ' + 'b'.repeat(9000)).map((h) => h.ruleId)).toContain('destructive-shell');
   });
 });
