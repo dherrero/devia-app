@@ -308,16 +308,18 @@ export class MemoryStore {
   reviewSessions(
     scope: MemoryScope,
     projectPath: string | undefined,
-    ids: string[],
+    items: Array<{ id: string; endedAt?: number }>,
     action: 'approve' | 'discard',
   ): { done: string[]; missing: string[] } {
     const doc = this.loadFresh(scope, projectPath);
     const done: string[] = [];
     const missing: string[] = [];
-    for (const id of ids) {
+    for (const { id, endedAt } of items) {
       const idx = doc.sessions.findIndex((s) => s.id === id && s.unreviewed === true);
       const current = doc.sessions[idx];
-      if (idx === -1 || !current) {
+      // A decision binds to the version the user saw: an agent that rewrites the summary
+      // after it was listed bumps `endedAt`, so a stale approval or discard lands here.
+      if (idx === -1 || !current || current.endedAt !== endedAt) {
         missing.push(id);
         continue;
       }

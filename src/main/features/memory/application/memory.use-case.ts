@@ -358,10 +358,15 @@ export class MemoryUseCase {
   reviewSessions(
     scope: MemoryScope,
     projectPath: string | undefined,
-    ids: string[],
+    items: Array<{ id: string; endedAt?: number }>,
     action: 'approve' | 'discard',
   ): { done: string[]; missing: string[] } {
-    const wanted = Array.isArray(ids) ? ids.filter((i): i is string => typeof i === 'string').slice(0, 200) : [];
+    const wanted = Array.isArray(items)
+      ? items
+          .filter((i) => i !== null && typeof i === 'object' && typeof i.id === 'string')
+          .map((i) => ({ id: i.id, ...(typeof i.endedAt === 'number' && { endedAt: i.endedAt }) }))
+          .slice(0, 200)
+      : [];
     if (wanted.length === 0) return { done: [], missing: [] };
     return this.store.reviewSessions(scope, projectPath, wanted, action);
   }

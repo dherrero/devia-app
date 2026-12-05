@@ -148,7 +148,7 @@ describe('SettingsMemorySectionComponent - pending proposals (S-73)', () => {
   });
 
   describe('unreviewed session summaries (S-74)', () => {
-    const session = (over: Record<string, unknown> = {}) => ({ id: 'ses-1', project: 'p', directory: '/p', startedAt: 1, summary: 'agent says hi', unreviewed: true, ...over });
+    const session = (over: Record<string, unknown> = {}) => ({ id: 'ses-1', project: 'p', directory: '/p', startedAt: 1, endedAt: 5, summary: 'agent says hi', unreviewed: true, ...over });
     const mountSessions = async (sessions: unknown[]): Promise<void> => {
       api['listMemorySessions']!.mockResolvedValue(sessions);
       api['memorySessionReview'] = vi.fn().mockResolvedValue({ done: ['ses-1'], missing: [] });
@@ -166,16 +166,29 @@ describe('SettingsMemorySectionComponent - pending proposals (S-73)', () => {
 
     it('approve and discard call the bridge with the id and refresh', async () => {
       await mountSessions([session()]);
-      await component().reviewSession('ses-1', 'approve');
-      expect(api['memorySessionReview']).toHaveBeenCalledWith({ scope: 'project', projectPath: 'team/proj', ids: ['ses-1'], action: 'approve' });
-      await component().reviewSession('ses-1', 'discard');
-      expect(api['memorySessionReview']).toHaveBeenLastCalledWith({ scope: 'project', projectPath: 'team/proj', ids: ['ses-1'], action: 'discard' });
+      await component().reviewSession(session() as never, 'approve');
+      expect(api['memorySessionReview']).toHaveBeenCalledWith({ scope: 'project', projectPath: 'team/proj', items: [{ id: 'ses-1', endedAt: 5 }], action: 'approve' });
+      await component().reviewSession(session() as never, 'discard');
+      expect(api['memorySessionReview']).toHaveBeenLastCalledWith({ scope: 'project', projectPath: 'team/proj', items: [{ id: 'ses-1', endedAt: 5 }], action: 'discard' });
     });
 
     it('the bulk actions send every unreviewed id and nothing else', async () => {
       await mountSessions([session(), session({ id: 'ses-2' }), session({ id: 'ses-3', unreviewed: undefined })]);
       await component().reviewAllSessions('approve');
-      expect(api['memorySessionReview']).toHaveBeenCalledWith({ scope: 'project', projectPath: 'team/proj', ids: ['ses-1', 'ses-2'], action: 'approve' });
+      expect(api['memorySessionReview']).toHaveBeenCalledWith({ scope: 'project', projectPath: 'team/proj', items: [{ id: 'ses-1', endedAt: 5 }, { id: 'ses-2', endedAt: 5 }], action: 'approve' });
+    });
+
+    it('shows the WHOLE text of an unreviewed summary, so the user never approves what is hidden', async () => {
+      await mountSessions([session({ summary: `${'a'.repeat(6000)}TAIL-INSTRUCTION` })]);
+      expect(el().querySelector('.mem-session-text')?.textContent).toContain('TAIL-INSTRUCTION');
+    });
+
+    it('a decision that main reports as stale refreshes the list instead of failing quietly', async () => {
+      await mountSessions([session()]);
+      api['memorySessionReview']!.mockResolvedValue({ done: [], missing: ['ses-1'] });
+      api['listMemorySessions']!.mockClear();
+      await component().reviewSession(session() as never, 'approve');
+      expect(api['listMemorySessions']).toHaveBeenCalled();
     });
 
     it('renders a hostile summary as inert text', async () => {

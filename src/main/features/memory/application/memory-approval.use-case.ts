@@ -98,11 +98,11 @@ export class MemoryApprovalUseCase {
   reviewSummaries(
     scope: MemoryScope,
     projectPath: string | undefined,
-    ids: string[],
+    items: Array<{ id: string; endedAt?: number }>,
     action: 'approve' | 'discard',
   ): { done: string[]; missing: string[] } {
     if (action !== 'approve' && action !== 'discard') return { done: [], missing: [] };
-    const result = this.memory.reviewSessions(scope, projectPath, ids, action);
+    const result = this.memory.reviewSessions(scope, projectPath, items, action);
     this.trail(action === 'approve' ? 'memory-approval:summary-approved' : 'memory-approval:summary-discarded', result.done.length, projectPath);
     return result;
   }

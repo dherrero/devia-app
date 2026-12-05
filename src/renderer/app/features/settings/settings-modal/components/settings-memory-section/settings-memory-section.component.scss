@@ -150,3 +150,4 @@
 
 .mem-session-unreviewed { border-left: 3px solid var(--dv-warn, #e0a800); padding-left: 0.5rem; }
 .mem-session-flag { font-size: 0.7rem; color: var(--dv-warn, #e0a800); }
+.mem-session-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; max-height: 14rem; overflow: auto; }

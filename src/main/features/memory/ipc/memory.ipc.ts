@@ -106,9 +106,9 @@ export function registerMemoryIpc(ctx: FeatureContext, deps: MemoryIpcDeps): voi
     const none = { done: [] as string[], missing: [] as string[] };
     if (args === null || typeof args !== 'object') return none;
     const { scope, projectPath } = pendingTarget(args);
-    const { ids, action } = args as { ids?: unknown; action?: unknown };
-    if ((scope === 'project' && !projectPath) || !Array.isArray(ids) || (action !== 'approve' && action !== 'discard')) return none;
-    const result = deps.approval.reviewSummaries(scope, projectPath, ids as string[], action);
+    const { items, action } = args as { items?: unknown; action?: unknown };
+    if ((scope === 'project' && !projectPath) || !Array.isArray(items) || (action !== 'approve' && action !== 'discard')) return none;
+    const result = deps.approval.reviewSummaries(scope, projectPath, items as Array<{ id: string; endedAt?: number }>, action);
     refresh(scope, projectPath);
     return result;
   });
