@@ -34,6 +34,8 @@ import type { UiToolName } from '../../../../../shared/domain/ui-tools';
 import { SettingsRemoteSectionComponent } from './components/settings-remote-section/settings-remote-section.component';
 import { SettingsWorkspaceSectionComponent } from './components/settings-workspace-section/settings-workspace-section.component';
 import { DEFAULT_CROSS_AGENT_CONFIG, normalizeCrossAgentConfig, type CrossAgentConfig } from '../../../../../shared/domain/cross-agent-config';
+import { normalizeGuardSettings, type GuardSettings } from '../../../../../shared/domain/guards';
+import { DEFAULT_CHECKPOINT_SETTINGS, normalizeCheckpointSettings, type CheckpointSettings } from '../../../../../shared/domain/checkpoint';
 
 function isDarkTheme(theme: Theme): boolean {
   return theme === 'dark' || theme === 'navy-dark';
@@ -184,6 +186,8 @@ export class SettingsModalComponent implements OnInit {
     uiTools: this.uiToolsEnabled(),
     autoContinue: this.autoContinueSessions(),
     crossAgent: this.crossAgent(),
+    checkpoint: this.checkpoint(),
+    guards: this.guards(),
     remote: this.remoteForm(),
     // Appearance is applied live (localStorage) but reverts on close-without-save.
     // Tracking it here marks the form dirty so Save enables and commits it.
@@ -213,6 +217,8 @@ export class SettingsModalComponent implements OnInit {
 
   /** S-56: workers of other agents (off by default). */
   readonly crossAgent = signal<CrossAgentConfig>({ ...DEFAULT_CROSS_AGENT_CONFIG });
+  readonly checkpoint = signal<CheckpointSettings>({ ...DEFAULT_CHECKPOINT_SETTINGS });
+  readonly guards = signal<GuardSettings>(normalizeGuardSettings(undefined));
 
   /** Per-agent switch: resume a session cut short by the account's usage limit. */
   readonly autoContinueSessions = signal<Record<string, boolean>>({});
@@ -262,6 +268,8 @@ export class SettingsModalComponent implements OnInit {
     this.uiToolsEnabled.set({ ...(cfg.uiTools?.enabled ?? {}) });
     this.autoContinueSessions.set({ ...(cfg.autoContinueSessions ?? {}) });
     this.crossAgent.set(normalizeCrossAgentConfig(cfg.crossAgent));
+    this.checkpoint.set(normalizeCheckpointSettings(cfg.checkpoint));
+    this.guards.set(normalizeGuardSettings(cfg.guards));
 
     // E-DSK-14: hydrate the remote-control form (the remote section loads the
     // current connection status itself when mounted).
@@ -367,6 +375,8 @@ export class SettingsModalComponent implements OnInit {
         uiTools: { enabled: this.uiToolsEnabled() },
         autoContinueSessions: this.autoContinueSessions(),
         crossAgent: this.crossAgent(),
+        checkpoint: this.checkpoint(),
+        guards: this.guards(),
         // S-1: persist the memory toggles, preserving engramImported/at.
         memory: {
           ...persistedMemory,

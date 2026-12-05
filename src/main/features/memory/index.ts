@@ -60,6 +60,8 @@ export interface MemoryFeatureBuilt {
     sessionId?: string,
     agentId?: string,
   ) => void;
+  /** S-70: stores a checkpoint brief as a plain session summary of the project. */
+  readonly saveCheckpoint: (projectPath: string, content: string) => boolean;
   /** S-2 F3.4: fresh rich summary a specific agent recorded for a session. */
   readonly recentHandoffSummary: (
     projectPath: string,
@@ -132,6 +134,11 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
         ...(startedAt !== undefined && { startedAt }),
         ...(agentId !== undefined && { agentId }),
       });
+    },
+    /** S-70: a checkpoint is a plain (non-auto) session summary, so `mem_context` and the pre-injection can read it. */
+    saveCheckpoint: (projectPath: string, content: string): boolean => {
+      useCase.sessionSummary({ content, projectPath });
+      return true;
     },
     saveMemoryHandoff: (projectPath: string, content: string, sessionId?: string, agentId?: string): void => {
       useCase.sessionSummary({

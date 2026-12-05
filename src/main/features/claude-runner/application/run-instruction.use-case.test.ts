@@ -74,6 +74,8 @@ import type {
 import type { TechDetector } from '../../workspace/domain/ports';
 import type { DeviaConfig } from '../../../../shared/domain/config';
 import type { AgentAuditLog, AuditEntry } from '../../security/audit-log';
+import type { ToolGuard } from '../../../shared/ports';
+import type { GuardHit } from '../../../../shared/domain/guards';
 import type { RunId } from '../../../../shared/domain/agent';
 import type { ChatMessage } from '../../../../shared/domain/chat';
 import type { PersistedSession } from '../../../../shared/domain/session';
@@ -324,6 +326,8 @@ interface BuildExtras {
   /** S-53 phase 2: the persisted session's own agent. */
   sessionAgentId?: (project: string, sessionId: string) => string | null | undefined;
   kanbanMcpServer?: (projectAbs: string) => McpServerConfig;
+  /** S-71: judges each tool call; a `stop` hit ends the run. */
+  toolGuard?: ToolGuard;
   memoryMcpServer?: (projectAbs: string, agentId?: string) => McpServerConfig;
   codeGraphMcpServer?: (projectAbs: string, agentId?: string) => McpServerConfig | null;
   codeGraphProtocol?: (args: { serverRegistered: boolean }) => string | null;
@@ -394,6 +398,7 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
     outbox: extras.outbox ?? new FakeOutbox(),
     tech: new FakeTech(),
     auditLog: audit,
+    ...(extras.toolGuard ? { toolGuard: extras.toolGuard } : {}),
     ...(extras.starterKits ? { starterKits: extras.starterKits } : {}),
     ...(extras.harnessCatalog ? { harnessCatalog: extras.harnessCatalog } : {}),
     ...(extras.kanbanMcpServer ? { kanbanMcpServer: extras.kanbanMcpServer } : {}),
@@ -751,6 +756,68 @@ describe('RunInstructionUseCase — remote origin (Telegram)', () => {
       expect(handlers.onQuestionAsk).toHaveBeenCalledOnce();
       expect(capture.answerSpy).not.toHaveBeenCalled();
     });
+  });
+});
+
+// ── S-71 — guards on tool calls ────────────────────────────────────────────
+
+describe('RunInstructionUseCase — guards (S-71)', () => {
+  const hit = (action: 'warn' | 'stop'): GuardHit => ({ ruleId: 'destructive-shell', action, kind: 'shell', tool: 'Bash' });
+  function guard(action: 'warn' | 'stop' | null): { guard: ToolGuard; inspect: ReturnType<typeof vi.fn>; endRun: ReturnType<typeof vi.fn> } {
+    const inspect = vi.fn(() => (action === null ? [] : [hit(action)]));
+    const endRun = vi.fn();
+    return { guard: { inspect, endRun }, inspect, endRun };
+  }
+
+  it('hands each new tool_use to the guard with the run and the call, after writing the audit entry', () => {
+    const g = guard(null);
+    const h = build({}, { toolGuard: g.guard });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    const capture = h.runner.last();
+    emitToolUse(capture, 't-1', 'Bash', { command: 'ls' });
+    emitToolUse(capture, 't-1', 'Bash', { command: 'ls' }); // the same call seen again
+    expect(g.inspect).toHaveBeenCalledTimes(1);
+    const [run, call] = g.inspect.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
+    expect(run).toMatchObject({ project: 'proj-a', agentId: 'fake-agent' });
+    expect(typeof run['projectCheckout']).toBe('string');
+    expect(call).toEqual({ name: 'Bash', input: { command: 'ls' } });
+    expect(h.audit.readLast(10)).toHaveLength(1);
+  });
+
+  it('a stop hit ends the run once with the reason guard, even if later calls hit too', () => {
+    const g = guard('stop');
+    const h = build({}, { toolGuard: g.guard });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    const capture = h.runner.last();
+    emitToolUse(capture, 't-1', 'Bash', { command: 'rm -rf /' });
+    emitToolUse(capture, 't-2', 'Bash', { command: 'rm -rf /' });
+    expect(capture.killSpy).toHaveBeenCalledTimes(1);
+    expect(capture.killSpy).toHaveBeenCalledWith('guard');
+    expect(h.audit.readLast(10)).toHaveLength(2);
+  });
+
+  it('a warn hit never ends the run', () => {
+    const g = guard('warn');
+    const h = build({}, { toolGuard: g.guard });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    emitToolUse(h.runner.last(), 't-1', 'Bash', { command: 'rm -rf /' });
+    expect(h.runner.last().killSpy).not.toHaveBeenCalled();
+  });
+
+  it('a guard that throws does not break the run or its audit', () => {
+    const h = build({}, { toolGuard: { inspect: () => { throw new Error('boom'); }, endRun: () => undefined } });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    expect(() => emitToolUse(h.runner.last(), 't-1', 'Bash', { command: 'ls' })).not.toThrow();
+    expect(h.audit.readLast(10)).toHaveLength(1);
+    expect(h.runner.last().killSpy).not.toHaveBeenCalled();
+  });
+
+  it('tells the guard when the run ends', () => {
+    const g = guard(null);
+    const h = build({}, { toolGuard: g.guard });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    h.runner.last().handlers.onDone(0);
+    expect(g.endRun).toHaveBeenCalledTimes(1);
   });
 });
 

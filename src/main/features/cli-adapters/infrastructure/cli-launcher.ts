@@ -336,6 +336,7 @@ export class ChildProcessCliLauncher implements CliLauncher {
         const label =
           pendingCancelReason === 'user' ? 'Cancelado por ti.' :
           pendingCancelReason === 'idle' ? 'Cancelado por inactividad (5 min sin salida).' :
+          pendingCancelReason === 'guard' ? 'Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.' :
           'Cancelado: no respondiste a la pregunta en 5 minutos.';
         logger.onFail(label);
         handlers.onError(label, undefined, signal ?? undefined, pendingCancelReason);

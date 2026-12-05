@@ -57,6 +57,8 @@
             [(agentForm)]="agentForm"
             [(autoContinueSessions)]="autoContinueSessions"
             [(crossAgent)]="crossAgent"
+            [(checkpoint)]="checkpoint"
+            [(guards)]="guards"
             [project]="state.selectedProject() ?? ''"
             (agentSelected)="selectAgent($event)"
             (importSessions)="openSessionImport()"

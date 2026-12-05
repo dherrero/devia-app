@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import type { Feature, FeatureContext } from '../../shared/feature';
-import type { ConfigRepository, ReviewReceiptSink, SddProjectPurger } from '../../shared/ports';
+import type { BoardTransitionSink, ConfigRepository, ReviewReceiptSink, SddProjectPurger } from '../../shared/ports';
 import type { McpServerConfig } from '../../../shared/domain/mcp';
 import { KanbanStore } from './kanban/infrastructure/kanban-store';
 import type { KanbanUseCase } from './kanban/application/kanban.use-case';
@@ -42,6 +42,8 @@ export interface SddFeatureBuilt {
   readonly purger: SddProjectPurger;
   /** Records a dual-review receipt on a task (S-69), through the use case the UI watches. */
   readonly reviewReceipts: ReviewReceiptSink;
+  /** Binds the checkpoint feature (S-70): it is told whenever a task becomes done. */
+  readonly bindBoardTransitionSink: (sink: BoardTransitionSink) => void;
   /** Builds the bundled devia-kanban MCP server config for a project, so
    *  the Claude runner can deliver it via `--mcp-config` (T5). */
   readonly kanbanMcpServer: (projectAbs: string) => McpServerConfig;
@@ -55,6 +57,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
   const injector = new KanbanMcpInjector(deviaDir);
   const watcherRef: { current: KanbanWatcher | null } = { current: null };
   const useCaseRef: { current: KanbanUseCase | null } = { current: null };
+  const checkpointSinkRef: { current: BoardTransitionSink | null } = { current: null };
 
   // Remove the per-project board + bootstrap marker so recreating a
   // project at the same path is treated as first contact again. The
@@ -81,6 +84,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
         notifications,
         watcherRef,
         useCaseRef,
+        checkpointSinkRef,
       });
       registerVerificationIpc(ctx, deps.config);
     },
@@ -92,6 +96,9 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
   return {
     feature,
     purger,
+    bindBoardTransitionSink: (sink) => {
+      checkpointSinkRef.current = sink;
+    },
     reviewReceipts: {
       record: (projectAbs, taskId, receipt) => {
         const useCase = useCaseRef.current;

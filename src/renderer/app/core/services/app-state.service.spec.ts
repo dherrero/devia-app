@@ -28,6 +28,7 @@ const mockApi: Partial<ElectronApiService> = {
   onProcessStart: noop as any,
   onProcessEnd: noop as any,
   onSessionHandoff: noop as any,
+  onGuardTriggered: noop as any,
   onSessionReset: noop as any,
   onAutoResumeScheduled: noop as any,
   onAutoResumeCancelled: noop as any,

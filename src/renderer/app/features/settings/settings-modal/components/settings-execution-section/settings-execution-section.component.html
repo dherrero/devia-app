@@ -222,6 +222,58 @@
       }
     </div>
   }
+  <div class="cross-agent checkpoint-settings">
+    <h4>{{ 'modals.settings.checkpoint_heading' | translate }}</h4>
+    <div class="agent-option">
+      <dv-toggle
+        [ngModel]="checkpoint().enabled"
+        (ngModelChange)="setCheckpoint({ enabled: $event })"
+        [ariaLabel]="'modals.settings.checkpoint_enabled_label' | translate"
+      />
+      <span class="agent-option-label">{{ 'modals.settings.checkpoint_enabled_label' | translate }}</span>
+    </div>
+    <p class="hint inline">{{ 'modals.settings.checkpoint_hint' | translate }}</p>
+    @if (checkpoint().enabled) {
+      <div class="cross-agent-limits">
+        <label>{{ 'modals.settings.checkpoint_threshold' | translate }}
+          <dv-input type="number" [ngModel]="checkpoint().thresholdPercent" (ngModelChange)="setCheckpoint({ thresholdPercent: $event })" />
+        </label>
+      </div>
+    }
+  </div>
+  <div class="cross-agent guards-settings">
+    <h4>{{ 'modals.settings.guards_heading' | translate }}</h4>
+    <div class="agent-option">
+      <dv-toggle
+        [ngModel]="guards().enabled"
+        (ngModelChange)="setGuards({ enabled: $event })"
+        [ariaLabel]="'modals.settings.guards_enabled_label' | translate"
+      />
+      <span class="agent-option-label">{{ 'modals.settings.guards_enabled_label' | translate }}</span>
+    </div>
+    <p class="hint inline">{{ 'modals.settings.guards_hint' | translate }}</p>
+    @if (guards().enabled) {
+      @for (id of guardRuleIds; track id) {
+        <div class="agent-option">
+          <dv-toggle
+            [ngModel]="guards().rules[id]?.enabled"
+            (ngModelChange)="setGuards({ rule: { id: id, enabled: $event } })"
+            [ariaLabel]="'modals.settings.guards_rule_' + id | translate"
+          />
+          <span class="agent-option-label">{{ 'modals.settings.guards_rule_' + id | translate }}</span>
+          <dv-select
+            size="sm"
+            [ngModel]="guards().rules[id]?.action"
+            (ngModelChange)="setGuards({ rule: { id: id, action: $event } })"
+            [options]="[
+              { value: 'warn', label: 'modals.settings.guards_action_warn' | translate },
+              { value: 'stop', label: 'modals.settings.guards_action_stop' | translate }
+            ]">
+          </dv-select>
+        </div>
+      }
+    }
+  </div>
   <div class="cross-agent">
     <h4>{{ 'modals.settings.cross_agent_heading' | translate }}</h4>
     <div class="agent-option">

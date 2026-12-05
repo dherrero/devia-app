@@ -71,6 +71,8 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Prompt packs | partial | [prompt-packs](features/prompt-packs.md) | scanner and compose exist; no UI, no built-in packs, never selected in a run |
 | Built-in development method (Devia Method) | implemented | [starter-kits](features/starter-kits.md) | |
 | Workers of other agents for the method loop | implemented | [cross-agent](features/cross-agent.md) | S-56: off by default; tools `devia_assign_agents` (plan) and `devia_spawn_agent` (apply), worker bubbles, Telegram flow; not yet run with real agents |
+| Guards on risky tool calls | implemented | [guards](features/guards.md) | S-71: detects destructive shell, force-push, hard reset and secret-file writes of any agent after the call is emitted; warn or stop the run; project rules can only tighten; tested with fakes |
+| Clean-cut suggestions at kanban boundaries | implemented | [checkpoint](features/checkpoint.md) | S-70: banner, plan-card option and Telegram line at a closed task, an approved plan or a finished spec; never guesses an unknown context; only tested with fakes |
 | Dual review by two different agents | implemented | [cross-agent](features/cross-agent.md) | S-69: `devia_review_dual`, verdict computed from both STATUS reports, receipt on the task; per-project mode and reviewers in Settings; only exercised with fakes, not a closing gate |
 | Own code graph (6 languages) served over MCP and a `/graph` view | implemented | [code-graph](features/code-graph.md) | |
 | Sandboxed TypeScript scripts over MCP servers (code mode) | implemented | [code-mode](features/code-mode.md) | read-only v1 |

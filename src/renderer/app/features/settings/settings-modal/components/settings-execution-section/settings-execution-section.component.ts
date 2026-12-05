@@ -8,8 +8,10 @@ import type { DetectedAgentView } from '../../../../../../types/devia';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 import type { AgentForm } from '../../models/settings-forms.model';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from '../../../../../../../shared/domain/cross-agent-config';
+import { BUILTIN_GUARDS, EDIT_WITHOUT_READ, normalizeGuardSettings, type GuardSettings } from '../../../../../../../shared/domain/guards';
+import { DEFAULT_CHECKPOINT_SETTINGS, type CheckpointSettings } from '../../../../../../../shared/domain/checkpoint';
 import { SettingsDualReviewSectionComponent } from '../settings-dual-review-section/settings-dual-review-section.component';
-import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCrossAgent, type CrossAgentPatch } from './settings-execution-section.utils';
+import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCheckpoint, patchCrossAgent, patchGuards, type CheckpointPatch, type CrossAgentPatch, type GuardsPatch } from './settings-execution-section.utils';
 
 @Component({
   selector: 'ds-settings-execution-section',
@@ -34,9 +36,14 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
   readonly autoContinueSessions = model<Record<string, boolean>>({});
   /** S-56: workers of other agents. Two-way with the modal, saved by its Save button. */
   readonly crossAgent = model<CrossAgentConfig>({ ...DEFAULT_CROSS_AGENT_CONFIG });
+  /** S-70: suggest a clean cut at the kanban's natural boundaries. Two-way with the modal. */
+  readonly checkpoint = model<CheckpointSettings>({ ...DEFAULT_CHECKPOINT_SETTINGS });
   /** Emits the clicked agent id; the parent owns the selection (guards +
    *  re-hydration of the agent form). */
   readonly agentSelected = output<string>();
+  /** S-71: guards on tool calls. Two-way with the modal. */
+  readonly guards = model<GuardSettings>(normalizeGuardSettings(undefined));
+  readonly guardRuleIds = [...BUILTIN_GUARDS.map((r) => r.id), EDIT_WITHOUT_READ];
   /** S-20: open the agent session import wizard (shown for agents with an importer). */
   readonly importSessions = output<void>();
 
@@ -119,6 +126,14 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
 
   updateAgentForm<K extends keyof Omit<AgentForm, 'env'>>(key: K, value: AgentForm[K]): void {
     this.agentForm.update((form) => ({ ...form, [key]: value }));
+  }
+
+  setGuards(patch: GuardsPatch): void {
+    this.guards.update((current) => patchGuards(current, patch));
+  }
+
+  setCheckpoint(patch: CheckpointPatch): void {
+    this.checkpoint.update((current) => patchCheckpoint(current, patch));
   }
 
   setCrossAgent(patch: CrossAgentPatch): void {

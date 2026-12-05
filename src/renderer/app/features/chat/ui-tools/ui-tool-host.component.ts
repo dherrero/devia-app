@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { StepperComponent, StepperContentDirective, type StepperStep } from '@devia/ui';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -13,6 +13,7 @@ import {
   type PickResult,
   type PlanApproveResult,
 } from '../../../../../shared/domain/ui-tools';
+import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { UiAssignCardComponent, type AssignDecision } from './cards/ui-assign-card.component';
 import { UiConfirmCardComponent } from './cards/ui-confirm-card.component';
 import { UiPickCardComponent } from './cards/ui-pick-card.component';
@@ -32,6 +33,8 @@ export interface UiFollowUpRun {
   /** Shown in the thread as the user's message — Spanish. */
   displayText: string;
   mode: 'plan' | 'apply' | 'apply-yolo';
+  /** S-70: start the run in a FRESH session (the plan travels inlined, so nothing is lost). */
+  freshSession?: boolean;
 }
 
 /** Tools whose card this host draws. `request_review` is the Cambios view. */
@@ -71,6 +74,7 @@ const CARD_TOOLS = new Set(['confirm', 'pick', 'assign_agents']);
 export class UiToolHostComponent {
   private readonly uiTools = inject(UiToolsService);
   private readonly translate = inject(TranslateService);
+  private readonly api = inject(ElectronApiService);
 
   /** `runKey ?? effectiveProject` — the pane that owns the run. */
   readonly sessionKey = input.required<string>();
@@ -87,6 +91,16 @@ export class UiToolHostComponent {
   protected readonly planRequest = computed(
     () => this.requests().find((r) => r.tool === 'plan_approve') ?? null,
   );
+
+  /** S-70: the plan card may offer a fresh session when the context is heavy. */
+  private readonly freshAnswer = signal<{ callId: string; offered: boolean } | null>(null);
+  private readonly askedFresh = new Set<string>();
+
+  protected readonly freshOffered = computed(() => {
+    const answer = this.freshAnswer();
+    const plan = this.planRequest();
+    return answer !== null && plan !== null && answer.callId === plan.callId && answer.offered;
+  });
 
   /** Cards waiting for the user, oldest first. */
   protected readonly cards = computed(() => this.requests().filter((r) => CARD_TOOLS.has(r.tool)));
@@ -119,6 +133,13 @@ export class UiToolHostComponent {
   protected readonly collapsed = signal(true);
 
   constructor() {
+    // Ask main ONCE per plan whether the context is heavy enough to offer a fresh session.
+    effect(() => {
+      const plan = this.planRequest();
+      const project = this.project();
+      if (!plan || !project) return;
+      untracked(() => void this.askFresh(plan.callId, project));
+    });
     // Open by itself when a step needs an answer, fold back once nothing does.
     // The user can still open or close it by hand in between.
     let hadCards = false;
@@ -127,6 +148,21 @@ export class UiToolHostComponent {
       if (hasCards !== hadCards) this.collapsed.set(!hasCards);
       hadCards = hasCards;
     });
+  }
+
+  /** Never blocks or breaks the card: a failure, a refusal or a slow answer all mean "no option". */
+  private async askFresh(callId: string, project: string): Promise<void> {
+    if (this.askedFresh.has(callId)) return;
+    this.askedFresh.add(callId);
+    try {
+      const answer = await Promise.race([
+        this.api.decideCheckpoint(project),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
+      this.freshAnswer.set({ callId, offered: answer?.suggest === true });
+    } catch {
+      /* no option offered */
+    }
   }
 
   protected onPickDecided(request: PendingUiTool, result: PickResult): void {
@@ -166,6 +202,7 @@ export class UiToolHostComponent {
       prompt: buildPlanFollowUpPrompt(plan, yolo),
       displayText: `Ejecuta el plan aprobado${yolo ? ' (sin preguntar)' : ''}: ${plan.title}`,
       mode: yolo ? 'apply-yolo' : 'apply',
+      ...(result.freshSession === true && { freshSession: true }),
     });
   }
 

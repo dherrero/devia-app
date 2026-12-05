@@ -325,6 +325,12 @@ describe('MessageBubbleComponent — pure computeds', () => {
     expect(fixture.componentInstance.showRetry()).toBe(false);
   });
 
+  it('showRetry() is false when a guard stopped the run (retrying would repeat the call)', () => {
+    fixture.componentRef.setInput('msg', makeAssistant({ cancelReason: 'guard' }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.showRetry()).toBe(false);
+  });
+
   it('showRetry() is true for question_timeout cancelReason', () => {
     fixture.componentRef.setInput('msg', makeAssistant({ cancelReason: 'question_timeout' }));
     fixture.detectChanges();

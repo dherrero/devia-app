@@ -41,6 +41,7 @@ import { explainError } from '../../cli-adapters/infrastructure/explain';
 import { buildExplainContext } from './error-context';
 import type { RunId } from '../../../../shared/domain/agent';
 import type { AgentAuditLog } from '../../security/audit-log';
+import type { ToolGuard } from '../../../shared/ports';
 import { buildDefaultCapabilities, sanitiseToolNames, type RunMode } from '../../../../shared/domain/run-capabilities';
 import type { PromptPackRegistry } from '../../prompt-packs/domain/registry';
 import { composeSystemPrompt } from '../../prompt-packs/application/compose-system-prompt';
@@ -283,6 +284,8 @@ export class RunInstructionUseCase {
     tech: TechDetector;
     /** Optional audit log — null in tests, real instance in production. */
     auditLog?: AgentAuditLog;
+    /** S-71: judges each tool call of any agent; a `stop` hit ends the run. Absent = no guards. */
+    toolGuard?: ToolGuard;
     /**
      * Optional prompt-pack registry (REV-AGENT-CORE-003). When absent, packs
      * are silently disabled; the run uses the baseline system prompt only.
@@ -1147,6 +1150,8 @@ export class RunInstructionUseCase {
     // run was substantive enough to auto-summarise and (b) report it in the
     // summary. Scoped to this run; reset on every execute().
     let toolUseCount = 0;
+    /** S-71: a guard already ended this run; later calls are not judged again. */
+    let guardStopped = false;
 
     // T-194: whether this run ever captured a native session id. Used to warn
     // if a run dies before any id arrives, so the next turn silently
@@ -1387,6 +1392,22 @@ export class RunInstructionUseCase {
                 runId,
                 mode: capabilities.mode,
               });
+              // S-71: guards judge the call (after the audit entry, so it is never lost). A
+              // `stop` hit ends the run once; the call was already emitted, so it may have run.
+              if (this.deps.toolGuard && !guardStopped) {
+                try {
+                  const hits = this.deps.toolGuard.inspect(
+                    { runId, project: projectName, projectCheckout, agentId: def.id },
+                    { name, input },
+                  );
+                  if (hits.some((h) => h.action === 'stop')) {
+                    handle.kill('guard');
+                    guardStopped = true;
+                  }
+                } catch {
+                  /* a guard must never break the run */
+                }
+              }
               if (FILE_EDITING_TOOLS.has(name)) fileEditingToolIds.add(id);
               if (name === ASK_USER_QUESTION_TOOL) interaction.surfaceBuiltInQuestion(id, input);
             }
@@ -1403,6 +1424,7 @@ export class RunInstructionUseCase {
         },
         onDone: (code) => {
           interaction.stop();
+          this.deps.toolGuard?.endRun(runId);
           if (canSpawnAgents || canDualReview) this.deps.cancelWorkers?.(identity);
           stopCodeMode();
           cleanupUiDir();
@@ -1436,6 +1458,7 @@ export class RunInstructionUseCase {
         },
         onError: (msg, classification, signal, cancelReason, classifiedError) => {
           interaction.stop();
+          this.deps.toolGuard?.endRun(runId);
           if (canSpawnAgents || canDualReview) this.deps.cancelWorkers?.(identity);
           stopCodeMode();
           cleanupUiDir();

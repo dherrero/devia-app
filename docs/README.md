@@ -66,6 +66,8 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/prompt-packs.md](features/prompt-packs.md) | Per-project system-prompt packs |
 | [features/starter-kits.md](features/starter-kits.md) | The Devia Method kit and its delivery |
 | [features/cross-agent.md](features/cross-agent.md) | Workers of other agents for the method loop (S-56) |
+| [features/checkpoint.md](features/checkpoint.md) | Clean-cut suggestions at the kanban's natural boundaries (S-70) |
+| [features/guards.md](features/guards.md) | Detect risky tool calls of any agent and warn or stop the run (S-71) |
 | [features/code-graph.md](features/code-graph.md) | Own code graph, `devia-code-graph` server, `/graph` view |
 | [features/code-mode.md](features/code-mode.md) | Sandboxed TypeScript scripts over the user's MCP servers |
 
