@@ -1,7 +1,7 @@
 # Memory approval queue
 
 Status: implemented (queue, approval use case, Settings list and switch; only tested with fakes, never with a real agent run)
-Verified: c2b9111096cb4c9672bd1b1ab63c1141bed34e06
+Verified: 6a99b8e9b37fa0d26d7c436c8fdca43db0c9d3cb
 
 ## Purpose
 
