@@ -85,6 +85,12 @@ export interface MemorySession {
    * same session never overwrites the handoff entry.
    */
   kind?: 'handoff';
+  /**
+   * S-74: written by an agent through `mem_session_summary` while the approval gate
+   * is on, and not yet approved by the user. Never part of the automatic prompt
+   * recall; ABSENT means reviewed (Devia's own summaries and every older one).
+   */
+  unreviewed?: true;
 }
 
 /** A user prompt saved for context / recall. */
