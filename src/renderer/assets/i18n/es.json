@@ -376,6 +376,33 @@
     "create_new": "O crea uno nuevo desde el botón <kbd>+</kbd> de la barra lateral. Tu conversación con el Agente vivirá aquí."
   },
   "modals": {
+    "install_audit": {
+      "heading": "Revisa antes de instalar",
+      "intro": "Devia lo escaneó antes de instalarlo. Un escaneo es un detector, no una garantía: lee lo que encontró y decide.",
+      "level_warn": "Aviso",
+      "level_severe": "Grave",
+      "ack_label": "Entiendo el riesgo",
+      "confirm": "Instalar igualmente",
+      "back": "Volver",
+      "blocked_note": "La instalación se rechazó hasta que confirmes los hallazgos graves.",
+      "rule_unknown": "Conviene revisarlo",
+      "rule_download_exec": "Descarga y ejecuta código en un solo paso",
+      "rule_eval_download": "Ejecuta código que descarga",
+      "rule_destructive_rm": "Borra la raíz, el home o todo",
+      "rule_secret_read": "Lee o envía claves o ficheros .env",
+      "rule_symlink_outside": "Un enlace que apunta fuera de la carpeta",
+      "rule_hidden_unicode": "Caracteres ocultos o que invierten el texto en SKILL.md",
+      "rule_prompt_injection": "Texto que intenta anular las instrucciones del agente",
+      "rule_executable_file": "Un fichero ejecutable",
+      "rule_binary_file": "Un fichero binario",
+      "rule_not_scanned": "Demasiado grande o demasiados ficheros: no se escaneó entero",
+      "rule_not_found": "Skill no encontrada en la fuente",
+      "rule_secret_in_args": "Un secreto escrito en los argumentos",
+      "rule_broad_path": "Da acceso a todo el disco o al home",
+      "rule_unpinned_package": "Paquete sin versión fijada",
+      "rule_env_not_allowed": "Variable de entorno fuera de la lista permitida",
+      "rule_remote_transport": "Se conecta a un servidor remoto"
+    },
     "branch_switcher": {
       "title": "Cambiar de rama",
       "local": "Ramas locales",

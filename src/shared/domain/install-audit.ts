@@ -40,6 +40,13 @@ export interface McpAuditInput {
   agents?: string[];
 }
 
+/** Every rule id that can reach a screen (the info ones are only counted). The UI needs a text for each. */
+export const AUDIT_RULE_IDS: readonly string[] = [
+  'download-exec', 'eval-download', 'destructive-rm', 'secret-read', 'symlink-outside', 'hidden-unicode',
+  'prompt-injection', 'executable-file', 'binary-file', 'not-scanned', 'not-found',
+  'secret-in-args', 'broad-path', 'unpinned-package', 'env-not-allowed', 'remote-transport',
+];
+
 const MAX_WHERE = 120;
 const MAX_FILES = 5000;
 const MAX_ARGS = 100;

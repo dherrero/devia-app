@@ -376,6 +376,33 @@
     "create_new": "Or create a new one from the <kbd>+</kbd> button in the sidebar. Your conversation with the Agent will live here."
   },
   "modals": {
+    "install_audit": {
+      "heading": "Review before installing",
+      "intro": "Devia scanned this before installing it. A scan is a detector, not a guarantee: read what it found and decide.",
+      "level_warn": "Warning",
+      "level_severe": "Serious",
+      "ack_label": "I understand the risk",
+      "confirm": "Install anyway",
+      "back": "Back",
+      "blocked_note": "The installation was refused until the serious findings are confirmed.",
+      "rule_unknown": "Needs a look",
+      "rule_download_exec": "Downloads and runs code in one step",
+      "rule_eval_download": "Runs code it downloads",
+      "rule_destructive_rm": "Deletes the root, home or everything",
+      "rule_secret_read": "Reads or sends keys or .env files",
+      "rule_symlink_outside": "A link that points outside the folder",
+      "rule_hidden_unicode": "Hidden or reversing characters in SKILL.md",
+      "rule_prompt_injection": "Text that tries to override the agent's instructions",
+      "rule_executable_file": "An executable file",
+      "rule_binary_file": "A binary file",
+      "rule_not_scanned": "Too large or too many files: not fully scanned",
+      "rule_not_found": "Skill not found in the source",
+      "rule_secret_in_args": "A secret typed into the arguments",
+      "rule_broad_path": "Gives access to the whole disk or home folder",
+      "rule_unpinned_package": "Package without a pinned version",
+      "rule_env_not_allowed": "Environment variable not in the allowed list",
+      "rule_remote_transport": "Connects to a remote server"
+    },
     "branch_switcher": {
       "title": "Switch branch",
       "local": "Local branches",
