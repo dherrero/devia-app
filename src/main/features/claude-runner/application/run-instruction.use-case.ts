@@ -41,6 +41,7 @@ import { explainError } from '../../cli-adapters/infrastructure/explain';
 import { buildExplainContext } from './error-context';
 import type { RunId } from '../../../../shared/domain/agent';
 import type { AgentAuditLog } from '../../security/audit-log';
+import type { ToolGuard } from '../../../shared/ports';
 import { buildDefaultCapabilities, sanitiseToolNames, type RunMode } from '../../../../shared/domain/run-capabilities';
 import type { PromptPackRegistry } from '../../prompt-packs/domain/registry';
 import { composeSystemPrompt } from '../../prompt-packs/application/compose-system-prompt';
@@ -56,6 +57,7 @@ import {
 import { isWorkerRunKey, type AssignQuestion } from '../../../../shared/domain/cross-agent';
 import type { AssignAgentsInput } from '../../../../shared/domain/ui-tools';
 import { normalizeCrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
+import { shouldOfferDualReview } from '../../../../shared/domain/dual-review';
 import type { McpServerRegistry } from '../../mcp';
 import { CODE_MODE_SERVER_ID, CodeModeEventRelay, codeModeRunDir, removeCodeModeRunDir, type CodeModePlan } from '../../code-mode';
 import type { AgentRunPlan, MapperRegistry } from '../../agents/domain';
@@ -227,6 +229,19 @@ export interface SpawnWorkerCall {
   controllerCwd: string;
 }
 
+/** A request for the two independent reviewers of `devia_review_dual` (S-69). */
+export interface ReviewDualCall {
+  project: string;
+  parentKey: string;
+  turnId: string;
+  taskId: string;
+  mode: RunMode;
+  controllerCwd: string;
+  /** The controller's own agent: the reviewers prefer other ones. */
+  controllerAgent: string;
+  baseSha?: string;
+}
+
 /** S-56 T9: the per-project "which agent runs which role" question, as `execute()` sees it. */
 export interface AssignAgentsPort {
   prepare(
@@ -269,6 +284,8 @@ export class RunInstructionUseCase {
     tech: TechDetector;
     /** Optional audit log — null in tests, real instance in production. */
     auditLog?: AgentAuditLog;
+    /** S-71: judges each tool call of any agent; a `stop` hit ends the run. Absent = no guards. */
+    toolGuard?: ToolGuard;
     /**
      * Optional prompt-pack registry (REV-AGENT-CORE-003). When absent, packs
      * are silently disabled; the run uses the baseline system prompt only.
@@ -421,6 +438,10 @@ export class RunInstructionUseCase {
      * `devia_spawn_agent` is never offered.
      */
     spawnWorker?: (call: SpawnWorkerCall) => Promise<string>;
+    /** S-69: runs the two independent reviewers; absent ⇒ `devia_review_dual` is never offered. */
+    reviewDual?: (call: ReviewDualCall) => Promise<string>;
+    /** S-69: the project's dual-review mode (`off | sensitive | always`). Absent ⇒ the tool is never offered. */
+    dualReviewMode?: (project: string) => import('../../../../shared/domain/dual-review').DualReviewMode;
     /** S-56 T9: the role → agent question of plan mode; absent ⇒ `devia_assign_agents` is never offered. */
     assignAgents?: AssignAgentsPort;
     /** S-56: how many agents can take a worker right now (a cached snapshot, sync). */
@@ -853,6 +874,14 @@ export class RunInstructionUseCase {
       crossAgentCfg.enabled
       && this.deps.spawnWorker !== undefined
       && (this.deps.usableAgentCount?.() ?? 0) >= 2;
+    const canDualReview =
+      this.deps.reviewDual !== undefined
+      && this.deps.dualReviewMode !== undefined
+      && shouldOfferDualReview({
+        crossAgentEnabled: crossAgentCfg.enabled,
+        mode: this.deps.dualReviewMode(projectName),
+        distinctUsable: this.deps.usableAgentCount?.() ?? 0,
+      });
     const canAssignAgents =
       crossAgentCfg.enabled
       && this.deps.assignAgents !== undefined
@@ -865,6 +894,7 @@ export class RunInstructionUseCase {
         // S-56: a cross-agent worker has nobody to click a card.
         ...(isWorkerRunKey(identity) && { isWorker: true }),
         ...(canSpawnAgents && { canSpawnAgents: true }),
+        ...(canDualReview && { canDualReview: true }),
         ...(canAssignAgents && { canAssignAgents: true }),
         // `devia_skill` serves both skills and sub-agents.
         hasSkills: skills.length > 0 || subagents.length > 0 || kit !== null,
@@ -893,7 +923,7 @@ export class RunInstructionUseCase {
             ...(subagentsDir !== undefined && { subagentsDir }),
             ...(uiCandidate.includes('send_file') && { sendRoots, cwd, denyRoots: sendDenyRoots }),
             // The MCP side must outlive the worker's own timeout (S-56).
-            ...(uiCandidate.includes('spawn_agent') && { workerToolTimeoutMs: (crossAgentCfg.defaultTimeoutSec + 120) * 1000 }),
+            ...((uiCandidate.includes('spawn_agent') || uiCandidate.includes('review_dual')) && { workerToolTimeoutMs: (crossAgentCfg.defaultTimeoutSec + 120) * 1000 }),
           })
         : undefined;
     // S-50: the user's servers set to code mode leave `harness.mcp.user` and sit
@@ -1120,6 +1150,8 @@ export class RunInstructionUseCase {
     // run was substantive enough to auto-summarise and (b) report it in the
     // summary. Scoped to this run; reset on every execute().
     let toolUseCount = 0;
+    /** S-71: a guard already ended this run; later calls are not judged again. */
+    let guardStopped = false;
 
     // T-194: whether this run ever captured a native session id. Used to warn
     // if a run dies before any id arrives, so the next turn silently
@@ -1183,6 +1215,19 @@ export class RunInstructionUseCase {
       advertised: uiAdvertised,
       files: fileGate,
       timeoutMs: QUESTION_TIMEOUT_MS,
+      ...(this.deps.reviewDual !== undefined && uiAdvertised.includes('review_dual') && {
+        reviewDual: (input: { taskId: string; baseSha?: string }): Promise<string> =>
+          this.deps.reviewDual!({
+            project: projectName,
+            parentKey: identity,
+            turnId: runId,
+            taskId: input.taskId,
+            mode: capabilities.mode,
+            controllerCwd: cwd,
+            controllerAgent: def.id,
+            ...(input.baseSha !== undefined && { baseSha: input.baseSha }),
+          }),
+      }),
       ...(this.deps.spawnWorker !== undefined && uiAdvertised.includes('spawn_agent') && {
         spawnWorker: (input: { role: 'implementer' | 'reviewer'; taskId: string }): Promise<string> =>
           this.deps.spawnWorker!({
@@ -1347,6 +1392,22 @@ export class RunInstructionUseCase {
                 runId,
                 mode: capabilities.mode,
               });
+              // S-71: guards judge the call (after the audit entry, so it is never lost). A
+              // `stop` hit ends the run once; the call was already emitted, so it may have run.
+              if (this.deps.toolGuard && !guardStopped) {
+                try {
+                  const hits = this.deps.toolGuard.inspect(
+                    { runId, project: projectName, projectCheckout, agentId: def.id },
+                    { name, input },
+                  );
+                  if (hits.some((h) => h.action === 'stop')) {
+                    handle.kill('guard');
+                    guardStopped = true;
+                  }
+                } catch {
+                  /* a guard must never break the run */
+                }
+              }
               if (FILE_EDITING_TOOLS.has(name)) fileEditingToolIds.add(id);
               if (name === ASK_USER_QUESTION_TOOL) interaction.surfaceBuiltInQuestion(id, input);
             }
@@ -1363,7 +1424,8 @@ export class RunInstructionUseCase {
         },
         onDone: (code) => {
           interaction.stop();
-          if (canSpawnAgents) this.deps.cancelWorkers?.(identity);
+          this.deps.toolGuard?.endRun(runId);
+          if (canSpawnAgents || canDualReview) this.deps.cancelWorkers?.(identity);
           stopCodeMode();
           cleanupUiDir();
           // Every temp artifact the mapper prepared (MCP config, system prompt file).
@@ -1396,7 +1458,8 @@ export class RunInstructionUseCase {
         },
         onError: (msg, classification, signal, cancelReason, classifiedError) => {
           interaction.stop();
-          if (canSpawnAgents) this.deps.cancelWorkers?.(identity);
+          this.deps.toolGuard?.endRun(runId);
+          if (canSpawnAgents || canDualReview) this.deps.cancelWorkers?.(identity);
           stopCodeMode();
           cleanupUiDir();
           prepared?.cleanup();

@@ -38,6 +38,6 @@ export class SetMcpExposureUseCase {
       ...(server.env !== undefined && { env: server.env }),
       ...(server.allowedEnvKeys !== undefined && { allowedEnvKeys: server.allowedEnvKeys }),
       ...(projectPath !== undefined && { projectPath }),
-    });
+    }, { audited: true });
   }
 }

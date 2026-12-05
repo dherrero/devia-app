@@ -7,7 +7,7 @@ import { UiPlanCardComponent } from './ui-plan-card.component';
 
 const PLAN = { title: 'Refactor del runner', plan: '1. Uno\n2. Dos', risks: 'Puede romper X' };
 
-async function render(input: unknown): Promise<{
+async function render(input: unknown, opts: { freshOffered?: boolean } = {}): Promise<{
   el: HTMLElement;
   decisions: PlanApproveResult[];
   detect: () => void;
@@ -16,6 +16,7 @@ async function render(input: unknown): Promise<{
   const decisions: PlanApproveResult[] = [];
   fixture.componentRef.setInput('input', input);
   fixture.componentRef.setInput('callId', 'c1');
+  if (opts.freshOffered !== undefined) fixture.componentRef.setInput('freshOffered', opts.freshOffered);
   fixture.componentInstance.decided.subscribe((d) => decisions.push(d));
   await fixture.whenStable();
   fixture.detectChanges();
@@ -115,5 +116,57 @@ describe('UiPlanCardComponent (S-25 F2.2)', () => {
     const { el } = await render({ title: 'solo titulo' });
 
     expect(el.querySelector('.dsm-plan')).toBeNull();
+  });
+});
+
+describe('UiPlanCardComponent - fresh session option (S-70)', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [UiPlanCardComponent, TranslateModule.forRoot()] });
+  });
+
+  const checkbox = (el: HTMLElement): HTMLInputElement | null => el.querySelector('.dsm-plan__fresh input[type="checkbox"]');
+
+  it('offers nothing extra by default: no checkbox, the same three buttons, the same results', async () => {
+    const { el, decisions } = await render(PLAN);
+    expect(checkbox(el)).toBeNull();
+    buttonByText(el, 'ui_tools.plan.approve_ask').click();
+    expect(decisions).toEqual([{ decision: 'approve_and_run' }]);
+    expect('freshSession' in (decisions[0] as object)).toBe(false);
+  });
+
+  it('shows the option, unchecked, when the context is heavy', async () => {
+    const { el } = await render(PLAN, { freshOffered: true });
+    expect(checkbox(el)).not.toBeNull();
+    expect(checkbox(el)?.checked).toBe(false);
+  });
+
+  it('with the option ticked, both accept buttons carry freshSession and keep their own decision', async () => {
+    const a = await render(PLAN, { freshOffered: true });
+    checkbox(a.el)?.click();
+    a.detect();
+    buttonByText(a.el, 'ui_tools.plan.approve_ask').click();
+    expect(a.decisions).toEqual([{ decision: 'approve_and_run', freshSession: true }]);
+
+    const b = await render(PLAN, { freshOffered: true });
+    checkbox(b.el)?.click();
+    b.detect();
+    buttonByText(b.el, 'ui_tools.plan.approve_yolo').click();
+    expect(b.decisions).toEqual([{ decision: 'approve_and_run_yolo', freshSession: true }]);
+  });
+
+  it('left unticked, accepting is exactly what it was', async () => {
+    const { el, decisions } = await render(PLAN, { freshOffered: true });
+    buttonByText(el, 'ui_tools.plan.approve_yolo').click();
+    expect(decisions).toEqual([{ decision: 'approve_and_run_yolo' }]);
+  });
+
+  it('keep planning never carries the option, even if it was ticked', async () => {
+    const { el, decisions, detect } = await render(PLAN, { freshOffered: true });
+    checkbox(el)?.click();
+    detect();
+    buttonByText(el, 'ui_tools.plan.keep_planning').click();
+    detect();
+    buttonByText(el, 'ui_tools.plan.send_keep_planning').click();
+    expect(decisions).toEqual([{ decision: 'keep_planning' }]);
   });
 });

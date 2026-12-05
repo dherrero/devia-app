@@ -12,6 +12,7 @@ import { UiToolsService } from './ui-tools.service';
 let emit: (e: UiToolRequestEvent) => void = () => undefined;
 const sendUiToolResult = vi.fn();
 const appendPlanMessage = vi.fn();
+const decideCheckpoint = vi.fn<(project: string) => Promise<{ suggest: boolean; contextPercent: number | null }>>();
 
 const PLAN = { title: 'Refactor', plan: '1. Uno', filesTouched: ['a.ts'] };
 
@@ -25,7 +26,7 @@ function planRequest(): UiToolRequestEvent {
   };
 }
 
-async function mount(): Promise<{
+async function mount(opts: { project?: string } = {}): Promise<{
   el: HTMLElement;
   followUps: UiFollowUpRun[];
   detect: () => void;
@@ -33,6 +34,7 @@ async function mount(): Promise<{
   const fixture = TestBed.createComponent(UiToolHostComponent);
   const followUps: UiFollowUpRun[] = [];
   fixture.componentRef.setInput('sessionKey', 'proj-a');
+  if (opts.project !== undefined) fixture.componentRef.setInput('project', opts.project);
   fixture.componentInstance.followUp.subscribe((f) => followUps.push(f));
   await fixture.whenStable();
   fixture.detectChanges();
@@ -55,6 +57,8 @@ describe('UiToolHostComponent (S-25 F2.0/F2.2)', () => {
   beforeEach(() => {
     sendUiToolResult.mockClear();
     appendPlanMessage.mockClear();
+    decideCheckpoint.mockReset();
+    decideCheckpoint.mockResolvedValue({ suggest: false, contextPercent: null });
     TestBed.configureTestingModule({
       imports: [UiToolHostComponent, TranslateModule.forRoot()],
       providers: [
@@ -74,6 +78,7 @@ describe('UiToolHostComponent (S-25 F2.0/F2.2)', () => {
               emit = cb;
             },
             sendUiToolResult,
+            decideCheckpoint,
           },
         },
       ],
@@ -344,5 +349,113 @@ describe('UiToolHostComponent (S-25 F2.0/F2.2)', () => {
       expect(sendUiToolResult).toHaveBeenCalledWith('proj-a', 'a1', '1. b\n2. a');
       expect(el.querySelector('ds-ui-assign-card')).toBeNull();
     });
+  });
+});
+
+// S-70
+describe('UiToolHostComponent - fresh session option', () => {
+  beforeEach(() => {
+    sendUiToolResult.mockClear();
+    appendPlanMessage.mockClear();
+    decideCheckpoint.mockReset();
+    TestBed.configureTestingModule({
+      imports: [UiToolHostComponent, TranslateModule.forRoot()],
+      providers: [
+        UiToolsService,
+        { provide: AppStateService, useValue: { appendPlanMessage, upsertTodoMessage: vi.fn(), runningPaths: signal<ReadonlySet<string>>(new Set()) } },
+        {
+          provide: ElectronApiService,
+          useValue: { onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint },
+        },
+      ],
+    });
+    TestBed.inject(UiToolsService);
+  });
+
+  const checkbox = (el: HTMLElement): HTMLInputElement | null => el.querySelector('.dsm-plan__fresh input[type="checkbox"]');
+  const settle = async (): Promise<void> => {
+    await new Promise((r) => setTimeout(r, 0));
+  };
+
+  it('asks main once per plan, with the project, and offers the option when it says yes', async () => {
+    decideCheckpoint.mockResolvedValue({ suggest: true, contextPercent: 63 });
+    const { el, detect } = await mount({ project: 'proj-a' });
+    emit(planRequest());
+    detect();
+    await settle();
+    detect();
+    expect(decideCheckpoint).toHaveBeenCalledTimes(1);
+    expect(decideCheckpoint).toHaveBeenCalledWith('proj-a');
+    expect(checkbox(el)).not.toBeNull();
+  });
+
+  it('ticking it makes the follow-up carry freshSession, with the very same prompt, mode and text', async () => {
+    decideCheckpoint.mockResolvedValue({ suggest: true, contextPercent: 63 });
+    const plain = await mount({ project: 'proj-a' });
+    emit(planRequest());
+    plain.detect();
+    await settle();
+    plain.detect();
+    buttonByText(plain.el, 'approve_ask').click();
+    const baseline = plain.followUps[0] as UiFollowUpRun;
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [UiToolHostComponent, TranslateModule.forRoot()],
+      providers: [
+        UiToolsService,
+        { provide: AppStateService, useValue: { appendPlanMessage, upsertTodoMessage: vi.fn(), runningPaths: signal<ReadonlySet<string>>(new Set()) } },
+        { provide: ElectronApiService, useValue: { onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint } },
+      ],
+    });
+    TestBed.inject(UiToolsService);
+    const fresh = await mount({ project: 'proj-a' });
+    emit(planRequest());
+    fresh.detect();
+    await settle();
+    fresh.detect();
+    checkbox(fresh.el)?.click();
+    fresh.detect();
+    buttonByText(fresh.el, 'approve_ask').click();
+
+    expect(fresh.followUps).toHaveLength(1);
+    expect(fresh.followUps[0]).toEqual({ ...baseline, freshSession: true });
+  });
+
+  it('does not offer it, and the follow-up has no freshSession key, when main says no, fails or hangs', async () => {
+    for (const answer of [
+      () => Promise.resolve({ suggest: false, contextPercent: 10 }),
+      () => Promise.reject(new Error('ipc')),
+      () => new Promise<never>(() => undefined),
+    ]) {
+      decideCheckpoint.mockReset();
+      decideCheckpoint.mockImplementation(answer);
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [UiToolHostComponent, TranslateModule.forRoot()],
+        providers: [
+          UiToolsService,
+          { provide: AppStateService, useValue: { appendPlanMessage, upsertTodoMessage: vi.fn(), runningPaths: signal<ReadonlySet<string>>(new Set()) } },
+          { provide: ElectronApiService, useValue: { onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint } },
+        ],
+      });
+      TestBed.inject(UiToolsService);
+      const t = await mount({ project: 'proj-a' });
+      emit(planRequest());
+      t.detect();
+      await settle();
+      t.detect();
+      expect(checkbox(t.el)).toBeNull();
+      buttonByText(t.el, 'approve_ask').click();
+      expect('freshSession' in (t.followUps[0] as object)).toBe(false);
+    }
+  });
+
+  it('does not ask without a project', async () => {
+    const { detect } = await mount();
+    emit(planRequest());
+    detect();
+    await settle();
+    expect(decideCheckpoint).not.toHaveBeenCalled();
   });
 });

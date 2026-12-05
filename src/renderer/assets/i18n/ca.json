@@ -165,6 +165,8 @@
     "context": "Detall",
     "answered": "Pregunta contestada",
     "freeform": "Escriure resposta",
+    "default_approve": "Aprovar",
+    "default_keep_planning": "Continuar planificant",
     "unrecorded": "Resposta no registrada"
   },
   "tool_summary": {
@@ -678,6 +680,8 @@
       "approve_ask": "Acceptar i preguntar",
       "approve_yolo": "Acceptar i no preguntis",
       "approve_yolo_hint": "Executa el pla en mode yolo: l'agent no demanarà permisos",
+      "fresh_session": "Executa-ho en una sessió nova",
+      "fresh_session_hint": "El context està carregat. El pla viatja complet al primer missatge, així que no es perd res.",
       "cancel": "Cancel·lar",
       "comment_aria": "Comentari per continuar planificant (opcional)",
       "comment_placeholder": "Què falta, què canviar o quina informació afegir (opcional)",

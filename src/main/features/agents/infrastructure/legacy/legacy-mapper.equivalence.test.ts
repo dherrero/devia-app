@@ -105,6 +105,12 @@ function semantic(file: string, content: string): unknown {
   return text.split(/\n(?=# devia-mcp-start )/).map((b) => b.trim()).filter(Boolean).sort();
 }
 
+/**
+ * The second intended difference from the pre-S-30 golden (S-73): the memory server now gets
+ * `--require-approval 0|1`, which did not exist then. Everything else must still match.
+ */
+const APPROVAL_FLAG = /,\s*"--require-approval",\s*"[01]"/g;
+
 describe('LegacyMapper is equivalent to the pre-S-30 pipeline (T-354)', () => {
   beforeAll(() => vi.useFakeTimers());
 
@@ -133,7 +139,7 @@ describe('LegacyMapper is equivalent to the pre-S-30 pipeline (T-354)', () => {
         for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
           const full = path.join(dir, e.name);
           if (e.isDirectory()) walk(full);
-          else actual[path.relative(project, full)] = semantic(e.name, fs.readFileSync(full, 'utf8').split(project).join('<P>'));
+          else actual[path.relative(project, full)] = semantic(e.name, fs.readFileSync(full, 'utf8').split(project).join('<P>').replace(APPROVAL_FLAG, ''));
         }
       };
       walk(project);

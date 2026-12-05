@@ -165,6 +165,8 @@
     "context": "Détails",
     "answered": "Question répondue",
     "freeform": "Écrire une réponse",
+    "default_approve": "Approuver",
+    "default_keep_planning": "Continuer à planifier",
     "unrecorded": "Réponse non enregistrée"
   },
   "tool_summary": {
@@ -678,6 +680,8 @@
       "approve_ask": "Accepter et demander",
       "approve_yolo": "Accepter sans demander",
       "approve_yolo_hint": "Exécute le plan en mode yolo : l'agent ne demandera aucune permission",
+      "fresh_session": "L'exécuter dans une nouvelle session",
+      "fresh_session_hint": "Le contexte est chargé. Le plan est transmis en entier dans le premier message, rien n'est perdu.",
       "cancel": "Annuler",
       "comment_aria": "Commentaire pour continuer à planifier (facultatif)",
       "comment_placeholder": "Ce qui manque, ce qu'il faut changer ou ajouter (facultatif)",

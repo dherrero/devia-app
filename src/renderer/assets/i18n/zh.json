@@ -165,6 +165,8 @@
     "context": "Details",
     "answered": "问题已回答",
     "freeform": "自定义回答",
+    "default_approve": "批准",
+    "default_keep_planning": "继续规划",
     "unrecorded": "未记录回答"
   },
   "tool_summary": {
@@ -674,6 +676,8 @@
       "approve_ask": "接受并询问",
       "approve_yolo": "接受且不再询问",
       "approve_yolo_hint": "以 yolo 模式执行计划：智能体不会请求权限",
+      "fresh_session": "在新会话中执行",
+      "fresh_session_hint": "上下文已经很重。计划会完整地放在第一条消息中，因此不会丢失任何内容。",
       "cancel": "取消",
       "comment_aria": "继续规划的备注（可选）",
       "comment_placeholder": "还缺什么、要改什么或补充什么信息（可选）",

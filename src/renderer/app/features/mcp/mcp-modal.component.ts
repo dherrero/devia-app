@@ -16,7 +16,10 @@ import { MCP_CATALOG } from './catalog';
 import { ALL_AGENTS, emptyForm, formFromConfig, parseEnv, splitArgs, type FormState, type McpInstallRequest } from './models/mcp-form.model';
 import { McpInstalledTabComponent } from './components/mcp-installed-tab/mcp-installed-tab.component';
 import { McpCatalogTabComponent } from './components/mcp-catalog-tab/mcp-catalog-tab.component';
+import { AuditFindingsComponent, type AuditGroup } from '../../shared/components/audit-findings/audit-findings.component';
+import { needsConfirmation } from '../../../../shared/domain/install-audit';
 import { McpCustomFormComponent } from './components/mcp-custom-form/mcp-custom-form.component';
+import type { AuditFinding } from '../../../../shared/domain/install-audit';
 import type {
   McpCatalogEntry,
   McpInstallResult,
@@ -49,8 +52,7 @@ export interface McpModalData {
   imports: [
     ButtonComponent, IconComponent,
     TranslateModule, ModalShellComponent,
-    McpInstalledTabComponent, McpCatalogTabComponent, McpCustomFormComponent,
-  ],
+    McpInstalledTabComponent, McpCatalogTabComponent, McpCustomFormComponent, AuditFindingsComponent],
   templateUrl: './mcp-modal.component.html',
   styleUrl: './mcp-modal.component.scss',
 })
@@ -82,6 +84,15 @@ export class McpModalComponent {
 
   /** T-562: id of the installed server the form is editing, or null when it adds a new one. */
   readonly editingId = signal<string | null>(null);
+
+  /** S-72: what the audit found in the server about to be installed, until the user decides. */
+  readonly review = signal<{ request: McpInstallRequest; groups: AuditGroup[]; blocked: boolean } | null>(null);
+  readonly reviewAcknowledged = signal<ReadonlySet<string>>(new Set<string>());
+  readonly canConfirmReview = computed(() => {
+    const r = this.review();
+    const ack = this.reviewAcknowledged();
+    return r !== null && !this.installing() && r.groups.every((g) => needsConfirmation(g.findings).every((f) => ack.has(f.id)));
+  });
 
   readonly canInstallCustom = computed(() => {
     const f = this.form();
@@ -203,11 +214,46 @@ export class McpModalComponent {
         projectPath: this.data.projectPath,
       }),
     };
+    // S-72: audit first; anything flagged waits for the user. Main audits again on install.
+    this.installing.set(true);
+    try {
+      const audit = await this.api.mcpAudit(request);
+      if (audit.ok && audit.findings.some((f) => f.level !== 'info')) {
+        this.showReview(request, audit.findings, false);
+        this.installing.set(false);
+        return;
+      }
+    } catch {
+      /* mcp:install audits again in main and decides */
+    }
+    await this.doInstall(request);
+  }
+
+  private showReview(request: McpInstallRequest, findings: AuditFinding[], blocked: boolean): void {
+    this.reviewAcknowledged.set(new Set<string>());
+    this.review.set({ request, groups: [{ label: request.name || request.id, findings }], blocked });
+  }
+
+  confirmReview(): void {
+    const r = this.review();
+    if (!r || !this.canConfirmReview()) return;
+    void this.doInstall({ ...r.request, acknowledged: Array.from(this.reviewAcknowledged()) });
+  }
+
+  cancelReview(): void {
+    if (this.installing()) return;
+    this.review.set(null);
+  }
+
+  private async doInstall(request: McpInstallRequest): Promise<void> {
     const wasEditing = this.editingId() !== null;
     this.installing.set(true);
     try {
       const result = await this.api.mcpInstall(request);
-      if (result.ok) {
+      if (result.blocked && result.findings && result.findings.length > 0) {
+        this.showReview(request, result.findings, true);
+      } else if (result.ok) {
+        this.review.set(null);
         this.toast.show(this.translate.instant(wasEditing ? 'mcp.modal.edit_ok' : 'mcp.modal.install_ok'), { kind: 'success' });
         this.editingId.set(null);
         this.form.set(emptyForm(this.data.projectPath));

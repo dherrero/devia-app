@@ -64,7 +64,7 @@ export class UiMcpInjector {
   }
 
   private spawnAgentArgs(tools: readonly UiToolName[], harness: UiServerHarness): string[] {
-    if (!tools.includes('spawn_agent') || harness.workerToolTimeoutMs === undefined) return [];
+    if (!(tools.includes('spawn_agent') || tools.includes('review_dual')) || harness.workerToolTimeoutMs === undefined) return [];
     return ['--worker-timeout-ms', String(harness.workerToolTimeoutMs)];
   }
 

@@ -31,6 +31,7 @@ Per-instruction permission level chosen in the composer, persisted per session, 
 
 ## Does NOT
 
+- Does NOT make the run mode part of the guards (S-71, [guards.md](guards.md)): a rule set to `stop` ends the run with `cancelReason: 'guard'` in any mode, after the call was emitted.
 - Does NOT make plan mode a hard sandbox for every agent: Codex plan rides on prompt discipline (upstream issue openai/codex#16685 cancels MCP calls under a managed sandbox), pi/OpenCode/Copilot depend on their own tool lists, and ACP agents with `planEnforcement: 'none'` only get a prompt guard.
 - Does NOT widen `apply` to arbitrary Bash for Claude (`acceptEdits` cannot be extended by a headless `-p` run); executing an approved plan therefore uses `apply-yolo`.
 - Does NOT restore a mode for a session whose file has none (absent ⇒ plan).

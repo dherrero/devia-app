@@ -33,6 +33,8 @@ HEAD_SHA=$(git rev-parse HEAD)
 
 Dispatch a `general-purpose` subagent, filling the template at `code-reviewer.md` in this directory. Log it with `kanban_record_subagent` on the task.
 
+When the work is sensitive-tier (`brainstorming/references/sizing.md`), the review is mandatory: put the triggers the change touches in `{DESCRIPTION}` and ask the reviewer for a security-focused pass that gives a verdict per trigger.
+
 **Placeholders:**
 - `{DESCRIPTION}` - Brief summary of what you built
 - `{PLAN_OR_REQUIREMENTS}` - What it should do: the kanban task id (the reviewer reads it with `kanban_get_task`), or the requirements pasted
@@ -41,7 +43,9 @@ Dispatch a `general-purpose` subagent, filling the template at `code-reviewer.md
 
 **3. Ask the user for their review** when the work is finished (not after every task): `devia_request_review` shows the diff in the Changes view and returns their decision and line comments. An empty diff answers by itself. Handle what comes back with `receiving-code-review`.
 
-**4. Act on feedback:**
+**4. Dual review, when it applies.** When the work is at the sensitive tier of the Devia Method, or Devia's protocol says the project asks for dual review on everything, COMMIT the work and call `devia_review_dual` with the task id. Devia launches two DIFFERENT agents that review your commits independently and never see each other; the result is computed from their reports, not from what the work says about itself. `approved` means both approved. `concerns` lists what they raised: fix it or rule on each point. `incomplete` (or `BLOCKED`) means the work was NOT reviewed, for example because fewer than two agents are usable: never approve it on your own and never present one review as a dual one; ask the user how to proceed. The receipt covers the exact commit it ran on, so review again after new commits.
+
+**5. Act on feedback:**
 - Fix Critical issues immediately
 - Fix Important issues before proceeding
 - Note Minor issues for later

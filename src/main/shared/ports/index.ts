@@ -12,7 +12,15 @@ export type { GitInspector } from './git-inspector.port';
 export type { SkillListReader } from './skill-list-reader.port';
 export type { SnapshotCapturer } from './snapshot-capturer.port';
 export type { SddProjectPurger } from './sdd-project-purger.port';
+export type { ReviewReceiptSink } from './review-receipt.port';
+export type {
+  ActiveContextReader,
+  BoardTransition,
+  BoardTransitionSink,
+  CheckpointMemoryWriter,
+} from './checkpoint.port';
 export type { QueueInspector } from './queue-inspector.port';
 export type { StarterKitsPort, StarterKitRun } from './starter-kits.port';
 export type { WorktreeLifecycleHooks } from './worktree-lifecycle-hooks.port';
 export type { RunCompletion, RunOutcome, RunCompletionOptions } from './run-completion.port';
+export type { ToolGuard, ToolGuardRun } from './tool-guard.port';

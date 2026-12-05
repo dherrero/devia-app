@@ -11,6 +11,8 @@ description: "About to say that something is done, fixed or passing: run the che
 
 **Violating the letter of this rule is violating the spirit of this rule.**
 
+When the project configures verification commands, the receipt from `kanban_verify_task` is part of the evidence.
+
 ## The Iron Law
 
 ```

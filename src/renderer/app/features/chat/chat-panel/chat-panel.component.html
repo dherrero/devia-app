@@ -76,6 +76,12 @@
       <ds-auto-resume-banner [sessionKey]="sessionKey()" />
     }
 
+    @if (view() === 'chat' && checkpointSuggestion(); as suggestion) {
+      <ds-checkpoint-banner [suggestion]="suggestion"
+                            (continueFresh)="continueFromCheckpoint()"
+                            (dismissed)="dismissCheckpoint()" />
+    }
+
     <!-- ── Queue panel (per-project parking lot) ────────────── -->
     @if (view() === 'chat') {
       <ds-queue-panel [project]="sessionKey()" />

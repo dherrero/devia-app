@@ -1,3 +1,5 @@
+import { parseRequireApprovalFlag } from '../../../../shared/domain/memory-approval';
+import { PendingStore } from '../infrastructure/pending-store';
 import * as readline from 'node:readline';
 
 import { MemoryStore } from '../infrastructure/memory-store';
@@ -62,6 +64,9 @@ function main(): void {
 
   const store = new MemoryStore(() => deviaDir);
   const useCase = new MemoryUseCase(store);
+  // S-73: fail closed. Only an explicit `--require-approval 0` saves directly.
+  const pending = new PendingStore(() => deviaDir);
+  const requireApproval = parseRequireApprovalFlag(process.argv.slice(2));
   // S-2 F1.1: the runner injects the active agent id at spawn time so every
   // record written through this server knows which agent authored it.
   const agentId = process.env['DEVIA_ACTIVE_AGENT_ID'];
@@ -112,7 +117,7 @@ function main(): void {
         store.invalidate('project', project);
         try {
           const text = await callMemoryTool(
-            { useCase, store, projectPath: project, ...(agentId !== undefined && agentId !== '' && { agentId }) },
+            { useCase, store, projectPath: project, pending, requireApproval, ...(agentId !== undefined && agentId !== '' && { agentId }) },
             name,
             args,
           );

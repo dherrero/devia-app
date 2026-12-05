@@ -165,6 +165,8 @@
     "context": "Details",
     "answered": "Pergunta respondida",
     "freeform": "Escrever resposta",
+    "default_approve": "Aprovar",
+    "default_keep_planning": "Continuar planejando",
     "unrecorded": "Resposta não registrada"
   },
   "tool_summary": {
@@ -674,6 +676,8 @@
       "approve_ask": "Aceitar e perguntar",
       "approve_yolo": "Aceitar sem perguntar",
       "approve_yolo_hint": "Executa o plano em modo yolo: o agente não pedirá permissões",
+      "fresh_session": "Executar numa sessão nova",
+      "fresh_session_hint": "O contexto está pesado. O plano segue completo na primeira mensagem, por isso nada se perde.",
       "cancel": "Cancelar",
       "comment_aria": "Comentário para continuar a planear (opcional)",
       "comment_placeholder": "O que falta, o que mudar ou o que acrescentar (opcional)",

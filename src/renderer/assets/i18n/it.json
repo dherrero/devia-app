@@ -165,6 +165,8 @@
     "context": "Details",
     "answered": "Domanda con risposta",
     "freeform": "Scrivi una risposta",
+    "default_approve": "Approva",
+    "default_keep_planning": "Continua a pianificare",
     "unrecorded": "Risposta non registrata"
   },
   "tool_summary": {
@@ -674,6 +676,8 @@
       "approve_ask": "Accetta e chiedi",
       "approve_yolo": "Accetta senza chiedere",
       "approve_yolo_hint": "Esegue il piano in modalità yolo: l'agente non chiederà permessi",
+      "fresh_session": "Eseguilo in una nuova sessione",
+      "fresh_session_hint": "Il contesto è pieno. Il piano viaggia per intero nel primo messaggio, quindi non si perde nulla.",
       "cancel": "Annulla",
       "comment_aria": "Commento per continuare a pianificare (facoltativo)",
       "comment_placeholder": "Cosa manca, cosa cambiare o cosa aggiungere (facoltativo)",

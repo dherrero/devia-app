@@ -18,6 +18,9 @@ import {
 import type { SkillDiscoverer } from './skill-discoverer';
 import type { SkillCache } from './skill-cache';
 import type { SnapshotCapturer } from '../../../shared/ports';
+import { auditSkillFiles, missingAcknowledgement, type AuditFinding } from '../../../../shared/domain/install-audit';
+import type { AgentAuditLog } from '../../security/audit-log';
+import { readSkillFiles } from './skill-file-reader';
 
 const OUTPUT_LINE_CAP = 500;
 
@@ -49,6 +52,8 @@ export class SkillInstaller {
      *  renderer can offer a "Deshacer" toast. Pre-creation paths are
      *  recorded with `existed: false`; restore = delete them. */
     private readonly snapshot?: SnapshotCapturer,
+    /** S-72: where the audit leaves its trail (ids only). */
+    private readonly auditLog?: Pick<AgentAuditLog, 'append'>,
   ) {}
 
   async install(req: InstallSkillsRequest): Promise<SkillsRunResult> {
@@ -77,6 +82,7 @@ export class SkillInstaller {
       tempToCleanup = materialised.tempDir;
     }
 
+    let blockedForReview = false;
     const log: string[] = [];
     const pushLine = (line: string) => {
       if (log.length >= OUTPUT_LINE_CAP) log.shift();
@@ -95,6 +101,14 @@ export class SkillInstaller {
       const agents = req.agents;
       if (agents.length === 0) {
         return failed('Selecciona al menos un agente destino');
+      }
+
+      // S-72: audit every picked skill BEFORE anything is cached, linked or snapshotted.
+      // All or nothing, and fail closed: an audit that cannot run blocks the install.
+      const gate = this.auditGate(scanRoot, names, req);
+      if (gate !== null) {
+        blockedForReview = gate.blocked === true;
+        return gate;
       }
 
       const cacheKey = this.cache.keyFor(req.source ?? '');
@@ -168,8 +182,40 @@ export class SkillInstaller {
     } catch (err) {
       return failed(err instanceof Error ? err.message : String(err), log);
     } finally {
-      if (req.discoveryId) this.discoverer.release(req.discoveryId);
+      // A refused install keeps the clone: the confirmation installs what was reviewed, not a fresh clone.
+      if (req.discoveryId && !blockedForReview) this.discoverer.release(req.discoveryId);
       if (tempToCleanup) cleanupSource(tempToCleanup);
+    }
+  }
+
+  private auditGate(scanRoot: string, names: string[], req: InstallSkillsRequest): SkillsRunResult | null {
+    const trail = (tool: string, project: string): void => {
+      try {
+        this.auditLog?.append({ ts: Date.now(), agentId: 'devia', project, tool });
+      } catch { /* the audit trail never breaks an install */ }
+    };
+    let findings: AuditFinding[];
+    try {
+      const found = findSkillsByName(scanRoot, names);
+      findings = [...found.entries()].flatMap(([name, dir]) => auditSkillFiles(readSkillFiles(dir), name));
+      const missing = missingAcknowledgement(findings, req.acknowledged);
+      if (missing.length > 0) {
+        trail('install-audit:blocked', req.project);
+        return {
+          ok: false, code: -1, blocked: true, findings,
+          output: missing.map((f) => `! ${f.id}`),
+          error: 'La auditoría encontró hallazgos graves sin confirmar',
+        };
+      }
+      const severe = findings.filter((f) => f.level === 'severe');
+      if (severe.length > 0) {
+        for (const f of severe) trail(`install-audit:skill:${f.ruleId}`, req.project);
+        trail('install-audit:confirmed', req.project);
+      }
+      return null;
+    } catch {
+      trail('install-audit:failed', req.project);
+      return { ok: false, code: -1, blocked: true, output: [], error: 'No se pudo auditar la skill; no se instala' };
     }
   }
 
@@ -297,7 +343,7 @@ function copyDirRecursive(src: string, dst: string): void {
  * `name` (or directory basename, as fallback) matches one of `wanted`.
  * Stops descending once a `SKILL.md` is found — skills are flat trees.
  */
-function findSkillsByName(root: string, wanted: string[]): Map<string, string> {
+export function findSkillsByName(root: string, wanted: string[]): Map<string, string> {
   const want = new Set(wanted);
   const out = new Map<string, string>();
   const MAX_DEPTH = 6;
