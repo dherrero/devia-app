@@ -273,9 +273,9 @@ const MAX_JUDGED = 4096;
 /** Beyond this the text is judged in overlapping windows (head and tail included), so padding cannot hide a command. */
 const MAX_SCANNED = 65536;
 
-function windows(text: string): string[] {
+export function windows(text: string, maxScanned: number = MAX_SCANNED): string[] {
   if (text.length <= MAX_JUDGED) return [text];
-  const scanned = text.length > MAX_SCANNED ? text.slice(0, MAX_SCANNED / 2) + '\n' + text.slice(-MAX_SCANNED / 2) : text;
+  const scanned = text.length > maxScanned ? text.slice(0, maxScanned / 2) + '\n' + text.slice(-maxScanned / 2) : text;
   const out: string[] = [];
   for (let at = 0; at < scanned.length; at += MAX_JUDGED / 2) out.push(scanned.slice(at, at + MAX_JUDGED));
   return out;

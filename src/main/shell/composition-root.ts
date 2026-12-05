@@ -288,6 +288,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const mcpBuilt = buildMcpFeature({
     deviaDir: () => config.deviaDir(),
     snapshot: snapshotFeature.create,
+    audit: auditLog,
   });
   // S-3 T-50: one-shot migration of MCP entries Devia wrote to the
   // wrong path in earlier versions. Moves Devia-managed entries to
@@ -320,6 +321,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const skillsFeature = buildSkillsFeature({
     config,
     snapshot: snapshotFeature.create,
+    audit: auditLog,
   });
 
   // E-DSK-12: built before the array so its purger can be injected into

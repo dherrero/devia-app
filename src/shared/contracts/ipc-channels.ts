@@ -144,6 +144,7 @@ export const IPC = {
   skillsRemove:    'skills:remove',
   skillsDiscover:        'skills:discover',
   skillsCancelDiscovery: 'skills:cancel-discovery',
+  skillsAudit:           'skills:audit',
 
   // Project tree (file explorer with git status overlay)
   projectTreeList: 'projectTree:list',
@@ -212,6 +213,7 @@ export const IPC = {
   mcpRemove:             'mcp:remove',
   mcpSync:               'mcp:sync',
   mcpProbe:              'mcp:probe',
+  mcpAudit:              'mcp:audit',
   mcpGet:                'mcp:get',
   mcpSetExposure:        'mcp:set-exposure',
   mcpListChanged:        'mcp:list-changed',

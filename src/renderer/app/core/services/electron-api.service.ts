@@ -149,6 +149,7 @@ export class ElectronApiService {
   installSkills(req: Parameters<DeviaBridge['installSkills']>[0]) { return this.api.installSkills(req); }
   removeSkill(req: Parameters<DeviaBridge['removeSkill']>[0]) { return this.api.removeSkill(req); }
   discoverSkills(req: Parameters<DeviaBridge['discoverSkills']>[0]) { return this.api.discoverSkills(req); }
+  auditSkills(req: Parameters<DeviaBridge['auditSkills']>[0]) { return this.api.auditSkills(req); }
   cancelSkillDiscovery(id: string) { return this.api.cancelSkillDiscovery(id); }
 
   // CLI adapters (multi-CLI picker in Settings)
@@ -281,6 +282,7 @@ export class ElectronApiService {
     return this.api.mcp.sync(scope, projectPath);
   }
   mcpProbe(id: string) { return this.api.mcp.probe(id); }
+  mcpAudit(req: Parameters<typeof this.api.mcp.audit>[0]) { return this.api.mcp.audit(req); }
   mcpSetExposure(id: string, exposure: 'direct' | 'codemode', projectPath?: string) {
     return this.api.mcp.setExposure(id, exposure, projectPath);
   }

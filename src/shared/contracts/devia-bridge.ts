@@ -1,3 +1,4 @@
+import type { AuditFinding } from '../domain/install-audit';
 import type { CheckpointPlanDecision, CheckpointSuggestion } from '../domain/checkpoint';
 import type { GuardTriggeredEvent } from '../domain/guards';
 import type { ProjectVerification } from '../domain/verification';
@@ -87,6 +88,8 @@ import type {
 } from '../domain/queue';
 import type {
   DiscoverSkillsRequest,
+  SkillAuditRequest,
+  SkillAuditResult,
   DiscoverSkillsResult,
   InstallSkillsRequest,
   ListSkillsResult,
@@ -416,6 +419,8 @@ export interface DeviaBridge {
   installSkills(req: InstallSkillsRequest): Promise<SkillsRunResult>;
   removeSkill(req: RemoveSkillRequest): Promise<SkillsRunResult>;
   discoverSkills(req: DiscoverSkillsRequest): Promise<DiscoverSkillsResult>;
+  /** S-72: audit the skills of a discovery before installing them. */
+  auditSkills(req: SkillAuditRequest): Promise<SkillAuditResult>;
   cancelSkillDiscovery(discoveryId: string): Promise<{ ok: boolean }>;
 
   // CLI adapters
@@ -612,7 +617,11 @@ export interface DeviaBridge {
       source: McpSource;
       projectPath?: string;
       enabled?: boolean;
+      /** S-72: ids of the severe audit findings the user confirmed. */
+      acknowledged?: string[];
     }): Promise<McpInstallResult>;
+    /** S-72: audit a candidate before installing it (ids and levels only). */
+    audit(req: Parameters<DeviaBridge['mcp']['install']>[0]): Promise<{ ok: boolean; findings: AuditFinding[]; error?: string }>;
     /** Drop a server from the catalog + every agent file it lived in. */
     remove(id: string, projectPath?: string): Promise<McpInstallResult>;
     /** Re-apply the full catalog to every agent file. Useful after
