@@ -253,6 +253,18 @@ export interface GuardHit {
   tool: string;
 }
 
+/** What a surface hears about a hit. Never the command or the path: only ids and the rule's own description. */
+export interface GuardTriggeredEvent {
+  project: string;
+  runId: string;
+  agentId: string;
+  ruleId: string;
+  action: GuardAction;
+  tool: string;
+  kind: ToolCallKind;
+  description: string;
+}
+
 const MAX_JUDGED = 4096;
 
 function normalizePath(path: string): string {

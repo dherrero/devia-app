@@ -78,6 +78,7 @@ import { RunGateway } from '../shared/run-gateway';
 import { buildCrossAgentFeature } from '../features/cross-agent';
 import { createGitRunner } from '../features/cross-agent/infrastructure/git-runner';
 import { buildCheckpointFeature } from '../features/checkpoint';
+import { buildGuardsFeature } from '../features/guards';
 import { contextPercentOf } from '../../shared/domain/checkpoint';
 import { ensureWorktreeSync } from '../features/git/infrastructure/cli-git-worktree-manager';
 import { resolveAndValidateCwd } from '../features/cli-adapters/infrastructure/resolve-cwd';
@@ -484,6 +485,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     gateway: runGateway,
   });
   sddBuilt.bindBoardTransitionSink(checkpoint.sink);
+  // S-71: judges each tool call of every agent; the runner asks it at its single tool_use point.
+  const guards = buildGuardsFeature({ config, audit: auditLog, gateway: runGateway });
   void crossAgent.refreshAgents();
   setInterval(() => void crossAgent.refreshAgents(), 60_000).unref();
 
@@ -500,6 +503,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     cliAdapters.feature,
     crossAgent.feature,
     checkpoint.feature,
+    guards.feature,
     promptPacksBuilt.feature,
     mcpBuilt.feature,
     queueBuilt.feature,
@@ -513,6 +517,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       launcher: cliAdapters.exports.launcher,
       queue: queueBuilt.service,
       auditLog,
+      toolGuard: guards.service,
       gitInspector: gitBuilt.exports.inspector,
       ensureSessionWorktree: gitBuilt.exports.ensureSessionWorktree,
       promptPacks: promptPacksBuilt.registry,

@@ -9,6 +9,7 @@ import type {
 } from '../../shared/ports';
 import type { TechDetector } from '../workspace/domain/ports';
 import type { ProcessTrackingRegistry } from './domain/ports';
+import type { ToolGuard } from '../../shared/ports';
 import type { CliAdapterRegistry, CliLauncher } from '../cli-adapters';
 import type { WorktreeRef } from '../git/domain/worktree-ref';
 import type { EnsureWorktreeResult } from '../git';
@@ -51,6 +52,8 @@ export interface ClaudeRunnerDeps {
    * Defaults to NullAuditLog when not provided so existing callers don't break.
    */
   auditLog?: AgentAuditLog;
+  /** S-71: judges each tool call; a `stop` hit ends the run. Optional. */
+  toolGuard?: ToolGuard;
   /**
    * Git inspector for fetching diff snapshots after file-editing tool results
    * (TS-CLI-10). Optional — when absent diff snapshots are silently skipped.
@@ -211,6 +214,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     outbox: deps.outbox,
     tech: deps.tech,
     auditLog,
+    ...(deps.toolGuard !== undefined && { toolGuard: deps.toolGuard }),
     ...(deps.promptPacks !== undefined && { promptPacks: deps.promptPacks }),
     ...(deps.mcpServers !== undefined && { mcpServers: deps.mcpServers }),
     ...(deps.kanbanMcpServer !== undefined && { kanbanMcpServer: deps.kanbanMcpServer }),

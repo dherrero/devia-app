@@ -1,4 +1,5 @@
 import type { CheckpointSuggestion } from '../domain/checkpoint';
+import type { GuardTriggeredEvent } from '../domain/guards';
 import type { UserFacingError } from '../domain/user-facing-error';
 import type { DeviaConfigView } from '../domain/config';
 import type { DiffFile, GitInfo } from '../domain/git';
@@ -110,6 +111,7 @@ export interface ProcessEndEvent {
    *   - 'user'             — user clicked Stop/Cancel.
    *   - 'idle'             — the launcher's 5-minute watchdog fired.
    *   - 'question_timeout' — AskUserQuestion went unanswered.
+   *   - 'guard'            — a guard rule set to stop matched a tool call (S-71).
    */
   cancelReason?: CancelReason;
 }
@@ -309,6 +311,7 @@ export interface RendererEvents {
   'agents:effective-changed': EffectiveAgentChangedEvent;
   'worker:changed': WorkerChangedEvent;
   'checkpoint:suggested': CheckpointSuggestion;
+  'guard:triggered': GuardTriggeredEvent;
   'queue:changed': QueueChangedEvent;
   'queue:dispatched': QueueDispatchedEvent;
   'terminal:data': TerminalDataEvent;

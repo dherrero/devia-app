@@ -1,4 +1,5 @@
 import type { CheckpointPlanDecision, CheckpointSuggestion } from '../domain/checkpoint';
+import type { GuardTriggeredEvent } from '../domain/guards';
 import type { ProjectVerification } from '../domain/verification';
 import type { ProjectDualReview } from '../domain/dual-review';
 import type { EffectiveAgent, EffectiveAgentChangedEvent, SetContextAgentInput, SetContextAgentResult } from '../domain/effective-agent';
@@ -469,6 +470,8 @@ export interface DeviaBridge {
   onCheckpointSuggested(cb: (e: CheckpointSuggestion) => void): void;
   /** S-70: should the plan card offer to run the plan in a fresh session? */
   decideCheckpoint(project: string): Promise<CheckpointPlanDecision>;
+  /** S-71: a guard matched a tool call of a run (warn or stop). Carries no command or path. */
+  onGuardTriggered(cb: (e: GuardTriggeredEvent) => void): void;
   cancelWorker(workerId: string): Promise<boolean>;
   /** Cancels every worker of a controller; resolves with how many were cancelled. */
   cancelAllWorkers(parentKey: string): Promise<number>;

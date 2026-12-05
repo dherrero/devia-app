@@ -1,6 +1,6 @@
 # Guards
 
-Status: in progress (settings and rule engine done; the run hook and the surfaces follow in S-71)
+Status: in progress (engine, settings, run hook and renderer/gateway events done; the thread warning and the Telegram line follow in S-71)
 Verified: not yet
 
 ## Purpose
@@ -11,6 +11,7 @@ Detect risky tool calls an agent emits (a destructive shell command, a force-pus
 
 - Normalises a tool call of any agent to a kind (`shell`, `file_write`, `file_read`, `other`) in `src/shared/domain/guards.ts:normalizeToolCall`; unknown tools are `other` and never match.
 - Built-in rules (`BUILTIN_GUARDS`: `destructive-shell`, `force-push`, `hard-reset`, `secret-file-write`) plus the opt-in `edit-without-read`, each with its own on/off and `warn`|`stop` action (`DeviaConfig.guards`, block in Settings › Execution).
+- `GuardService` (`src/main/features/guards/application/guard.service.ts`) implements the `ToolGuard` port: it judges each new `tool_use` at the runner core's single point (`run-instruction.use-case.ts`, right after the audit entry), keeps per-run state (loaded project rules, files read), reads the settings on every call, writes an audit entry `guard:<ruleId>` with no content and tells its listeners. A `stop` hit makes the core kill the run once with `cancelReason: 'guard'` (no Retry button: retrying would repeat the call).
 - Project rules: `<project>/.devia/guards/*.md` (`guard-file.ts:parseGuardFile`, `fs-guard-rules.ts:loadProjectGuards`); they can only add rules or raise a built-in to `stop`, never weaken one.
 
 ## Does NOT
@@ -23,10 +24,11 @@ Detect risky tool calls an agent emits (a destructive shell command, a force-pus
 - `src/shared/domain/guards.ts:evaluateGuards`, `mergeRules`, `normalizeGuardSettings`
 - `src/shared/domain/guard-file.ts:parseGuardFile`
 - `src/main/features/guards/infrastructure/fs-guard-rules.ts:loadProjectGuards`
+- `src/main/features/guards/index.ts:buildGuardsFeature`, `src/main/shared/ports/tool-guard.port.ts:ToolGuard`
 
 ## IPC / MCP surface
 
-None yet: the run hook, its events and the gateway line come with the rest of S-71.
+Renderer event `guard:triggered` (`GuardTriggeredEvent`: ids, the rule's own description, never the command or the path) and gateway event `guard` for the Telegram relay. No IPC channel and no MCP tool.
 
 ## Persistence
 
@@ -43,11 +45,11 @@ None yet: the run hook, its events and the gateway line come with the rest of S-
 
 ## Tests
 
-`src/shared/domain/guards.test.ts`, `guard-file.test.ts`, `src/main/features/guards/infrastructure/fs-guard-rules.test.ts`, `fs-config-repository.guards.test.ts`, the `patchGuards` cases of the execution section utils spec.
+`src/shared/domain/guards.test.ts`, `guard.service.test.ts`, `index.test.ts`, the guards cases of `run-instruction.use-case.test.ts`, `guard-file.test.ts`, `src/main/features/guards/infrastructure/fs-guard-rules.test.ts`, `fs-config-repository.guards.test.ts`, the `patchGuards` cases of the execution section utils spec.
 
 ## Unverified
 
-- Everything with a real agent; the run hook is not wired yet.
+- Everything with a real agent: only fakes were used for the run hook.
 
 ## Related
 

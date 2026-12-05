@@ -185,6 +185,7 @@ export class ElectronApiService {
   onWorkerChanged  = this.api.onWorkerChanged.bind(this.api);
   onCheckpointSuggested = this.api.onCheckpointSuggested.bind(this.api);
   decideCheckpoint = this.api.decideCheckpoint.bind(this.api);
+  onGuardTriggered = this.api.onGuardTriggered.bind(this.api);
   cancelWorker(workerId: string) { return this.api.cancelWorker(workerId); }
   cancelAllWorkers(parentKey: string) { return this.api.cancelAllWorkers(parentKey); }
   listWorkers(parentKey: string) { return this.api.listWorkers(parentKey); }
