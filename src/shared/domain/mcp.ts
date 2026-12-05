@@ -1,3 +1,4 @@
+import type { AuditFinding } from './install-audit';
 /**
  * MCP server configuration (REV-AGENT-CORE-004, extended in #272/273/274).
  *
@@ -147,6 +148,10 @@ export interface McpInstallResult {
   snapshotId?: string;
   /** Set when ok=false. */
   error?: string;
+  /** S-72: the install was refused because severe audit findings were not acknowledged. */
+  blocked?: boolean;
+  /** S-72: audit findings (ids, levels and slots only; never an argument or env value). */
+  findings?: AuditFinding[];
 }
 
 /** Output of a single mcp:probe call. */

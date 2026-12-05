@@ -127,6 +127,8 @@ export const IPC = {
   workerCancel:    'worker:cancel',
   workerCancelAll: 'worker:cancel-all',
   workerList:      'worker:list',
+  crossAgentDualReviewGet: 'cross-agent:dual-review:get',
+  crossAgentDualReviewSet: 'cross-agent:dual-review:set',
 
   // Integrated terminal (one PTY per project)
   terminalStart:   'terminal:start',
@@ -142,6 +144,7 @@ export const IPC = {
   skillsRemove:    'skills:remove',
   skillsDiscover:        'skills:discover',
   skillsCancelDiscovery: 'skills:cancel-discovery',
+  skillsAudit:           'skills:audit',
 
   // Project tree (file explorer with git status overlay)
   projectTreeList: 'projectTree:list',
@@ -210,6 +213,7 @@ export const IPC = {
   mcpRemove:             'mcp:remove',
   mcpSync:               'mcp:sync',
   mcpProbe:              'mcp:probe',
+  mcpAudit:              'mcp:audit',
   mcpGet:                'mcp:get',
   mcpSetExposure:        'mcp:set-exposure',
   mcpListChanged:        'mcp:list-changed',
@@ -255,6 +259,13 @@ export const IPC = {
   starterKitsStatus:     'starter-kits:status',
   starterKitsSet:        'starter-kits:set',
 
+  // Checkpoint suggestions (S-70): the plan card asks whether to offer a fresh session.
+  checkpointDecide:      'checkpoint:decide',
+
+  // Verification commands per project (S-68).
+  verificationGet:       'verification:get',
+  verificationSet:       'verification:set',
+
   // Devia internal memory + engram integration (S-1). Detect/import the
   // external engram store; search/list Devia's own memory.
   memoryDetectEngram:    'memory:detect-engram',
@@ -266,6 +277,9 @@ export const IPC = {
   memorySetPinned:       'memory:set-pinned',
   memoryForget:          'memory:forget',
   memoryClear:           'memory:clear',
+  memoryPendingList:     'memory:pending-list',
+  memoryPendingApprove:  'memory:pending-approve',
+  memoryPendingReject:   'memory:pending-reject',
 
   // Code graph (S-44). `progress` and `statusChanged` are events main→renderer;
   // `update` runs an incremental sync and falls back to a full index.

@@ -77,6 +77,9 @@ import {
 import { RunGateway } from '../shared/run-gateway';
 import { buildCrossAgentFeature } from '../features/cross-agent';
 import { createGitRunner } from '../features/cross-agent/infrastructure/git-runner';
+import { buildCheckpointFeature } from '../features/checkpoint';
+import { buildGuardsFeature } from '../features/guards';
+import { contextPercentOf } from '../../shared/domain/checkpoint';
 import { ensureWorktreeSync } from '../features/git/infrastructure/cli-git-worktree-manager';
 import { resolveAndValidateCwd } from '../features/cli-adapters/infrastructure/resolve-cwd';
 import { RunModeStore } from '../shared/run-mode-store';
@@ -285,6 +288,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const mcpBuilt = buildMcpFeature({
     deviaDir: () => config.deviaDir(),
     snapshot: snapshotFeature.create,
+    audit: auditLog,
   });
   // S-3 T-50: one-shot migration of MCP entries Devia wrote to the
   // wrong path in earlier versions. Moves Devia-managed entries to
@@ -317,6 +321,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const skillsFeature = buildSkillsFeature({
     config,
     snapshot: snapshotFeature.create,
+    audit: auditLog,
   });
 
   // E-DSK-12: built before the array so its purger can be injected into
@@ -327,7 +332,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // S-1: Devia internal memory + engram integration. Built before the array
   // so its `memoryMcpServer` callback can be handed to the Claude runner
   // (Phase 3b) the same way `sddBuilt.kanbanMcpServer` is.
-  const memoryBuilt = buildMemoryFeature({ config });
+  const memoryBuilt = buildMemoryFeature({ config, audit: auditLog });
 
   // S-44: Code Graph (project knowledge graph). Built before the array so its
   // `codeGraphMcpServer` callback can be handed to the runner like memory's.
@@ -455,7 +460,35 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       const resolved = resolveAndValidateCwd(project, workspaceRoot);
       return resolved.ok ? resolved.resolvedPath : null;
     },
+    // S-69: dual review writes its receipt on the task through the use case the UI watches.
+    reviewReceipts: sddBuilt.reviewReceipts,
   });
+  // S-70: suggests a clean cut at the kanban's natural boundaries. `sdd` reports every task that
+  // becomes done; the context comes from the persisted stats of the project's active session.
+  const checkpointGit = createGitRunner();
+  const checkpoint = buildCheckpointFeature({
+    config,
+    context: {
+      contextPercent: (project) => {
+        const record = registry.find(project);
+        if (!record?.activeSessionId) return null;
+        return contextPercentOf(sessionStore.load(project, record.activeSessionId)?.stats);
+      },
+      branchAndHead: (projectAbs) => {
+        const branch = checkpointGit.run(projectAbs, ['rev-parse', '--abbrev-ref', 'HEAD']);
+        const head = checkpointGit.run(projectAbs, ['rev-parse', 'HEAD']);
+        return {
+          ...(branch.ok && branch.stdout.length > 0 && { branch: branch.stdout }),
+          ...(head.ok && head.stdout.length > 0 && { head: head.stdout }),
+        };
+      },
+    },
+    memory: { save: (projectAbs, brief) => memoryBuilt.saveCheckpoint(projectAbs, brief) },
+    gateway: runGateway,
+  });
+  sddBuilt.bindBoardTransitionSink(checkpoint.sink);
+  // S-71: judges each tool call of every agent; the runner asks it at its single tool_use point.
+  const guards = buildGuardsFeature({ config, audit: auditLog, gateway: runGateway });
   void crossAgent.refreshAgents();
   setInterval(() => void crossAgent.refreshAgents(), 60_000).unref();
 
@@ -471,6 +504,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     }),
     cliAdapters.feature,
     crossAgent.feature,
+    checkpoint.feature,
+    guards.feature,
     promptPacksBuilt.feature,
     mcpBuilt.feature,
     queueBuilt.feature,
@@ -484,6 +519,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       launcher: cliAdapters.exports.launcher,
       queue: queueBuilt.service,
       auditLog,
+      toolGuard: guards.service,
       gitInspector: gitBuilt.exports.inspector,
       ensureSessionWorktree: gitBuilt.exports.ensureSessionWorktree,
       promptPacks: promptPacksBuilt.registry,
@@ -544,6 +580,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         finish: (project, question, text) => crossAgent.assignAgents.finish(project, question, text),
       },
       usableAgentCount: crossAgent.usableAgentCount,
+      reviewDual: crossAgent.reviewDual,
+      dualReviewMode: crossAgent.dualReviewModeOf,
       cancelWorkers: crossAgent.cancelWorkers,
       // A reset session starts over in plan mode.
       onSessionReset: (project) => runModes.reset(project),

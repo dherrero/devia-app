@@ -1,0 +1,56 @@
+<section>
+  <h4>{{ 'modals.settings.verification_heading' | translate }}</h4>
+  <p class="hint inline">{{ 'modals.settings.verification_hint' | translate }}</p>
+
+  @if (project()) {
+    <label class="ver-label">{{ 'modals.settings.verification_mode_label' | translate }}</label>
+    <dv-button-toggle-group class="ver-toggle"
+                            [items]="modeItems"
+                            [value]="mode()"
+                            (valueChange)="setMode($event === 'block' ? 'block' : 'warn')"
+                            ariaLabel="verification mode">
+    </dv-button-toggle-group>
+    <p class="hint inline">
+      {{ (mode() === 'block' ? 'modals.settings.verification_mode_block' : 'modals.settings.verification_mode_warn') | translate }}
+    </p>
+
+    @for (row of rows(); track $index; let i = $index) {
+      <div class="ver-row">
+        <input class="ver-input" type="text" spellcheck="false"
+               [ngModel]="row.label"
+               (ngModelChange)="updateRow(i, { label: $event })"
+               [placeholder]="'modals.settings.verification_label_placeholder' | translate"
+               [attr.aria-label]="'modals.settings.verification_label_placeholder' | translate" />
+        <input class="ver-input mono" type="text" spellcheck="false"
+               [ngModel]="row.command"
+               (ngModelChange)="updateRow(i, { command: $event })"
+               [placeholder]="'modals.settings.verification_command_placeholder' | translate"
+               [attr.aria-label]="'modals.settings.verification_command_placeholder' | translate" />
+        <textarea class="ver-input mono" rows="2" spellcheck="false"
+                  [ngModel]="row.argsText"
+                  (ngModelChange)="updateRow(i, { argsText: $event })"
+                  [placeholder]="'modals.settings.verification_args_placeholder' | translate"
+                  [attr.aria-label]="'modals.settings.verification_args_placeholder' | translate"></textarea>
+        <dv-button variant="secondary" size="sm" shape="pill" type="button" (clicked)="removeRow(i)">
+          {{ 'modals.settings.verification_remove' | translate }}
+        </dv-button>
+      </div>
+    }
+
+    <div class="ver-actions">
+      <dv-button variant="secondary" size="sm" shape="pill" type="button" (clicked)="addRow()">
+        {{ 'modals.settings.verification_add' | translate }}
+      </dv-button>
+      <dv-button variant="primary" size="sm" shape="pill" type="button" (clicked)="save()">
+        {{ 'modals.settings.verification_save' | translate }}
+      </dv-button>
+      @switch (status()) {
+        @case ('saved') { <span class="hint inline">{{ 'modals.settings.verification_saved' | translate }}</span> }
+        @case ('command_required') { <span class="hint inline">{{ 'modals.settings.verification_command_required' | translate }}</span> }
+        @case ('error') { <span class="hint inline">{{ 'modals.settings.verification_error' | translate }}</span> }
+      }
+    </div>
+  } @else {
+    <p class="hint inline">{{ 'modals.settings.verification_no_project' | translate }}</p>
+  }
+</section>

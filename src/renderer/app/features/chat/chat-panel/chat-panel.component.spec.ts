@@ -27,6 +27,7 @@ import { ChatScrollService } from './services/chat-scroll.service';
 import { DialogService } from '@devia/ui';
 import { of } from 'rxjs';
 import type { ChatMessage } from '../../../../../shared/domain/chat';
+import type { CheckpointSuggestion } from '../../../../../shared/domain/checkpoint';
 
 // ── IntersectionObserver stub ─────────────────────────────────────────────────
 // jsdom does not implement IntersectionObserver. The component's sentinel effect
@@ -142,6 +143,10 @@ const mockApi: Partial<ElectronApiService> = {
   // subscribes on construction.
   onUiToolRequest: vi.fn(),
   sendUiToolResult: vi.fn().mockResolvedValue(undefined),
+  // S-70: the checkpoint state service subscribes on construction.
+  onCheckpointSuggested: vi.fn(),
+  onSessionReset: vi.fn(),
+  decideCheckpoint: vi.fn().mockResolvedValue({ suggest: false, contextPercent: null }),
 };
 
 function createMockAttachments() {
@@ -966,5 +971,113 @@ describe('ChatPanelComponent — file attachments intake', () => {
     comp.attachFiles([file('huge.iso', ''), file('ok.txt', 'text/plain')]);
     expect(toastMock.show).toHaveBeenCalledTimes(1);
     expect(toastMock.show.mock.calls[0]![1]).toEqual({ kind: 'warning' });
+  });
+});
+
+// ── S-70: clean-cut suggestions ───────────────────────────────────────────────
+
+describe('ChatPanelComponent — checkpoint (S-70)', () => {
+  let fixture: ComponentFixture<ChatPanelComponent>;
+  let comp: ChatPanelComponent;
+  let mockState: ReturnType<typeof createMockState> & { resetSessionLocal: ReturnType<typeof vi.fn> };
+  let push: (e: CheckpointSuggestion) => void;
+  const order: string[] = [];
+  const api = {
+    ...mockApi,
+    onCheckpointSuggested: vi.fn((cb: (e: CheckpointSuggestion) => void) => { push = cb; }),
+    resetSession: vi.fn(async () => { order.push('reset-main'); }),
+    sendInstruction: vi.fn(async () => { order.push('send'); return { queued: false }; }),
+  };
+
+  const suggestion = (over: Partial<CheckpointSuggestion> = {}): CheckpointSuggestion => ({
+    checkpointId: 'c1',
+    project: '/ws/project-a',
+    boundary: 'task_closed',
+    contextPercent: 62,
+    specId: 'S-9',
+    taskId: 'T-1',
+    brief: 'Checkpoint for spec S-9: Login\nOpen tasks:\n- T-2 [todo] Logout',
+    ...over,
+  });
+
+  beforeEach(async () => {
+    (globalThis as unknown as Record<string, unknown>)['IntersectionObserver'] = MockIntersectionObserver;
+    order.length = 0;
+    api.resetSession.mockClear();
+    api.sendInstruction.mockClear();
+    mockState = Object.assign(createMockState(), {
+      resetSessionLocal: vi.fn(async () => { order.push('reset-local'); }),
+    });
+    await TestBed.configureTestingModule({
+      imports: [ChatPanelComponent, TranslateModule.forRoot()],
+      providers: [
+        { provide: AppStateService, useValue: mockState },
+        { provide: ElectronApiService, useValue: api },
+        { provide: ToastService, useValue: { show: vi.fn() } },
+        { provide: DialogService, useValue: dialogsMock },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+      .overrideComponent(ChatPanelComponent, {
+        set: { providers: [{ provide: PendingAttachmentsService, useValue: createMockAttachments() }, ChatScrollService] },
+      })
+      .compileComponents();
+    fixture = TestBed.createComponent(ChatPanelComponent);
+    comp = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('shows the suggestion of ITS project and not another one', () => {
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
+    push(suggestion({ project: '/ws/other' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
+    push(suggestion());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).not.toBeNull();
+  });
+
+  it('dismissing hides it and does nothing else', () => {
+    push(suggestion());
+    fixture.detectChanges();
+    comp.dismissCheckpoint();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
+    expect(api.resetSession).not.toHaveBeenCalled();
+    expect(api.sendInstruction).not.toHaveBeenCalled();
+  });
+
+  it('continuing resets the session FIRST, then sends the resume prompt in the current mode, and hides the banner', async () => {
+    mockState._runMode.set('apply-yolo');
+    push(suggestion());
+    fixture.detectChanges();
+    await comp.continueFromCheckpoint();
+
+    expect(order).toEqual(['reset-main', 'reset-local', 'send']);
+    expect(api.sendInstruction).toHaveBeenCalledTimes(1);
+    const args = api.sendInstruction.mock.calls[0] as unknown as [string, string, unknown[], string, string];
+    expect(args[0]).toBe('/ws/project-a');
+    expect(args[1]).toContain('Checkpoint for spec S-9: Login');
+    expect(args[1]).toContain('kanban_list');
+    expect(args[3]).toBe('apply-yolo');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
+  });
+
+  it('continuing with no suggestion does nothing', async () => {
+    await comp.continueFromCheckpoint();
+    expect(api.resetSession).not.toHaveBeenCalled();
+    expect(api.sendInstruction).not.toHaveBeenCalled();
+  });
+
+  it('a plan follow-up marked freshSession resets first; a normal one does not reset at all', async () => {
+    await comp.runFollowUp({ prompt: 'run it', displayText: 'Ejecuta', mode: 'apply', freshSession: true });
+    expect(order).toEqual(['reset-main', 'reset-local', 'send']);
+
+    order.length = 0;
+    api.resetSession.mockClear();
+    await comp.runFollowUp({ prompt: 'run it', displayText: 'Ejecuta', mode: 'apply' });
+    expect(order).toEqual(['send']);
+    expect(api.resetSession).not.toHaveBeenCalled();
   });
 });

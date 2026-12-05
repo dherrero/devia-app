@@ -3,6 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ElectronApiService } from './electron-api.service';
 import { HANDOFF_PENDING_TOAST_TAG, ToastService } from './toast.service';
 import { agentErrorText } from '../utils/agent-error-text';
+import type { GuardTriggeredEvent } from '../../../../shared/domain/guards';
 import { applyStyle, applyTheme, resolveStyle, resolveTheme } from '../theme/accent-palettes';
 import type {
   DeviaConfig, DeviaConfigView, ProjectEntry, ClaudeOutputEvent, ProcessStartEvent,
@@ -1637,6 +1638,27 @@ export class AppStateService implements OnDestroy {
         return next;
       }));
 
+    // S-73: an agent proposed a lesson. Say so once per increase; the list lives in Settings > Memory.
+    this.api.onMemoryPendingChanged((e) => {
+      void this.announcePendingMemory(e.scope);
+    });
+
+    // S-71: a guard matched a tool call. One system message in the thread of the run, at most
+    // three per (run, rule), then one "repeats" line. The event carries no command or path.
+    this.api.onGuardTriggered((e: GuardTriggeredEvent) => {
+      const key = `${e.runId}:${e.ruleId}`;
+      const seen = this.guardAnnounced.get(key) ?? 0;
+      this.guardAnnounced.set(key, seen + 1);
+      if (this.guardAnnounced.size > 500) this.guardAnnounced.delete(this.guardAnnounced.keys().next().value as string);
+      if (seen > AppStateService.GUARD_ANNOUNCE_MAX && e.action !== 'stop') return;
+      const repeated = seen === AppStateService.GUARD_ANNOUNCE_MAX && e.action !== 'stop';
+      const text = this.translate.instant(
+        repeated ? 'app_state.guard_repeat' : e.action === 'stop' ? 'app_state.guard_stop' : 'app_state.guard_warn',
+        { rule: e.ruleId, description: e.description },
+      );
+      this.addMessage(e.project as SessionKey, { id: `guard-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, role: 'system', text });
+    });
+
     this.api.onSessionHandoff((e: SessionHandoffEvent) => {
       this.addMessage(e.project, {
         id: '',
@@ -1762,6 +1784,7 @@ export class AppStateService implements OnDestroy {
         const cancelText =
           e.cancelReason === 'user' ? 'Cancelado por ti.' :
           e.cancelReason === 'idle' ? 'Cancelado por inactividad (5 min sin salida).' :
+          e.cancelReason === 'guard' ? 'Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.' :
           e.cancelReason === 'question_timeout' ? 'Cancelado: no respondiste a la pregunta en 5 minutos.' :
           null;
         // REV-TS-CLI-11-04: classification is stored as a typed field on the
@@ -2198,6 +2221,29 @@ export class AppStateService implements OnDestroy {
       state: 'running',
     };
   }
+
+  /** Last known number of pending memory proposals per scope/project (S-73). */
+  private readonly pendingMemoryCounts = new Map<string, number>();
+
+  private async announcePendingMemory(scope: 'project' | 'personal'): Promise<void> {
+    const project = scope === 'project' ? this.selectedProject() : null;
+    if (scope === 'project' && !project) return;
+    const key = scope === 'personal' ? '*personal*' : (project as string);
+    try {
+      const pending = await this.api.memoryPendingList({ scope, ...(project ? { projectPath: project } : {}) });
+      const before = this.pendingMemoryCounts.get(key) ?? 0;
+      this.pendingMemoryCounts.set(key, pending.length);
+      if (pending.length > before) {
+        this.toast.show(this.translate.instant('app_state.memory_pending_toast', { count: pending.length }));
+      }
+    } catch {
+      /* best effort: the list is in Settings > Memory anyway */
+    }
+  }
+
+  /** How many times each (run, rule) was announced in the thread (S-71). */
+  private readonly guardAnnounced = new Map<string, number>();
+  private static readonly GUARD_ANNOUNCE_MAX = 3;
 
   private onWorkerChanged(parentKey: SessionKey, worker: WorkerRun): void {
     this.workerRuns.set({ ...this.workerRuns(), [worker.runKey]: worker });

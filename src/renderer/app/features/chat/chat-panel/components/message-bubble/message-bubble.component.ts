@@ -48,11 +48,11 @@ export class MessageBubbleComponent {
    * Whether to render the Retry button on a system message.
    * REV-AGENT-CORE-011: user-initiated cancellation hides Retry — the user
    * explicitly chose to stop, there is nothing to retry. Idle and
-   * question_timeout cancellations DO show Retry. Classified errors also show it.
+   * question_timeout cancellations DO show Retry. A run a guard stopped does not: retrying would repeat the risky call (S-71). Classified errors also show it.
    */
   readonly showRetry = computed(() => {
     const m = this.msg();
-    if (m.cancelReason === 'user') return false;
+    if (m.cancelReason === 'user' || m.cancelReason === 'guard') return false;
     return !!(m.errorClassification || m.cancelReason);
   });
 

@@ -72,3 +72,5 @@
   display: inline-flex; align-items: center; gap: 2px; font-size: 0.6875rem; color: var(--dv-muted);
 }
 .dsk-unread { color: var(--dv-acc); font-weight: 600; }
+.dsk-verify[data-status='verified'] { color: var(--dv-ok, var(--dv-acc)); }
+.dsk-verify[data-status='failed'] { color: var(--dv-err, var(--dv-warn)); }

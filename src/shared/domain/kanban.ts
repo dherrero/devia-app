@@ -1,3 +1,5 @@
+import type { DualReviewReceipt } from './dual-review';
+import type { VerificationReceipt, VerificationStatus } from './verification';
 /**
  * Devia-native SDD kanban domain (E-DSK-12).
  *
@@ -103,6 +105,12 @@ export interface KanbanTask {
   closingCommit?: string;
   /** Commit shas linked via the `Spec:` footer reverse-map (T10). */
   linkedCommits: string[];
+  /** Latest receipt of `kanban_verify_task` (S-68). */
+  verification?: VerificationReceipt;
+  /** How the task was closed relative to the project's verification. */
+  verificationStatus?: VerificationStatus;
+  /** Latest dual-review receipt (S-69). */
+  reviewReceipt?: DualReviewReceipt;
   readonly thread: ThreadMessage[];
   readonly subagentLog: SubagentInvocation[];
   readonly createdAt: number;
@@ -136,6 +144,7 @@ export interface KanbanCardView {
   readonly unreadCount: number;
   readonly subagentNames: ReadonlyArray<string>;
   readonly hasCommit: boolean;
+  readonly verificationStatus?: VerificationStatus;
 }
 
 /** Full board snapshot for the renderer. */
@@ -196,6 +205,9 @@ export interface KanbanTaskView {
   readonly subagentLog: ReadonlyArray<SubagentInvocation>;
   readonly closingCommit?: string;
   readonly linkedCommits: ReadonlyArray<string>;
+  readonly verification?: VerificationReceipt;
+  readonly verificationStatus?: VerificationStatus;
+  readonly reviewReceipt?: DualReviewReceipt;
 }
 
 /** Streamed when any board mutation happens (UI + MCP both write). */

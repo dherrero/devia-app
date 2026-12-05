@@ -1,3 +1,4 @@
+import type { AuditFinding } from './install-audit';
 /**
  * Cross-process domain types for the Skills feature.
  *
@@ -85,6 +86,23 @@ export interface InstallSkillsRequest {
    * runner removes the temp dir after the install finishes (ok or not).
    */
   discoveryId?: string;
+  /**
+   * S-72: ids of the severe audit findings the user confirmed. Untrusted: main
+   * audits again and checks every severe finding against this list.
+   */
+  acknowledged?: string[];
+}
+
+/** S-72: audit what a discovery holds before installing it. */
+export interface SkillAuditRequest {
+  discoveryId: string;
+  skills: string[];
+}
+
+export interface SkillAuditResult {
+  ok: boolean;
+  error?: string;
+  skills: Array<{ name: string; findings: AuditFinding[] }>;
 }
 
 export interface DiscoverSkillsRequest {
@@ -158,4 +176,8 @@ export interface SkillsRunResult {
    * undo (symlink semantics make it tricky for v1).
    */
   snapshotId?: string;
+  /** S-72: the install was refused because severe findings were not acknowledged. */
+  blocked?: boolean;
+  /** S-72: the audit findings (ids, levels and relative paths only). */
+  findings?: AuditFinding[];
 }

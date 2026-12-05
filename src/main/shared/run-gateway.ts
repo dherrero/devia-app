@@ -1,3 +1,5 @@
+import type { CheckpointBoundary } from '../../shared/domain/checkpoint';
+import type { GuardAction } from '../../shared/domain/guards';
 import type { UserFacingError } from '../../shared/domain/user-facing-error';
 import type { RunId } from '../../shared/domain/agent';
 import type { CancelReason } from '../../shared/domain/agent-event';
@@ -64,7 +66,7 @@ export interface RunEndEvent {
   error?: string;
   /**
    * Structured cause of a cancellation, when the run was cancelled: `user`
-   * (Stop / `/stop`), `idle`, `question_timeout`. Lets a relay tell a real
+   * (Stop / `/stop`), `idle`, `question_timeout`, `guard`. Lets a relay tell a real
    * user stop apart from a failure without parsing `error`.
    */
   cancelReason?: CancelReason;
@@ -149,6 +151,30 @@ export interface RunWorkerEvent {
   worker: WorkerRun;
 }
 
+/** S-70: Devia suggests a clean cut after a task or a spec closed. Carries no brief. */
+export interface RunCheckpointEvent {
+  type: 'checkpoint';
+  /** The base project name, like the other project-keyed events. */
+  project: string;
+  checkpointId: string;
+  boundary: CheckpointBoundary;
+  contextPercent: number | null;
+  specId: string;
+  taskId?: string;
+}
+
+/** S-71: a guard matched a tool call. Carries ids only, never the command or the path. */
+export interface RunGuardEvent {
+  type: 'guard';
+  project: string;
+  runId?: RunId;
+  ruleId: string;
+  action: GuardAction;
+  description: string;
+  agentId: string;
+  tool: string;
+}
+
 export type RunGatewayEvent =
   | RunStartEvent
   | RunOutputEvent
@@ -156,7 +182,9 @@ export type RunGatewayEvent =
   | RunFileEvent
   | RunFileRejectedEvent
   | RunAskEvent
-  | RunWorkerEvent;
+  | RunWorkerEvent
+  | RunCheckpointEvent
+  | RunGuardEvent;
 
 export type RunGatewayListener = (event: RunGatewayEvent) => void;
 

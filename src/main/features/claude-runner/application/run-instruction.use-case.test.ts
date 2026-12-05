@@ -16,7 +16,7 @@
  * lightweight recording fake instead.
  */
 import { DEFAULT_CROSS_AGENT_CONFIG } from '../../../../shared/domain/cross-agent-config';
-import type { AssignAgentsPort, SpawnWorkerCall } from './run-instruction.use-case';
+import type { AssignAgentsPort, ReviewDualCall, SpawnWorkerCall } from './run-instruction.use-case';
 import { workerRunKey } from '../../../../shared/domain/cross-agent';
 import {
   ASK_USER_MANDATE_TAG,
@@ -74,6 +74,8 @@ import type {
 import type { TechDetector } from '../../workspace/domain/ports';
 import type { DeviaConfig } from '../../../../shared/domain/config';
 import type { AgentAuditLog, AuditEntry } from '../../security/audit-log';
+import type { ToolGuard } from '../../../shared/ports';
+import type { GuardHit } from '../../../../shared/domain/guards';
 import type { RunId } from '../../../../shared/domain/agent';
 import type { ChatMessage } from '../../../../shared/domain/chat';
 import type { PersistedSession } from '../../../../shared/domain/session';
@@ -324,6 +326,8 @@ interface BuildExtras {
   /** S-53 phase 2: the persisted session's own agent. */
   sessionAgentId?: (project: string, sessionId: string) => string | null | undefined;
   kanbanMcpServer?: (projectAbs: string) => McpServerConfig;
+  /** S-71: judges each tool call; a `stop` hit ends the run. */
+  toolGuard?: ToolGuard;
   memoryMcpServer?: (projectAbs: string, agentId?: string) => McpServerConfig;
   codeGraphMcpServer?: (projectAbs: string, agentId?: string) => McpServerConfig | null;
   codeGraphProtocol?: (args: { serverRegistered: boolean }) => string | null;
@@ -346,6 +350,8 @@ interface BuildExtras {
   /** S-56: launches a cross-agent worker for devia_spawn_agent. */
   spawnWorker?: (req: SpawnWorkerCall) => Promise<string>;
   usableAgentCount?: () => number;
+  reviewDual?: (req: ReviewDualCall) => Promise<string>;
+  dualReviewMode?: (project: string) => 'off' | 'sensitive' | 'always';
   assignAgents?: AssignAgentsPort;
   cancelWorkers?: (parentKey: string) => number;
   isConfirmationGranted?: (project: string, action: string) => boolean;
@@ -392,6 +398,7 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
     outbox: extras.outbox ?? new FakeOutbox(),
     tech: new FakeTech(),
     auditLog: audit,
+    ...(extras.toolGuard ? { toolGuard: extras.toolGuard } : {}),
     ...(extras.starterKits ? { starterKits: extras.starterKits } : {}),
     ...(extras.harnessCatalog ? { harnessCatalog: extras.harnessCatalog } : {}),
     ...(extras.kanbanMcpServer ? { kanbanMcpServer: extras.kanbanMcpServer } : {}),
@@ -412,6 +419,8 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
     ...(extras.implementedUiTools ? { implementedUiTools: extras.implementedUiTools } : {}),
     ...(extras.spawnWorker ? { spawnWorker: extras.spawnWorker } : {}),
     ...(extras.usableAgentCount ? { usableAgentCount: extras.usableAgentCount } : {}),
+    ...(extras.reviewDual ? { reviewDual: extras.reviewDual } : {}),
+    ...(extras.dualReviewMode ? { dualReviewMode: extras.dualReviewMode } : {}),
     ...(extras.assignAgents ? { assignAgents: extras.assignAgents } : {}),
     ...(extras.cancelWorkers ? { cancelWorkers: extras.cancelWorkers } : {}),
     ...(extras.isConfirmationGranted ? { isConfirmationGranted: extras.isConfirmationGranted } : {}),
@@ -747,6 +756,68 @@ describe('RunInstructionUseCase — remote origin (Telegram)', () => {
       expect(handlers.onQuestionAsk).toHaveBeenCalledOnce();
       expect(capture.answerSpy).not.toHaveBeenCalled();
     });
+  });
+});
+
+// ── S-71 — guards on tool calls ────────────────────────────────────────────
+
+describe('RunInstructionUseCase — guards (S-71)', () => {
+  const hit = (action: 'warn' | 'stop'): GuardHit => ({ ruleId: 'destructive-shell', action, kind: 'shell', tool: 'Bash' });
+  function guard(action: 'warn' | 'stop' | null): { guard: ToolGuard; inspect: ReturnType<typeof vi.fn>; endRun: ReturnType<typeof vi.fn> } {
+    const inspect = vi.fn(() => (action === null ? [] : [hit(action)]));
+    const endRun = vi.fn();
+    return { guard: { inspect, endRun }, inspect, endRun };
+  }
+
+  it('hands each new tool_use to the guard with the run and the call, after writing the audit entry', () => {
+    const g = guard(null);
+    const h = build({}, { toolGuard: g.guard });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    const capture = h.runner.last();
+    emitToolUse(capture, 't-1', 'Bash', { command: 'ls' });
+    emitToolUse(capture, 't-1', 'Bash', { command: 'ls' }); // the same call seen again
+    expect(g.inspect).toHaveBeenCalledTimes(1);
+    const [run, call] = g.inspect.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
+    expect(run).toMatchObject({ project: 'proj-a', agentId: 'fake-agent' });
+    expect(typeof run['projectCheckout']).toBe('string');
+    expect(call).toEqual({ name: 'Bash', input: { command: 'ls' } });
+    expect(h.audit.readLast(10)).toHaveLength(1);
+  });
+
+  it('a stop hit ends the run once with the reason guard, even if later calls hit too', () => {
+    const g = guard('stop');
+    const h = build({}, { toolGuard: g.guard });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    const capture = h.runner.last();
+    emitToolUse(capture, 't-1', 'Bash', { command: 'rm -rf /' });
+    emitToolUse(capture, 't-2', 'Bash', { command: 'rm -rf /' });
+    expect(capture.killSpy).toHaveBeenCalledTimes(1);
+    expect(capture.killSpy).toHaveBeenCalledWith('guard');
+    expect(h.audit.readLast(10)).toHaveLength(2);
+  });
+
+  it('a warn hit never ends the run', () => {
+    const g = guard('warn');
+    const h = build({}, { toolGuard: g.guard });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    emitToolUse(h.runner.last(), 't-1', 'Bash', { command: 'rm -rf /' });
+    expect(h.runner.last().killSpy).not.toHaveBeenCalled();
+  });
+
+  it('a guard that throws does not break the run or its audit', () => {
+    const h = build({}, { toolGuard: { inspect: () => { throw new Error('boom'); }, endRun: () => undefined } });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    expect(() => emitToolUse(h.runner.last(), 't-1', 'Bash', { command: 'ls' })).not.toThrow();
+    expect(h.audit.readLast(10)).toHaveLength(1);
+    expect(h.runner.last().killSpy).not.toHaveBeenCalled();
+  });
+
+  it('tells the guard when the run ends', () => {
+    const g = guard(null);
+    const h = build({}, { toolGuard: g.guard });
+    h.uc.execute('proj-a', 'go', [], makeHandlers(), 'apply-yolo');
+    h.runner.last().handlers.onDone(0);
+    expect(g.endRun).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1315,6 +1386,62 @@ describe('RunInstructionUseCase — devia-ui delivery (S-25)', () => {
         expect.objectContaining({ project: 'proj-a', parentKey: 'proj-a', turnId: startArg.runId, role: 'implementer', taskId: 'T-1', mode: 'apply' }),
       );
       expect(typeof (spawnWorker.mock.calls[0] as unknown as [SpawnWorkerCall])[0].controllerCwd).toBe('string');
+    });
+
+    describe('devia_review_dual (S-69)', () => {
+      const dualTools = (
+        config: FakeConfig,
+        o: { agents?: number; mode?: 'off' | 'sensitive' | 'always'; port?: boolean; runMode?: 'plan' | 'apply'; runKey?: string } = {},
+      ) => {
+        let tools: readonly string[] | undefined;
+        let harness: { workerToolTimeoutMs?: number } | undefined;
+        const h = build({ id: 'claude', name: 'Claude Code' }, {
+          config,
+          uiMcpServer: (_dir, t, hn) => { tools = t; harness = hn; return enabledServer('devia-ui'); },
+          ...(o.port !== false && { reviewDual: async () => 'ok', dualReviewMode: () => o.mode ?? 'sensitive' }),
+          usableAgentCount: () => o.agents ?? 2,
+        });
+        h.uc.execute('proj-a', 'do thing', [], makeHandlers(), o.runMode ?? 'apply', [], 'renderer', false, o.runKey);
+        return { tools, harness };
+      };
+
+      it('is offered when the feature is on, the mode is not off and two agents are usable', () => {
+        expect(dualTools(crossOn()).tools).toContain('review_dual');
+        expect(dualTools(crossOn(), { mode: 'always' }).tools).toContain('review_dual');
+      });
+
+      it('is not offered with the feature off, mode off, one agent, no runner, in plan mode or to a worker', () => {
+        expect(dualTools(projectConfig()).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { mode: 'off' }).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { agents: 1 }).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { port: false }).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { runMode: 'plan' }).tools).not.toContain('review_dual');
+        expect(dualTools(crossOn(), { runKey: 'devia-worker:proj-a:T-1:1' }).tools).not.toContain('review_dual');
+      });
+
+      it('gives the MCP server a wait longer than the worker timeout', () => {
+        expect(dualTools(crossOn({ defaultTimeoutSec: 600 })).harness?.workerToolTimeoutMs).toBe((600 + 120) * 1000);
+      });
+
+      it('serves a request: the reviewers get the project, the run, the mode, the cwd and the controller agent', async () => {
+        const reviewDual = vi.fn(async () => 'DUAL REVIEW: approved');
+        const h = build({ id: 'claude', name: 'Claude Code' }, {
+          config: crossOn(),
+          uiMcpServer: () => enabledServer('devia-ui'),
+          reviewDual,
+          dualReviewMode: () => 'sensitive',
+          usableAgentCount: () => 2,
+        });
+        const handlers = makeHandlers();
+        h.uc.execute('proj-a', 'do thing', [], handlers);
+        const dir = uiDirFor(handlers);
+        writeUiRequest(dir, { callId: 'dr-1', tool: 'review_dual', toolInput: { taskId: 'T-1', baseSha: 'abcdef0' } });
+        await vi.advanceTimersByTimeAsync(150);
+        const startArg = (handlers.onProcessStart as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as { runId: RunId };
+        expect(reviewDual).toHaveBeenCalledWith(
+          expect.objectContaining({ project: 'proj-a', parentKey: 'proj-a', turnId: startArg.runId, taskId: 'T-1', baseSha: 'abcdef0', mode: 'apply', controllerAgent: 'claude' }),
+        );
+      });
     });
 
     describe('devia_assign_agents', () => {
