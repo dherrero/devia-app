@@ -341,6 +341,14 @@ const bridge: DeviaBridge = {
     setPinned:    (args)    => ipcRenderer.invoke('memory:set-pinned', args),
     forget:       (args)    => ipcRenderer.invoke('memory:forget', args),
     clear:        (args)    => ipcRenderer.invoke('memory:clear', args),
+    pendingList:    (args)  => ipcRenderer.invoke('memory:pending-list', args),
+    pendingApprove: (args)  => ipcRenderer.invoke('memory:pending-approve', args),
+    pendingReject:  (args)  => ipcRenderer.invoke('memory:pending-reject', args),
+  },
+  onMemoryPendingChanged: (cb) => {
+    const handler = (_e: unknown, d: { scope: 'project' | 'personal' }): void => cb(d);
+    ipcRenderer.on('memory:pending-changed', handler);
+    return () => ipcRenderer.removeListener('memory:pending-changed', handler);
   },
 
   // Remote control (E-DSK-14) — Telegram controller.

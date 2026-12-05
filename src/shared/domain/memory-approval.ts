@@ -85,3 +85,17 @@ export function parseRequireApprovalFlag(argv: readonly string[]): boolean {
   const i = argv.indexOf('--require-approval');
   return !(i >= 0 && argv[i + 1] === '0');
 }
+
+/** A pending proposal as the user reviews it (S-73). */
+export interface MemoryPendingView extends PendingProposal {
+  /** The live observation that approving this proposal would replace (same topic key). */
+  replaces?: { id: string; title: string };
+}
+
+export interface MemoryApproveResult {
+  approved: string[];
+  /** Ids that were no longer pending (decided elsewhere). */
+  missing: string[];
+  /** Ids whose edit was refused (empty or over the caps); they stay pending. */
+  refused: string[];
+}
