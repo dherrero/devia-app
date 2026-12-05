@@ -96,6 +96,11 @@ export interface MemoryConfig {
    * engram-specific `blockEngram`; migrated transparently on load).
    */
   blockExternalMemory: boolean;
+  /**
+   * S-73: what an agent saves with `mem_save` waits for the user's approval
+   * before it can be recalled. On by default; applies from the next run.
+   */
+  requireApproval?: boolean;
   /** Set to true after the user completes the one-time engram import. */
   engramImported: boolean;
   /** Epoch ms of when the engram import was completed. */
@@ -195,6 +200,7 @@ export interface DeviaConfigView extends DeviaConfig {
 export const DEFAULT_MEMORY_CONFIG: Readonly<MemoryConfig> = Object.freeze({
   enabled: true,
   blockExternalMemory: true,
+  requireApproval: true,
   engramImported: false,
 });
 

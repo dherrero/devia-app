@@ -75,7 +75,7 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
   const deviaDir = (): string => deps.config.deviaDir();
   const store = new MemoryStore(deviaDir);
   const useCase = new MemoryUseCase(store);
-  const injector = new MemoryMcpInjector(deviaDir);
+  const injector = new MemoryMcpInjector(deviaDir, () => deps.config.get().memory.requireApproval !== false);
   const detect = new DetectEngramUseCase(makeSpawnSyncRunner(), (p) => fs.existsSync(p));
 
   const feature: Feature = {

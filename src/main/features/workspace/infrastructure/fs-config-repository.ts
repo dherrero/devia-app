@@ -176,6 +176,8 @@ function mergeMemory(persisted: unknown): MemoryConfig {
         : typeof p.blockEngram === 'boolean'
           ? p.blockEngram
           : DEFAULT_MEMORY_CONFIG.blockExternalMemory,
+    requireApproval:
+      typeof p.requireApproval === 'boolean' ? p.requireApproval : true,
     engramImported:
       typeof p.engramImported === 'boolean'
         ? p.engramImported
