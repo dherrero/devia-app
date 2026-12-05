@@ -67,6 +67,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/starter-kits.md](features/starter-kits.md) | The Devia Method kit and its delivery |
 | [features/cross-agent.md](features/cross-agent.md) | Workers of other agents for the method loop (S-56) |
 | [features/checkpoint.md](features/checkpoint.md) | Clean-cut suggestions at the kanban's natural boundaries (S-70) |
+| [features/memory-approval.md](features/memory-approval.md) | Agent lessons wait for the user's approval before they enter memory (S-73) |
 | [features/install-audit.md](features/install-audit.md) | Scan skills and MCP servers before installing; serious findings need acknowledgement (S-72) |
 | [features/guards.md](features/guards.md) | Detect risky tool calls of any agent and warn or stop the run (S-71) |
 | [features/code-graph.md](features/code-graph.md) | Own code graph, `devia-code-graph` server, `/graph` view |

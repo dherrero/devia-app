@@ -59,7 +59,7 @@ describe('AppStateService.checkoutBranch — guards', () => {
     const mockApi = {
       platform: 'linux',
       isWSL: false,
-      onClaudeOutput: noop, onProcessStart: noop, onProcessEnd: noop, onSessionHandoff: noop, onGuardTriggered: noop,
+      onClaudeOutput: noop, onProcessStart: noop, onProcessEnd: noop, onSessionHandoff: noop, onGuardTriggered: noop, onMemoryPendingChanged: noop,
       onSessionReset: noop, onComposeStart: noop, onComposeOutput: noop, onComposeEnd: noop,
       onOutboxFile: noop, onCloneStart: noop, onCloneOutput: noop, onCloneEnd: noop,
       onGitInfoChanged: noop, onConfigChanged: noop, onNotificationClick: noop, onAgentChanged: noop,
@@ -121,7 +121,7 @@ describe('AppStateService.pullGit — guards', () => {
     const mockApi = {
       platform: 'linux',
       isWSL: false,
-      onClaudeOutput: noop, onProcessStart: noop, onProcessEnd: noop, onSessionHandoff: noop, onGuardTriggered: noop,
+      onClaudeOutput: noop, onProcessStart: noop, onProcessEnd: noop, onSessionHandoff: noop, onGuardTriggered: noop, onMemoryPendingChanged: noop,
       onSessionReset: noop, onComposeStart: noop, onComposeOutput: noop, onComposeEnd: noop,
       onOutboxFile: noop, onCloneStart: noop, onCloneOutput: noop, onCloneEnd: noop,
       onGitInfoChanged: noop, onConfigChanged: noop, onNotificationClick: noop, onAgentChanged: noop,

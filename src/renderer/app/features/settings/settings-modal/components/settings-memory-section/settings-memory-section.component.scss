@@ -134,3 +134,16 @@
   background: var(--dv-bor);
   border-radius: 0.125rem;
 }
+
+.mem-approval-switch { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.mem-pending-badge { margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 999px; background: var(--dv-warn, #e0a800); color: #000; font-size: 0.7rem; }
+.mem-pending-bulk { display: flex; gap: 0.5rem; margin: 0.5rem 0; }
+.mem-pending-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.mem-pending-item { border: 1px solid var(--dv-bor); border-radius: 0.375rem; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.mem-pending-title { font-weight: 600; overflow-wrap: anywhere; }
+.mem-pending-meta { font-size: 0.7rem; color: var(--dv-muted); }
+.mem-pending-replaces { font-size: 0.75rem; color: var(--dv-warn, #e0a800); overflow-wrap: anywhere; }
+.mem-pending-content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; max-height: 10rem; overflow: auto; }
+.mem-pending-edit { width: 100%; font: inherit; }
+.mem-pending-error { margin: 0; font-size: 0.75rem; color: var(--dv-danger, #d9534f); }
+.mem-pending-actions { display: flex; gap: 0.5rem; }

@@ -332,7 +332,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // S-1: Devia internal memory + engram integration. Built before the array
   // so its `memoryMcpServer` callback can be handed to the Claude runner
   // (Phase 3b) the same way `sddBuilt.kanbanMcpServer` is.
-  const memoryBuilt = buildMemoryFeature({ config });
+  const memoryBuilt = buildMemoryFeature({ config, audit: auditLog });
 
   // S-44: Code Graph (project knowledge graph). Built before the array so its
   // `codeGraphMcpServer` callback can be handed to the runner like memory's.

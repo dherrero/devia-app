@@ -339,6 +339,10 @@ export class ElectronApiService {
   clearMemory(args?: Parameters<typeof this.api.memory.clear>[0]) {
     return this.api.memory.clear(args);
   }
+  memoryPendingList(args: Parameters<typeof this.api.memory.pendingList>[0]) { return this.api.memory.pendingList(args); }
+  memoryPendingApprove(args: Parameters<typeof this.api.memory.pendingApprove>[0]) { return this.api.memory.pendingApprove(args); }
+  memoryPendingReject(args: Parameters<typeof this.api.memory.pendingReject>[0]) { return this.api.memory.pendingReject(args); }
+  onMemoryPendingChanged(cb: Parameters<typeof this.api.onMemoryPendingChanged>[0]) { return this.api.onMemoryPendingChanged(cb); }
 
   // Devia-native SDD (E-DSK-12). Thin pass-through to bridge.sdd.*.
   sddBootstrap(projectPath: string, force?: boolean) {

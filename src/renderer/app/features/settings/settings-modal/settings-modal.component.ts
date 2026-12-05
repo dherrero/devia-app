@@ -182,6 +182,7 @@ export class SettingsModalComponent implements OnInit {
     memory: {
       enabled: this.memoryEnabled(),
       blockExternalMemory: this.memoryBlockExternal(),
+      requireApproval: this.memoryRequireApproval(),
     },
     uiTools: this.uiToolsEnabled(),
     autoContinue: this.autoContinueSessions(),
@@ -209,6 +210,7 @@ export class SettingsModalComponent implements OnInit {
   private currentMemory: MemoryConfig = { enabled: true, blockExternalMemory: true, engramImported: false };
   readonly memoryEnabled = signal(true);
   readonly memoryBlockExternal = signal(true);
+  readonly memoryRequireApproval = signal(true);
 
   // ── Interface tools tab (S-25 F3.3) ───────────────────────────────────────
   // An absent entry means "use the run-mode default"; only an explicit `false`
@@ -263,6 +265,7 @@ export class SettingsModalComponent implements OnInit {
     this.currentMemory = mem;
     this.memoryEnabled.set(mem.enabled);
     this.memoryBlockExternal.set(mem.blockExternalMemory);
+    this.memoryRequireApproval.set(mem.requireApproval !== false);
 
     // S-25 F3.3: absent config means "every tool at its mode default".
     this.uiToolsEnabled.set({ ...(cfg.uiTools?.enabled ?? {}) });
