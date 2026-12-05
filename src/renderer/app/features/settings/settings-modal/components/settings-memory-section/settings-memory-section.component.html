@@ -91,6 +91,9 @@
           @if (pendingEdit(); as e) {
             @if (e.id === p.id) {
               <dv-input [ngModel]="e.title" (ngModelChange)="pendingEdit.set({ id: e.id, title: $event, content: e.content })" />
+              @if (pendingError()) {
+                <p class="mem-pending-error" role="alert">{{ 'modals.settings.memory_pending_edit_refused' | translate }}</p>
+              }
               <textarea class="mem-pending-edit" rows="5" [ngModel]="e.content" (ngModelChange)="pendingEdit.set({ id: e.id, title: e.title, content: $event })"></textarea>
               <div class="mem-pending-actions">
                 <dv-button variant="primary" size="sm" type="button" (clicked)="saveEditedPending()">{{ 'modals.settings.memory_pending_save_edit' | translate }}</dv-button>
@@ -101,7 +104,7 @@
           @if (pendingEdit()?.id !== p.id) {
             <div class="mem-pending-title">{{ p.title }}</div>
             <div class="mem-pending-meta mono">
-              {{ p.type }}@if (p.agentId) { · {{ 'modals.settings.memory_pending_by' | translate:{ agent: p.agentId } }} }
+              {{ p.type }}@if (p.topicKey) { · {{ p.topicKey }} }@if (p.agentId) { · {{ 'modals.settings.memory_pending_by' | translate:{ agent: p.agentId } }} }
             </div>
             @if (p.replaces) {
               <div class="mem-pending-replaces" role="note">{{ 'modals.settings.memory_pending_replaces' | translate:{ title: p.replaces.title } }}</div>

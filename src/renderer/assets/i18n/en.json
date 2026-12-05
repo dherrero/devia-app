@@ -622,6 +622,7 @@
       "memory_pending_approve_selected": "Approve selected",
       "memory_pending_reject_selected": "Reject selected",
       "memory_pending_save_edit": "Save and approve",
+      "memory_pending_edit_refused": "The edit was not saved: the title cannot be empty and the texts have size limits. Nothing was approved.",
       "memory_pending_by": "proposed by {{agent}}",
       "memory_pending_replaces": "Approving replaces the saved entry: {{title}}",
       "remote_enable": "Enable Telegram",

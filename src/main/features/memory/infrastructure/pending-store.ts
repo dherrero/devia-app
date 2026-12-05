@@ -17,6 +17,9 @@ interface PendingDoc {
   proposals: PendingProposal[];
 }
 
+/** The pending file exists but cannot be read: nothing may be written over it. */
+class PendingUnavailable extends Error {}
+
 const EMPTY: PendingDoc = { version: 1, nextId: 1, proposals: [] };
 
 /**
@@ -40,28 +43,37 @@ export class PendingStore {
   }
 
   list(scope: MemoryScope, projectPath?: string): PendingProposal[] {
-    return this.read(scope, projectPath).proposals;
+    try {
+      return this.read(scope, projectPath).proposals;
+    } catch {
+      return [];
+    }
   }
 
   get(scope: MemoryScope, projectPath: string | undefined, id: string): PendingProposal | undefined {
-    return this.read(scope, projectPath).proposals.find((p) => p.id === id);
+    return this.list(scope, projectPath).find((p) => p.id === id);
   }
 
   add(
     scope: MemoryScope,
     projectPath: string | undefined,
     input: ProposalInput,
-  ): { ok: true; proposal: PendingProposal; duplicate: boolean } | { ok: false; reason: 'full' | 'invalid' } {
+  ): { ok: true; proposal: PendingProposal; duplicate: boolean } | { ok: false; reason: 'full' | 'invalid' | 'unavailable' } {
     const normalized = normalizeProposalInput({ ...input, scope });
     if (!normalized.ok) return { ok: false, reason: 'invalid' };
-    return this.locked(scope, projectPath, () => this.addLocked(scope, projectPath, normalized.value));
+    try {
+      return this.locked(scope, projectPath, () => this.addLocked(scope, projectPath, normalized.value));
+    } catch (err) {
+      if (err instanceof PendingUnavailable) return { ok: false, reason: 'unavailable' };
+      throw err;
+    }
   }
 
   private addLocked(
     scope: MemoryScope,
     projectPath: string | undefined,
     value: NormalizedProposal,
-  ): { ok: true; proposal: PendingProposal; duplicate: boolean } | { ok: false; reason: 'full' | 'invalid' } {
+  ): { ok: true; proposal: PendingProposal; duplicate: boolean } | { ok: false; reason: 'full' | 'invalid' | 'unavailable' } {
     const doc = this.read(scope, projectPath);
     const same = doc.proposals.find((p) => p.title === value.title && p.content === value.content);
     if (same) return { ok: true, proposal: same, duplicate: true };
@@ -72,6 +84,15 @@ export class PendingStore {
   }
 
   remove(scope: MemoryScope, projectPath: string | undefined, ids: string[]): PendingProposal[] {
+    try {
+      return this.removeLocked(scope, projectPath, ids);
+    } catch (err) {
+      if (err instanceof PendingUnavailable) return [];
+      throw err;
+    }
+  }
+
+  private removeLocked(scope: MemoryScope, projectPath: string | undefined, ids: string[]): PendingProposal[] {
     return this.locked(scope, projectPath, () => {
       const doc = this.read(scope, projectPath);
       const wanted = new Set(ids);
@@ -100,7 +121,7 @@ export class PendingStore {
         break;
       } catch {
         try {
-          if (Date.now() - fs.statSync(lock).mtimeMs > 5000) fs.rmSync(lock, { recursive: true, force: true });
+          if (Math.abs(Date.now() - fs.statSync(lock).mtimeMs) > 5000) fs.rmSync(lock, { recursive: true, force: true });
         } catch { /* the holder just released it */ }
         if (Date.now() > deadline) break;
         const until = Date.now() + 10;
@@ -121,8 +142,11 @@ export class PendingStore {
     let raw: string;
     try {
       raw = fs.readFileSync(file, 'utf8');
-    } catch {
-      return { ...EMPTY, proposals: [] };
+    } catch (err) {
+      // Only a file that does not exist is an empty queue. Any other failure must NOT read as
+      // empty, or the next write would restart the ids and could overwrite what is there.
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { ...EMPTY, proposals: [] };
+      throw new PendingUnavailable();
     }
     try {
       return parseDoc(JSON.parse(raw));
@@ -159,6 +183,7 @@ function parseDoc(value: unknown): PendingDoc {
     maxId = Math.max(maxId, Number(m[1]));
     proposals.push({ ...n.value, id, createdAt: typeof p['createdAt'] === 'number' ? p['createdAt'] : 0 });
   }
-  const nextId = typeof o['nextId'] === 'number' && o['nextId'] > maxId ? o['nextId'] : maxId + 1;
+  const given = o['nextId'];
+  const nextId = typeof given === 'number' && Number.isSafeInteger(given) && given > maxId ? given : maxId + 1;
   return { version: 1, nextId, proposals: proposals.slice(0, PENDING_CAPS.maxPerScope) };
 }

@@ -622,6 +622,7 @@
       "memory_pending_approve_selected": "Aprobar seleccionadas",
       "memory_pending_reject_selected": "Rechazar seleccionadas",
       "memory_pending_save_edit": "Guardar y aprobar",
+      "memory_pending_edit_refused": "No se guardó la edición: el título no puede estar vacío y los textos tienen un límite de tamaño. No se aprobó nada.",
       "memory_pending_by": "propuesta de {{agent}}",
       "memory_pending_replaces": "Al aprobar se reemplaza la entrada guardada: {{title}}",
       "remote_enable": "Habilitar Telegram",

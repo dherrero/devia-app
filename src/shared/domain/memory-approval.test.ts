@@ -23,7 +23,7 @@ describe('normalizeProposalInput', () => {
 
   it('flattens control and bidirectional characters out of the title', () => {
     const r = normalizeProposalInput({ ...base, title: 'a\nb‮c\u0007d' });
-    expect(r.ok && r.value.title).toBe('a b c d');
+    expect(r.ok && r.value.title).toBe('a bc d');
   });
 
   it('refuses an empty title and anything over the caps', () => {
@@ -37,5 +37,25 @@ describe('normalizeProposalInput', () => {
     const r = normalizeProposalInput({ ...base, type: 'weird' as never, content: 7 as never });
     expect(r.ok && r.value.type).toBe('manual');
     expect(r.ok && r.value.content).toBe('');
+  });
+});
+
+describe('what you see is what you approve (S-73 review)', () => {
+  const base = { scope: 'project' as const, type: 'decision' as const, title: 'T', content: 'c' };
+
+  it('strips invisible, bidirectional, tag and control characters from the content but keeps newlines and tabs', () => {
+    const hidden = 'a‮b​c\u0007d­e؜f\u{E0041}g￹h⁦i';
+    const r = normalizeProposalInput({ ...base, content: `line1\n\tline2 ${hidden}` });
+    expect(r.ok && r.value.content).toBe('line1\n\tline2 abcdefghi');
+  });
+
+  it('flattens the same characters out of the title, astral tags included', () => {
+    const r = normalizeProposalInput({ ...base, title: 'x\u{E0041}y؜z­' });
+    expect(r.ok && r.value.title).toBe('xyz');
+  });
+
+  it('keeps ordinary text, accents and emoji untouched', () => {
+    const r = normalizeProposalInput({ ...base, content: 'Decisión: usar ñ y 👍🏽 — ok' });
+    expect(r.ok && r.value.content).toBe('Decisión: usar ñ y 👍🏽 — ok');
   });
 });

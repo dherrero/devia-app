@@ -36,14 +36,43 @@ export interface ProposalInput {
 
 export type NormalizedProposal = Omit<PendingProposal, 'id' | 'createdAt'>;
 
-/** One line of plain text: control, bidirectional and invisible characters become spaces. */
+/** Characters that can hide text from the person who approves it: they never survive. */
+function isInvisible(cp: number): boolean {
+  return (
+    cp === 0xad || cp === 0x61c || cp === 0x180e || cp === 0xfeff ||
+    (cp >= 0x200b && cp <= 0x200f) || (cp >= 0x2028 && cp <= 0x202e) || (cp >= 0x2060 && cp <= 0x2069) ||
+    (cp >= 0xfff9 && cp <= 0xfffb) || (cp >= 0xe0000 && cp <= 0xe007f)
+  );
+}
+
+function isControl(cp: number): boolean {
+  return cp < 32 || (cp >= 127 && cp <= 159);
+}
+
+/** One line of plain text: controls become spaces, invisible and bidirectional characters are removed. */
 function flatten(text: string): string {
-  const out = Array.from(text, (c) => {
-    const n = c.charCodeAt(0);
-    const hidden = n < 32 || (n >= 127 && n <= 159) || (n >= 0x200b && n <= 0x200f) || (n >= 0x2028 && n <= 0x202e) || (n >= 0x2060 && n <= 0x2069) || n === 0xfeff;
-    return hidden ? ' ' : c;
-  }).join('');
+  let out = '';
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) ?? 0;
+    if (isInvisible(cp)) continue;
+    out += isControl(cp) ? ' ' : ch;
+  }
   return out.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The content keeps its line breaks and tabs; every other control character and every
+ * invisible or bidirectional one is removed, so what the user reads is what is stored.
+ */
+function cleanContent(text: string): string {
+  let out = '';
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) ?? 0;
+    if (isInvisible(cp)) continue;
+    if (isControl(cp) && cp !== 9 && cp !== 10 && cp !== 13) continue;
+    out += ch;
+  }
+  return out;
 }
 
 function short(value: unknown): string | undefined {
@@ -57,8 +86,9 @@ export function normalizeProposalInput(raw: ProposalInput): { ok: true; value: N
   if (rawTitle.length > PENDING_CAPS.maxTitle) return { ok: false, reason: 'too-long' };
   const title = flatten(rawTitle);
   if (title === '') return { ok: false, reason: 'empty-title' };
-  const content = typeof raw.content === 'string' ? raw.content : '';
-  if (content.length > PENDING_CAPS.maxContent) return { ok: false, reason: 'too-long' };
+  const rawContent = typeof raw.content === 'string' ? raw.content : '';
+  if (rawContent.length > PENDING_CAPS.maxContent) return { ok: false, reason: 'too-long' };
+  const content = cleanContent(rawContent);
   const type = (typeof raw.type === 'string' && TYPES.has(raw.type) ? raw.type : 'manual') as MemoryObservationType;
   const project = short(raw.project);
   const topicKey = short(raw.topicKey);

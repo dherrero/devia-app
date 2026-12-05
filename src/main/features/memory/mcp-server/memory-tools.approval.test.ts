@@ -90,4 +90,19 @@ describe('mem_save under the approval gate (S-73)', () => {
     expect(() => callMemoryTool(noQueue, 'mem_save', { title: 'y', content: 'c' })).toThrow(/approval queue/i);
     expect(store.load('project', project).observations).toHaveLength(0);
   });
+
+  it('caps the text an agent can put in a session summary or a prompt (not gated, so bounded)', async () => {
+    callMemoryTool(deps, 'mem_session_summary', { content: 'S'.repeat(40_000) });
+    callMemoryTool(deps, 'mem_save_prompt', { content: 'P'.repeat(40_000) });
+    const doc = store.load('project', project);
+    expect(Math.max(...doc.sessions.map((x) => (x.summary ?? '').length))).toBeLessThanOrEqual(16 * 1024);
+    expect(Math.max(...doc.prompts.map((x) => x.content.length))).toBeLessThanOrEqual(8 * 1024);
+  });
+
+  it('tells the agent when the queue cannot be read', () => {
+    const file = pending.fileFor('project', project);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.mkdirSync(file);
+    expect(save({ title: 'x', content: 'c' })).toMatch(/not saved: .*unavailable/i);
+  });
 });

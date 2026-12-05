@@ -131,4 +131,19 @@ describe('SettingsMemorySectionComponent - pending proposals (S-73)', () => {
     await fixture.whenStable();
     expect(component().pendingCount()).toBe(0);
   });
+
+  it('an edit the main process refuses stays open with a message instead of vanishing', async () => {
+    await mount([proposal()]);
+    api['memoryPendingApprove']!.mockResolvedValue({ approved: [], missing: [], refused: ['prop-1'] });
+    component().startEditPending(proposal());
+    component().pendingEdit.set({ id: 'prop-1', title: '', content: 'edited' });
+    await component().saveEditedPending();
+    expect(component().pendingEdit()).not.toBeNull();
+    expect(component().pendingError()).toBe('refused');
+  });
+
+  it('shows the topic key, which decides what an approval replaces', async () => {
+    await mount([proposal({ topicKey: 'architecture/db' })]);
+    expect(el().querySelector('.mem-pending-item')?.textContent).toContain('architecture/db');
+  });
 });

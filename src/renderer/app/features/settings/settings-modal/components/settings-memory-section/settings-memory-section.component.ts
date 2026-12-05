@@ -136,6 +136,8 @@ export class SettingsMemorySectionComponent implements OnInit {
   readonly pendingSelected = signal<ReadonlySet<string>>(new Set<string>());
   /** The proposal being edited before approval, or null. */
   readonly pendingEdit = signal<{ id: string; title: string; content: string } | null>(null);
+  /** Why the last edit was not saved ('refused': empty or over the caps), or null. */
+  readonly pendingError = signal<'refused' | null>(null);
 
   async loadPending(): Promise<void> {
     try {
@@ -179,23 +181,32 @@ export class SettingsMemorySectionComponent implements OnInit {
   }
 
   startEditPending(p: MemoryPendingView): void {
+    this.pendingError.set(null);
     this.pendingEdit.set({ id: p.id, title: p.title, content: p.content });
   }
 
   cancelEditPending(): void {
+    this.pendingError.set(null);
     this.pendingEdit.set(null);
   }
 
   async saveEditedPending(): Promise<void> {
     const e = this.pendingEdit();
     if (!e) return;
-    await this.decide(() => this.api.memoryPendingApprove({ ...this.memoryScopeArgs(), items: [{ id: e.id, title: e.title, content: e.content }] }));
+    const result = await this.decide(() => this.api.memoryPendingApprove({ ...this.memoryScopeArgs(), items: [{ id: e.id, title: e.title, content: e.content }] }));
+    // A refused edit (empty or over the caps) stays open with a message: nothing is lost silently.
+    const refused = (result as { refused?: string[] } | undefined)?.refused ?? [];
+    if (refused.includes(e.id)) {
+      this.pendingError.set('refused');
+      return;
+    }
+    this.pendingError.set(null);
     this.pendingEdit.set(null);
   }
 
-  private async decide(call: () => Promise<unknown>): Promise<void> {
+  private async decide(call: () => Promise<unknown>): Promise<unknown> {
     try {
-      await call();
+      return await call();
     } finally {
       // An approval adds an observation: refresh both lists.
       await this.loadPending();

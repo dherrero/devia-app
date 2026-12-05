@@ -97,4 +97,35 @@ describe('PendingStore', () => {
     store.remove('project', '/p', ['prop-1']);
     expect(fs.existsSync(`${store.fileFor('project', '/p')}.lock`)).toBe(false);
   });
+
+  it('a lock stamped in the future is also stale, so it never makes every write wait', () => {
+    store.add('project', '/p', input());
+    const file = store.fileFor('project', '/p');
+    fs.mkdirSync(`${file}.lock`);
+    const future = new Date(Date.now() + 3_600_000);
+    fs.utimesSync(`${file}.lock`, future, future);
+    const t = Date.now();
+    expect(store.add('project', '/p', input({ title: 'later' })).ok).toBe(true);
+    expect(Date.now() - t).toBeLessThan(500);
+  });
+
+  it('an unreadable file is not an empty queue: add refuses instead of restarting the ids', () => {
+    store.add('project', '/p', input());
+    const file = store.fileFor('project', '/p');
+    fs.rmSync(file);
+    fs.mkdirSync(file); // reading a directory fails with EISDIR, not ENOENT
+    expect(store.add('project', '/p', input({ title: 'x' }))).toEqual({ ok: false, reason: 'unavailable' });
+    expect(store.list('project', '/p')).toEqual([]);
+    expect(store.remove('project', '/p', ['prop-1'])).toEqual([]);
+  });
+
+  it('ignores an absurd nextId on disk and keeps ids unique', () => {
+    store.add('project', '/p', input());
+    const file = store.fileFor('project', '/p');
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { nextId: unknown };
+    doc.nextId = 5.5;
+    fs.writeFileSync(file, JSON.stringify(doc));
+    const r = store.add('project', '/p', input({ title: 'b' }));
+    expect(r.ok && r.proposal.id).toBe('prop-2');
+  });
 });

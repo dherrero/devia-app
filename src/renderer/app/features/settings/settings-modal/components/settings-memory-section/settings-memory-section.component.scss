@@ -145,4 +145,5 @@
 .mem-pending-replaces { font-size: 0.75rem; color: var(--dv-warn, #e0a800); overflow-wrap: anywhere; }
 .mem-pending-content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; max-height: 10rem; overflow: auto; }
 .mem-pending-edit { width: 100%; font: inherit; }
+.mem-pending-error { margin: 0; font-size: 0.75rem; color: var(--dv-danger, #d9534f); }
 .mem-pending-actions { display: flex; gap: 0.5rem; }

@@ -104,4 +104,11 @@ describe('MemoryApprovalUseCase (S-73)', () => {
     expect(uc.approve('project', project, 'all' as never)).toEqual({ approved: [], missing: [], refused: [] });
     expect(uc.reject('project', project, [7 as never, null as never])).toEqual({ rejected: [] });
   });
+
+  it('keeps the proposal pending and lists it as refused when the edit is over the caps (nothing is lost silently)', () => {
+    const id = propose();
+    const r = uc.approve('project', project, [{ id, title: '   ' }]);
+    expect(r.refused).toEqual([id]);
+    expect(pending.get('project', project, id)).toBeDefined();
+  });
 });
