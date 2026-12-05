@@ -1,11 +1,12 @@
 import { DEFAULT_AGENT_ID } from '../../../../../../../shared/domain/agent';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, model, signal } from '@angular/core';
 import type { DetectedAgentView } from '../../../../../../types/devia';
 import { FormsModule } from '@angular/forms';
-import { AlertComponent, ButtonComponent, ButtonToggleGroupComponent, DialogService, IconComponent, InputComponent, SpinnerComponent, TooltipDirective } from '@devia/ui';
+import { AlertComponent, ButtonComponent, ButtonToggleGroupComponent, CheckboxComponent, DialogService, IconComponent, InputComponent, SpinnerComponent, ToggleComponent, TooltipDirective } from '@devia/ui';
 import { LucideDownload, LucidePin, LucideTrash2 } from '@lucide/angular';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+import type { MemoryPendingView } from '../../../../../../../shared/domain/memory-approval';
 import type { EngramDetectionResult, ImportEngramResult, MemoryScope, MemorySession, Observation } from '../../../../../../../shared/domain/memory';
 import { AppStateService } from '../../../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
@@ -21,9 +22,11 @@ import { engramErrorKey } from '../../utils/engram-error-key';
     AlertComponent,
     ButtonComponent,
     ButtonToggleGroupComponent,
+    CheckboxComponent,
     IconComponent,
     InputComponent,
     SpinnerComponent,
+    ToggleComponent,
     TooltipDirective,
     TranslateModule,
   ],
@@ -43,12 +46,18 @@ export class SettingsMemorySectionComponent implements OnInit {
    * official memory server, hand-edited `.mcp.json`. Provider-neutral.
    */
   readonly memoryBlockExternal = model(true);
+  /**
+   * S-73: what an agent saves with `mem_save` waits for the user's approval.
+   * Applies from the next run; owned by the parent like the other toggles.
+   */
+  readonly requireApproval = model(true);
   readonly selectedAgentId = input(DEFAULT_AGENT_ID);
 
   private readonly api = inject(ElectronApiService);
   private readonly state = inject(AppStateService);
   private readonly dialogs = inject(DialogService);
   private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly i18n = inject(I18nService);
 
   /**
@@ -121,7 +130,81 @@ export class SettingsMemorySectionComponent implements OnInit {
     ];
   });
 
+  // ── Pending proposals (S-73) ──────────────────────────────────────────────
+  readonly pending = signal<MemoryPendingView[]>([]);
+  readonly pendingCount = computed(() => this.pending().length);
+  readonly pendingSelected = signal<ReadonlySet<string>>(new Set<string>());
+  /** The proposal being edited before approval, or null. */
+  readonly pendingEdit = signal<{ id: string; title: string; content: string } | null>(null);
+
+  async loadPending(): Promise<void> {
+    try {
+      this.pending.set(await this.api.memoryPendingList(this.memoryScopeArgs()));
+    } catch {
+      this.pending.set([]);
+    }
+    // A decided proposal can no longer be selected or edited.
+    const ids = new Set(this.pending().map((p) => p.id));
+    this.pendingSelected.update((sel) => new Set([...sel].filter((id) => ids.has(id))));
+    if (this.pendingEdit() && !ids.has(this.pendingEdit()?.id ?? '')) this.pendingEdit.set(null);
+  }
+
+  togglePendingSelected(id: string): void {
+    this.pendingSelected.update((sel) => {
+      const next = new Set(sel);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async approvePending(p: MemoryPendingView): Promise<void> {
+    await this.decide(() => this.api.memoryPendingApprove({ ...this.memoryScopeArgs(), items: [{ id: p.id }] }));
+  }
+
+  async rejectPending(p: MemoryPendingView): Promise<void> {
+    await this.decide(() => this.api.memoryPendingReject({ ...this.memoryScopeArgs(), ids: [p.id] }));
+  }
+
+  async approveSelectedPending(): Promise<void> {
+    const items = [...this.pendingSelected()].map((id) => ({ id }));
+    if (items.length === 0) return;
+    await this.decide(() => this.api.memoryPendingApprove({ ...this.memoryScopeArgs(), items }));
+  }
+
+  async rejectSelectedPending(): Promise<void> {
+    const ids = [...this.pendingSelected()];
+    if (ids.length === 0) return;
+    await this.decide(() => this.api.memoryPendingReject({ ...this.memoryScopeArgs(), ids }));
+  }
+
+  startEditPending(p: MemoryPendingView): void {
+    this.pendingEdit.set({ id: p.id, title: p.title, content: p.content });
+  }
+
+  cancelEditPending(): void {
+    this.pendingEdit.set(null);
+  }
+
+  async saveEditedPending(): Promise<void> {
+    const e = this.pendingEdit();
+    if (!e) return;
+    await this.decide(() => this.api.memoryPendingApprove({ ...this.memoryScopeArgs(), items: [{ id: e.id, title: e.title, content: e.content }] }));
+    this.pendingEdit.set(null);
+  }
+
+  private async decide(call: () => Promise<unknown>): Promise<void> {
+    try {
+      await call();
+    } finally {
+      // An approval adds an observation: refresh both lists.
+      await this.loadPending();
+      await this.loadMemoryItems();
+    }
+  }
+
   ngOnInit(): void {
+    this.destroyRef.onDestroy(this.api.onMemoryPendingChanged(() => void this.loadPending()));
     // Hydrate the last-import timestamp from the persisted config and probe
     // for an engram install (both best-effort, as the pre-split modal did).
     void this.api.getConfig()
@@ -134,6 +217,7 @@ export class SettingsMemorySectionComponent implements OnInit {
     // `mem_save` lands; personal stays one toggle away.
     this.memoryViewScope.set(this.activeProjectPath() ? 'project' : 'personal');
     void this.loadMemoryItems();
+    void this.loadPending();
   }
 
   /** Builds the scope/projectPath args for the memory bridge calls. Project
@@ -150,6 +234,7 @@ export class SettingsMemorySectionComponent implements OnInit {
     this.memoryViewScope.set(scope as MemoryScope);
     this.memorySearchQuery.set('');
     void this.loadMemoryItems();
+    void this.loadPending();
   }
 
   private async loadMemoryItems(): Promise<void> {

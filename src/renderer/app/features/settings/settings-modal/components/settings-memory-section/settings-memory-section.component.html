@@ -11,6 +11,17 @@
                           ariaLabel="memory provider">
   </dv-button-toggle-group>
   <p class="hint inline">{{ ('modals.settings.memory_provider_hint_' + memoryProvider()) | translate }}</p>
+  @if (memoryEnabled()) {
+    <div class="mem-approval-switch">
+      <dv-toggle
+        [ngModel]="requireApproval()"
+        (ngModelChange)="requireApproval.set($event)"
+        [ariaLabel]="'modals.settings.memory_require_approval_label' | translate"
+      />
+      <span>{{ 'modals.settings.memory_require_approval_label' | translate }}</span>
+    </div>
+    <p class="hint inline">{{ 'modals.settings.memory_require_approval_hint' | translate }}</p>
+  }
   @if (memoryBlockExternal() && externalBlockUnsupportedAgent()) {
     <dv-alert variant="warn"
       [title]="'modals.settings.memory_block_unsupported' | translate:{ agent: selectedAgentId() }" />
@@ -51,6 +62,64 @@
 </section>
 <div class="hr"></div>
 }
+
+<section class="mem-pending">
+  <h4>
+    {{ 'modals.settings.memory_pending_heading' | translate }}
+    @if (pendingCount() > 0) {
+      <span class="mem-pending-badge">{{ pendingCount() }}</span>
+    }
+  </h4>
+  @if (pendingCount() === 0) {
+    <p class="hint inline">{{ 'modals.settings.memory_pending_empty' | translate }}</p>
+  } @else {
+    <p class="hint inline">{{ 'modals.settings.memory_pending_hint' | translate }}</p>
+    <div class="mem-pending-bulk">
+      <dv-button variant="secondary" size="sm" type="button"
+                 [disabled]="pendingSelected().size === 0" (clicked)="approveSelectedPending()">
+        {{ 'modals.settings.memory_pending_approve_selected' | translate }}
+      </dv-button>
+      <dv-button variant="secondary" size="sm" type="button"
+                 [disabled]="pendingSelected().size === 0" (clicked)="rejectSelectedPending()">
+        {{ 'modals.settings.memory_pending_reject_selected' | translate }}
+      </dv-button>
+    </div>
+    <ul class="mem-pending-list">
+      @for (p of pending(); track p.id) {
+        <li class="mem-pending-item">
+          <dv-checkbox [ngModel]="pendingSelected().has(p.id)" (valueChange)="togglePendingSelected(p.id)" [label]="p.id"></dv-checkbox>
+          @if (pendingEdit(); as e) {
+            @if (e.id === p.id) {
+              <dv-input [ngModel]="e.title" (ngModelChange)="pendingEdit.set({ id: e.id, title: $event, content: e.content })" />
+              <textarea class="mem-pending-edit" rows="5" [ngModel]="e.content" (ngModelChange)="pendingEdit.set({ id: e.id, title: e.title, content: $event })"></textarea>
+              <div class="mem-pending-actions">
+                <dv-button variant="primary" size="sm" type="button" (clicked)="saveEditedPending()">{{ 'modals.settings.memory_pending_save_edit' | translate }}</dv-button>
+                <dv-button variant="ghost" size="sm" type="button" (clicked)="cancelEditPending()">{{ 'modals.settings.cancel' | translate }}</dv-button>
+              </div>
+            }
+          }
+          @if (pendingEdit()?.id !== p.id) {
+            <div class="mem-pending-title">{{ p.title }}</div>
+            <div class="mem-pending-meta mono">
+              {{ p.type }}@if (p.agentId) { · {{ 'modals.settings.memory_pending_by' | translate:{ agent: p.agentId } }} }
+            </div>
+            @if (p.replaces) {
+              <div class="mem-pending-replaces" role="note">{{ 'modals.settings.memory_pending_replaces' | translate:{ title: p.replaces.title } }}</div>
+            }
+            <pre class="mem-pending-content">{{ p.content }}</pre>
+            <div class="mem-pending-actions">
+              <dv-button variant="primary" size="sm" type="button" (clicked)="approvePending(p)">{{ 'modals.settings.memory_pending_approve' | translate }}</dv-button>
+              <dv-button variant="secondary" size="sm" type="button" (clicked)="startEditPending(p)">{{ 'modals.settings.memory_pending_edit' | translate }}</dv-button>
+              <dv-button variant="ghost" size="sm" type="button" (clicked)="rejectPending(p)">{{ 'modals.settings.memory_pending_reject' | translate }}</dv-button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<div class="hr"></div>
 
 <section class="mem-saved">
   <div class="row">

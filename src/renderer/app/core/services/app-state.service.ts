@@ -1638,6 +1638,11 @@ export class AppStateService implements OnDestroy {
         return next;
       }));
 
+    // S-73: an agent proposed a lesson. Say so once per increase; the list lives in Settings > Memory.
+    this.api.onMemoryPendingChanged((e) => {
+      void this.announcePendingMemory(e.scope);
+    });
+
     // S-71: a guard matched a tool call. One system message in the thread of the run, at most
     // three per (run, rule), then one "repeats" line. The event carries no command or path.
     this.api.onGuardTriggered((e: GuardTriggeredEvent) => {
@@ -2215,6 +2220,25 @@ export class AppStateService implements OnDestroy {
       runKey,
       state: 'running',
     };
+  }
+
+  /** Last known number of pending memory proposals per scope/project (S-73). */
+  private readonly pendingMemoryCounts = new Map<string, number>();
+
+  private async announcePendingMemory(scope: 'project' | 'personal'): Promise<void> {
+    const project = scope === 'project' ? this.selectedProject() : null;
+    if (scope === 'project' && !project) return;
+    const key = scope === 'personal' ? '*personal*' : (project as string);
+    try {
+      const pending = await this.api.memoryPendingList({ scope, ...(project ? { projectPath: project } : {}) });
+      const before = this.pendingMemoryCounts.get(key) ?? 0;
+      this.pendingMemoryCounts.set(key, pending.length);
+      if (pending.length > before) {
+        this.toast.show(this.translate.instant('app_state.memory_pending_toast', { count: pending.length }));
+      }
+    } catch {
+      /* best effort: the list is in Settings > Memory anyway */
+    }
   }
 
   /** How many times each (run, rule) was announced in the thread (S-71). */
