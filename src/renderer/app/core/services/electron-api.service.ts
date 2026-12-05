@@ -282,6 +282,7 @@ export class ElectronApiService {
     return this.api.mcp.sync(scope, projectPath);
   }
   mcpProbe(id: string) { return this.api.mcp.probe(id); }
+  mcpAudit(req: Parameters<typeof this.api.mcp.audit>[0]) { return this.api.mcp.audit(req); }
   mcpSetExposure(id: string, exposure: 'direct' | 'codemode', projectPath?: string) {
     return this.api.mcp.setExposure(id, exposure, projectPath);
   }
