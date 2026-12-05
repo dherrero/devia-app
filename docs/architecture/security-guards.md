@@ -12,6 +12,7 @@ Each item names the code that enforces it.
 | `classifyDetectionError()` strips host paths from agent detection errors before IPC | `src/main/features/cli-adapters/infrastructure/detection/classify-detection-error.ts` |
 | Prompt-pack scanner uses `lstatSync` + `isSymbolicLink()` | `src/main/features/prompt-packs/infrastructure/scanner.ts` |
 | `isForeignEvent()` strict filter in `consumeAgentEvent` (runId mismatch drops the event) | `src/shared/domain/agent.ts` |
+| Tool-call guards: every agent's `tool_use` is judged at one point of the run core; project rule files can only add or tighten, are read without symlinks and size-capped, and patterns are vetted against catastrophic backtracking; a detector (acts after the call), not a sandbox | `src/main/features/guards/`, `src/shared/domain/guards.ts`, `src/shared/domain/guard-file.ts` |
 | Audit log with timestamped rotation, never overwrites history | `src/main/features/security/audit-log.ts` |
 | `checkOutboundFile()` (roots + `realpath` + `SECRET_PATH_PATTERNS`) in the `devia-ui` server AND again in main (`RunFileGate`) before any file leaves through the chat relay | `src/main/shared/outbound-file-guard.ts`, `src/main/shared/outbound-file-gate.ts`, `src/shared/domain/outbound-file-policy.ts` |
 | Upload-time re-check on the open handle (`O_NOFOLLOW`, `fstat`, `nlink === 1`, same `dev`/`ino`, exact size) | `src/main/features/telegram-controller/infrastructure/telegram-client.ts` |
