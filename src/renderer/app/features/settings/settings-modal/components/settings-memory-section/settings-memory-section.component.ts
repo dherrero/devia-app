@@ -160,6 +160,27 @@ export class SettingsMemorySectionComponent implements OnInit {
     });
   }
 
+  // ── Unreviewed agent session summaries (S-74) ─────────────────────────────
+  readonly unreviewedSessionCount = computed(() => this.memorySessions().filter((s) => s.unreviewed === true).length);
+
+  async reviewSession(id: string, action: 'approve' | 'discard'): Promise<void> {
+    await this.reviewSessions([id], action);
+  }
+
+  /** Every summary the list shows as unreviewed, never a reviewed one. */
+  async reviewAllSessions(action: 'approve' | 'discard'): Promise<void> {
+    await this.reviewSessions(this.memorySessions().filter((s) => s.unreviewed === true).map((s) => s.id), action);
+  }
+
+  private async reviewSessions(ids: string[], action: 'approve' | 'discard'): Promise<void> {
+    if (ids.length === 0) return;
+    try {
+      await this.api.memorySessionReview({ ...this.memoryScopeArgs(), ids, action });
+    } finally {
+      await this.loadMemoryItems();
+    }
+  }
+
   async approvePending(p: MemoryPendingView): Promise<void> {
     await this.decide(() => this.api.memoryPendingApprove({ ...this.memoryScopeArgs(), items: [{ id: p.id }] }));
   }

@@ -344,6 +344,7 @@ const bridge: DeviaBridge = {
     pendingList:    (args)  => ipcRenderer.invoke('memory:pending-list', args),
     pendingApprove: (args)  => ipcRenderer.invoke('memory:pending-approve', args),
     pendingReject:  (args)  => ipcRenderer.invoke('memory:pending-reject', args),
+    sessionReview:  (args)  => ipcRenderer.invoke('memory:session-review', args),
   },
   onMemoryPendingChanged: (cb) => {
     const handler = (_e: unknown, d: { scope: 'project' | 'personal' }): void => cb(d);

@@ -147,3 +147,6 @@
 .mem-pending-edit { width: 100%; font: inherit; }
 .mem-pending-error { margin: 0; font-size: 0.75rem; color: var(--dv-danger, #d9534f); }
 .mem-pending-actions { display: flex; gap: 0.5rem; }
+
+.mem-session-unreviewed { border-left: 3px solid var(--dv-warn, #e0a800); padding-left: 0.5rem; }
+.mem-session-flag { font-size: 0.7rem; color: var(--dv-warn, #e0a800); }

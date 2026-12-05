@@ -54,4 +54,18 @@ describe('memory pending IPC (S-73)', () => {
     expect(store.load('project', abs).observations.map((o) => o.title)).toEqual(['A']);
     expect(call(IPC.memoryPendingReject, { scope: 'project', projectPath: project, ids: ['prop-2'] })).toEqual({ rejected: ['prop-2'] });
   });
+
+  it('session-review approves or discards agent summaries and answers malformed requests with nothing', () => {
+    const abs = path.resolve('/ws', project);
+    const mem = new MemoryUseCase(store);
+    mem.sessionSummary({ content: 'a', sessionId: 'a', unreviewed: true, projectPath: abs });
+    mem.sessionSummary({ content: 'b', sessionId: 'b', unreviewed: true, projectPath: abs });
+    const ids = store.load('project', abs).sessions.map((s) => s.id);
+    expect(call(IPC.memorySessionReview, { scope: 'project', projectPath: project, ids: [ids[0]], action: 'approve' })).toEqual({ done: [ids[0]], missing: [] });
+    expect(call(IPC.memorySessionReview, { scope: 'project', projectPath: project, ids: [ids[1]], action: 'discard' })).toEqual({ done: [ids[1]], missing: [] });
+    expect(call(IPC.memorySessionReview, undefined)).toEqual({ done: [], missing: [] });
+    expect(call(IPC.memorySessionReview, { scope: 'project', ids: ['x'], action: 'approve' })).toEqual({ done: [], missing: [] });
+    expect(call(IPC.memorySessionReview, { scope: 'project', projectPath: project, ids: 'all', action: 'approve' })).toEqual({ done: [], missing: [] });
+    expect(call(IPC.memorySessionReview, { scope: 'project', projectPath: project, ids: ['ses-1'], action: 'nope' })).toEqual({ done: [], missing: [] });
+  });
 });

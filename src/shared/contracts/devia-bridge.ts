@@ -833,6 +833,8 @@ export interface DeviaBridge {
     pendingApprove(args: { scope?: MemoryScope; projectPath?: string; items: Array<{ id: string; title?: string; content?: string }> }): Promise<MemoryApproveResult>;
     /** S-73: drop proposals without saving them. */
     pendingReject(args: { scope?: MemoryScope; projectPath?: string; ids: string[] }): Promise<{ rejected: string[] }>;
+    /** S-74: approve (injectable again) or discard session summaries an agent wrote under the gate. */
+    sessionReview(args: { scope?: MemoryScope; projectPath?: string; ids: string[]; action: 'approve' | 'discard' }): Promise<{ done: string[]; missing: string[] }>;
   };
   /** S-73: a pending file changed (an agent proposed something, or it was decided elsewhere). */
   onMemoryPendingChanged(cb: (e: { scope: 'project' | 'personal' }) => void): () => void;

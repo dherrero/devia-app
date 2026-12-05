@@ -183,15 +183,28 @@
       }
       @if (memorySessions().length > 0) {
         <h5 class="mem-sessions-heading">{{ 'modals.settings.memory_sessions_heading' | translate }}</h5>
+        @if (unreviewedSessionCount() > 0) {
+          <div class="mem-pending-bulk">
+            <dv-button variant="secondary" size="sm" type="button" (clicked)="reviewAllSessions('approve')">{{ 'modals.settings.memory_session_approve_all' | translate }}</dv-button>
+            <dv-button variant="secondary" size="sm" type="button" (clicked)="reviewAllSessions('discard')">{{ 'modals.settings.memory_session_discard_all' | translate }}</dv-button>
+          </div>
+        }
         <ul class="mem-list">
           @for (s of memorySessions(); track s.id) {
-            <li class="mem-item">
+            <li class="mem-item" [class.mem-session-unreviewed]="s.unreviewed === true">
               <span class="mem-type">{{ 'modals.settings.memory_session_badge' | translate }}</span>
               <span class="mem-body">
                 @if (s.summary) {
                   <span class="mem-snippet">{{ s.summary }}</span>
                 }
                 <span class="mem-session-date">{{ formatImportedAt(s.startedAt) }}</span>
+                @if (s.unreviewed) {
+                  <span class="mem-session-flag" role="note">{{ 'modals.settings.memory_session_unreviewed' | translate }}</span>
+                  <span class="mem-pending-actions">
+                    <dv-button variant="primary" size="sm" type="button" (clicked)="reviewSession(s.id, 'approve')">{{ 'modals.settings.memory_session_approve' | translate }}</dv-button>
+                    <dv-button variant="ghost" size="sm" type="button" (clicked)="reviewSession(s.id, 'discard')">{{ 'modals.settings.memory_session_discard' | translate }}</dv-button>
+                  </span>
+                }
               </span>
             </li>
           }

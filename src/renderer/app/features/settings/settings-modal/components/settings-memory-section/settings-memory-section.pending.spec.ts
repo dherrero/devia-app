@@ -146,4 +146,41 @@ describe('SettingsMemorySectionComponent - pending proposals (S-73)', () => {
     await mount([proposal({ topicKey: 'architecture/db' })]);
     expect(el().querySelector('.mem-pending-item')?.textContent).toContain('architecture/db');
   });
+
+  describe('unreviewed session summaries (S-74)', () => {
+    const session = (over: Record<string, unknown> = {}) => ({ id: 'ses-1', project: 'p', directory: '/p', startedAt: 1, summary: 'agent says hi', unreviewed: true, ...over });
+    const mountSessions = async (sessions: unknown[]): Promise<void> => {
+      api['listMemorySessions']!.mockResolvedValue(sessions);
+      api['memorySessionReview'] = vi.fn().mockResolvedValue({ done: ['ses-1'], missing: [] });
+      await mount([]);
+      await new Promise((r) => setTimeout(r, 0));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('marks an unreviewed summary and offers approve and discard, but not on reviewed ones', async () => {
+      await mountSessions([session(), session({ id: 'ses-2', unreviewed: undefined, summary: 'devia caption' })]);
+      expect(el().querySelectorAll('.mem-session-unreviewed').length).toBe(1);
+      expect(component().unreviewedSessionCount()).toBe(1);
+    });
+
+    it('approve and discard call the bridge with the id and refresh', async () => {
+      await mountSessions([session()]);
+      await component().reviewSession('ses-1', 'approve');
+      expect(api['memorySessionReview']).toHaveBeenCalledWith({ scope: 'project', projectPath: 'team/proj', ids: ['ses-1'], action: 'approve' });
+      await component().reviewSession('ses-1', 'discard');
+      expect(api['memorySessionReview']).toHaveBeenLastCalledWith({ scope: 'project', projectPath: 'team/proj', ids: ['ses-1'], action: 'discard' });
+    });
+
+    it('the bulk actions send every unreviewed id and nothing else', async () => {
+      await mountSessions([session(), session({ id: 'ses-2' }), session({ id: 'ses-3', unreviewed: undefined })]);
+      await component().reviewAllSessions('approve');
+      expect(api['memorySessionReview']).toHaveBeenCalledWith({ scope: 'project', projectPath: 'team/proj', ids: ['ses-1', 'ses-2'], action: 'approve' });
+    });
+
+    it('renders a hostile summary as inert text', async () => {
+      await mountSessions([session({ summary: '<img src=x onerror=alert(1)>\u202E' })]);
+      expect(el().querySelector('.mem-sessions-list img, .mem-list img')).toBeNull();
+    });
+  });
 });

@@ -90,6 +90,23 @@ export class MemoryApprovalUseCase {
     return { rejected: removed.map((p) => p.id) };
   }
 
+  /**
+   * S-74: the user's decision on session summaries an agent wrote under the gate. Approving
+   * makes one injectable into prompts; discarding deletes it. Only an UNREVIEWED id can be
+   * touched (the store enforces it), so a stale or forged id never reaches a reviewed record.
+   */
+  reviewSummaries(
+    scope: MemoryScope,
+    projectPath: string | undefined,
+    ids: string[],
+    action: 'approve' | 'discard',
+  ): { done: string[]; missing: string[] } {
+    if (action !== 'approve' && action !== 'discard') return { done: [], missing: [] };
+    const result = this.memory.reviewSessions(scope, projectPath, ids, action);
+    this.trail(action === 'approve' ? 'memory-approval:summary-approved' : 'memory-approval:summary-discarded', result.done.length, projectPath);
+    return result;
+  }
+
   /** Counts only: what was proposed is never written to the audit log. */
   private trail(tool: string, count: number, projectPath: string | undefined): void {
     if (count === 0) return;

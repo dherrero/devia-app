@@ -111,4 +111,35 @@ describe('MemoryApprovalUseCase (S-73)', () => {
     expect(r.refused).toEqual([id]);
     expect(pending.get('project', project, id)).toBeDefined();
   });
+
+  describe('agent session summaries (S-74)', () => {
+    const flagged = (content: string, sessionId: string) =>
+      memory.sessionSummary({ content, sessionId, unreviewed: true, agentId: 'codex', projectPath: project });
+    const unreviewedIds = () => memory.context({ projectPath: project }).sessions.filter((x) => x.unreviewed).map((x) => x.id);
+
+    it('approving clears the mark and audits a count only', () => {
+      flagged('SECRET-SUMMARY', 's1');
+      const ids = unreviewedIds();
+      expect(uc.reviewSummaries('project', project, ids, 'approve')).toEqual({ done: ids, missing: [] });
+      expect(memory.recall({ projectPath: project, query: '' }).summaries).toEqual(['SECRET-SUMMARY']);
+      expect(audit.map((e) => e.tool)).toEqual(['memory-approval:summary-approved']);
+      expect(JSON.stringify(audit)).not.toContain('SECRET');
+    });
+
+    it('discarding deletes it and audits it', () => {
+      flagged('gone', 's1');
+      const ids = unreviewedIds();
+      expect(uc.reviewSummaries('project', project, ids, 'discard').done).toEqual(ids);
+      expect(memory.context({ projectPath: project }).sessions).toEqual([]);
+      expect(audit.map((e) => e.tool)).toEqual(['memory-approval:summary-discarded']);
+    });
+
+    it('a request that decides nothing leaves no audit entry, and a bad action does nothing', () => {
+      flagged('x', 's1');
+      expect(uc.reviewSummaries('project', project, ['ses-404'], 'approve')).toEqual({ done: [], missing: ['ses-404'] });
+      expect(uc.reviewSummaries('project', project, unreviewedIds(), 'explode' as never)).toEqual({ done: [], missing: [] });
+      expect(unreviewedIds()).toHaveLength(1);
+      expect(audit).toEqual([]);
+    });
+  });
 });
