@@ -1,7 +1,7 @@
 # Install audit
 
 Status: implemented (rules, enforcement in main, and the review step in both modals; only tested with fakes and local folders)
-Verified: PENDING
+Verified: 5483b7cad2ababb7fafecf18b745ca57872493f0
 
 ## Purpose
 
