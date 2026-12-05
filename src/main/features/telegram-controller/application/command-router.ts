@@ -37,6 +37,7 @@ import { MAX_MEDIA_GROUP } from '../infrastructure/telegram-client';
 import { HELP_TEXT } from './commands';
 import { foldAssistantText } from './stream-text';
 import { checkpointLine } from './checkpoint-line';
+import { guardLine, guardRepeatLine } from './guard-line';
 import { attachmentLabel, buildAttachmentInstruction } from './attachment-note';
 
 /** Resolves the project Telegram instructions target. */
@@ -504,6 +505,9 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
   const pendingAsks = new Map<string, PendingAsk>();
   const announcedWorkers = new Set<string>();
   const announcedCheckpoints = new Set<string>();
+  /** S-71: how many times each (run, rule) was announced; a loop of identical hits must not flood the chat. */
+  const guardAnnounced = new Map<string, number>();
+  const GUARD_ANNOUNCE_MAX = 3;
 
   deps.gateway.subscribe((event) => {
     // S-56 T12: the controller asked which agent runs each role. The run's chat shows it as text.
@@ -536,6 +540,19 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
       if (!owner || announcedCheckpoints.has(event.checkpointId)) return;
       announcedCheckpoints.add(event.checkpointId);
       void owner.say(checkpointLine(event)).catch(() => { /* best effort */ });
+      return;
+    }
+    // S-71: a guard matched a tool call. One line, only to the chat driving the project; at most
+    // three per (run, rule), then one "se repite", then silence. A stop is always announced.
+    if (event.type === 'guard') {
+      const owner = forwarders.get(event.project);
+      if (!owner) return;
+      const key = `${event.runId ?? ''}:${event.ruleId}`;
+      const seen = guardAnnounced.get(key) ?? 0;
+      guardAnnounced.set(key, seen + 1);
+      if (guardAnnounced.size > 500) guardAnnounced.delete(guardAnnounced.keys().next().value as string);
+      const text = event.action === 'stop' || seen < GUARD_ANNOUNCE_MAX ? guardLine(event) : seen === GUARD_ANNOUNCE_MAX ? guardRepeatLine(event.ruleId) : null;
+      if (text !== null) void owner.say(text).catch(() => { /* best effort */ });
       return;
     }
     if (event.type === 'end') pendingAsks.delete(event.project);

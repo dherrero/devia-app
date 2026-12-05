@@ -814,6 +814,9 @@
     "git_pull_error": "✗ {{message}}",
     "git_pull_failed": "✗ Could not pull: {{error}}",
     "git_pull_blocked_running": "Cannot pull while an agent is running.",
+    "guard_warn": "⚠ Guard {{rule}}: {{description}}",
+    "guard_stop": "⛔ Devia stopped this run: guard {{rule}}. {{description}} The call had already been emitted and may have run.",
+    "guard_repeat": "⚠ Guard {{rule}} keeps matching in this run; it will not be announced again.",
     "process_error": "Error: {{error}}"
   },
   "rightRail": {

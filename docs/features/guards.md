@@ -1,6 +1,6 @@
 # Guards
 
-Status: in progress (engine, settings, run hook and renderer/gateway events done; the thread warning and the Telegram line follow in S-71)
+Status: in progress (engine, settings, run hook, thread message and Telegram line done; final docs and review pending in S-71)
 Verified: not yet
 
 ## Purpose
@@ -12,6 +12,7 @@ Detect risky tool calls an agent emits (a destructive shell command, a force-pus
 - Normalises a tool call of any agent to a kind (`shell`, `file_write`, `file_read`, `other`) in `src/shared/domain/guards.ts:normalizeToolCall`; unknown tools are `other` and never match.
 - Built-in rules (`BUILTIN_GUARDS`: `destructive-shell`, `force-push`, `hard-reset`, `secret-file-write`) plus the opt-in `edit-without-read`, each with its own on/off and `warn`|`stop` action (`DeviaConfig.guards`, block in Settings › Execution).
 - `GuardService` (`src/main/features/guards/application/guard.service.ts`) implements the `ToolGuard` port: it judges each new `tool_use` at the runner core's single point (`run-instruction.use-case.ts`, right after the audit entry), keeps per-run state (loaded project rules, files read), reads the settings on every call, writes an audit entry `guard:<ruleId>` with no content and tells its listeners. A `stop` hit makes the core kill the run once with `cancelReason: 'guard'` (no Retry button: retrying would repeat the call).
+- Surfaces: the renderer appends one system message to the thread of the run (`AppStateService`, `app_state.guard_*`), at most three per (run, rule) and then one "repeats" line; a stop is never capped. Telegram (`telegram-controller/application/guard-line.ts`, branch in `command-router.ts`): one Spanish line per hit, only to the chat that drives the project, same cap per (run, rule), text from rule files stripped of Markdown characters.
 - Project rules: `<project>/.devia/guards/*.md` (`guard-file.ts:parseGuardFile`, `fs-guard-rules.ts:loadProjectGuards`); they can only add rules or raise a built-in to `stop`, never weaken one.
 
 ## Does NOT

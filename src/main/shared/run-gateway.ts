@@ -172,6 +172,7 @@ export interface RunGuardEvent {
   action: GuardAction;
   description: string;
   agentId: string;
+  tool: string;
 }
 
 export type RunGatewayEvent =

@@ -28,6 +28,7 @@ describe('ElectronApiService.onMcpListChanged', () => {
       onClaudeOutput: noop,
       onProcessStart: noop,
       onSessionHandoff: noop,
+      onGuardTriggered: noop,
       onSessionReset: noop,
       onAutoResumeScheduled: noop,
       onAutoResumeCancelled: noop,

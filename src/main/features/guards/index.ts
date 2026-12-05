@@ -41,6 +41,7 @@ export function buildGuardsFeature(deps: GuardsBuildDeps): GuardsBuilt {
       action: e.action,
       description: e.description,
       agentId: e.agentId,
+      tool: e.tool,
     });
   });
   const feature: Feature = {

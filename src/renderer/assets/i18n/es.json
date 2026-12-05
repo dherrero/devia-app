@@ -814,6 +814,9 @@
     "git_pull_error": "✗ {{message}}",
     "git_pull_failed": "✗ No se pudo hacer pull: {{error}}",
     "git_pull_blocked_running": "No se puede hacer pull con un agente en ejecución.",
+    "guard_warn": "⚠ Guarda {{rule}}: {{description}}",
+    "guard_stop": "⛔ Devia detuvo esta ejecución: guarda {{rule}}. {{description}} La llamada ya se había emitido y pudo ejecutarse.",
+    "guard_repeat": "⚠ La guarda {{rule}} se repite en esta ejecución; no se volverá a avisar.",
     "process_error": "Error: {{error}}"
   },
   "rightRail": {
