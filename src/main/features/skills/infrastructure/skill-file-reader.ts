@@ -1,3 +1,4 @@
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -14,7 +15,11 @@ function inside(root: string, target: string): boolean {
   return rel === '' || (!rel.startsWith(`..${path.sep}`) && rel !== '..' && !path.isAbsolute(rel));
 }
 
-function readFileBounded(abs: string): { text?: string; binary?: boolean; oversize?: boolean; executable?: boolean } | null {
+function digestOf(bytes: Buffer): string {
+  return crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+}
+
+function readFileBounded(abs: string): { text?: string; binary?: boolean; oversize?: boolean; executable?: boolean; digest?: string } | null {
   let fd: number | undefined;
   try {
     // O_NOFOLLOW: a file swapped for a symlink after the lstat is refused, not followed.
@@ -22,12 +27,14 @@ function readFileBounded(abs: string): { text?: string; binary?: boolean; oversi
     const st = fs.fstatSync(fd);
     if (!st.isFile()) return null;
     const executable = process.platform !== 'win32' && (st.mode & 0o111) !== 0;
-    if (st.size > MAX_FILE_BYTES) return { oversize: true, executable };
+    // An oversize file is not read at all; its size stands in for its content in the digest.
+    if (st.size > MAX_FILE_BYTES) return { oversize: true, executable, digest: `size${st.size.toString(16)}`.slice(0, 8) };
     const buf = Buffer.alloc(Math.min(st.size, MAX_FILE_BYTES));
     const n = fs.readSync(fd, buf, 0, buf.length, 0);
     const bytes = buf.subarray(0, n);
-    if (bytes.subarray(0, 8192).includes(0)) return { binary: true, executable };
-    return { text: bytes.toString('utf8'), executable };
+    const digest = digestOf(bytes);
+    if (bytes.subarray(0, 8192).includes(0)) return { binary: true, executable, digest };
+    return { text: bytes.toString('utf8'), executable, digest };
   } catch {
     return null;
   } finally {
@@ -55,7 +62,8 @@ export function readSkillFiles(skillDir: string): SkillFileInput[] {
   let truncated = false;
 
   const visit = (dir: string, rel: string, depth: number): void => {
-    if (depth > MAX_DEPTH || truncated) return;
+    if (truncated) return;
+    if (depth > MAX_DEPTH) { truncated = true; return; }
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -96,6 +104,6 @@ export function readSkillFiles(skillDir: string): SkillFileInput[] {
   };
 
   visit(real, '', 0);
-  if (truncated) out.push({ path: '[more files than the audit reads]', oversize: true });
+  if (truncated) out.push({ path: '[the audit did not read the whole folder]', incomplete: true });
   return out;
 }

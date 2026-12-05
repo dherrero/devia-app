@@ -98,7 +98,11 @@ export class InstallMcpUseCase {
     } catch { /* the audit trail never breaks an install */ }
   }
 
-  execute(req: InstallMcpRequest): McpInstallResult {
+  /**
+   * `opts.audited`: the caller re-applies a server that is ALREADY installed (an exposure
+   * switch) and adds no new code. Never set from IPC input.
+   */
+  execute(req: InstallMcpRequest, opts: { audited?: boolean } = {}): McpInstallResult {
     // 1. Validate the incoming shape.
     const candidate: Partial<McpServerConfig> = {
       id: req.id,
@@ -126,7 +130,7 @@ export class InstallMcpUseCase {
 
     // S-72: audit BEFORE anything is snapshotted or written; fail closed.
     try {
-      const findings = this.findingsFor(validated);
+      const findings = opts.audited === true ? [] : this.findingsFor(validated);
       const missing = missingAcknowledgement(findings, req.acknowledged);
       if (missing.length > 0) {
         this.trail('install-audit:blocked', validated.id);

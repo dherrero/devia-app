@@ -30,7 +30,7 @@ export class AuditSkillsUseCase {
           return {
             name,
             findings: dir
-              ? auditSkillFiles(readSkillFiles(dir))
+              ? auditSkillFiles(readSkillFiles(dir), name)
               : [{ id: `skill:not-found:${name}`.slice(0, 200), ruleId: 'not-found', level: 'warn' as const, subject: 'skill' as const, where: name.slice(0, 120) }],
           };
         }),

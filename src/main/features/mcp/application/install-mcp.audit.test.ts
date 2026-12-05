@@ -104,4 +104,12 @@ describe('InstallMcpUseCase - install audit (S-72)', () => {
       expect(r.findings.filter((f) => f.level === 'severe'), entry.slug).toEqual([]);
     }
   });
+
+  it('changing the exposure of an already installed server is not an install and is never blocked', () => {
+    const ids = (install.execute(dangerous()).findings ?? []).filter((f) => f.level === 'severe').map((f) => f.id);
+    expect(install.execute(dangerous({ acknowledged: ids })).ok).toBe(true);
+    const r = install.execute({ ...dangerous(), exposure: 'codemode' }, { audited: true });
+    expect(r.ok).toBe(true);
+    expect(install.execute({ ...dangerous(), exposure: 'direct' }).blocked).toBe(true);
+  });
 });

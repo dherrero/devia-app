@@ -82,6 +82,7 @@ export class SkillInstaller {
       tempToCleanup = materialised.tempDir;
     }
 
+    let blockedForReview = false;
     const log: string[] = [];
     const pushLine = (line: string) => {
       if (log.length >= OUTPUT_LINE_CAP) log.shift();
@@ -105,7 +106,10 @@ export class SkillInstaller {
       // S-72: audit every picked skill BEFORE anything is cached, linked or snapshotted.
       // All or nothing, and fail closed: an audit that cannot run blocks the install.
       const gate = this.auditGate(scanRoot, names, req);
-      if (gate !== null) return gate;
+      if (gate !== null) {
+        blockedForReview = gate.blocked === true;
+        return gate;
+      }
 
       const cacheKey = this.cache.keyFor(req.source ?? '');
       pushLine(`Caché: ${this.cache.root()}/${cacheKey}`);
@@ -178,7 +182,8 @@ export class SkillInstaller {
     } catch (err) {
       return failed(err instanceof Error ? err.message : String(err), log);
     } finally {
-      if (req.discoveryId) this.discoverer.release(req.discoveryId);
+      // A refused install keeps the clone: the confirmation installs what was reviewed, not a fresh clone.
+      if (req.discoveryId && !blockedForReview) this.discoverer.release(req.discoveryId);
       if (tempToCleanup) cleanupSource(tempToCleanup);
     }
   }
@@ -192,7 +197,7 @@ export class SkillInstaller {
     let findings: AuditFinding[];
     try {
       const found = findSkillsByName(scanRoot, names);
-      findings = [...found.values()].flatMap((dir) => auditSkillFiles(readSkillFiles(dir)));
+      findings = [...found.entries()].flatMap(([name, dir]) => auditSkillFiles(readSkillFiles(dir), name));
       const missing = missingAcknowledgement(findings, req.acknowledged);
       if (missing.length > 0) {
         trail('install-audit:blocked', req.project);

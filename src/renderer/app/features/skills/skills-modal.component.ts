@@ -261,7 +261,8 @@ export class SkillsModalComponent implements OnDestroy {
       this.log.set(result.output);
       // The runner releases the temp dir as part of install (success or
       // failure) so we clear our handle either way.
-      this.discoveryId = null;
+      // A refused install keeps the clone on main's side so the confirmation reuses it.
+      if (!result.blocked) this.discoveryId = null;
 
       if (result.ok) {
         // #270: when the installer captured a snapshot we wire it into

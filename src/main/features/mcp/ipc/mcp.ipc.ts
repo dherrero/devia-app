@@ -47,7 +47,8 @@ export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps):
     (_e, req: McpInstallIpcRequest) => {
       try {
         const result = deps.install.execute(req);
-        if (!result.ok) {
+        // A refused install (blocked) is not logged: its args hold the very secret the audit found.
+        if (!result.ok && !result.blocked) {
           console.error('[mcp:install] failed', {
             request: sanitizeMcpInstallRequest(req),
             result,
