@@ -78,8 +78,8 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `terminal` | node-pty terminal per project | [terminal](docs/features/terminal.md) |
 | `git` | Status watcher, diff, branch switcher, ff-only pull, session worktrees | [git](docs/features/git.md) |
 | `mcp` | MCP server registry, per-agent native-config sync, exposure (direct / code mode), catalog | [mcp](docs/features/mcp.md) |
-| `project-tree` | Read-only file tree with git status overlay | [project-tree](docs/features/project-tree.md) |
-| `file-editor` | S-78: read/write one UTF-8 project file with containment, symlink, binary, 1 MiB and mtime-conflict guards | [file-editor](docs/features/file-editor.md) |
+| `project-tree` | File tree with git status overlay (click opens the editor) | [project-tree](docs/features/project-tree.md) |
+| `file-editor` | S-78: edit one UTF-8 project file from the tree (CodeMirror 6): containment, symlink, binary, 1 MiB and mtime-conflict guards; renderer tabs/editor view in `renderer/app/features/file-editor/` | [file-editor](docs/features/file-editor.md) |
 | `skills` | Skill discovery (GitHub/local), install into each agent's dir, list, remove | [skills](docs/features/skills.md) |
 | `skill-registry` | Per-project `.devia/skill-registry.md` index | [skill-registry](docs/features/skill-registry.md) |
 | `sub-agents` | Reusable sub-agent definitions synced to each CLI | [sub-agents](docs/features/sub-agents.md) |

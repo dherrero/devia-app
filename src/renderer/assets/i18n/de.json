@@ -132,7 +132,8 @@
     "outbox": {
       "for_telegram": "Für Telegram",
       "for_telegram_hint": "Devia sendet es nach Abschluss der Antwort an den Telegram-Chat"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Erneut versuchen",
@@ -982,5 +983,24 @@
       "hub": "Zentraler Knoten",
       "exported": "Exportiert"
     }
+  },
+  "file_editor": {
+    "empty": "Öffne eine Datei aus dem Dateibaum, um sie zu bearbeiten.",
+    "save": "Speichern",
+    "close": "Datei schließen",
+    "unsaved": "Ungespeicherte Änderungen",
+    "confirm_close": "\"{{name}}\" hat ungespeicherte Änderungen. Schließen und verwerfen?",
+    "conflict_text": "Diese Datei hat sich auf der Festplatte geändert, seit du sie geöffnet hast.",
+    "reload": "Von der Festplatte neu laden",
+    "keep_mine": "Meine Version behalten",
+    "save_error_not_found": "Die Datei existiert auf der Festplatte nicht mehr. Sie wurde nicht neu erstellt.",
+    "save_error_outside": "Diese Datei liegt außerhalb des Projekts und kann nicht gespeichert werden.",
+    "save_error_too_large": "Die Datei ist größer als 1 MB und kann nicht gespeichert werden.",
+    "save_error_error": "Die Datei konnte nicht gespeichert werden.",
+    "open_error_binary": "Binärdateien können im Editor nicht geöffnet werden.",
+    "open_error_too_large": "Dateien über 1 MB können im Editor nicht geöffnet werden.",
+    "open_error_not_found": "Die Datei existiert nicht mehr.",
+    "open_error_outside": "Diese Datei liegt außerhalb des Projekts.",
+    "open_error_error": "Die Datei konnte nicht geöffnet werden."
   }
 }

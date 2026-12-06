@@ -132,7 +132,8 @@
     "outbox": {
       "for_telegram": "Per Telegram",
       "for_telegram_hint": "Devia lo invia alla chat di Telegram al termine della risposta"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Riprova",
@@ -978,5 +979,24 @@
       "hub": "Nodo centrale",
       "exported": "Esportato"
     }
+  },
+  "file_editor": {
+    "empty": "Apri un file dall'albero dei file per modificarlo.",
+    "save": "Salva",
+    "close": "Chiudi file",
+    "unsaved": "Modifiche non salvate",
+    "confirm_close": "\"{{name}}\" ha modifiche non salvate. Chiuderlo e scartarle?",
+    "conflict_text": "Questo file è cambiato su disco da quando l'hai aperto.",
+    "reload": "Ricarica dal disco",
+    "keep_mine": "Mantieni la mia versione",
+    "save_error_not_found": "Il file non esiste più su disco. Non è stato ricreato.",
+    "save_error_outside": "Questo file è fuori dal progetto e non può essere salvato.",
+    "save_error_too_large": "Il file supera 1 MB e non può essere salvato.",
+    "save_error_error": "Non è stato possibile salvare il file.",
+    "open_error_binary": "I file binari non possono essere aperti nell'editor.",
+    "open_error_too_large": "I file di oltre 1 MB non possono essere aperti nell'editor.",
+    "open_error_not_found": "Il file non esiste più.",
+    "open_error_outside": "Questo file è fuori dal progetto.",
+    "open_error_error": "Non è stato possibile aprire il file."
   }
 }

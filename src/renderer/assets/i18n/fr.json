@@ -132,7 +132,8 @@
     "outbox": {
       "for_telegram": "Pour Telegram",
       "for_telegram_hint": "Devia l'envoie dans le chat Telegram à la fin de la réponse"
-    }
+    },
+    "tab_editor": "Éditeur"
   },
   "message_bubble": {
     "retry": "Réessayer",
@@ -982,5 +983,24 @@
       "hub": "Nœud central",
       "exported": "Exporté"
     }
+  },
+  "file_editor": {
+    "empty": "Ouvrez un fichier de l'arborescence pour le modifier.",
+    "save": "Enregistrer",
+    "close": "Fermer le fichier",
+    "unsaved": "Modifications non enregistrées",
+    "confirm_close": "« {{name}} » contient des modifications non enregistrées. Le fermer et les abandonner ?",
+    "conflict_text": "Ce fichier a changé sur le disque depuis son ouverture.",
+    "reload": "Recharger depuis le disque",
+    "keep_mine": "Garder ma version",
+    "save_error_not_found": "Le fichier n'existe plus sur le disque. Il n'a pas été recréé.",
+    "save_error_outside": "Ce fichier est en dehors du projet et ne peut pas être enregistré.",
+    "save_error_too_large": "Le fichier dépasse 1 Mo et ne peut pas être enregistré.",
+    "save_error_error": "Le fichier n'a pas pu être enregistré.",
+    "open_error_binary": "Les fichiers binaires ne peuvent pas être ouverts dans l'éditeur.",
+    "open_error_too_large": "Les fichiers de plus de 1 Mo ne peuvent pas être ouverts dans l'éditeur.",
+    "open_error_not_found": "Le fichier n'existe plus.",
+    "open_error_outside": "Ce fichier est en dehors du projet.",
+    "open_error_error": "Le fichier n'a pas pu être ouvert."
   }
 }
