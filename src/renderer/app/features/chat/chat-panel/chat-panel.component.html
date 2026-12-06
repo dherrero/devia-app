@@ -32,6 +32,11 @@
                         [workerMessages]="currentWorkerMessages()"
                         [hasOlder]="firstVisibleIdx() > 0"
                         [pendingQuestion]="currentPendingQuestion()"
+                        [orphans]="currentOrphans()"
+                        [orphanProject]="sessionKey()"
+                        [orphanResumable]="orphansResumable()"
+                        (answerOrphan)="onAnswerOrphan($event.callId, $event.answer)"
+                        (dismissOrphan)="onDismissOrphan($event)"
                         (loadOlder)="onLoadOlder($event)"
                         (answer)="onAnswerQuestion($event)"
                         (freeform)="onFreeform()"
@@ -60,20 +65,6 @@
                       (reviewResolved)="onReviewResolved($event)"
                       (nothingToReview)="onNothingToReview()"
                       (requestChatView)="view.set('chat')" />
-    }
-
-    <!-- ── Orphaned cards (S-75) ───────────────────────────────
-         Cards whose agent was stopped by question_timeout. Answering one
-         resumes the agent's session. -->
-    @if (view() === 'chat') {
-      @for (orphan of currentOrphans(); track orphan.callId) {
-        <ds-orphan-card [card]="orphan"
-                        [project]="sessionKey()"
-                        [resumable]="orphansResumable()"
-                        (answer)="onAnswerOrphan(orphan.callId, $event)"
-                        (freeform)="onFreeform()"
-                        (dismiss)="onDismissOrphan(orphan.callId)" />
-      }
     }
 
     <!-- ── devia-ui cards (S-25) ───────────────────────────────

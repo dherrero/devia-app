@@ -239,7 +239,7 @@
     "unrecorded": "Answer not recorded"
   },
   "orphan_card": {
-    "notice": "The agent stopped while waiting for your answer. Reply whenever you like and it will pick the session back up.",
+    "notice": "The turn was interrupted. Answer whenever you like to continue the session.",
     "dismiss": "Dismiss",
     "no_resume_warning": "This session cannot be resumed, so your answer will start a new conversation without the earlier context.",
     "confirm_reask": "The agent will ask for this action again from a new turn.",
@@ -247,7 +247,6 @@
     "confirm_no": "No, cancel",
     "plan_hint": "Switch to apply mode before approving so the agent can make changes.",
     "reply_prefix": "My answer to your question",
-    "timeout_note": "The agent stopped because you did not answer within 5 minutes. Your question is still here: answer it and the session continues.",
     "busy": "The agent is working right now. Answer when it finishes."
   },
   "tool_summary": {

@@ -170,7 +170,7 @@
     "unrecorded": "Resposta no registrada"
   },
   "orphan_card": {
-    "notice": "L'agent s'ha aturat esperant la teva resposta. Respon quan vulguis i represa la sessió.",
+    "notice": "El torn s'ha interromput. Respon quan vulguis per continuar la sessió.",
     "dismiss": "Descarta",
     "no_resume_warning": "Aquesta sessió no es pot represa, així que la teva resposta obrirà una conversa nova sense el context anterior.",
     "confirm_reask": "L'agent tornarà a demanar aquesta acció des d'un torn nou.",
@@ -178,7 +178,6 @@
     "confirm_no": "No, cancel·la",
     "plan_hint": "Canvia al mode aplicar abans d'aprovar perquè l'agent pugui fer canvis.",
     "reply_prefix": "La meva resposta a la teva pregunta",
-    "timeout_note": "L'agent s'ha aturat perquè no has respost en 5 minuts. La teva pregunta continua aquí: respon-la i la sessió continua.",
     "busy": "L'agent està treballant ara mateix. Respon quan acabi."
   },
   "tool_summary": {

@@ -42,7 +42,6 @@ import { MessagesFeedComponent } from './components/messages-feed/messages-feed.
 import { AttachmentsBarComponent } from './components/attachments-bar/attachments-bar.component';
 import { ModeBarComponent } from './components/mode-bar/mode-bar.component';
 import { InputBarComponent } from './components/input-bar/input-bar.component';
-import { OrphanCardComponent } from './components/orphan-card/orphan-card.component';
 import { ComposerDraftStore } from '../composer/composer-draft.store';
 import { detectModeIntent, type ModeIntent } from './utils/auto-mode.util';
 import type { ChatView } from './models/chat-view.model';
@@ -83,7 +82,6 @@ import type { ChatView } from './models/chat-view.model';
     AttachmentsBarComponent,
     ModeBarComponent,
     InputBarComponent,
-    OrphanCardComponent,
   ],
   // Each panel instance owns its own services so split-view panels
   // (T-149/T-143) carry independent scroll + attachment state.

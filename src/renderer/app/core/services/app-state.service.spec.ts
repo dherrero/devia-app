@@ -1320,12 +1320,10 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
   });
 
-  it('replaces the "you did not answer" message with a note that the card is still there', () => {
+  it('adds no error pill (nor Retry / Continue) for a question_timeout: the orphan card says it all', () => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
-    const msg = service.chats().get(PROJECT)?.at(-1);
-    expect(msg?.role).toBe('system');
-    expect(msg?.text).not.toContain('no respondiste');
-    expect(msg?.cancelReason).toBe('question_timeout');
+    const chat = service.chats().get(PROJECT) ?? [];
+    expect(chat.some((m) => m.role === 'system')).toBe(false);
   });
 
   describe('answering an orphan', () => {

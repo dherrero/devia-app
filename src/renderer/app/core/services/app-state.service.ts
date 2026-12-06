@@ -1885,7 +1885,8 @@ export class AppStateService implements OnDestroy {
       const alreadyExplained = stream?.userError !== undefined
         && e.cancelReason === undefined // a cancellation always gets its own message
         && (e.userError === undefined || e.userError.code === 'unknown' || e.userError.code === stream.userError.code);
-      if (e.error && e.error !== 'busy' && e.error !== 'stopped' && !alreadyExplained
+      // S-75: a question_timeout leaves no pill: the orphan card at the end of the feed carries its own note.
+      if (e.error && e.error !== 'busy' && e.error !== 'stopped' && e.cancelReason !== 'question_timeout' && !alreadyExplained
           && (e.failoverReason !== 'quota_exceeded' || e.userError !== undefined)) {
         // REV-AGENT-CORE-011: structured cancellation gets a humanised label
         // and stamps `cancelReason` on the system message so the bubble can
@@ -1894,7 +1895,6 @@ export class AppStateService implements OnDestroy {
           e.cancelReason === 'user' ? 'Cancelado por ti.' :
           e.cancelReason === 'idle' ? 'Cancelado por inactividad (5 min sin salida).' :
           e.cancelReason === 'guard' ? 'Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.' :
-          e.cancelReason === 'question_timeout' ? this.translate.instant('orphan_card.timeout_note') :
           null;
         // REV-TS-CLI-11-04: classification is stored as a typed field on the
         // message (errorClassification) rather than encoded into the text string.

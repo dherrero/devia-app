@@ -1,35 +1,39 @@
 :host { display: block; }
 
-.orphan {
+/* One small line right under the question card; the card itself is the normal one. */
+.orphan-foot {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.5rem 0;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.375rem;
 }
 
 .orphan-notice,
 .orphan-warning,
 .orphan-reask {
   margin: 0;
-  font-size: var(--dv-fs-sm);
+  font-size: var(--dv-fs-xs);
   line-height: 1.4;
   color: var(--dv-muted);
+  text-align: center;
 }
 
 .orphan-warning,
 .orphan-reask {
+  margin-top: 0.25rem;
   color: var(--dv-warn);
 }
 
 .orphan-dismiss {
-  align-self: flex-end;
-  padding: 0.25rem 0.625rem;
-  border: 0.5px solid var(--dv-bor);
-  border-radius: var(--dv-r-lg);
+  padding: 0;
+  border: 0;
   background: transparent;
   color: var(--dv-muted);
   font-size: var(--dv-fs-xs);
+  text-decoration: underline;
   cursor: pointer;
 }
 
-.orphan-dismiss:hover { background: var(--dv-surf); }
+.orphan-dismiss:hover { color: var(--dv-fg); }
