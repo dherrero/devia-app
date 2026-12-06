@@ -35,6 +35,7 @@ import type { IncomingMessage, OutboundFile, RemoteMessageHandler } from './tele
 import { PartialUploadError, describeError } from './telegram-controller';
 import { MAX_MEDIA_GROUP } from '../infrastructure/telegram-client';
 import { HELP_TEXT } from './commands';
+import { createCardResolver, type CardTransport, type IncomingCallback } from './card-resolver';
 import { foldAssistantText } from './stream-text';
 import { checkpointLine } from './checkpoint-line';
 import { guardLine, guardRepeatLine } from './guard-line';
@@ -149,7 +150,14 @@ export interface CommandRouterDeps {
   pushChatFiles?: (files: readonly OutboundFile[]) => Promise<void>;
   /** Per-file delivery outcome, wired to the audit log (S-32). */
   onFileOutcome?: FileOutcomeFn;
+  /** Draws a run's blocking cards as inline buttons (S-76). Absent → they are asked as numbered text. */
+  cards?: CardTransport;
 }
+
+/** The router handles messages AND taps on the buttons it drew. */
+export type CommandRouter = RemoteMessageHandler & {
+  handleCallback(cb: IncomingCallback): Promise<void>;
+};
 
 type ReplyFn = (text: string) => Promise<void>;
 
@@ -469,7 +477,7 @@ function fileSinkOf(msg: Pick<IncomingMessage, 'replyFile' | 'replyFiles'>): Fil
   return replyFile && replyFiles ? { sendFile: replyFile, sendFiles: replyFiles } : undefined;
 }
 
-export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandler {
+export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const now = deps.now ?? Date.now;
   const heartbeatMs = deps.heartbeatMs ?? DEFAULT_HEARTBEAT_MS;
   const forwarders = new Map<string, RunForwarder>();
@@ -503,6 +511,11 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
   // register one before submitting); when desktop mirroring is on we create one
   // on its `start`, pushing the user prompt first so the chat shows both sides.
   const pendingAsks = new Map<string, PendingAsk>();
+  const cardResolver = createCardResolver({
+    gateway: deps.gateway,
+    ...(deps.cards !== undefined && { cards: deps.cards }),
+    say: (project, text) => forwarders.get(project)?.say(text) ?? Promise.resolve(),
+  });
   const announcedWorkers = new Set<string>();
   const announcedCheckpoints = new Set<string>();
   /** S-71: how many times each (run, rule) was announced; a loop of identical hits must not flood the chat. */
@@ -513,7 +526,15 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
     // S-56 T12: the controller asked which agent runs each role. The run's chat shows it as text.
     if (event.type === 'ask') {
       const owner = forwarders.get(event.project);
-      if (!owner || !event.assign) return;
+      if (!owner) return;
+      // S-76: with a transport the card is drawn as buttons; without one only the
+      // assignment question has a text form of its own, the rest is asked as a numbered list.
+      if (deps.cards || !event.assign) {
+        void cardResolver
+          .present({ project: event.project, callId: event.callId, tool: event.tool, card: event.card })
+          .catch(() => { /* best effort: the run's own wait is bounded on the MCP side */ });
+        return;
+      }
       pendingAsks.set(event.project, {
         callId: event.callId,
         question: event.assign.question,
@@ -555,7 +576,10 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
       if (text !== null) void owner.say(text).catch(() => { /* best effort */ });
       return;
     }
-    if (event.type === 'end') pendingAsks.delete(event.project);
+    if (event.type === 'end') {
+      pendingAsks.delete(event.project);
+      void cardResolver.expire(event.project).catch(() => { /* cosmetic */ });
+    }
     let forwarder = forwarders.get(event.project);
     if (
       !forwarder &&
@@ -700,7 +724,7 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
     await reply(skipped ? '✅ Sin repartir: todo con el agente principal.' : '✅ Reparto recibido. El agente continúa.');
   };
 
-  return async (msg: IncomingMessage): Promise<void> => {
+  const handler = async (msg: IncomingMessage): Promise<void> => {
     // Media messages carry a caption (the instruction) + downloaded files.
     if (msg.attachments && msg.attachments.length > 0) {
       await runWithAttachments(msg);
@@ -723,6 +747,7 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
         await msg.reply('No hay proyecto activo. Abre un proyecto en Devia o usa /use <proyecto>.');
         return;
       }
+      if (await cardResolver.takeText(project, text)) return;
       if (pendingAsks.has(project)) {
         await answerPendingAsk(project, text, msg.reply);
         return;
@@ -954,6 +979,7 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
         const { path: project } = target;
         const wasRunning = deps.ports.isRunning(project);
         pendingAsks.delete(project);
+        void cardResolver.expire(project).catch(() => { /* cosmetic */ });
         deps.ports.workers?.cancelAll(project);
         deps.gateway.stop(project);
         await msg.reply(wasRunning ? `⏹️ Detenido *${leaf(project)}*.` : `No había nada en ejecución en *${leaf(project)}*.`);
@@ -968,6 +994,7 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
         }
         const { path: project } = target;
         pendingAsks.delete(project);
+        void cardResolver.expire(project).catch(() => { /* cosmetic */ });
         deps.ports.workers?.cancelAll(project);
         deps.gateway.resetSession(project);
         await msg.reply(`🧹 Sesión reiniciada en *${leaf(project)}*. La próxima instrucción empieza de cero.`);
@@ -978,4 +1005,5 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
         await msg.reply(`Comando no reconocido: ${cmd}. Usa /help.`);
     }
   };
+  return Object.assign(handler, { handleCallback: cardResolver.handleCallback });
 }

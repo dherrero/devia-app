@@ -15,9 +15,11 @@ import type { Feature, FeatureContext } from '../../shared/feature';
 import type { ConfigRepository } from '../../shared/ports';
 import { TelegramController, type RemoteMessageHandler } from './application/telegram-controller';
 import { registerTelegramControllerIpc } from './ipc/telegram.ipc';
+import type { IncomingCallback } from './application/card-resolver';
 
 export { TelegramController } from './application/telegram-controller';
 export type { IncomingMessage, RemoteMessageHandler } from './application/telegram-controller';
+export type { IncomingCallback } from './application/card-resolver';
 export { TelegramClient } from './infrastructure/telegram-client';
 export {
   createCommandRouter,
@@ -34,6 +36,8 @@ export interface TelegramControllerFeatureDeps {
    * the command router). When absent, a built-in help/ack handler is used.
    */
   onMessage?: RemoteMessageHandler;
+  /** Handler for taps on inline buttons (S-76). Absent → the tap is only acknowledged. */
+  onCallback?: (cb: IncomingCallback) => Promise<void> | void;
 }
 
 export interface TelegramControllerFeatureBuilt {
@@ -74,6 +78,7 @@ export function buildTelegramControllerFeature(
         onActive: acquireBlocker,
         onInactive: releaseBlocker,
         ...(deps.onMessage !== undefined && { onMessage: deps.onMessage }),
+        ...(deps.onCallback !== undefined && { onCallback: deps.onCallback }),
       });
       registerTelegramControllerIpc(ctx, { controller });
     },

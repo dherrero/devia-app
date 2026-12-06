@@ -374,18 +374,19 @@ export class TelegramClient {
         throw err;
       }
     }
+    let last: TelegramMessage | undefined;
     for (const chunk of chunkText(text)) {
       try {
-        await this.call('sendMessage', { chat_id: chatId, text: chunk, parse_mode: 'Markdown' });
+        last = await this.call<TelegramMessage>('sendMessage', { chat_id: chatId, text: chunk, parse_mode: 'Markdown' });
       } catch (err) {
         if (err instanceof TelegramApiError && err.statusCode === 400) {
-          await this.call('sendMessage', { chat_id: chatId, text: chunk });
+          last = await this.call<TelegramMessage>('sendMessage', { chat_id: chatId, text: chunk });
         } else {
           throw err;
         }
       }
     }
-    return undefined;
+    return last;
   }
 
   /** Acknowledge a button tap (stops the spinner); `text` shows as a small toast. */
