@@ -260,23 +260,12 @@ export class RunInteraction {
           writeUiAnswer(this.ctx.uiDir, callId, prepared.text);
           return;
         }
-        // A remote (Telegram) user cannot click a card: the relay asks it as text. No
-        // kill timer — a phone user may take long, the MCP side bounds the agent's wait,
-        // and a late reply still saves the choice while the run lives.
-        if (this.ctx.isRemote && this.ctx.handlers.onRemoteAsk) {
-          this.pendingAssign.set(callId, prepared.question);
-          this.pendingUiCalls.set(callId, 'assign_agents');
-          this.ctx.handlers.onRemoteAsk(
-            callId,
-            'assign_agents',
-            buildAssignCard(prepared.question, prepared.mainAgentId),
-            this.ctx.runId,
-            { question: prepared.question, mainAgentId: prepared.mainAgentId },
-          );
-          return;
-        }
-        const ask = this.ctx.isRemote ? undefined : this.ctx.handlers.onUiToolRequest;
-        if (!ask) {
+        // A remote run WITHOUT a relay that can ask has nobody to ask; with one, the card is
+        // drawn on the desktop AND in the chat and the first answer wins (S-77). No kill timer
+        // then: a phone user may take long, the MCP side bounds the agent's wait, and a late
+        // reply still saves the choice while the run lives.
+        const ask = this.ctx.isRemote && !this.fansOut() ? undefined : this.ctx.handlers.onUiToolRequest;
+        if (!ask && !this.fansOut()) {
           writeUiAnswer(this.ctx.uiDir, callId, 'The user cannot be asked here. Continue the plan without splitting roles: every role stays with the main agent.');
           return;
         }
@@ -287,7 +276,7 @@ export class RunInteraction {
           mainAgentId: prepared.mainAgentId,
         });
         if (!this.dualCalls.has(callId)) this.armTimer('devia_assign_agents', () => this.audit('assign_agents', callId, 'timeout'));
-        ask(
+        ask?.(
           callId,
           'assign_agents',
           { roles: prepared.question.roles, options: prepared.question.options, mainAgentId: prepared.mainAgentId },
@@ -396,7 +385,8 @@ export class RunInteraction {
 
   /** Whether this card also lives in the chat, so no kill timer may be armed for it (S-77). */
   private fansOut(): boolean {
-    return this.ctx.fanOut === true && this.ctx.handlers.onRemoteAsk !== undefined;
+    // A Telegram-started run always has the chat; a desktop run only while the relay is connected.
+    return (this.ctx.fanOut === true || this.ctx.isRemote) && this.ctx.handlers.onRemoteAsk !== undefined;
   }
 
   /** Publish a desktop card to the chat too; the first answer wins. */
@@ -528,16 +518,11 @@ export class RunInteraction {
     if (this.seen.has(toolUseId)) return;
     this.seen.add(toolUseId);
 
-    // S-76: `devia_ask_user` on a remote run reaches the chat as buttons. No kill
-    // timer: a phone user may take long, and the MCP side bounds the agent's wait.
-    if (this.ctx.isRemote && viaUiTool && kind === 'question') {
-      if (!handlers.onRemoteAsk) {
-        writeUiAnswer(this.ctx.uiDir, toolUseId, REMOTE_QUESTION_UNAVAILABLE_ANSWER);
-        return;
-      }
-      this.audit('ask_user', toolUseId, 'request');
-      this.pendingUiCalls.set(toolUseId, 'ask_user');
-      handlers.onRemoteAsk(toolUseId, 'ask_user', buildAskUserCard(input), this.ctx.runId);
+    // S-76/S-77: `devia_ask_user` on a remote run reaches the chat as buttons AND is
+    // drawn on the desktop; the first answer wins and no kill timer is armed. Without a
+    // relay that can ask, a remote run is told to ask in plain text.
+    if (this.ctx.isRemote && viaUiTool && kind === 'question' && !handlers.onRemoteAsk) {
+      writeUiAnswer(this.ctx.uiDir, toolUseId, REMOTE_QUESTION_UNAVAILABLE_ANSWER);
       return;
     }
 
@@ -547,7 +532,7 @@ export class RunInteraction {
     // timeout would resolve by killing the run. Permission requests are left
     // alone (approving or denying blindly would be unsafe). A remote run gets
     // no `devia_ask_user`, so only an agent's OWN picker can reach here.
-    if (this.ctx.isRemote && kind === 'question') {
+    if (this.ctx.isRemote && kind === 'question' && !viaUiTool) {
       this.handle?.answer(toolUseId, { kind: 'text', text: REMOTE_QUESTION_UNAVAILABLE_ANSWER });
       return;
     }
@@ -615,18 +600,6 @@ export class RunInteraction {
             return;
           }
           if (action) this.pendingConfirmActions.set(callId, action);
-          // S-76: a remote user answers the confirmation with buttons.
-          if (this.ctx.isRemote && handlers.onRemoteAsk) {
-            this.audit(tool, callId, 'request');
-            this.pendingUiCalls.set(callId, 'confirm');
-            handlers.onRemoteAsk(
-              callId,
-              'confirm',
-              buildConfirmCard(normalized as ConfirmInput, this.ctx.grantConfirmation !== undefined),
-              this.ctx.runId,
-            );
-            return;
-          }
         }
         this.audit(tool, callId, 'request');
         if (tool === 'confirm') {

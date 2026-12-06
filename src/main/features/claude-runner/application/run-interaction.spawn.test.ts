@@ -288,7 +288,7 @@ describe('RunInteraction — devia_assign_agents', () => {
 
     beforeEach(() => onRemoteAsk.mockClear());
 
-    it('asks through the remote channel, never the desktop card, and waits for the reply', async () => {
+    it('asks through the remote channel AND draws the desktop card (S-77), and waits for the reply', async () => {
       const assign = {
         prepare: vi.fn(async () => ({ kind: 'ask' as const, question, mainAgentId: 'claude' })),
         finish: vi.fn(async () => 'The user chose: implementer → pi (saved for this project).'),
@@ -306,7 +306,7 @@ describe('RunInteraction — devia_assign_agents', () => {
         'run-1',
         { question, mainAgentId: 'claude' },
       );
-      expect(onUiToolRequest).not.toHaveBeenCalled();
+      expect(onUiToolRequest).toHaveBeenCalledWith('c1', 'assign_agents', expect.anything(), 'run-1', true);
 
       interaction.answer('c1', '1. b\n2. a');
       await tick();
@@ -410,7 +410,7 @@ describe('RunInteraction — remote ask_user and confirm (S-76)', () => {
     fs.rmSync(uiDir, { recursive: true, force: true });
   });
 
-  it('publishes ask_user as a card on the remote channel and draws nothing on the desktop', async () => {
+  it('publishes ask_user as a card on the remote channel and ALSO draws it on the desktop (S-77)', async () => {
     interaction = build();
     interaction.attach(handle);
     interaction.start();
@@ -421,7 +421,7 @@ describe('RunInteraction — remote ask_user and confirm (S-76)', () => {
     const [callId, tool, card, runId] = onRemoteAsk.mock.calls[0] as [string, string, { steps: Array<{ options: unknown[] }> }, string];
     expect([callId, tool, runId]).toEqual(['q1', 'ask_user', 'run-1']);
     expect(card.steps[0]?.options).toHaveLength(2);
-    expect(onQuestionAsk).not.toHaveBeenCalled();
+    expect(onQuestionAsk).toHaveBeenCalledTimes(1);
     expect(handle.answer).not.toHaveBeenCalled();
   });
 
@@ -468,8 +468,8 @@ describe('RunInteraction — remote ask_user and confirm (S-76)', () => {
     interaction.start();
     request('c1', 'confirm', { action: 'rm -rf dist' });
     await tick();
-    expect(onRemoteAsk).toHaveBeenCalledWith('c1', 'confirm', expect.objectContaining({ tool: 'confirm' }), 'run-1');
-    expect(onUiToolRequest).not.toHaveBeenCalled();
+    expect(onRemoteAsk).toHaveBeenCalledWith('c1', 'confirm', expect.objectContaining({ tool: 'confirm' }), 'run-1', undefined);
+    expect(onUiToolRequest).toHaveBeenCalledWith('c1', 'confirm', expect.anything(), 'run-1', true);
 
     const card = onRemoteAsk.mock.calls[0]?.[2] as { steps: Array<{ options: Array<{ label: string; answer: string }> }> };
     const yes = card.steps[0]?.options.find((o) => o.label === '✅ Sí');
@@ -646,4 +646,52 @@ describe('RunInteraction — cards on both surfaces (S-77)', () => {
     await tick(1_000);
     expect(onRemoteAsk).toHaveBeenCalledTimes(1);
   });
+
+  it('S-77: a run started from Telegram answers first from the chat, and the desktop copy is told to close with the answer', async () => {
+    interaction = build({ isRemote: true, fanOut: false });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick();
+    expect(onQuestionAsk).toHaveBeenCalledTimes(1);
+    expect(onRemoteAsk).toHaveBeenCalledTimes(1);
+    interaction.answer('q1', 'Baloncesto', 'remote');
+    interaction.answer('q1', 'Tenis', 'desktop');
+    expect(answerOf('q1')).toBe('Baloncesto');
+    expect(onCardAnswered).toHaveBeenCalledTimes(1);
+    expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'remote', 'Baloncesto');
+  });
+
+  it('S-77: a run started from Telegram can be answered on the desktop and the chat copy closes', async () => {
+    interaction = build({ isRemote: true, fanOut: false });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick();
+    interaction.answer('q1', 'Tenis', 'desktop');
+    interaction.answer('q1', 'Fútbol', 'remote');
+    expect(answerOf('q1')).toBe('Tenis');
+    expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'desktop', 'Tenis');
+  });
+
+  it('S-77: a Telegram-started run arms no kill timer for a card that waits on both surfaces', async () => {
+    interaction = build({ isRemote: true, fanOut: false, timeoutMs: 500 });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    request('c1', 'confirm', { action: 'x' });
+    await tick(60_000);
+    expect(handle.kill).not.toHaveBeenCalled();
+  });
+
+  it('S-77: a Telegram-started run with no relay that can ask is told to ask in plain text', async () => {
+    interaction = build({ isRemote: true, fanOut: false, handlers: { onQuestionAsk, onUiToolRequest } });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick();
+    expect(answerOf('q1')).toMatch(/not available/i);
+    expect(onQuestionAsk).not.toHaveBeenCalled();
+  });
 });
+
