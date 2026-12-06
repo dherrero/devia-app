@@ -79,6 +79,7 @@ function createMockState() {
   const _composerInjection = signal<string | null>(null);
   const _runMode = signal<'plan' | 'apply' | 'apply-yolo'>('apply');
   const _runningPaths = signal<ReadonlySet<string>>(new Set());
+  const _orphanCards = signal<Map<string, unknown[]>>(new Map());
 
   return {
     // Public writables for test manipulation
@@ -105,6 +106,16 @@ function createMockState() {
     isRunning: (_p: string) => false,
     addMessage: vi.fn(),
     answerQuestion: vi.fn(),
+    // S-75 — orphaned cards
+    _orphanCards,
+    orphanCards: _orphanCards.asReadonly(),
+    openOrphansFor: (k: string) => ((_orphanCards().get(k) ?? []) as { status: string }[]).filter((c) => c.status === 'open'),
+    answerOrphan: vi.fn(async (_k: string, _id: string, answer: string, send: (t: string) => Promise<unknown>) => {
+      await send(`framed:${answer}`);
+      return true;
+    }),
+    dismissOrphan: vi.fn(),
+    hasResumableSession: vi.fn(() => true),
     storeLastPrompt: vi.fn(),
     retryLastPrompt: vi.fn().mockResolvedValue(true),
     clearChat: vi.fn(),
@@ -532,6 +543,50 @@ describe('ChatPanelComponent — instanceable via project input (S-13 T-149)', (
     const args = sendSpy.mock.calls[0];
     expect(args[0]).toBe('/ws/project-a'); // base project = cwd source
     expect(args[5]).toEqual({ runKey: wt, isolate: true });
+  });
+
+  // S-75
+  describe('orphaned cards', () => {
+    const card = { kind: 'pending_card', id: 'orphan-q1', callId: 'q1', tool: 'ask_user', input: {}, question: 'Which?', status: 'open', createdAt: 1 };
+
+    beforeEach(() => {
+      (mockApi.sendInstruction as ReturnType<typeof vi.fn>).mockClear();
+      mockState._selectedProject.set('/ws/project-a');
+      mockState._orphanCards.set(new Map([['/ws/project-a', [card]]]));
+      mockState.answerOrphan.mockClear();
+      mockState.dismissOrphan.mockClear();
+      fixture.detectChanges();
+    });
+
+    it('a message typed in the composer answers the newest open orphan and is sent framed, not raw', async () => {
+      comp.draft.set('main');
+      await comp.send();
+
+      expect(mockState.answerOrphan).toHaveBeenCalledOnce();
+      expect(mockState.answerOrphan.mock.calls[0].slice(0, 3)).toEqual(['/ws/project-a', 'q1', 'main']);
+      const sendSpy = mockApi.sendInstruction as ReturnType<typeof vi.fn>;
+      expect(sendSpy).toHaveBeenCalledOnce();
+      expect(sendSpy.mock.calls[0][1]).toBe('framed:main');
+    });
+
+    it('onAnswerOrphan answers that card with the chosen option', async () => {
+      await comp.onAnswerOrphan('q1', 'yes');
+      expect(mockState.answerOrphan.mock.calls[0].slice(0, 3)).toEqual(['/ws/project-a', 'q1', 'yes']);
+    });
+
+    it('onDismissOrphan discards the card without sending anything', () => {
+      comp.onDismissOrphan('q1');
+      expect(mockState.dismissOrphan).toHaveBeenCalledWith('/ws/project-a', 'q1');
+      expect(mockApi.sendInstruction).not.toHaveBeenCalled();
+    });
+
+    it('without orphans a typed message goes out as a normal instruction', async () => {
+      mockState._orphanCards.set(new Map());
+      comp.draft.set('hola');
+      await comp.send();
+      expect(mockState.answerOrphan).not.toHaveBeenCalled();
+      expect((mockApi.sendInstruction as ReturnType<typeof vi.fn>).mock.calls[0][1]).toBe('hola');
+    });
   });
 
   it('continueFromBubble() auto-sends the localized continue-after-error message', async () => {

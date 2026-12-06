@@ -4,6 +4,7 @@
                     [avatarBlinkSrc]="avatarBlinkSrc"
                     [avatarSpeakFrames]="avatarSpeakFrames"
                     avatarState="asking">
+        <div class="q-card">
         @for (prompt of prompts(); track prompt.key) {
           <section class="q-prompt">
             @if (prompt.header) {
@@ -60,6 +61,7 @@
             <dv-icon [icon]="LucidePlus" size="sm" aria-hidden="true" />
             <span class="q-opt-label">{{ 'question_card.freeform' | translate }}</span>
           </button>
+        </div>
         </div>
       </dv-ai-bubble>
     }

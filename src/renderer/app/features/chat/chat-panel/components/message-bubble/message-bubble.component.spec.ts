@@ -237,6 +237,18 @@ describe('MessageBubbleComponent — pure computeds', () => {
       expect(kinds()).toEqual(['question']);
     });
 
+    it('S-75: hides the unrecorded question of a run stopped by question_timeout (its orphan card owns it)', () => {
+      fixture.componentRef.setInput('msg', { ...questionTurn(undefined, 'canceled'), cancelReason: 'question_timeout' });
+      fixture.detectChanges();
+      expect(kinds()).toEqual([]);
+    });
+
+    it('S-75: still shows an unrecorded question of a run cancelled for another reason', () => {
+      fixture.componentRef.setInput('msg', { ...questionTurn(undefined, 'canceled'), cancelReason: 'user' });
+      fixture.detectChanges();
+      expect(kinds()).toEqual(['question']);
+    });
+
     it('drops a question that errored (timeout / denial)', () => {
       fixture.componentRef.setInput('msg', makeAssistant({
         runStatus: 'succeeded',

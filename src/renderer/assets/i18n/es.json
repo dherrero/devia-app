@@ -238,6 +238,17 @@
     "default_keep_planning": "Seguir planeando",
     "unrecorded": "Respuesta no registrada"
   },
+  "orphan_card": {
+    "notice": "El turno se ha interrumpido. Responde cuando quieras para continuar la sesión.",
+    "dismiss": "Descartar",
+    "no_resume_warning": "Esta sesión no se puede reanudar, así que tu respuesta abrirá una conversación nueva sin el contexto anterior.",
+    "confirm_reask": "El agente volverá a pedir esta acción desde un turno nuevo.",
+    "confirm_yes": "Sí, adelante",
+    "confirm_no": "No, cancelar",
+    "plan_hint": "Cambia a modo aplicar antes de aprobar para que el agente pueda hacer cambios.",
+    "reply_prefix": "Mi respuesta a tu pregunta",
+    "busy": "El agente está trabajando ahora mismo. Responde cuando termine."
+  },
   "tool_summary": {
     "reading": "leyendo…",
     "applying": "aplicando…",

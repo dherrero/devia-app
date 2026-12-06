@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   OnDestroy,
+  computed,
   effect,
   inject,
   input,
@@ -20,6 +21,9 @@ import { PlanMessageComponent } from '../plan-message/plan-message.component';
 import { UiTodoCardComponent } from '../../../ui-tools/cards/ui-todo-card.component';
 import { isEmptyAssistantMessage } from '../../../../../core/utils/empty-assistant-message';
 import { QuestionCardComponent } from '../question-card/question-card.component';
+import { OrphanCardComponent } from '../orphan-card/orphan-card.component';
+import type { OrphanCard } from '../../../../../../../shared/domain/orphan-card';
+import { isAskUserTool } from '../../../../../../../shared/domain/question-ask';
 import { ChatScrollService } from '../../services/chat-scroll.service';
 
 /**
@@ -46,6 +50,7 @@ import { ChatScrollService } from '../../services/chat-scroll.service';
     MessageBubbleComponent,
     HandoffDividerComponent,
     QuestionCardComponent,
+    OrphanCardComponent,
     UiTodoCardComponent,
     PlanMessageComponent,
   ],
@@ -62,12 +67,34 @@ export class MessagesFeedComponent implements OnDestroy {
   /** Pending AskUserQuestion for the active project — rendered as the last
    *  bubble in the feed so the question sits inside the conversation. */
   readonly pendingQuestion = input<QuestionAskEvent | null>(null);
+  /** S-75: cards whose agent was stopped by question_timeout; they sit at the end of the feed like the live question. */
+  readonly orphans = input<readonly OrphanCard[]>([]);
+  readonly orphanProject = input('');
+  /** False when answering an orphan would open a fresh conversation. */
+  readonly orphanResumable = input(true);
+
+  /**
+   * While a question is pending, the in-flight bubble that holds nothing but that
+   * question is not drawn: the question card already carries the Devia avatar, so
+   * both together showed it twice (S-75).
+   */
+  protected readonly visibleStream = computed(() => {
+    const stream = this.stream();
+    if (!stream || !this.pendingQuestion()) return stream;
+    const hasOwnContent =
+      !!stream.text?.trim() ||
+      !!stream.thinking?.trim() ||
+      (stream.toolCalls ?? []).some((tc) => !isAskUserTool(tc.name));
+    return hasOwnContent ? stream : null;
+  });
 
   readonly retry = output<void>();
   readonly continueRun = output<void>();
   readonly loadOlder = output<HTMLElement>();
   readonly answer = output<string>();
   readonly freeform = output<void>();
+  readonly answerOrphan = output<{ callId: string; answer: string }>();
+  readonly dismissOrphan = output<string>();
 
   protected readonly LucideMessageSquare = LucideMessageSquare;
   /** T-683: finished assistant messages with nothing in them are not drawn. */

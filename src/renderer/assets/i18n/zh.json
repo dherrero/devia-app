@@ -169,6 +169,17 @@
     "default_keep_planning": "继续规划",
     "unrecorded": "未记录回答"
   },
+  "orphan_card": {
+    "notice": "本轮已中断。你随时可以回答，以继续这次会话。",
+    "dismiss": "忽略",
+    "no_resume_warning": "此会话无法恢复，因此你的回答将开启一段没有先前上下文的新对话。",
+    "confirm_reask": "代理会在新的一轮中再次请求此操作。",
+    "confirm_yes": "是，继续",
+    "confirm_no": "否，取消",
+    "plan_hint": "批准前请切换到应用模式，这样代理才能进行修改。",
+    "reply_prefix": "我对你的问题的回答",
+    "busy": "代理正在工作。请在它完成后再回答。"
+  },
   "tool_summary": {
     "reading": "读取中…",
     "applying": "应用中…",

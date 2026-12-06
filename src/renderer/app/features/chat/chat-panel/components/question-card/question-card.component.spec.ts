@@ -33,6 +33,15 @@ describe('QuestionCardComponent', () => {
     expect(el.querySelector('.q-text')?.textContent?.trim()).toBe('Overwrite?');
   });
 
+  it('draws the question inside a card, like the answered record', () => {
+    fixture.componentRef.setInput('question', makeQuestion());
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('.q-card');
+    expect(card).not.toBeNull();
+    expect(card?.querySelector('.q-text')).not.toBeNull();
+    expect(card?.querySelector('.q-opt--freeform')).not.toBeNull();
+  });
+
   it('AC2: renders nothing when question is null', () => {
     fixture.componentRef.setInput('question', null);
     fixture.detectChanges();

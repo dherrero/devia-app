@@ -45,6 +45,10 @@ function createMockState() {
     assistantStreams: signal(new Map()),
     workerMessagesFor: () => [],
     pendingQuestions: signal(new Map()),
+    // S-75 — the panel draws orphaned cards; this spec has none.
+    orphanCards: signal(new Map()),
+    openOrphansFor: () => [],
+    hasResumableSession: () => true,
     queue: signal(new Map()),
     gitInfo: signal(null),
     config: signal<{ workspaceRoot?: string } | null>(null),
