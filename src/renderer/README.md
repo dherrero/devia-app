@@ -75,6 +75,7 @@ Store central reactivo. Todos los componentes leen de aquí.
 | `chats` | `Map<project, ChatMessage[]>` | Historial de chat por proyecto |
 | `assistantStreams` | `Map<project, ChatMessage>` | Mensajes en streaming activo |
 | `pendingQuestions` | `Map<project, QuestionAskEvent>` | Preguntas AskUserQuestion en curso |
+| `orphanCards` | `Map<project, OrphanCard[]>` | Tarjetas bloqueantes cuyo agente se paró por `question_timeout` (S-75): siguen respondibles y responder reanuda la sesión |
 | `gitInfo` | `GitInfo \| null` | Estado git del proyecto seleccionado |
 | `pinnedPaths` | `string[]` | Proyectos anclados en sidebar |
 | `runMode` | `RunMode` | Modo de ejecución (apply / plan) |

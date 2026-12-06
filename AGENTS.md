@@ -116,6 +116,7 @@ The renderer is a **single-page Angular 21 app** with no NgModules, no RxJS (exc
 Key services:
 
 - `AppStateService` — central signals store: config, chats, assistantStreams, pendingQuestions, gitInfo, projects, queue. Implements `OnDestroy` for timer cleanup.
+- Orphaned cards (S-75): when a run dies by `question_timeout` (a blocking card — ask_user, confirm, pick, plan_approve, request_review — unanswered for 5 min) the agent still stops, but the card is NOT dropped. `AppStateService.orphanCards` keeps it (`shared/domain/orphan-card.ts`); it is saved with the session as a `kind: 'pending_card'` message (split from the thread on load, written after it on save, only while `open`). Answering goes through `AppStateService.answerOrphan` with the pane's own send: a new instruction on the same session (`--resume` via the stored `agentSessionId`), never the dead run's rendezvous. Other cancel reasons (`user`, `idle`, `guard`) still drop the cards. UI: `ds-orphan-card` wraps `ds-question-card`.
 - `ElectronApiService` — typed wrapper over `window.devia`. Only service that touches the bridge.
 - `I18nService` — language switching via @ngx-translate.
 
