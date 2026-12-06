@@ -890,6 +890,9 @@ export class RunInstructionUseCase {
       crossAgentCfg.enabled
       && this.deps.assignAgents !== undefined
       && (this.deps.usableAgentCount?.() ?? 0) >= 2;
+    // S-76: a chat run is offered the cards a tap can answer only while the relay is connected
+    // (it is what draws the buttons); otherwise it keeps asking in plain text.
+    const canRemoteCards = isRemote && (this.deps.remoteRelayConnected?.() ?? false);
     const uiCandidate = wiredUiTools(
       resolveAdvertisedUiTools({
         mode: requestedMode,
@@ -900,6 +903,7 @@ export class RunInstructionUseCase {
         ...(canSpawnAgents && { canSpawnAgents: true }),
         ...(canDualReview && { canDualReview: true }),
         ...(canAssignAgents && { canAssignAgents: true }),
+        ...(canRemoteCards && { canRemoteCards: true }),
         // `devia_skill` serves both skills and sub-agents.
         hasSkills: skills.length > 0 || subagents.length > 0 || kit !== null,
         canSendFiles,
@@ -1017,7 +1021,11 @@ export class RunInstructionUseCase {
     // S-32: the "send it as a file" bullet only when a file can really leave this
     // run — via the tool, or via `outbox/` (which plan mode cannot write).
     const filesReachable = canSendFiles && (uiAdvertised.includes('send_file') || requestedMode !== 'plan');
-    const remoteHint = buildRemoteProtocolHint(isRemote, filesReachable);
+    const remoteHint = buildRemoteProtocolHint(
+      isRemote,
+      filesReachable,
+      canRemoteCards && uiAdvertised.includes('ask_user'),
+    );
     // S-25: the inverse of announcing the tools — for every capability this run
     // does NOT have, the agent still has to know how to get there in plain text
     // instead of guessing or going silent.
@@ -1063,7 +1071,7 @@ export class RunInstructionUseCase {
     const allBodies = orderedBodies(promptBodies);
     // Built here (not earlier) because the baseline only offers the tools this
     // run actually got.
-    const baseline = buildSystemPrompt(tech, { advertised: uiAdvertised });
+    const baseline = buildSystemPrompt(tech, { advertised: uiAdvertised, remote: isRemote });
     const systemPrompt = composeSystemPrompt(baseline, allBodies);
     if (def.systemPromptStrategy === 'unsupported') {
       console.warn(
@@ -1082,13 +1090,14 @@ export class RunInstructionUseCase {
     if (mapper.freezesSystemPrompt) {
       const { stable, turn } = splitBodies(promptBodies, { firstTurn: isFirstTurnOfSession });
       promptForMapper = composeSystemPrompt(buildSystemPrompt(tech, { advertised: [] }), stable);
-      const uiToolsLine = buildUiToolsHint(uiAdvertised);
+      const uiToolsLine = buildUiToolsHint(uiAdvertised, { remote: isRemote });
       const facts: TurnFacts = {
         channel: isRemote ? 'telegram' : 'desktop',
         mode: requestedMode,
         cwd,
         isolatedWorktree: cwd !== cwdResult.resolvedPath,
         uiTools: uiAdvertised,
+        ...(isRemote && uiAdvertised.includes('ask_user') && { remoteCards: true }),
       };
       const block = renderTurnContext(facts, [...(uiToolsLine ? [uiToolsLine] : []), ...turn]);
       const hash = hashTurnContext(block);
