@@ -1380,6 +1380,43 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
       expect(service.orphanCards().get(PROJECT)?.[0].status).toBe('open');
     });
 
+    describe('recording the late answer on the question that was asked', () => {
+      const askTurn = (): ChatMessage => ({
+        id: 'a1', role: 'assistant', text: '', runStatus: 'canceled', cancelReason: 'question_timeout',
+        toolCalls: [{ id: 't-ask', name: 'AskUserQuestion', input: { question: 'Which branch?' } }],
+        contentBlocks: [{ kind: 'tool_ref', toolCallId: 't-ask' }],
+        events: [{ kind: 'tool_use', id: 't-ask', name: 'AskUserQuestion', input: { question: 'Which branch?' } }],
+      } as ChatMessage);
+
+      it('puts the answer on the asking tool call and in its event log, so it survives a restart', async () => {
+        service.addMessage(PROJECT, askTurn());
+        await service.answerOrphan(PROJECT, 'q1', 'main', () => Promise.resolve());
+        const msg = service.chats().get(PROJECT)?.find((m) => m.id === 'a1');
+        expect(msg?.toolCalls?.[0]?.result).toBe('main');
+        expect(msg?.events).toContainEqual({ kind: 'tool_result', toolUseId: 't-ask', content: 'main', isError: false });
+      });
+
+      it('sends no user bubble for a question (the answered card is the record), but does for other cards', async () => {
+        const send = vi.fn().mockResolvedValue(undefined);
+        await service.answerOrphan(PROJECT, 'q1', 'main', send);
+        expect(send.mock.calls[0][1]).toBe('');
+
+        service.orphanize(PROJECT, [{
+          kind: 'pending_card', id: 'orphan-c9', callId: 'c9', tool: 'confirm', input: { action: 'rm x' },
+          question: 'rm x', status: 'open', createdAt: 2,
+        }]);
+        await service.answerOrphan(PROJECT, 'c9', 'Yes', send);
+        expect(send.mock.calls[1][1]).toBe('Yes');
+      });
+
+      it('does not touch the thread when the failed send reopens the card', async () => {
+        service.addMessage(PROJECT, askTurn());
+        await service.answerOrphan(PROJECT, 'q1', 'main', () => Promise.reject(new Error('boom')));
+        const msg = service.chats().get(PROJECT)?.find((m) => m.id === 'a1');
+        expect(msg?.toolCalls?.[0]?.result).toBeUndefined();
+      });
+    });
+
     it('dismissing marks the card dismissed and sends nothing', () => {
       service.dismissOrphan(PROJECT, 'q1');
       expect(service.orphanCards().get(PROJECT)?.[0].status).toBe('dismissed');

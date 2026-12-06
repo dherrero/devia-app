@@ -170,7 +170,7 @@ export class AppStateService implements OnDestroy {
     key: SessionKey,
     callId: string,
     answer: string,
-    send: (framed: string) => Promise<unknown>,
+    send: (framed: string, display: string) => Promise<unknown>,
   ): Promise<boolean> {
     const card = this.openOrphansFor(key).find((c) => c.callId === callId);
     if (!card || this.isRunning(key)) return false;
@@ -180,12 +180,35 @@ export class AppStateService implements OnDestroy {
       confirmNote: this.translate.instant('orphan_card.confirm_reask'),
     });
     try {
-      await send(framed);
+      // A question already shows as an answered card once its answer is recorded; no extra user bubble.
+      await send(framed, card.tool === 'ask_user' ? '' : answer);
+      if (card.tool === 'ask_user') this.recordOrphanAnswer(key, answer);
       return true;
     } catch (err) {
       console.error('[answerOrphan] failed:', err);
       this.setOrphanStatus(key, callId, 'open');
       return false;
+    }
+  }
+
+  /**
+   * Put a late answer on the question the stopped run asked, the way a live answer
+   * lands: on the tool call AND in the persisted event log (the log is what a
+   * restart rebuilds the message from). The question then reads as an answered card.
+   */
+  private recordOrphanAnswer(key: SessionKey, answer: string): void {
+    const thread = this.chats().get(key) ?? [];
+    for (let i = thread.length - 1; i >= 0; i--) {
+      const msg = thread[i];
+      if (!msg || msg.role !== 'assistant' || msg.cancelReason !== 'question_timeout') continue;
+      const call = [...(msg.toolCalls ?? [])].reverse().find((c) => isAskUserTool(c.name) && c.result === undefined);
+      if (!call) return;
+      this.replaceMessage(key, msg.id, {
+        ...msg,
+        toolCalls: (msg.toolCalls ?? []).map((c) => (c.id === call.id ? { ...c, result: answer, isError: false } : c)),
+        events: appendAgentEvent(msg.events ?? [], { type: 'tool_result', toolUseId: call.id, content: answer, isError: false }),
+      });
+      return;
     }
   }
 

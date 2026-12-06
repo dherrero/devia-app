@@ -25,4 +25,27 @@ describe('isEmptyAssistantMessage (T-683)', () => {
   it('is false for non-assistant roles', () => {
     expect(isEmptyAssistantMessage({ id: 's', role: 'system', text: '' })).toBe(false);
   });
+
+  describe('a run stopped by question_timeout (S-75)', () => {
+    const ask = { id: 'q', name: 'mcp__devia-ui__devia_ask_user', input: {} };
+    const stopped = (over: Partial<ChatMessage> = {}): ChatMessage =>
+      msg({ cancelReason: 'question_timeout', toolCalls: [ask as never], contentBlocks: [{ kind: 'tool_ref', toolCallId: 'q' } as never], ...over });
+
+    it('is empty when all it holds is the question nobody answered (the orphan card draws it)', () => {
+      expect(isEmptyAssistantMessage(stopped())).toBe(true);
+    });
+
+    it('is not empty once the question has its answer: it shows as an answered record', () => {
+      expect(isEmptyAssistantMessage(stopped({ toolCalls: [{ ...ask, result: 'Sushi' } as never] }))).toBe(false);
+    });
+
+    it('is not empty when the agent wrote something else too', () => {
+      expect(isEmptyAssistantMessage(stopped({ text: 'Antes de preguntar...' }))).toBe(false);
+      expect(isEmptyAssistantMessage(stopped({ toolCalls: [ask as never, { id: 'r', name: 'Read', input: {} } as never] }))).toBe(false);
+    });
+
+    it('a question left unanswered by another cancellation stays visible', () => {
+      expect(isEmptyAssistantMessage(stopped({ cancelReason: 'user' }))).toBe(false);
+    });
+  });
 });

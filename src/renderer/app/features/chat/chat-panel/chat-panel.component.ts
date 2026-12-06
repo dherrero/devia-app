@@ -469,7 +469,7 @@ export class ChatPanelComponent {
     const key = this.sessionKey();
     if (!key) return;
     this.scroll.reengageFollow();
-    const sent = await this.state.answerOrphan(key, callId, answer, (framed) => this.resumeWith(framed));
+    const sent = await this.state.answerOrphan(key, callId, answer, (framed, display) => this.resumeWith(framed, display));
     if (!sent && this.state.isRunning(key)) {
       this.toast.show(this.translate.instant('orphan_card.busy'), { kind: 'info' });
     }
@@ -481,7 +481,7 @@ export class ChatPanelComponent {
   }
 
   /** Sends `text` to the agent exactly as the composer would (same mode, same pane identity). */
-  private async resumeWith(text: string): Promise<void> {
+  private async resumeWith(text: string, display: string): Promise<void> {
     const base = this.effectiveProject();
     const key = this.sessionKey();
     if (!base || !key) return;
@@ -490,7 +490,7 @@ export class ChatPanelComponent {
     if (result?.queued) {
       this.toast.show(this.translate.instant('chat.queued_position', { pos: result.position ?? 0 }), { kind: 'info' });
     } else {
-      this.state.addMessage(key, { id: '', role: 'user', text });
+      if (display) this.state.addMessage(key, { id: '', role: 'user', text: display });
     }
   }
 
