@@ -100,6 +100,93 @@ describe('TelegramClient', () => {
     expect(log[0]?.body).toMatchObject({ offset: 7, timeout: 30 });
   });
 
+  it('getUpdates asks for message and callback_query', async () => {
+    const log: Call[] = [];
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch(() => ({ json: { ok: true, result: [] } }), log),
+    });
+    await client.getUpdates(0, 30);
+    expect(log[0]?.body.allowed_updates).toEqual(['message', 'callback_query']);
+  });
+
+  it('sendMessage with a keyboard sends reply_markup.inline_keyboard and returns the message', async () => {
+    const log: Call[] = [];
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch(() => ({ json: { ok: true, result: { message_id: 9, date: 1, chat: { id: 42, type: 'private' } } } }), log),
+    });
+    const kb = [[{ text: 'Sí', callback_data: 'a:0' }]];
+    const sent = await client.sendMessage(42, 'hola', { keyboard: kb });
+    expect(log).toHaveLength(1);
+    expect(log[0]?.body).toMatchObject({ chat_id: 42, text: 'hola', reply_markup: { inline_keyboard: kb } });
+    expect(sent?.message_id).toBe(9);
+  });
+
+  it('sendMessage with a keyboard keeps the keyboard when it retries as plain text', async () => {
+    const log: Call[] = [];
+    let first = true;
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch((method) => {
+        if (method === 'sendMessage' && first) {
+          first = false;
+          return { status: 400, json: { ok: false, error_code: 400, description: "Bad Request: can't parse entities" } };
+        }
+        return { json: { ok: true, result: { message_id: 1, date: 1, chat: { id: 1, type: 'private' } } } };
+      }, log),
+    });
+    const kb = [[{ text: 'x', callback_data: 'a:0' }]];
+    await client.sendMessage(1, 'a *b', { keyboard: kb });
+    expect(log).toHaveLength(2);
+    expect(log[1]?.body.parse_mode).toBeUndefined();
+    expect(log[1]?.body.reply_markup).toEqual({ inline_keyboard: kb });
+  });
+
+  it('sendMessage without a keyboard still splits long text', async () => {
+    const log: Call[] = [];
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch(() => ({ json: { ok: true, result: true } }), log),
+    });
+    await client.sendMessage(1, Array.from({ length: 6 }, () => 'x'.repeat(1000)).join('\n'));
+    expect(log.length).toBeGreaterThan(1);
+  });
+
+  it('answerCallbackQuery posts callback_query_id and optional text', async () => {
+    const log: Call[] = [];
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch(() => ({ json: { ok: true, result: true } }), log),
+    });
+    await client.answerCallbackQuery('cb1', 'ya no está activa');
+    expect(log[0]?.url.endsWith('/answerCallbackQuery')).toBe(true);
+    expect(log[0]?.body).toEqual({ callback_query_id: 'cb1', text: 'ya no está activa' });
+  });
+
+  it('editMessageText sends chat_id and message_id and omits reply_markup without a keyboard', async () => {
+    const log: Call[] = [];
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch(() => ({ json: { ok: true, result: true } }), log),
+    });
+    await client.editMessageText(5, 11, 'Elegido: Sí');
+    expect(log[0]?.url.endsWith('/editMessageText')).toBe(true);
+    expect(log[0]?.body).toMatchObject({ chat_id: 5, message_id: 11, text: 'Elegido: Sí' });
+    expect(log[0]?.body.reply_markup).toBeUndefined();
+  });
+
+  it('editMessageText ignores "message is not modified"', async () => {
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch(() => ({
+        status: 400,
+        json: { ok: false, error_code: 400, description: 'Bad Request: message is not modified' },
+      })),
+    });
+    await expect(client.editMessageText(5, 11, 'x', [[{ text: 'a', callback_data: 'a:0' }]])).resolves.toBeUndefined();
+  });
+
   it('wraps a non-JSON response in TelegramApiError', async () => {
     const client = new TelegramClient({
       token: 't',

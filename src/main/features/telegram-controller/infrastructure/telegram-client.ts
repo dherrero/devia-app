@@ -68,9 +68,27 @@ export interface TelegramFileInfo {
   file_size?: number;
 }
 
+/** One button under a message. `callback_data` is at most 64 bytes (Bot API). */
+export interface InlineButton {
+  text: string;
+  callback_data: string;
+}
+
+/** Rows of buttons, as `reply_markup.inline_keyboard` expects. */
+export type InlineKeyboard = InlineButton[][];
+
+/** A tap on an inline button. `message` is the message the keyboard is under. */
+export interface TelegramCallbackQuery {
+  id: string;
+  from: TelegramUser;
+  message?: TelegramMessage;
+  data?: string;
+}
+
 export interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
+  callback_query?: TelegramCallbackQuery;
 }
 
 /** One entry of the native Telegram menu — registered via `setMyCommands` so
@@ -333,7 +351,29 @@ export class TelegramClient {
    * is first attempted with Markdown; a 400 (bad markup) retries as plain text
    * so a stray `*`/`_` in agent output never drops the message.
    */
-  async sendMessage(chatId: number | string, text: string): Promise<void> {
+  async sendMessage(
+    chatId: number | string,
+    text: string,
+    opts?: { keyboard?: InlineKeyboard },
+  ): Promise<TelegramMessage | undefined> {
+    const keyboard = opts?.keyboard;
+    if (keyboard) {
+      // A keyboard travels with exactly one message, so the text is never split.
+      const replyMarkup = { inline_keyboard: keyboard };
+      try {
+        return await this.call<TelegramMessage>('sendMessage', {
+          chat_id: chatId,
+          text,
+          parse_mode: 'Markdown',
+          reply_markup: replyMarkup,
+        });
+      } catch (err) {
+        if (err instanceof TelegramApiError && err.statusCode === 400) {
+          return this.call<TelegramMessage>('sendMessage', { chat_id: chatId, text, reply_markup: replyMarkup });
+        }
+        throw err;
+      }
+    }
     for (const chunk of chunkText(text)) {
       try {
         await this.call('sendMessage', { chat_id: chatId, text: chunk, parse_mode: 'Markdown' });
@@ -344,6 +384,35 @@ export class TelegramClient {
           throw err;
         }
       }
+    }
+    return undefined;
+  }
+
+  /** Acknowledge a button tap (stops the spinner); `text` shows as a small toast. */
+  answerCallbackQuery(id: string, text?: string, signal?: AbortSignal): Promise<true> {
+    return this.call<true>('answerCallbackQuery', { callback_query_id: id, ...(text !== undefined && { text }) }, signal);
+  }
+
+  /**
+   * Rewrite a message sent earlier. Without `keyboard` the buttons disappear.
+   * A 400 "message is not modified" (the same tap twice) is not an error.
+   */
+  async editMessageText(
+    chatId: number | string,
+    messageId: number,
+    text: string,
+    keyboard?: InlineKeyboard,
+  ): Promise<void> {
+    try {
+      await this.call('editMessageText', {
+        chat_id: chatId,
+        message_id: messageId,
+        text,
+        ...(keyboard !== undefined && { reply_markup: { inline_keyboard: keyboard } }),
+      });
+    } catch (err) {
+      if (err instanceof TelegramApiError && err.statusCode === 400 && /not modified/i.test(err.message)) return;
+      throw err;
     }
   }
 
@@ -462,7 +531,7 @@ export class TelegramClient {
   getUpdates(offset: number, timeoutSec: number, signal?: AbortSignal): Promise<TelegramUpdate[]> {
     return this.call<TelegramUpdate[]>(
       'getUpdates',
-      { offset, timeout: timeoutSec, allowed_updates: ['message'] },
+      { offset, timeout: timeoutSec, allowed_updates: ['message', 'callback_query'] },
       signal,
     );
   }

@@ -460,7 +460,7 @@ export class TelegramController {
   }
 
   private replyTo(chatId: number, text: string): Promise<void> {
-    return this.client ? this.client.sendMessage(chatId, text) : Promise.resolve();
+    return this.client ? this.client.sendMessage(chatId, text).then(() => undefined) : Promise.resolve();
   }
 
   /** Buffer one album item, (re)arming the debounce that flushes the group. */
