@@ -54,6 +54,7 @@ export interface CardResolverDeps {
 
 export const INACTIVE_TEXT = 'Esta pregunta ya no está activa';
 export const EXPIRED_SUFFIX = '⌛ Caducada';
+export const ANSWERED_ON_DESKTOP_SUFFIX = '✔ Respondida en Devia';
 const NEED_SELECTION_TEXT = 'Marca al menos una opción';
 const TYPE_ANSWER_TEXT = '✏️ Escribe tu respuesta en el chat.';
 
@@ -81,6 +82,8 @@ export interface CardResolver {
   takeText(project: string, text: string): Promise<boolean>;
   /** The run ended or was stopped: its cards can no longer be answered. */
   expire(project: string): Promise<void>;
+  /** S-77: the desktop answered a card that was also here; close it without answering the run. */
+  settleAnswered(project: string, callId: string): Promise<void>;
 }
 
 function numbered(step: RemoteCardStep): string {
@@ -268,7 +271,10 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
   };
 
   const takeText = async (project: string, text: string): Promise<boolean> => {
-    const target = [...pending.values()].reverse().find((p) => p.project === project && p.awaitingText);
+    // A desktop run's identity need not be the chat's active project (a pane, a session key):
+    // a line typed while a card waits for text is that card's answer wherever it came from.
+    const waiting = [...pending.values()].reverse().filter((p) => p.awaitingText);
+    const target = waiting.find((p) => p.project === project) ?? waiting[0];
     if (!target) return false;
     const step = stepOf(target);
     const typed = text.trim();
@@ -298,5 +304,16 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     await Promise.all(gone.map((p) => settle(p, EXPIRED_SUFFIX)));
   };
 
-  return { present, handleCallback, takeText, expire };
+  const settleAnswered = async (project: string, callId: string): Promise<void> => {
+    const p = [...pending.values()].find((c) => c.project === project && c.callId === callId);
+    if (!p) return;
+    pending.delete(p.token);
+    if (p.messageId === undefined) {
+      await deps.say(p.project, ANSWERED_ON_DESKTOP_SUFFIX);
+      return;
+    }
+    await settle(p, ANSWERED_ON_DESKTOP_SUFFIX);
+  };
+
+  return { present, handleCallback, takeText, expire, settleAnswered };
 }

@@ -379,11 +379,29 @@ describe('claude.ipc — remote assignment question (S-56 T12)', () => {
     t.ipc.dispose();
   });
 
+  it('S-77: a card answered from the chat is published as answered and the renderer is told to close its copy', () => {
+    const t = setup();
+    const handlers = t.start('proj-a');
+    handlers.onCardAnswered?.('call-3', RUN_ID, 'remote');
+    expect(t.events).toContainEqual({ type: 'answered', project: 'proj-a', runId: RUN_ID, callId: 'call-3', by: 'remote' });
+    expect(t.send).toHaveBeenCalledWith('card:answered', { project: 'proj-a', callId: 'call-3', by: 'remote' });
+    t.ipc.dispose();
+  });
+
+  it('S-77: a card answered on the desktop is published for the chat but the renderer is not told', () => {
+    const t = setup();
+    const handlers = t.start('proj-a');
+    handlers.onCardAnswered?.('call-4', RUN_ID, 'desktop');
+    expect(t.events).toContainEqual({ type: 'answered', project: 'proj-a', runId: RUN_ID, callId: 'call-4', by: 'desktop' });
+    expect(t.send).not.toHaveBeenCalledWith('card:answered', expect.anything());
+    t.ipc.dispose();
+  });
+
   it('routes the relay\'s answer to the blocked tool call, sanitised', () => {
     const t = setup();
     t.start('proj-a');
     expect(t.gateway.answerTool('proj-a', 'call-1', '1. b\0')).toBe(true);
-    expect(t.writeToolResult).toHaveBeenCalledWith('proj-a', 'call-1', '1. b');
+    expect(t.writeToolResult).toHaveBeenCalledWith('proj-a', 'call-1', '1. b', 'remote');
     t.ipc.dispose();
   });
 });

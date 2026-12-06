@@ -53,6 +53,7 @@ const mockApi: Partial<ElectronApiService> = {
   onTerminalData: noop as any,
   onTerminalExit: noop as any,
   onQuestionAsk: noop as any,
+  onCardAnswered: noop as any,
   onDiffSnapshot: noop as any,
   onAgentsDetected: noop as any,
   onSkillRegistryChanged: noop as any,
@@ -1282,6 +1283,7 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
   let service: AppStateService;
   let fireProcessEnd: ((e: ProcessEndEvent) => void) | null = null;
   let fireQuestionAsk: ((e: QuestionAskEvent) => void) | null = null;
+  let fireCardAnswered: ((e: { project: string; callId: string; by: 'remote' }) => void) | null = null;
 
   const PROJECT = '/ws/project-orphan';
 
@@ -1292,6 +1294,8 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
       (cb: (e: ProcessEndEvent) => void) => { fireProcessEnd = cb; };
     (mockApi as Record<string, unknown>)['onQuestionAsk'] =
       (cb: (e: QuestionAskEvent) => void) => { fireQuestionAsk = cb; };
+    (mockApi as Record<string, unknown>)['onCardAnswered'] =
+      (cb: (e: { project: string; callId: string; by: 'remote' }) => void) => { fireCardAnswered = cb; };
 
     await TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
@@ -1304,6 +1308,17 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     service = TestBed.inject(AppStateService);
     service['wireBridgeEvents']();
     fireQuestionAsk!({ project: PROJECT, toolUseId: 'q1', question: 'Which branch?' });
+  });
+
+  it('S-77: a question answered from Telegram closes the desktop card and is not an orphan', () => {
+    fireCardAnswered!({ project: PROJECT, callId: 'q1', by: 'remote' });
+    expect(service.pendingQuestions().has(PROJECT)).toBe(false);
+    expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
+  });
+
+  it('S-77: an answered-elsewhere event for another question leaves the card alone', () => {
+    fireCardAnswered!({ project: PROJECT, callId: 'other', by: 'remote' });
+    expect(service.pendingQuestions().get(PROJECT)?.toolUseId).toBe('q1');
   });
 
   it('keeps the pending question as an open orphan card on question_timeout', () => {

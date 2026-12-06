@@ -270,6 +270,12 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         ...(assign !== undefined && { assign }),
       });
     },
+    onCardAnswered: (callId, runId, by) => {
+      // S-77: a card lives on the desktop AND in the chat; whichever surface did not
+      // answer closes its copy. The renderer is told only when the CHAT answered.
+      deps.runGateway?.publish({ type: 'answered', project: identity, runId, callId, by });
+      if (by === 'remote') ctx.send('card:answered', { project: identity, callId, by });
+    },
     onRateLimited: ({ agentId, resetsAt }) => {
       if (!extras?.resume || resetsAt === undefined) return;
       if (deps.config.get().autoContinueSessions?.[agentId] !== true) return;
@@ -528,7 +534,7 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
   // S-56 T12: the relay answers a blocked tool call (the assignment question).
   deps.runGateway?.bindToolResult((project, callId, answer) => {
     const safe = String(answer ?? '').slice(0, 10_000).replace(/\0/g, '');
-    deps.registry.writeToolResult(project, callId, safe);
+    deps.registry.writeToolResult(project, callId, safe, 'remote');
   });
   // Reset the session AND drop its pending queue: a reset starts the
   // conversation from scratch, so any instruction still parked for this

@@ -109,6 +109,7 @@ const mockApi = {
   listQueue: vi.fn().mockResolvedValue({ items: [], paused: false }),
   setConfig: vi.fn().mockResolvedValue({}),
   getGitDiff: vi.fn().mockResolvedValue({ hasChanges: false, files: [] }),
+  onCardAnswered: () => undefined,
   onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => {
     emitUiTool = cb;
   },

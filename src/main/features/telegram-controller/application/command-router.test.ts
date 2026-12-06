@@ -1415,4 +1415,63 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
     await flush();
     expect(t.replies.at(-1)).toContain('Responde con la letra de cada línea');
   });
+
+  it('S-77: draws the card of a run started on the desktop, which has no chat forwarder', async () => {
+    const gateway = new RunGateway();
+    const sent: string[] = [];
+    const answers: string[] = [];
+    gateway.bindToolResult((_p, _c, text) => answers.push(text));
+    const router = createCommandRouter({
+      gateway,
+      activeProject: mutableProject(PROJECT),
+      ports: fakePorts(),
+      now: () => 0,
+      heartbeatMs: 10_000_000,
+      cards: { send: async (text: string) => { sent.push(text); return 5; }, edit: async () => undefined },
+    });
+    gateway.publish({
+      type: 'ask',
+      project: PROJECT,
+      runId: 'r9' as never,
+      callId: 'call-d',
+      tool: 'ask_user',
+      card: buildAskUserCard({ questions: [{ question: '¿Desde el escritorio?', options: [{ label: 'Sí' }] }] }),
+    });
+    await flush();
+    expect(sent).toEqual(['¿Desde el escritorio?']);
+    expect(typeof router.handleCallback).toBe('function');
+    expect(answers).toEqual([]);
+  });
+
+  it('S-77: without a button transport a desktop run is not announced in the chat', async () => {
+    const gateway = new RunGateway();
+    const pushed: string[] = [];
+    createCommandRouter({
+      gateway,
+      activeProject: mutableProject(PROJECT),
+      ports: fakePorts(),
+      now: () => 0,
+      heartbeatMs: 10_000_000,
+      pushChat: async (t) => void pushed.push(t),
+    });
+    gateway.publish({
+      type: 'ask', project: PROJECT, runId: 'r9' as never, callId: 'call-d', tool: 'ask_user',
+      card: buildAskUserCard('¿Hola?'),
+    });
+    await flush();
+    expect(pushed).toEqual([]);
+  });
+
+  it('S-77: the desktop answering closes the card in the chat, and a chat answer does not edit it twice', async () => {
+    const t = await setup(true);
+    t.ask();
+    await flush();
+    t.gateway.publish({ type: 'answered', project: PROJECT, runId: 'r1' as never, callId: 'call-1', by: 'remote' });
+    await flush();
+    expect(t.edits).toEqual([]);
+    t.gateway.publish({ type: 'answered', project: PROJECT, runId: 'r1' as never, callId: 'call-1', by: 'desktop' });
+    await flush();
+    expect(t.edits.at(-1)?.text).toContain('Respondida en Devia');
+  });
 });
+

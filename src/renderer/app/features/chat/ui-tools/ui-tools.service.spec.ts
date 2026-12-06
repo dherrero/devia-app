@@ -41,6 +41,7 @@ const PLAN_INPUT = {
 
 describe('UiToolsService (S-25)', () => {
   let service: UiToolsService;
+  let answeredElsewhere: (e: { project: string; callId: string; by: 'remote' }) => void = () => undefined;
 
   beforeEach(() => {
     sendUiToolResult.mockClear();
@@ -59,6 +60,9 @@ describe('UiToolsService (S-25)', () => {
         {
           provide: ElectronApiService,
           useValue: {
+            onCardAnswered: (cb: (e: { project: string; callId: string; by: 'remote' }) => void) => {
+              answeredElsewhere = cb;
+            },
             onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => {
               emit = cb;
             },
@@ -201,6 +205,23 @@ describe('UiToolsService (S-25)', () => {
 
     expect(sendUiToolResult).not.toHaveBeenCalled();
     expect(service.requestsFor('proj-a')).toHaveLength(0);
+  });
+
+  it('S-77: a card answered from Telegram is dropped and sends nothing back', () => {
+    emit(request({ callId: 'a' }));
+    emit(request({ callId: 'b', tool: 'pick' }));
+    answeredElsewhere({ project: 'proj-a', callId: 'a', by: 'remote' });
+
+    expect(service.requestsFor('proj-a').map((r) => r.callId)).toEqual(['b']);
+    expect(sendUiToolResult).not.toHaveBeenCalled();
+  });
+
+  it('S-77: an answered-elsewhere event for another session or an unknown call touches nothing', () => {
+    emit(request({ callId: 'a' }));
+    answeredElsewhere({ project: 'proj-b', callId: 'a', by: 'remote' });
+    answeredElsewhere({ project: 'proj-a', callId: 'ghost', by: 'remote' });
+
+    expect(service.requestsFor('proj-a').map((r) => r.callId)).toEqual(['a']);
   });
 
   it('resolving an unknown callId sends nothing', () => {

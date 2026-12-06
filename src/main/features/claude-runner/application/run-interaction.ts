@@ -5,7 +5,7 @@ import type { RunId } from '../../../../shared/domain/agent';
 import type { QuestionPrompt } from '../../../../shared/contracts/events';
 import { normalizeAskUserQuestionInput } from '../../../../shared/domain/question-ask';
 import type { AssignQuestion } from '../../../../shared/domain/cross-agent';
-import { buildAskUserCard, buildAssignCard, buildConfirmCard } from '../../../../shared/domain/remote-card';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard, type RemoteCard } from '../../../../shared/domain/remote-card';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import {
   classifyUiDecision,
@@ -33,7 +33,7 @@ import {
 import type { AgentAnswer, AgentUiRequest } from '../../agents/domain';
 import type { AgentAuditLog } from '../../security/audit-log';
 import { auditSendFile, type RunFileGate } from '../../../shared/outbound-file-gate';
-import type { AgentProcessHandle } from '../domain/ports';
+import type { AgentProcessHandle, AnswerSource } from '../domain/ports';
 import { REMOTE_QUESTION_UNAVAILABLE_ANSWER } from '../infrastructure/remote-protocol';
 import type { RunInstructionHandlers } from './run-instruction.use-case';
 
@@ -55,6 +55,12 @@ export interface RunInteractionContext {
   readonly uiDir: string;
   readonly mode: RunMode;
   readonly isRemote: boolean;
+  /**
+   * S-77: a DESKTOP run whose relay is connected: `ask_user`, `confirm` and
+   * `assign_agents` are drawn on the desktop AND published to the chat, and the
+   * first answer wins. Never set together with `isRemote`.
+   */
+  readonly fanOut?: boolean;
   /** The `devia-ui` tools this run was given (decided before the prompt). */
   readonly advertised: readonly UiToolName[];
   /**
@@ -85,7 +91,7 @@ export interface RunInteractionContext {
   };
   readonly handlers: Pick<
     RunInstructionHandlers,
-    'onQuestionAsk' | 'onUiToolRequest' | 'onRunFileRejected' | 'onRemoteAsk'
+    'onQuestionAsk' | 'onUiToolRequest' | 'onRunFileRejected' | 'onRemoteAsk' | 'onCardAnswered'
   >;
   readonly auditLog?: AgentAuditLog;
   readonly isConfirmationGranted?: (projectAbs: string, action: string) => boolean;
@@ -120,6 +126,9 @@ export class RunInteraction {
   /** `devia_spawn_agent` calls whose worker is still running. */
   /** `devia_assign_agents` cards waiting for the user, with the question each one asked. */
   private readonly pendingAssign = new Map<string, AssignQuestion>();
+  /** S-77: calls drawn on both surfaces, and the ones already answered by one of them. */
+  private readonly dualCalls = new Set<string>();
+  private readonly dualAnswered = new Set<string>();
   private pendingWorkers = 0;
   private workerHeartbeat: ReturnType<typeof setInterval> | null = null;
   private ended = false;
@@ -273,7 +282,11 @@ export class RunInteraction {
         }
         this.pendingAssign.set(callId, prepared.question);
         this.pendingUiCalls.set(callId, 'assign_agents');
-        this.armTimer('devia_assign_agents', () => this.audit('assign_agents', callId, 'timeout'));
+        this.fanOutCard(callId, 'assign_agents', buildAssignCard(prepared.question, prepared.mainAgentId), {
+          question: prepared.question,
+          mainAgentId: prepared.mainAgentId,
+        });
+        if (!this.dualCalls.has(callId)) this.armTimer('devia_assign_agents', () => this.audit('assign_agents', callId, 'timeout'));
         ask(
           callId,
           'assign_agents',
@@ -381,8 +394,32 @@ export class RunInteraction {
     return true;
   }
 
+  /** Whether this card also lives in the chat, so no kill timer may be armed for it (S-77). */
+  private fansOut(): boolean {
+    return this.ctx.fanOut === true && this.ctx.handlers.onRemoteAsk !== undefined;
+  }
+
+  /** Publish a desktop card to the chat too; the first answer wins. */
+  private fanOutCard(
+    callId: string,
+    tool: UiToolName,
+    card: RemoteCard,
+    assign?: { question: AssignQuestion; mainAgentId: string },
+  ): void {
+    if (!this.fansOut()) return;
+    this.dualCalls.add(callId);
+    this.ctx.handlers.onRemoteAsk?.(callId, tool, card, this.ctx.runId, assign);
+  }
+
   /** The renderer's answer to ANY card, as the string the IPC carries. */
-  answer(toolUseId: string, content: string): void {
+  answer(toolUseId: string, content: string, source: AnswerSource = 'desktop'): void {
+    // S-77: a card on both surfaces takes the FIRST answer only. The second one
+    // must reach neither the rendezvous nor the agent's stdin.
+    if (this.dualCalls.has(toolUseId)) {
+      if (this.dualAnswered.has(toolUseId)) return;
+      this.dualAnswered.add(toolUseId);
+      this.ctx.handlers.onCardAnswered?.(toolUseId, this.ctx.runId, source);
+    }
     this.clearQuestionTimer();
     // A dialog the agent raised natively: back through its own channel.
     const native = this.nativeUiRequests.get(toolUseId);
@@ -517,7 +554,9 @@ export class RunInteraction {
     this.audit('ask_user', toolUseId, 'request');
     this.askUserQuestionPrompts.set(toolUseId, normalized.questions);
     handlers.onQuestionAsk(toolUseId, normalized.question, this.ctx.runId, normalized.options, normalized.questions);
-    this.armTimer('AskUserQuestion', () => this.audit('ask_user', toolUseId, 'timeout'));
+    if (viaUiTool && kind === 'question') this.fanOutCard(toolUseId, 'ask_user', buildAskUserCard(input));
+    // A card that also waits in the chat is not killed after 5 minutes: the user may be on the road.
+    if (!this.dualCalls.has(toolUseId)) this.armTimer('AskUserQuestion', () => this.audit('ask_user', toolUseId, 'timeout'));
   }
 
   /**
@@ -590,9 +629,12 @@ export class RunInteraction {
           }
         }
         this.audit(tool, callId, 'request');
+        if (tool === 'confirm') {
+          this.fanOutCard(callId, 'confirm', buildConfirmCard(normalized as ConfirmInput, this.ctx.grantConfirmation !== undefined));
+        }
         if (blocking) {
           this.pendingUiCalls.set(callId, tool);
-          this.armTimer(`devia_${tool}`, () => this.audit(tool, callId, 'timeout'));
+          if (!this.dualCalls.has(callId)) this.armTimer(`devia_${tool}`, () => this.audit(tool, callId, 'timeout'));
         }
         handlers.onUiToolRequest?.(callId, tool, forwarded, this.ctx.runId, blocking);
       };

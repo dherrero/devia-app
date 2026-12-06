@@ -152,6 +152,7 @@ const mockApi: Partial<ElectronApiService> = {
   setConfig: vi.fn().mockResolvedValue({}),
   // S-25: the panel mounts `ds-ui-tool-host`, which injects UiToolsService and
   // subscribes on construction.
+  onCardAnswered: vi.fn(),
   onUiToolRequest: vi.fn(),
   sendUiToolResult: vi.fn().mockResolvedValue(undefined),
   // S-70: the checkpoint state service subscribes on construction.

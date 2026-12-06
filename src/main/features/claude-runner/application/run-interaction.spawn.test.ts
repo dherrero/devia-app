@@ -494,3 +494,156 @@ describe('RunInteraction — remote ask_user and confirm (S-76)', () => {
     expect(onQuestionAsk).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * S-77: a DESKTOP run whose relay is connected draws its cards on the desktop AND
+ * in the chat; the first answer wins and the other surface is told.
+ */
+describe('RunInteraction — cards on both surfaces (S-77)', () => {
+  let uiDir: string;
+  let interaction: RunInteraction;
+  const handle = { kill: vi.fn(), answer: vi.fn(() => false), keepAlive: vi.fn() };
+  const onRemoteAsk = vi.fn();
+  const onQuestionAsk = vi.fn();
+  const onUiToolRequest = vi.fn();
+  const onCardAnswered = vi.fn();
+  const grantConfirmation = vi.fn();
+
+  const build = (over: Partial<RunInteractionContext> = {}): RunInteraction =>
+    new RunInteraction({
+      runId: 'run-1' as RunId,
+      agentId: 'claude',
+      projectName: 'proj-a',
+      projectCheckout: '/ws/proj-a',
+      cwd: '/ws/proj-a',
+      uiDir,
+      mode: 'apply',
+      isRemote: false,
+      fanOut: true,
+      advertised: ['ask_user', 'confirm'],
+      timeoutMs: 1_000,
+      handlers: { onRemoteAsk, onQuestionAsk, onUiToolRequest, onCardAnswered },
+      grantConfirmation,
+      ...over,
+    });
+  const request = (callId: string, tool: 'ask_user' | 'confirm', toolInput: unknown): void =>
+    writeUiRequest(uiDir, { callId, tool, toolInput, expectsAnswer: true });
+  const answerOf = (callId: string): string | undefined => readUiAnswer(answerFilePath(uiDir, callId))?.answer;
+  const tick = async (ms = 100): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(ms);
+  };
+  const ASK = { questions: [{ question: '¿Cuál?', options: [{ label: 'A' }, { label: 'B' }] }] };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    uiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-fanout-'));
+    for (const fn of [handle.kill, handle.answer, onRemoteAsk, onQuestionAsk, onUiToolRequest, onCardAnswered, grantConfirmation]) fn.mockClear();
+  });
+
+  afterEach(() => {
+    interaction?.stop();
+    vi.useRealTimers();
+    fs.rmSync(uiDir, { recursive: true, force: true });
+  });
+
+  it('draws ask_user on the desktop AND publishes it to the chat', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick();
+    expect(onQuestionAsk).toHaveBeenCalledTimes(1);
+    expect(onRemoteAsk).toHaveBeenCalledWith('q1', 'ask_user', expect.objectContaining({ tool: 'ask_user' }), 'run-1', undefined);
+  });
+
+  it('draws confirm on both surfaces too', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('c1', 'confirm', { action: 'rm -rf dist' });
+    await tick();
+    expect(onUiToolRequest).toHaveBeenCalledTimes(1);
+    expect(onRemoteAsk).toHaveBeenCalledWith('c1', 'confirm', expect.objectContaining({ tool: 'confirm' }), 'run-1', undefined);
+  });
+
+  it('the first answer wins: the desktop answers, a late chat answer writes nothing and reaches no stdin', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick();
+    interaction.answer('q1', 'A', 'desktop');
+    interaction.answer('q1', 'B', 'remote');
+    expect(answerOf('q1')).toBe('A');
+    expect(handle.answer).not.toHaveBeenCalled();
+    expect(onCardAnswered).toHaveBeenCalledTimes(1);
+    expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'desktop');
+  });
+
+  it('the first answer wins: the chat answers, and the desktop copy is told to close', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick();
+    interaction.answer('q1', 'B', 'remote');
+    interaction.answer('q1', 'A', 'desktop');
+    expect(answerOf('q1')).toBe('B');
+    expect(onCardAnswered).toHaveBeenCalledTimes(1);
+    expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'remote');
+  });
+
+  it('a confirm "always" granted from the chat is persisted once', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('c1', 'confirm', { action: 'git push' });
+    await tick();
+    const card = onRemoteAsk.mock.calls[0]?.[2] as { steps: Array<{ options: Array<{ label: string; answer: string }> }> };
+    const always = card.steps[0]?.options.find((o) => o.label === '✅ Sí, siempre');
+    interaction.answer('c1', always?.answer ?? '', 'remote');
+    interaction.answer('c1', always?.answer ?? '', 'desktop');
+    expect(grantConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it('arms no kill timer for a card that also waits in the chat', async () => {
+    interaction = build({ timeoutMs: 500 });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    request('c1', 'confirm', { action: 'x' });
+    await tick(60_000);
+    expect(handle.kill).not.toHaveBeenCalled();
+  });
+
+  it('without a relay (no fanOut) nothing is published and the timer stays', async () => {
+    interaction = build({ fanOut: false, timeoutMs: 500 });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick(2_000);
+    expect(onRemoteAsk).not.toHaveBeenCalled();
+    expect(onQuestionAsk).toHaveBeenCalledTimes(1);
+    expect(handle.kill).toHaveBeenCalledWith('question_timeout');
+  });
+
+  it('a card shown only on the desktop keeps accepting answers from any source exactly as before', async () => {
+    interaction = build({ fanOut: false });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick();
+    interaction.answer('q1', 'A');
+    expect(answerOf('q1')).toBe('A');
+    expect(onCardAnswered).not.toHaveBeenCalled();
+  });
+
+  it('publishes the card once even though the request file is seen on many polls', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', ASK);
+    await tick(1_000);
+    expect(onRemoteAsk).toHaveBeenCalledTimes(1);
+  });
+});

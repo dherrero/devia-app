@@ -54,6 +54,7 @@ describe('ElectronApiService.onMcpListChanged', () => {
       onTerminalData: noop,
       onTerminalExit: noop,
       onQuestionAsk: noop,
+      onCardAnswered: noop,
       onUiToolRequest: noop,
       onDiffSnapshot: noop,
       onCodeGraphProgress: noop,

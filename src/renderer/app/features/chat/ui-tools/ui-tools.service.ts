@@ -87,6 +87,8 @@ export class UiToolsService {
 
   constructor() {
     this.api.onUiToolRequest((event: UiToolRequestEvent) => this.receive(event));
+    // S-77: the card was answered from Telegram; drop it without sending anything.
+    this.api.onCardAnswered((e) => this.drop(e.project, e.callId));
 
     // A session's cards belong to its run. When the run ends — finished,
     // cancelled, killed by a reset or by closing its pane — nothing can answer

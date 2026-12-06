@@ -1,7 +1,7 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { AgentRunHandlers, HarnessCatalog, ProcessHandle, ProcessTrackingRegistry } from '../domain/ports';
+import type { AgentRunHandlers, AnswerSource, HarnessCatalog, ProcessHandle, ProcessTrackingRegistry } from '../domain/ports';
 import type {
   AttachmentEnricher,
   ConfigRepository,
@@ -189,6 +189,11 @@ export interface RunInstructionHandlers {
     runId: RunId,
     expectsAnswer: boolean,
   ): void;
+  /**
+   * S-77: a card shown on both surfaces was answered by one of them; the other
+   * must close its copy without answering.
+   */
+  onCardAnswered?(callId: string, runId: RunId, by: AnswerSource): void;
   /**
    * S-76: a REMOTE run raised a blocking card (`ask_user`, `confirm`,
    * `assign_agents`) that nobody can click: the relay (Telegram) shows `card` as
@@ -1225,6 +1230,8 @@ export class RunInstructionUseCase {
       uiDir,
       mode: capabilities.mode,
       isRemote,
+      // S-77: a desktop run also puts its cards in the chat while the relay is connected.
+      ...(!isRemote && (this.deps.remoteRelayConnected?.() ?? false) && { fanOut: true }),
       advertised: uiAdvertised,
       files: fileGate,
       timeoutMs: QUESTION_TIMEOUT_MS,
@@ -1555,7 +1562,8 @@ export class RunInstructionUseCase {
     const trackedHandle: ProcessHandle = {
       kill: (reason?: CancelReason) => handle.kill(reason),
       // The renderer's answer to ANY card arrives here as a string.
-      writeToolResult: (toolUseId: string, content: string): void => interaction.answer(toolUseId, content),
+      writeToolResult: (toolUseId: string, content: string, source?: AnswerSource): void =>
+        interaction.answer(toolUseId, content, source),
     };
     this.deps.registry.attachProcess(identity, trackedHandle, runId);
   }

@@ -2002,6 +2002,16 @@ export class AppStateService implements OnDestroy {
       this.pendingQuestions.set(next);
     });
 
+    // S-77: the card was ALSO shown in Telegram and answered there. Close ours
+    // without answering: the agent already has the reply.
+    this.api.onCardAnswered((e) => {
+      const current = this.pendingQuestions().get(e.project);
+      if (current?.toolUseId !== e.callId) return;
+      const next = new Map(this.pendingQuestions());
+      next.delete(e.project);
+      this.pendingQuestions.set(next);
+    });
+
     // TS-CLI-10: attach diff snapshot to the matching tool call record in the
     // active assistant stream. Non-blocking — the main process fires this after
     // a file-editing tool_result; we just patch the in-memory stream signal.

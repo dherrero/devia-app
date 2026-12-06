@@ -514,7 +514,8 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const cardResolver = createCardResolver({
     gateway: deps.gateway,
     ...(deps.cards !== undefined && { cards: deps.cards }),
-    say: (project, text) => forwarders.get(project)?.say(text) ?? Promise.resolve(),
+    // A desktop run has no forwarder (S-77): its cards go to the authorised chat all the same.
+    say: (project, text) => forwarders.get(project)?.say(text) ?? deps.pushChat?.(text) ?? Promise.resolve(),
   });
   const announcedWorkers = new Set<string>();
   const announcedCheckpoints = new Set<string>();
@@ -526,10 +527,12 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     // S-56 T12: the controller asked which agent runs each role. The run's chat shows it as text.
     if (event.type === 'ask') {
       const owner = forwarders.get(event.project);
-      if (!owner) return;
+      // S-77: a run started from the desktop has no owner chat forwarder; its cards still
+      // reach the authorised chat when there is a way to draw them.
+      if (!owner && !deps.cards) return;
       // S-76: with a transport the card is drawn as buttons; without one only the
       // assignment question has a text form of its own, the rest is asked as a numbered list.
-      if (deps.cards || !event.assign) {
+      if (deps.cards || !event.assign || !owner) {
         void cardResolver
           .present({ project: event.project, callId: event.callId, tool: event.tool, card: event.card })
           .catch(() => { /* best effort: the run's own wait is bounded on the MCP side */ });
@@ -542,6 +545,11 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
         chosen: {},
       });
       void owner.say(renderAssignQuestionText(event.assign.question, event.assign.mainAgentId)).catch(() => { /* best effort */ });
+      return;
+    }
+    // S-77: the desktop answered a card that was also in the chat.
+    if (event.type === 'answered') {
+      if (event.by === 'desktop') void cardResolver.settleAnswered(event.project, event.callId).catch(() => { /* cosmetic */ });
       return;
     }
     // A worker ended: one short line, nothing while it works (the heartbeat covers that).

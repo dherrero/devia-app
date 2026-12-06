@@ -2,7 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { buildAskUserCard, buildAssignCard, buildConfirmCard } from '../../../../shared/domain/remote-card';
 import { buildAssignQuestion, parseAssignReply } from '../../../../shared/domain/cross-agent';
 import type { InlineKeyboard } from '../infrastructure/telegram-client';
-import { EXPIRED_SUFFIX, INACTIVE_TEXT, createCardResolver, type IncomingCallback } from './card-resolver';
+import {
+  ANSWERED_ON_DESKTOP_SUFFIX,
+  EXPIRED_SUFFIX,
+  INACTIVE_TEXT,
+  createCardResolver,
+  type IncomingCallback,
+} from './card-resolver';
 
 function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean } = {}) {
   const sent: Array<{ text: string; keyboard: InlineKeyboard }> = [];
@@ -229,6 +235,43 @@ describe('card resolver — expiry', () => {
     await t.resolver.present({ project: 'other', callId: 'x', tool: 'ask_user', card: two });
     await t.resolver.expire('proj');
     expect(t.edits).toEqual([]);
+  });
+});
+
+describe('card resolver — answered on the desktop (S-77)', () => {
+  it('edits the card to "Respondida en Devia", removes the buttons and rejects a later tap', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.settleAnswered('proj', 'call-1');
+    expect(t.edits.at(-1)?.text).toContain(ANSWERED_ON_DESKTOP_SUFFIX);
+    expect(t.edits.at(-1)?.keyboard).toBeUndefined();
+    const { cb, toasts } = t.tap(100, t.dataOf(0));
+    await t.resolver.handleCallback(cb);
+    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(t.answers).toEqual([]);
+  });
+
+  it('tells a text-mode chat the same thing, and a typed answer afterwards is not consumed', async () => {
+    const t = setup({ cards: false });
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.settleAnswered('proj', 'call-1');
+    expect(t.said.at(-1)).toBe(ANSWERED_ON_DESKTOP_SUFFIX);
+    expect(await t.resolver.takeText('proj', '1')).toBe(false);
+  });
+
+  it('ignores a call it does not know, or one that belongs to another project', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.settleAnswered('proj', 'ghost');
+    await t.resolver.settleAnswered('other', 'call-1');
+    expect(t.edits).toEqual([]);
+  });
+
+  it('a typed answer reaches a waiting card even when the chat is on another project', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: buildAskUserCard('¿Cómo lo llamamos?') });
+    expect(await t.resolver.takeText('another-active-project', 'Devia')).toBe(true);
+    expect(t.answers).toEqual([{ project: 'proj', callId: 'call-1', answer: 'Devia' }]);
   });
 });
 

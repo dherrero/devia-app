@@ -148,6 +148,19 @@ export interface RunAskEvent {
   assign?: { question: AssignQuestion; mainAgentId: string };
 }
 
+/**
+ * S-77: a card that lives on the desktop AND in the chat was answered by `by`.
+ * The relay closes its copy when the desktop answered; the renderer closes its
+ * own when the chat did.
+ */
+export interface RunAnsweredEvent {
+  type: 'answered';
+  project: string;
+  runId?: RunId;
+  callId: string;
+  by: 'desktop' | 'remote';
+}
+
 /** S-56 T12: a cross-agent worker of `project`'s controller changed state. */
 export interface RunWorkerEvent {
   type: 'worker';
@@ -186,6 +199,7 @@ export type RunGatewayEvent =
   | RunFileEvent
   | RunFileRejectedEvent
   | RunAskEvent
+  | RunAnsweredEvent
   | RunWorkerEvent
   | RunCheckpointEvent
   | RunGuardEvent;

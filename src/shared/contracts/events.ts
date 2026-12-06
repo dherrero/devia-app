@@ -255,6 +255,17 @@ export interface UiToolRequestEvent {
 }
 
 /**
+ * S-77: a card that lives on the desktop AND in the chat was answered from the
+ * chat. The renderer closes its copy WITHOUT sending an answer.
+ */
+export interface CardAnsweredEvent {
+  /** Run identity (runKey ?? projectPath), like every run event. */
+  project: string;
+  callId: string;
+  by: 'remote';
+}
+
+/**
  * Emitted by the main process after a file-editing tool result (Edit, Write,
  * MultiEdit) when a git diff can be fetched. The renderer attaches the diff to
  * the matching ToolCallRecord. (TS-CLI-10)
@@ -318,6 +329,7 @@ export interface RendererEvents {
   'terminal:data': TerminalDataEvent;
   'terminal:exit': TerminalExitEvent;
   'question:ask': QuestionAskEvent;
+  'card:answered': CardAnsweredEvent;
   'ui:tool-request': UiToolRequestEvent;
   'git:diff-snapshot': DiffSnapshotEvent;
   'agents:detected': AgentsDetectedEvent;
