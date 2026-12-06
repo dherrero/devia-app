@@ -15,7 +15,8 @@ function setup() {
   const store = new MemoryStore(() => deviaDir);
   const useCase = new MemoryUseCase(store);
   const projectPath = '/home/user/test-project';
-  const deps: MemoryToolDeps = { useCase, store, projectPath };
+  // The pre-S-73 behaviour (direct save) is what these tests cover; the gate has its own file.
+  const deps: MemoryToolDeps = { useCase, store, projectPath, requireApproval: false };
   const cleanup = () => fs.rmSync(deviaDir, { recursive: true, force: true });
   return { deviaDir, store, useCase, deps, projectPath, cleanup };
 }

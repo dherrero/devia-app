@@ -1,11 +1,13 @@
 import type {
   ProcessHandle,
   ProcessTrackingRegistry,
+  AnswerSource,
 } from '../domain/ports';
 import type { ProjectRecord } from '../../../shared/ports';
 import type { RunId } from '../../../../shared/domain/agent';
 import type { CancelReason } from '../../../../shared/domain/agent-event';
 import type { RoleAgentMap } from '../../../../shared/domain/cross-agent';
+import { DEFAULT_DUAL_REVIEW, type ProjectDualReview } from '../../../../shared/domain/dual-review';
 
 interface MutableRecord {
   name: string;
@@ -15,6 +17,7 @@ interface MutableRecord {
   agentSessionAgentId: string | null;
   preferredAgentId: string | null;
   roleAgents: RoleAgentMap;
+  dualReview: ProjectDualReview;
   handle: ProcessHandle | null;
   /**
    * RunId for the currently-attached process, or null when idle.
@@ -48,6 +51,8 @@ export class InMemoryProjectRegistry implements ProcessTrackingRegistry {
       set preferredAgentId(v: string | null) { record.preferredAgentId = v; },
       get roleAgents() { return record.roleAgents; },
       set roleAgents(v: RoleAgentMap) { record.roleAgents = v; },
+      get dualReview() { return record.dualReview; },
+      set dualReview(v: ProjectDualReview) { record.dualReview = v; },
     };
   }
 
@@ -66,6 +71,7 @@ export class InMemoryProjectRegistry implements ProcessTrackingRegistry {
         agentSessionAgentId: null,
         preferredAgentId: null,
         roleAgents: {},
+        dualReview: { ...DEFAULT_DUAL_REVIEW },
         handle: null,
         currentRunId: null,
       };
@@ -171,10 +177,10 @@ export class InMemoryProjectRegistry implements ProcessTrackingRegistry {
     }
   }
 
-  writeToolResult(projectPath: string, toolUseId: string, content: string): void {
+  writeToolResult(projectPath: string, toolUseId: string, content: string, source?: AnswerSource): void {
     const record = this.internal(projectPath);
     if (!record?.handle) return;
-    record.handle.writeToolResult?.(toolUseId, content);
+    record.handle.writeToolResult?.(toolUseId, content, source);
   }
 
   /**

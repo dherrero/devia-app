@@ -3,6 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ElectronApiService } from './electron-api.service';
 import { HANDOFF_PENDING_TOAST_TAG, ToastService } from './toast.service';
 import { agentErrorText } from '../utils/agent-error-text';
+import type { GuardTriggeredEvent } from '../../../../shared/domain/guards';
 import { applyStyle, applyTheme, resolveStyle, resolveTheme } from '../theme/accent-palettes';
 import type {
   DeviaConfig, DeviaConfigView, ProjectEntry, ClaudeOutputEvent, ProcessStartEvent,
@@ -26,6 +27,8 @@ import { isForeignEvent } from '../../../../shared/domain/agent';
 import { parseWorkerRunKey, type WorkerRun } from '../../../../shared/domain/cross-agent';
 import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shared/domain/chat';
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
+import { frameOrphanAnswer, isOrphanCard, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
+import { extractSessionIdentity } from '../../../../shared/domain/session';
 import { planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
   appendAgentEvent,
@@ -113,6 +116,122 @@ export class AppStateService implements OnDestroy {
   // REV-TS-CLI-05-04: Map instead of single signal so parallel sessions each
   // keep their own pending question without clobbering each other.
   readonly pendingQuestions = signal<Map<SessionKey, QuestionAskEvent>>(new Map());
+
+  // ── Orphaned cards (S-75) ──────────────────────────────────────────────
+  // A run killed by `question_timeout` leaves its blocking cards behind: the
+  // agent is gone, the card stays, and answering it resumes the session.
+  private readonly _orphanCards = signal<Map<SessionKey, OrphanCard[]>>(new Map());
+  readonly orphanCards = this._orphanCards.asReadonly();
+
+  // Sessions whose last run ended by `question_timeout`. UiToolsService reads it
+  // when the run stops to orphan ITS cards too (it cannot be injected here), then
+  // acknowledges it.
+  private readonly _questionTimedOut = signal<ReadonlySet<SessionKey>>(new Set());
+  readonly questionTimedOut = this._questionTimedOut.asReadonly();
+
+  /** Add cards to a session's orphans; a callId already present is left as it is. */
+  orphanize(key: SessionKey, cards: readonly OrphanCard[]): void {
+    if (cards.length === 0) return;
+    const next = new Map(this._orphanCards());
+    const current = next.get(key) ?? [];
+    const fresh = cards.filter((c) => !current.some((o) => o.callId === c.callId));
+    if (fresh.length === 0) return;
+    next.set(key, [...current, ...fresh]);
+    this._orphanCards.set(next);
+    this.scheduleSave(key);
+  }
+
+  /** Replace a session's orphans with the open ones read back from its saved messages. */
+  private restoreOrphans(key: SessionKey, orphans: readonly OrphanCard[]): void {
+    const next = new Map(this._orphanCards());
+    if (orphans.length > 0) next.set(key, [...orphans]);
+    else if (!next.delete(key)) return;
+    this._orphanCards.set(next);
+  }
+
+  /** The cards of a session still waiting for the user. */
+  openOrphansFor(key: SessionKey): OrphanCard[] {
+    return (this._orphanCards().get(key) ?? []).filter((c) => c.status === 'open');
+  }
+
+  /** True when the thread holds a native agent session id, so answering resumes it instead of starting afresh. */
+  hasResumableSession(key: SessionKey): boolean {
+    return extractSessionIdentity(this.chats().get(key) ?? []).agentSessionId !== undefined;
+  }
+
+  /**
+   * Answer an orphaned card: the agent is gone, so the answer goes out as a new
+   * instruction on the same session (`send` is the pane's own send, which knows
+   * the run mode and run key). The card is marked answered BEFORE sending, so a
+   * second click or a composer reply cannot send it twice; a failed send reopens
+   * it. False when nothing was sent.
+   */
+  async answerOrphan(
+    key: SessionKey,
+    callId: string,
+    answer: string,
+    send: (framed: string, display: string) => Promise<unknown>,
+  ): Promise<boolean> {
+    const card = this.openOrphansFor(key).find((c) => c.callId === callId);
+    if (!card || this.isRunning(key)) return false;
+    this.setOrphanStatus(key, callId, 'answered');
+    const framed = frameOrphanAnswer(card, answer, {
+      prefix: this.translate.instant('orphan_card.reply_prefix'),
+      confirmNote: this.translate.instant('orphan_card.confirm_reask'),
+    });
+    try {
+      // A question already shows as an answered card once its answer is recorded; no extra user bubble.
+      await send(framed, card.tool === 'ask_user' ? '' : answer);
+      if (card.tool === 'ask_user') this.recordOrphanAnswer(key, answer);
+      return true;
+    } catch (err) {
+      console.error('[answerOrphan] failed:', err);
+      this.setOrphanStatus(key, callId, 'open');
+      return false;
+    }
+  }
+
+  /**
+   * Put a late answer on the question the stopped run asked, the way a live answer
+   * lands: on the tool call AND in the persisted event log (the log is what a
+   * restart rebuilds the message from). The question then reads as an answered card.
+   */
+  private recordOrphanAnswer(key: SessionKey, answer: string): void {
+    const thread = this.chats().get(key) ?? [];
+    for (let i = thread.length - 1; i >= 0; i--) {
+      const msg = thread[i];
+      if (!msg || msg.role !== 'assistant' || msg.cancelReason !== 'question_timeout') continue;
+      const call = [...(msg.toolCalls ?? [])].reverse().find((c) => isAskUserTool(c.name) && c.result === undefined);
+      if (!call) return;
+      this.replaceMessage(key, msg.id, {
+        ...msg,
+        toolCalls: (msg.toolCalls ?? []).map((c) => (c.id === call.id ? { ...c, result: answer, isError: false } : c)),
+        events: appendAgentEvent(msg.events ?? [], { type: 'tool_result', toolUseId: call.id, content: answer, isError: false }),
+      });
+      return;
+    }
+  }
+
+  /** Discard an orphaned card without telling the agent anything. */
+  dismissOrphan(key: SessionKey, callId: string): void {
+    this.setOrphanStatus(key, callId, 'dismissed');
+  }
+
+  private setOrphanStatus(key: SessionKey, callId: string, status: OrphanCardStatus): void {
+    const current = this._orphanCards().get(key);
+    if (!current?.some((c) => c.callId === callId)) return;
+    const next = new Map(this._orphanCards());
+    next.set(key, current.map((c) => (c.callId === callId ? { ...c, status } : c)));
+    this._orphanCards.set(next);
+    this.scheduleSave(key);
+  }
+
+  acknowledgeQuestionTimeout(key: SessionKey): void {
+    if (!this._questionTimedOut().has(key)) return;
+    const next = new Set(this._questionTimedOut());
+    next.delete(key);
+    this._questionTimedOut.set(next);
+  }
 
   // REV-AGENT-CORE-006 / S-13 T-148: per-session run-mode map.
   // Single-session invariant: the only key in use is selectedProject() (the
@@ -721,8 +840,11 @@ export class AppStateService implements OnDestroy {
     try {
       const loaded = await this.api.loadChats() as Record<string, ChatMessage[]>;
       const map = new Map<string, ChatMessage[]>();
-      for (const [projectPath, messages] of Object.entries(loaded ?? {})) {
-        if (Array.isArray(messages) && messages.length > 0) {
+      for (const [projectPath, saved] of Object.entries(loaded ?? {})) {
+        // S-75: orphaned cards travel in the saved messages; they are not part of the thread.
+        const { thread: messages, orphans } = splitOrphans(Array.isArray(saved) ? saved : []);
+        this.restoreOrphans(projectPath, orphans);
+        if (messages.length > 0) {
           // REV-AGENT-CORE-002: when a message carries a valid persisted event
           // log, rebuild the compacted fields from it so the bubble renders
           // deterministically. Falls back to the existing compacted shape
@@ -1025,6 +1147,7 @@ export class AppStateService implements OnDestroy {
     // doesn't show the previous session's context/cost until the next save.
     const stats = new Map(this.sessionStats());
     if (stats.delete(project)) this.sessionStats.set(stats);
+    this.restoreOrphans(project, []);
   }
 
   /** Wipe the visible thread for a reset session: clear the in-memory chat,
@@ -1177,6 +1300,8 @@ export class AppStateService implements OnDestroy {
   private persistChat(sessionKey: SessionKey, messages: unknown[], stats: SessionStats): Promise<true> {
     const target = this.sessionPersistence.get(sessionKey);
     const runMode = this.runMode(sessionKey);
+    // S-75: cards still waiting for the user are saved after the thread (answered or dismissed ones are not).
+    messages = [...messages, ...this.openOrphansFor(sessionKey)];
     return target
       ? this.api.saveChatAs(target.baseProject, target.sessionId, messages, stats, target.workdir, target.worktreeBranch, runMode)
       : this.api.saveChat(sessionKey, messages, stats, runMode);
@@ -1254,30 +1379,37 @@ export class AppStateService implements OnDestroy {
     const map = this.pendingQuestions();
     const pending = map.get(project);
     if (!pending) return;
-    const next = new Map(map);
-    next.delete(project);
-    this.pendingQuestions.set(next);
-
-    // Reflect the answer on the AskUserQuestion tool call optimistically so
-    // the transcript's answered-question card appears at once. Claude later
-    // streams the real tool_result (which overwrites this with the same
-    // semantics); other agents receive the result on stdin and never echo it
-    // back, so this synthetic event is their only record of the answer.
-    const stream = this.assistantStreams().get(project);
-    if (stream) {
-      this.applyAgentEvent(project, stream.runId, {
-        type: 'tool_result',
-        toolUseId: transcriptQuestionId(stream, pending.toolUseId),
-        content: answer,
-        isError: false,
-      });
-    }
+    this.recordQuestionAnswer(project, pending.toolUseId, answer);
 
     try {
       await this.api.questionAnswer(pending.project, pending.toolUseId, answer);
     } catch (err) {
       console.error('[answerQuestion] failed:', err);
     }
+  }
+
+  /**
+   * Close a pending question and write its answer into the transcript, exactly as
+   * if it had been answered here. Shared by the desktop answer and by an answer
+   * that arrived from Telegram (S-77).
+   *
+   * The answered-question card appears at once. Claude later streams the real
+   * tool_result (which overwrites this with the same semantics); other agents
+   * receive the result on stdin and never echo it back, so this synthetic event
+   * is their only record of the answer.
+   */
+  private recordQuestionAnswer(project: string, toolUseId: string, answer: string): void {
+    const next = new Map(this.pendingQuestions());
+    next.delete(project);
+    this.pendingQuestions.set(next);
+    const stream = this.assistantStreams().get(project);
+    if (!stream) return;
+    this.applyAgentEvent(project, stream.runId, {
+      type: 'tool_result',
+      toolUseId: transcriptQuestionId(stream, toolUseId),
+      content: answer,
+      isError: false,
+    });
   }
 
   /** Refresh the available sessions list for a project. */
@@ -1462,9 +1594,11 @@ export class AppStateService implements OnDestroy {
   /** Load a switched/adopted session's transcript into a live-state key. */
   loadSessionIntoKey(key: SessionKey, messages: ChatMessage[], stats?: SessionStats, runMode?: RunMode): void {
     this.restoreRunMode(key, runMode);
+    const { thread, orphans } = splitOrphans(messages);
+    this.restoreOrphans(key, orphans);
     const map = new Map(this.chats());
     // T-680: only when no run is live on this key — a streaming turn is not an interrupted one.
-    map.set(key, this.markInterruptedTail(messages, key));
+    map.set(key, this.markInterruptedTail(thread, key));
     this.chats.set(map);
     const statsMap = new Map(this.sessionStats());
     if (stats) statsMap.set(key, stats);
@@ -1637,6 +1771,27 @@ export class AppStateService implements OnDestroy {
         return next;
       }));
 
+    // S-73: an agent proposed a lesson. Say so once per increase; the list lives in Settings > Memory.
+    this.api.onMemoryPendingChanged((e) => {
+      void this.announcePendingMemory(e.scope);
+    });
+
+    // S-71: a guard matched a tool call. One system message in the thread of the run, at most
+    // three per (run, rule), then one "repeats" line. The event carries no command or path.
+    this.api.onGuardTriggered((e: GuardTriggeredEvent) => {
+      const key = `${e.runId}:${e.ruleId}`;
+      const seen = this.guardAnnounced.get(key) ?? 0;
+      this.guardAnnounced.set(key, seen + 1);
+      if (this.guardAnnounced.size > 500) this.guardAnnounced.delete(this.guardAnnounced.keys().next().value as string);
+      if (seen > AppStateService.GUARD_ANNOUNCE_MAX && e.action !== 'stop') return;
+      const repeated = seen === AppStateService.GUARD_ANNOUNCE_MAX && e.action !== 'stop';
+      const text = this.translate.instant(
+        repeated ? 'app_state.guard_repeat' : e.action === 'stop' ? 'app_state.guard_stop' : 'app_state.guard_warn',
+        { rule: e.ruleId, description: e.description },
+      );
+      this.addMessage(e.project as SessionKey, { id: `guard-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, role: 'system', text });
+    });
+
     this.api.onSessionHandoff((e: SessionHandoffEvent) => {
       this.addMessage(e.project, {
         id: '',
@@ -1650,6 +1805,7 @@ export class AppStateService implements OnDestroy {
     this.api.onProcessStart((e: ProcessStartEvent) => {
       // A cross-agent worker is not a project: it must not light up the "running" state of one.
       if (parseWorkerRunKey(e.project) === null) this.markRunning(e.project, true);
+      this.acknowledgeQuestionTimeout(e.project);
       // REV-TS-CLI-05-02: clear any stale pendingQuestion from a previous run
       // before starting a new one so the question card never shows stale state.
       // REV-TS-CLI-05-04: delete from Map rather than null-setting a single signal.
@@ -1704,6 +1860,11 @@ export class AppStateService implements OnDestroy {
         return;
       }
       this.flushPendingTextDelta(e.project);
+      // S-75: flagged BEFORE the run stops, so UiToolsService (which reacts to the
+      // run stopping) already sees it and keeps its cards as orphans.
+      if (e.cancelReason === 'question_timeout') {
+        this._questionTimedOut.set(new Set(this._questionTimedOut()).add(e.project));
+      }
       this.markRunning(e.project, false);
       const streams = new Map(this.assistantStreams());
       const stream = streams.get(e.project);
@@ -1754,7 +1915,8 @@ export class AppStateService implements OnDestroy {
       const alreadyExplained = stream?.userError !== undefined
         && e.cancelReason === undefined // a cancellation always gets its own message
         && (e.userError === undefined || e.userError.code === 'unknown' || e.userError.code === stream.userError.code);
-      if (e.error && e.error !== 'busy' && e.error !== 'stopped' && !alreadyExplained
+      // S-75: a question_timeout leaves no pill: the orphan card at the end of the feed carries its own note.
+      if (e.error && e.error !== 'busy' && e.error !== 'stopped' && e.cancelReason !== 'question_timeout' && !alreadyExplained
           && (e.failoverReason !== 'quota_exceeded' || e.userError !== undefined)) {
         // REV-AGENT-CORE-011: structured cancellation gets a humanised label
         // and stamps `cancelReason` on the system message so the bubble can
@@ -1762,7 +1924,7 @@ export class AppStateService implements OnDestroy {
         const cancelText =
           e.cancelReason === 'user' ? 'Cancelado por ti.' :
           e.cancelReason === 'idle' ? 'Cancelado por inactividad (5 min sin salida).' :
-          e.cancelReason === 'question_timeout' ? 'Cancelado: no respondiste a la pregunta en 5 minutos.' :
+          e.cancelReason === 'guard' ? 'Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.' :
           null;
         // REV-TS-CLI-11-04: classification is stored as a typed field on the
         // message (errorClassification) rather than encoded into the text string.
@@ -1784,7 +1946,22 @@ export class AppStateService implements OnDestroy {
       // REV-TS-CLI-05-02: clear any pending question when the process ends so
       // the question card disappears even if the user never answered it.
       // REV-TS-CLI-05-04: delete from Map rather than null-setting a single signal.
-      if (this.pendingQuestions().has(e.project)) {
+      const dyingQuestion = this.pendingQuestions().get(e.project);
+      if (dyingQuestion) {
+        // S-75: a question nobody answered in time is not lost — it stays as an
+        // orphan the user can still answer, which resumes the agent's session.
+        if (e.cancelReason === 'question_timeout') {
+          this.orphanize(e.project, [{
+            kind: 'pending_card',
+            id: `orphan-${dyingQuestion.toolUseId}`,
+            callId: dyingQuestion.toolUseId,
+            tool: 'ask_user',
+            input: { question: dyingQuestion.question, options: dyingQuestion.options, questions: dyingQuestion.questions },
+            question: dyingQuestion.question,
+            status: 'open',
+            createdAt: Date.now(),
+          }]);
+        }
         const next = new Map(this.pendingQuestions());
         next.delete(e.project);
         this.pendingQuestions.set(next);
@@ -1830,6 +2007,14 @@ export class AppStateService implements OnDestroy {
       const next = new Map(this.pendingQuestions());
       next.set(e.project, e);
       this.pendingQuestions.set(next);
+    });
+
+    // S-77: the card was ALSO shown in Telegram and answered there. Show the answer
+    // as if it had been given here, and send nothing: the agent already has it.
+    this.api.onCardAnswered((e) => {
+      const current = this.pendingQuestions().get(e.project);
+      if (current?.toolUseId !== e.callId) return;
+      this.recordQuestionAnswer(e.project, e.callId, e.answer);
     });
 
     // TS-CLI-10: attach diff snapshot to the matching tool call record in the
@@ -2199,6 +2384,29 @@ export class AppStateService implements OnDestroy {
     };
   }
 
+  /** Last known number of pending memory proposals per scope/project (S-73). */
+  private readonly pendingMemoryCounts = new Map<string, number>();
+
+  private async announcePendingMemory(scope: 'project' | 'personal'): Promise<void> {
+    const project = scope === 'project' ? this.selectedProject() : null;
+    if (scope === 'project' && !project) return;
+    const key = scope === 'personal' ? '*personal*' : (project as string);
+    try {
+      const pending = await this.api.memoryPendingList({ scope, ...(project ? { projectPath: project } : {}) });
+      const before = this.pendingMemoryCounts.get(key) ?? 0;
+      this.pendingMemoryCounts.set(key, pending.length);
+      if (pending.length > before) {
+        this.toast.show(this.translate.instant('app_state.memory_pending_toast', { count: pending.length }));
+      }
+    } catch {
+      /* best effort: the list is in Settings > Memory anyway */
+    }
+  }
+
+  /** How many times each (run, rule) was announced in the thread (S-71). */
+  private readonly guardAnnounced = new Map<string, number>();
+  private static readonly GUARD_ANNOUNCE_MAX = 3;
+
   private onWorkerChanged(parentKey: SessionKey, worker: WorkerRun): void {
     this.workerRuns.set({ ...this.workerRuns(), [worker.runKey]: worker });
 
@@ -2321,4 +2529,18 @@ export function transcriptQuestionId(stream: ChatMessage, toolUseId: string): st
     if (call && isAskUserTool(call.name) && call.result === undefined) return call.id;
   }
   return toolUseId;
+}
+
+/** Separates the saved orphaned cards (S-75) from the chat thread they were saved with. */
+function splitOrphans(saved: readonly unknown[]): { thread: ChatMessage[]; orphans: OrphanCard[] } {
+  const thread: ChatMessage[] = [];
+  const orphans: OrphanCard[] = [];
+  for (const m of saved) {
+    if (isOrphanCard(m)) {
+      if (m.status === 'open') orphans.push(m);
+    } else {
+      thread.push(m as ChatMessage);
+    }
+  }
+  return { thread, orphans };
 }

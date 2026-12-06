@@ -165,7 +165,20 @@
     "context": "Detall",
     "answered": "Pregunta contestada",
     "freeform": "Escriure resposta",
+    "default_approve": "Aprovar",
+    "default_keep_planning": "Continuar planificant",
     "unrecorded": "Resposta no registrada"
+  },
+  "orphan_card": {
+    "notice": "El torn s'ha interromput. Respon quan vulguis per continuar la sessió.",
+    "dismiss": "Descarta",
+    "no_resume_warning": "Aquesta sessió no es pot represa, així que la teva resposta obrirà una conversa nova sense el context anterior.",
+    "confirm_reask": "L'agent tornarà a demanar aquesta acció des d'un torn nou.",
+    "confirm_yes": "Sí, endavant",
+    "confirm_no": "No, cancel·la",
+    "plan_hint": "Canvia al mode aplicar abans d'aprovar perquè l'agent pugui fer canvis.",
+    "reply_prefix": "La meva resposta a la teva pregunta",
+    "busy": "L'agent està treballant ara mateix. Respon quan acabi."
   },
   "tool_summary": {
     "reading": "llegint…",
@@ -678,6 +691,8 @@
       "approve_ask": "Acceptar i preguntar",
       "approve_yolo": "Acceptar i no preguntis",
       "approve_yolo_hint": "Executa el pla en mode yolo: l'agent no demanarà permisos",
+      "fresh_session": "Executa-ho en una sessió nova",
+      "fresh_session_hint": "El context està carregat. El pla viatja complet al primer missatge, així que no es perd res.",
       "cancel": "Cancel·lar",
       "comment_aria": "Comentari per continuar planificant (opcional)",
       "comment_placeholder": "Què falta, què canviar o quina informació afegir (opcional)",

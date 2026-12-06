@@ -165,7 +165,20 @@
     "context": "Details",
     "answered": "Domanda con risposta",
     "freeform": "Scrivi una risposta",
+    "default_approve": "Approva",
+    "default_keep_planning": "Continua a pianificare",
     "unrecorded": "Risposta non registrata"
+  },
+  "orphan_card": {
+    "notice": "Il turno è stato interrotto. Rispondi quando vuoi per continuare la sessione.",
+    "dismiss": "Scarta",
+    "no_resume_warning": "Questa sessione non può essere ripresa: la tua risposta avvierà una nuova conversazione senza il contesto precedente.",
+    "confirm_reask": "L'agente richiederà di nuovo questa azione in un nuovo turno.",
+    "confirm_yes": "Sì, procedi",
+    "confirm_no": "No, annulla",
+    "plan_hint": "Passa alla modalità applica prima di approvare, così l'agente potrà fare modifiche.",
+    "reply_prefix": "La mia risposta alla tua domanda",
+    "busy": "L'agente sta lavorando in questo momento. Rispondi quando avrà finito."
   },
   "tool_summary": {
     "reading": "lettura…",
@@ -674,6 +687,8 @@
       "approve_ask": "Accetta e chiedi",
       "approve_yolo": "Accetta senza chiedere",
       "approve_yolo_hint": "Esegue il piano in modalità yolo: l'agente non chiederà permessi",
+      "fresh_session": "Eseguilo in una nuova sessione",
+      "fresh_session_hint": "Il contesto è pieno. Il piano viaggia per intero nel primo messaggio, quindi non si perde nulla.",
       "cancel": "Annulla",
       "comment_aria": "Commento per continuare a pianificare (facoltativo)",
       "comment_placeholder": "Cosa manca, cosa cambiare o cosa aggiungere (facoltativo)",

@@ -13,6 +13,7 @@ import type {
   Observation,
 } from '../../../../shared/domain/memory';
 
+import type { MemoryApprovalUseCase } from '../application/memory-approval.use-case';
 import type { MemoryStore } from '../infrastructure/memory-store';
 import type { MemoryUseCase, SearchOpts } from '../application/memory.use-case';
 import type { DetectEngramUseCase } from '../application/detect-engram.use-case';
@@ -33,6 +34,7 @@ import { makeEngramExportRunner } from '../infrastructure/export-runner';
  * import / read-side queries.
  */
 export interface MemoryIpcDeps {
+  approval: MemoryApprovalUseCase;
   config: ConfigRepository;
   store: MemoryStore;
   useCase: MemoryUseCase;
@@ -67,6 +69,49 @@ export function registerMemoryIpc(ctx: FeatureContext, deps: MemoryIpcDeps): voi
     const root = config.get().workspaceRoot;
     return root && !path.isAbsolute(projectPath) ? path.resolve(root, projectPath) : projectPath;
   };
+
+  // S-73: the user's side of the approval queue. Requests are untrusted shapes.
+  const scopeOf = (v: unknown): MemoryScope => (v === 'project' ? 'project' : 'personal');
+  const pendingTarget = (a: unknown): { scope: MemoryScope; projectPath: string | undefined } => {
+    const o = a !== null && typeof a === 'object' ? (a as { scope?: unknown; projectPath?: unknown }) : {};
+    const scope = scopeOf(o.scope);
+    return { scope, projectPath: scope === 'project' ? toAbsProjectPath(typeof o.projectPath === 'string' ? o.projectPath : undefined) : undefined };
+  };
+  ctx.ipc.handle(IPC.memoryPendingList, (_e, args: unknown) => {
+    const { scope, projectPath } = pendingTarget(args);
+    if (scope === 'project' && !projectPath) return [];
+    try {
+      return deps.approval.list(scope, projectPath);
+    } catch {
+      return [];
+    }
+  });
+  ctx.ipc.handle(IPC.memoryPendingApprove, (_e, args: unknown) => {
+    const { scope, projectPath } = pendingTarget(args);
+    const items = args !== null && typeof args === 'object' ? (args as { items?: unknown }).items : undefined;
+    if (scope === 'project' && !projectPath) return { approved: [], missing: [], refused: [] };
+    const result = deps.approval.approve(scope, projectPath, Array.isArray(items) ? (items as Array<{ id: string; title?: string; content?: string }>) : []);
+    refresh(scope, projectPath);
+    return result;
+  });
+  ctx.ipc.handle(IPC.memoryPendingReject, (_e, args: unknown) => {
+    const { scope, projectPath } = pendingTarget(args);
+    const ids = args !== null && typeof args === 'object' ? (args as { ids?: unknown }).ids : undefined;
+    if (scope === 'project' && !projectPath) return { rejected: [] };
+    return deps.approval.reject(scope, projectPath, Array.isArray(ids) ? (ids as string[]) : []);
+  });
+
+  // S-74: approve or discard session summaries an agent wrote under the gate.
+  ctx.ipc.handle(IPC.memorySessionReview, (_e, args: unknown) => {
+    const none = { done: [] as string[], missing: [] as string[] };
+    if (args === null || typeof args !== 'object') return none;
+    const { scope, projectPath } = pendingTarget(args);
+    const { items, action } = args as { items?: unknown; action?: unknown };
+    if ((scope === 'project' && !projectPath) || !Array.isArray(items) || (action !== 'approve' && action !== 'discard')) return none;
+    const result = deps.approval.reviewSummaries(scope, projectPath, items as Array<{ id: string; endedAt?: number }>, action);
+    refresh(scope, projectPath);
+    return result;
+  });
 
   ctx.ipc.handle(IPC.memoryDetectEngram, (): EngramDetectionResult => detect.execute());
 

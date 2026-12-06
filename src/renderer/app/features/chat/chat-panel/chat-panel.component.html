@@ -32,6 +32,11 @@
                         [workerMessages]="currentWorkerMessages()"
                         [hasOlder]="firstVisibleIdx() > 0"
                         [pendingQuestion]="currentPendingQuestion()"
+                        [orphans]="currentOrphans()"
+                        [orphanProject]="sessionKey()"
+                        [orphanResumable]="orphansResumable()"
+                        (answerOrphan)="onAnswerOrphan($event.callId, $event.answer)"
+                        (dismissOrphan)="onDismissOrphan($event)"
                         (loadOlder)="onLoadOlder($event)"
                         (answer)="onAnswerQuestion($event)"
                         (freeform)="onFreeform()"
@@ -74,6 +79,12 @@
 
     @if (view() === 'chat') {
       <ds-auto-resume-banner [sessionKey]="sessionKey()" />
+    }
+
+    @if (view() === 'chat' && checkpointSuggestion(); as suggestion) {
+      <ds-checkpoint-banner [suggestion]="suggestion"
+                            (continueFresh)="continueFromCheckpoint()"
+                            (dismissed)="dismissCheckpoint()" />
     }
 
     <!-- ── Queue panel (per-project parking lot) ────────────── -->

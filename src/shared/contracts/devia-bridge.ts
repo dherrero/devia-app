@@ -1,3 +1,9 @@
+import type { MemoryApproveResult, MemoryPendingView } from '../domain/memory-approval';
+import type { AuditFinding } from '../domain/install-audit';
+import type { CheckpointPlanDecision, CheckpointSuggestion } from '../domain/checkpoint';
+import type { GuardTriggeredEvent } from '../domain/guards';
+import type { ProjectVerification } from '../domain/verification';
+import type { ProjectDualReview } from '../domain/dual-review';
 import type { EffectiveAgent, EffectiveAgentChangedEvent, SetContextAgentInput, SetContextAgentResult } from '../domain/effective-agent';
 import type { StarterKitSetRequest, StarterKitView } from '../domain/starter-kit';
 import type { DeviaConfig, DeviaConfigView } from '../domain/config';
@@ -61,6 +67,7 @@ import type {
   TerminalDataEvent,
   TerminalExitEvent,
   QuestionAskEvent,
+  CardAnsweredEvent,
   UiToolRequestEvent,
   DiffSnapshotEvent,
   AgentsDetectedEvent,
@@ -83,6 +90,8 @@ import type {
 } from '../domain/queue';
 import type {
   DiscoverSkillsRequest,
+  SkillAuditRequest,
+  SkillAuditResult,
   DiscoverSkillsResult,
   InstallSkillsRequest,
   ListSkillsResult,
@@ -412,6 +421,8 @@ export interface DeviaBridge {
   installSkills(req: InstallSkillsRequest): Promise<SkillsRunResult>;
   removeSkill(req: RemoveSkillRequest): Promise<SkillsRunResult>;
   discoverSkills(req: DiscoverSkillsRequest): Promise<DiscoverSkillsResult>;
+  /** S-72: audit the skills of a discovery before installing them. */
+  auditSkills(req: SkillAuditRequest): Promise<SkillAuditResult>;
   cancelSkillDiscovery(discoveryId: string): Promise<{ ok: boolean }>;
 
   // CLI adapters
@@ -462,6 +473,12 @@ export interface DeviaBridge {
   onEffectiveAgentChanged(cb: (e: EffectiveAgentChangedEvent) => void): void;
   /** S-56: a cross-agent worker was queued, started or ended. */
   onWorkerChanged(cb: (e: WorkerChangedEvent) => void): void;
+  /** S-70: Devia suggests a clean cut (task closed, spec finished). */
+  onCheckpointSuggested(cb: (e: CheckpointSuggestion) => void): void;
+  /** S-70: should the plan card offer to run the plan in a fresh session? */
+  decideCheckpoint(project: string): Promise<CheckpointPlanDecision>;
+  /** S-71: a guard matched a tool call of a run (warn or stop). Carries no command or path. */
+  onGuardTriggered(cb: (e: GuardTriggeredEvent) => void): void;
   cancelWorker(workerId: string): Promise<boolean>;
   /** Cancels every worker of a controller; resolves with how many were cancelled. */
   cancelAllWorkers(parentKey: string): Promise<number>;
@@ -474,6 +491,8 @@ export interface DeviaBridge {
   // AskUserQuestion multi-turn protocol (TS-CLI-05)
   onQuestionAsk(cb: (e: QuestionAskEvent) => void): void;
   questionAnswer(project: string, toolUseId: string, answer: string): Promise<void>;
+  /** S-77: the chat answered a card the desktop was also showing. */
+  onCardAnswered(cb: (e: CardAnsweredEvent) => void): void;
 
   // devia-ui interface tools (S-25)
   onUiToolRequest(cb: (e: UiToolRequestEvent) => void): void;
@@ -602,7 +621,11 @@ export interface DeviaBridge {
       source: McpSource;
       projectPath?: string;
       enabled?: boolean;
+      /** S-72: ids of the severe audit findings the user confirmed. */
+      acknowledged?: string[];
     }): Promise<McpInstallResult>;
+    /** S-72: audit a candidate before installing it (ids and levels only). */
+    audit(req: Parameters<DeviaBridge['mcp']['install']>[0]): Promise<{ ok: boolean; findings: AuditFinding[]; error?: string }>;
     /** Drop a server from the catalog + every agent file it lived in. */
     remove(id: string, projectPath?: string): Promise<McpInstallResult>;
     /** Re-apply the full catalog to every agent file. Useful after
@@ -728,6 +751,16 @@ export interface DeviaBridge {
     notifyOs(title: string, body: string): Promise<void>;
   };
 
+  /** Dual review (S-69): the per-project mode and fixed reviewers. */
+  readonly dualReview: {
+    get(projectPath: string): Promise<ProjectDualReview>;
+    set(projectPath: string, value: ProjectDualReview | null): Promise<{ ok: boolean; error?: string }>;
+  };
+  /** Verification commands for `kanban_verify_task` (S-68), keyed by workspace-relative project. */
+  readonly verification: {
+    get(projectPath: string): Promise<ProjectVerification | null>;
+    set(projectPath: string, value: ProjectVerification | null): Promise<{ ok: boolean; error?: string }>;
+  };
   /** Bundled methodology kits (S-38): current state for a project, and the switches. */
   readonly starterKits: {
     status(projectPath?: string): Promise<StarterKitView>;
@@ -797,7 +830,17 @@ export interface DeviaBridge {
     forget(args: { id: string; scope?: MemoryScope; projectPath?: string }): Promise<boolean>;
     /** Wipe an entire memory scope (E-DSK-13 #320). Defaults to personal. */
     clear(args?: { scope?: MemoryScope; projectPath?: string }): Promise<boolean>;
+    /** S-73: what agents proposed with `mem_save` and the user has not decided yet. */
+    pendingList(args: { scope?: MemoryScope; projectPath?: string }): Promise<MemoryPendingView[]>;
+    /** S-73: approve (optionally with an edited title/content). Saves with the original identity. */
+    pendingApprove(args: { scope?: MemoryScope; projectPath?: string; items: Array<{ id: string; title?: string; content?: string }> }): Promise<MemoryApproveResult>;
+    /** S-73: drop proposals without saving them. */
+    pendingReject(args: { scope?: MemoryScope; projectPath?: string; ids: string[] }): Promise<{ rejected: string[] }>;
+    /** S-74: approve (injectable again) or discard session summaries an agent wrote under the gate. */
+    sessionReview(args: { scope?: MemoryScope; projectPath?: string; items: Array<{ id: string; endedAt?: number }>; action: 'approve' | 'discard' }): Promise<{ done: string[]; missing: string[] }>;
   };
+  /** S-73: a pending file changed (an agent proposed something, or it was decided elsewhere). */
+  onMemoryPendingChanged(cb: (e: { scope: 'project' | 'personal' }) => void): () => void;
 
   /**
    * Remote control (E-DSK-14). An embedded controller in the main process lets

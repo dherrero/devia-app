@@ -84,3 +84,16 @@
   justify-content: flex-end;
   gap: 6px;
 }
+
+.dsm-plan__fresh {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  font-size: var(--dv-fs-xs);
+  cursor: pointer;
+}
+.dsm-plan__fresh-hint {
+  display: block;
+  color: var(--dv-muted);
+}

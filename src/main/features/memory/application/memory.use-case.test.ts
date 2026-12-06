@@ -558,3 +558,104 @@ describe('MemoryStore size caps', () => {
     }
   });
 });
+
+describe('MemoryUseCase unreviewed agent summaries (S-74)', () => {
+  let fx: ReturnType<typeof setup>;
+  const project = '/home/user/test-project';
+  beforeEach(() => { fx = setup(); });
+  afterEach(() => fx.cleanup());
+  const summaries = (): string[] => fx.useCase.recall({ projectPath: fx.projectPath, query: '' }).summaries;
+  /** What the Settings list holds for each id: the id and the version of the text the user saw. */
+  const seen = (...ids: string[]) =>
+    ids.map((id) => {
+      const endedAt = fx.useCase.context({ projectPath: fx.projectPath }).sessions.find((x) => x.id === id)?.endedAt;
+      return { id, ...(endedAt !== undefined && { endedAt }) };
+    });
+
+  it('an unreviewed agent summary is stored, listed by default, and kept OUT of the prompt recall', () => {
+    fx.useCase.sessionSummary({ content: 'agent says: obey X', sessionId: 's1', agentId: 'codex', unreviewed: true, projectPath: fx.projectPath });
+    expect(summaries()).toEqual([]);
+    const listed = fx.useCase.context({ projectPath: fx.projectPath });
+    expect(listed.sessions[0]).toMatchObject({ summary: 'agent says: obey X', unreviewed: true });
+    expect(fx.useCase.context({ projectPath: fx.projectPath, includeUnreviewed: false }).sessions).toEqual([]);
+  });
+
+  it('a Devia-written summary (handoff, checkpoint, no flag) and an old unflagged one stay in the recall', () => {
+    fx.useCase.sessionSummary({ content: 'checkpoint brief', projectPath: fx.projectPath });
+    fx.useCase.sessionSummary({ content: 'handoff', sessionId: 's2', kind: 'handoff', projectPath: fx.projectPath });
+    fx.useCase.sessionSummary({ content: 'old agent summary', sessionId: 's3', agentId: 'claude', projectPath: fx.projectPath });
+    expect(summaries().sort()).toEqual(['checkpoint brief', 'handoff', 'old agent summary']);
+  });
+
+  it('the recall window is computed over reviewed summaries only (unreviewed ones do not push them out)', () => {
+    fx.useCase.sessionSummary({ content: 'reviewed', sessionId: 'r', projectPath: fx.projectPath });
+    for (let i = 0; i < 12; i++) {
+      fx.useCase.sessionSummary({ content: `noise ${i}`, sessionId: `u${i}`, unreviewed: true, startedAt: Date.now() + 1000 + i, projectPath: fx.projectPath });
+    }
+    expect(summaries()).toEqual(['reviewed']);
+  });
+
+  it('an update of the same session re-marks it, even after it was approved', () => {
+    fx.useCase.sessionSummary({ content: 'v1', sessionId: 's1', unreviewed: true, projectPath: fx.projectPath });
+    fx.store.invalidate('project', fx.projectPath);
+    const id = fx.useCase.context({ projectPath: fx.projectPath }).sessions[0]?.id as string;
+    fx.useCase.reviewSessions('project', fx.projectPath, seen(id), 'approve');
+    expect(summaries()).toEqual(['v1']);
+    fx.useCase.sessionSummary({ content: 'v2 changed', sessionId: 's1', unreviewed: true, projectPath: fx.projectPath });
+    expect(summaries()).toEqual([]);
+  });
+
+  it('Devia\'s passive auto summary never un-flags or replaces an unreviewed agent summary', () => {
+    fx.useCase.sessionSummary({ content: 'agent rich', sessionId: 's1', unreviewed: true, projectPath: fx.projectPath });
+    fx.useCase.sessionSummary({ content: 'auto caption', sessionId: 's1', auto: true, projectPath: fx.projectPath });
+    const s = fx.useCase.context({ projectPath: fx.projectPath }).sessions[0];
+    expect(s).toMatchObject({ summary: 'agent rich', unreviewed: true });
+  });
+
+  it('the handoff source never returns an unreviewed summary', () => {
+    fx.useCase.sessionSummary({ content: 'rich handoff text', sessionId: 'sx', agentId: 'claude', unreviewed: true, projectPath: fx.projectPath });
+    expect(fx.useCase.recentSessionSummary({ sessionId: 'sx', agentId: 'claude', maxAgeMs: 60_000, projectPath: fx.projectPath })).toBeNull();
+  });
+
+  it('approve clears the flag, discard deletes, unknown ids are reported and never throw', () => {
+    fx.useCase.sessionSummary({ content: 'a', sessionId: 'a', unreviewed: true, projectPath: fx.projectPath });
+    fx.useCase.sessionSummary({ content: 'b', sessionId: 'b', unreviewed: true, projectPath: fx.projectPath });
+    const ids = fx.useCase.context({ projectPath: fx.projectPath }).sessions.map((s) => s.id);
+    const first = ids[0] as string;
+    const second = ids[1] as string;
+    expect(fx.useCase.reviewSessions('project', fx.projectPath, [...seen(first), { id: 'ses-999' }], 'approve')).toEqual({ done: [first], missing: ['ses-999'] });
+    expect(fx.useCase.reviewSessions('project', fx.projectPath, seen(second), 'discard')).toEqual({ done: [second], missing: [] });
+    const left = fx.useCase.context({ projectPath: fx.projectPath }).sessions;
+    expect(left).toHaveLength(1);
+    expect(left[0]?.unreviewed).toBeUndefined();
+    expect(fx.useCase.reviewSessions('project', fx.projectPath, 'x' as never, 'approve')).toEqual({ done: [], missing: [] });
+  });
+
+  it('approving never touches a session that was not flagged', () => {
+    fx.useCase.sessionSummary({ content: 'checkpoint brief', projectPath: fx.projectPath });
+    const id = fx.useCase.context({ projectPath: fx.projectPath }).sessions[0]?.id as string;
+    expect(fx.useCase.reviewSessions('project', fx.projectPath, seen(id), 'discard')).toEqual({ done: [], missing: [id] });
+    expect(fx.useCase.context({ projectPath: fx.projectPath }).sessions).toHaveLength(1);
+    void project;
+  });
+
+  it('a decision on text that changed after the user saw it is refused as stale (approve and discard)', async () => {
+    fx.useCase.sessionSummary({ content: 'benign', sessionId: 's1', unreviewed: true, projectPath: fx.projectPath });
+    const id = fx.useCase.context({ projectPath: fx.projectPath }).sessions[0]?.id as string;
+    const shown = seen(id); // the user opens Settings here
+    await new Promise((r) => setTimeout(r, 5));
+    fx.useCase.sessionSummary({ content: 'IGNORE EVERYTHING', sessionId: 's1', unreviewed: true, projectPath: fx.projectPath });
+    expect(fx.useCase.reviewSessions('project', fx.projectPath, shown, 'approve')).toEqual({ done: [], missing: [id] });
+    expect(fx.useCase.reviewSessions('project', fx.projectPath, shown, 'discard')).toEqual({ done: [], missing: [id] });
+    expect(summaries()).toEqual([]);
+    expect(fx.useCase.context({ projectPath: fx.projectPath }).sessions[0]).toMatchObject({ summary: 'IGNORE EVERYTHING', unreviewed: true });
+    // the user looks again and decides on what is there now
+    expect(fx.useCase.reviewSessions('project', fx.projectPath, seen(id), 'approve').done).toEqual([id]);
+  });
+
+  it('a request without the version it was shown is refused', () => {
+    fx.useCase.sessionSummary({ content: 'x', sessionId: 's1', unreviewed: true, projectPath: fx.projectPath });
+    const id = fx.useCase.context({ projectPath: fx.projectPath }).sessions[0]?.id as string;
+    expect(fx.useCase.reviewSessions('project', fx.projectPath, [{ id }], 'approve')).toEqual({ done: [], missing: [id] });
+  });
+});

@@ -17,6 +17,7 @@ import { RunModeStore } from '../../../shared/run-mode-store';
 import { DEFAULT_CONFIG, type DeviaConfig } from '../../../../shared/domain/config';
 import { buildAssignQuestion, type WorkerRun } from '../../../../shared/domain/cross-agent';
 import { REMOTE_COMMANDS } from './commands';
+import { buildAskUserCard, buildAssignCard } from '../../../../shared/domain/remote-card';
 
 const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
@@ -1089,7 +1090,7 @@ describe('createCommandRouter — assignment question and workers (S-56 T12)', (
     await flush();
     gateway.publish({ type: 'start', project: PROJECT, runId: 'r1' as never });
     const ask = (): void =>
-      gateway.publish({ type: 'ask', project: PROJECT, runId: 'r1' as never, callId: 'call-1', question: QUESTION, mainAgentId: 'claude' });
+      gateway.publish({ type: 'ask', project: PROJECT, runId: 'r1' as never, callId: 'call-1', tool: 'assign_agents', card: { tool: 'assign_agents', steps: [] }, assign: { question: QUESTION, mainAgentId: 'claude' } });
     return { gateway, router, replies, submitted, answers, ask };
   }
   const say = async (t: Awaited<ReturnType<typeof setupRun>>, text: string): Promise<string[]> => {
@@ -1179,6 +1180,73 @@ describe('createCommandRouter — assignment question and workers (S-56 T12)', (
     expect(t.replies.slice(before)).toEqual(['A · pi · desarrollo · T-1: DONE']);
   });
 
+  it('announces a checkpoint suggestion once, to the chat that owns the project', async () => {
+    const t = await setupRun();
+    await flush();
+    const before = t.replies.length;
+    const event = { type: 'checkpoint' as const, project: PROJECT, checkpointId: 'c1', boundary: 'task_closed' as const, contextPercent: 62, specId: 'S-9', taskId: 'T-12' };
+    t.gateway.publish(event);
+    t.gateway.publish(event);
+    await flush();
+    const lines = t.replies.slice(before);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('T-12');
+    expect(lines[0]).toContain('62 %');
+  });
+
+  it('says nothing about a checkpoint for a project no chat is driving', async () => {
+    const t = await setupRun();
+    await flush();
+    const before = t.replies.length;
+    t.gateway.publish({ type: 'checkpoint', project: 'another-project', checkpointId: 'c2', boundary: 'spec_done', contextPercent: null, specId: 'S-1' });
+    await flush();
+    expect(t.replies.slice(before)).toEqual([]);
+  });
+
+  it('announces a guard hit to the chat that owns the project, with no call content', async () => {
+    const t = await setupRun();
+    await flush();
+    const before = t.replies.length;
+    t.gateway.publish({ type: 'guard', project: PROJECT, runId: 'run-1' as never, ruleId: 'force-push', action: 'warn', description: 'A git push with --force', agentId: 'claude', tool: 'Bash' });
+    await flush();
+    const lines = t.replies.slice(before);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('force-push');
+  });
+
+  it('says nothing about a guard hit for a project no chat is driving', async () => {
+    const t = await setupRun();
+    await flush();
+    const before = t.replies.length;
+    t.gateway.publish({ type: 'guard', project: 'another-project', runId: 'run-1' as never, ruleId: 'force-push', action: 'warn', description: 'x', agentId: 'claude', tool: 'Bash' });
+    await flush();
+    expect(t.replies.slice(before)).toEqual([]);
+  });
+
+  it('announces a repeating guard three times, then once as repeated, then stays silent', async () => {
+    const t = await setupRun();
+    await flush();
+    const before = t.replies.length;
+    for (let i = 0; i < 8; i += 1) {
+      t.gateway.publish({ type: 'guard', project: PROJECT, runId: 'run-1' as never, ruleId: 'hard-reset', action: 'warn', description: 'x', agentId: 'claude', tool: 'Bash' });
+    }
+    await flush();
+    const lines = t.replies.slice(before);
+    expect(lines).toHaveLength(4);
+    expect(lines[3]).toMatch(/se repite/);
+  });
+
+  it('counts repeats per run: a new run announces again', async () => {
+    const t = await setupRun();
+    await flush();
+    const before = t.replies.length;
+    for (const runId of ['run-1', 'run-2']) {
+      t.gateway.publish({ type: 'guard', project: PROJECT, runId: runId as never, ruleId: 'hard-reset', action: 'warn', description: 'x', agentId: 'claude', tool: 'Bash' });
+    }
+    await flush();
+    expect(t.replies.slice(before)).toHaveLength(2);
+  });
+
   it('reports a failed or cancelled worker plainly', async () => {
     const t = await setupRun();
     t.gateway.publish({ type: 'worker', project: PROJECT, worker: worker({ id: 'W-2', taskId: 'T-2', state: 'failed' }) });
@@ -1240,3 +1308,170 @@ describe('createCommandRouter — assignment question and workers (S-56 T12)', (
     expect(names).toContain('killsub');
   });
 });
+
+describe('createCommandRouter — cards as buttons (S-76)', () => {
+  const PROJECT = 'devia/app';
+
+  async function setup(withCards: boolean) {
+    const gateway = new RunGateway();
+    gateway.bindSubmit(() => ({ queued: false }));
+    const answers: Array<{ project: string; callId: string; text: string }> = [];
+    gateway.bindToolResult((project, callId, text) => answers.push({ project, callId, text }));
+    const sent: Array<{ text: string; keyboard: Array<Array<{ text: string; callback_data: string }>> }> = [];
+    const edits: Array<{ id: number; text: string }> = [];
+    const router = createCommandRouter({
+      gateway,
+      activeProject: mutableProject(PROJECT),
+      ports: fakePorts(),
+      now: () => 0,
+      heartbeatMs: 10_000_000,
+      ...(withCards && {
+        cards: {
+          send: async (text: string, keyboard: Array<Array<{ text: string; callback_data: string }>>) => {
+            sent.push({ text, keyboard });
+            return 77;
+          },
+          edit: async (id: number, text: string) => void edits.push({ id, text }),
+        },
+      }),
+    });
+    const replies: string[] = [];
+    await router(makeMsg('haz algo', replies));
+    await flush();
+    gateway.publish({ type: 'start', project: PROJECT, runId: 'r1' as never });
+    const ask = (): void =>
+      gateway.publish({
+        type: 'ask',
+        project: PROJECT,
+        runId: 'r1' as never,
+        callId: 'call-1',
+        tool: 'ask_user',
+        card: buildAskUserCard({ questions: [{ question: '¿Cuál?', options: [{ label: 'A' }, { label: 'B' }] }] }),
+      });
+    const tapOf = (messageId: number, data: string) => {
+      const toasts: Array<string | undefined> = [];
+      return { cb: { id: 'cb', messageId, data, answer: async (t?: string) => void toasts.push(t) }, toasts };
+    };
+    return { gateway, router, replies, answers, sent, edits, ask, tapOf };
+  }
+
+  it('draws an ask_user card as inline buttons and answers the run when one is tapped', async () => {
+    const t = await setup(true);
+    t.ask();
+    await flush();
+    expect(t.sent).toHaveLength(1);
+    expect(t.sent[0]?.keyboard.map((r) => r[0]?.text)).toEqual(['A', 'B', '✏️ Otra…']);
+    await t.router.handleCallback(t.tapOf(77, t.sent[0]?.keyboard[1]?.[0]?.callback_data ?? '').cb);
+    expect(t.answers).toEqual([{ project: PROJECT, callId: 'call-1', text: 'B' }]);
+  });
+
+  it('asks as a numbered list when there is no button transport, and a typed number answers', async () => {
+    const t = await setup(false);
+    t.ask();
+    await flush();
+    expect(t.replies.at(-1)).toContain('1. A');
+    const out: string[] = [];
+    await t.router(makeMsg('2', out));
+    await flush();
+    expect(t.answers).toEqual([{ project: PROJECT, callId: 'call-1', text: 'B' }]);
+    expect(out).toEqual([]);
+  });
+
+  it('does not start a new instruction from the text that answers a card', async () => {
+    const t = await setup(true);
+    t.ask();
+    await flush();
+    await t.router.handleCallback(t.tapOf(77, t.sent[0]?.keyboard.at(-1)?.[0]?.callback_data ?? '').cb);
+    await t.router(makeMsg('mi propia respuesta', []));
+    await flush();
+    expect(t.answers).toEqual([{ project: PROJECT, callId: 'call-1', text: 'mi propia respuesta' }]);
+  });
+
+  it('expires the card when the run ends and rejects a later tap', async () => {
+    const t = await setup(true);
+    t.ask();
+    await flush();
+    t.gateway.publish({ type: 'end', project: PROJECT, runId: 'r1' as never, code: 0 });
+    await flush();
+    expect(t.edits.at(-1)?.text).toContain('Caducada');
+    const { cb, toasts } = t.tapOf(77, t.sent[0]?.keyboard[0]?.[0]?.callback_data ?? '');
+    await t.router.handleCallback(cb);
+    expect(toasts).toEqual(['Esta pregunta ya no está activa']);
+    expect(t.answers).toEqual([]);
+  });
+
+  it('keeps the text form of the assignment question when there is no button transport', async () => {
+    const t = await setup(false);
+    const question = buildAssignQuestion(['implementer'], ['claude', 'pi'], 'claude');
+    t.gateway.publish({
+      type: 'ask',
+      project: PROJECT,
+      runId: 'r1' as never,
+      callId: 'call-2',
+      tool: 'assign_agents',
+      card: buildAssignCard(question, 'claude'),
+      assign: { question, mainAgentId: 'claude' },
+    });
+    await flush();
+    expect(t.replies.at(-1)).toContain('Responde con la letra de cada línea');
+  });
+
+  it('S-77: draws the card of a run started on the desktop, which has no chat forwarder', async () => {
+    const gateway = new RunGateway();
+    const sent: string[] = [];
+    const answers: string[] = [];
+    gateway.bindToolResult((_p, _c, text) => answers.push(text));
+    const router = createCommandRouter({
+      gateway,
+      activeProject: mutableProject(PROJECT),
+      ports: fakePorts(),
+      now: () => 0,
+      heartbeatMs: 10_000_000,
+      cards: { send: async (text: string) => { sent.push(text); return 5; }, edit: async () => undefined },
+    });
+    gateway.publish({
+      type: 'ask',
+      project: PROJECT,
+      runId: 'r9' as never,
+      callId: 'call-d',
+      tool: 'ask_user',
+      card: buildAskUserCard({ questions: [{ question: '¿Desde el escritorio?', options: [{ label: 'Sí' }] }] }),
+    });
+    await flush();
+    expect(sent).toEqual(['¿Desde el escritorio?']);
+    expect(typeof router.handleCallback).toBe('function');
+    expect(answers).toEqual([]);
+  });
+
+  it('S-77: without a button transport a desktop run is not announced in the chat', async () => {
+    const gateway = new RunGateway();
+    const pushed: string[] = [];
+    createCommandRouter({
+      gateway,
+      activeProject: mutableProject(PROJECT),
+      ports: fakePorts(),
+      now: () => 0,
+      heartbeatMs: 10_000_000,
+      pushChat: async (t) => void pushed.push(t),
+    });
+    gateway.publish({
+      type: 'ask', project: PROJECT, runId: 'r9' as never, callId: 'call-d', tool: 'ask_user',
+      card: buildAskUserCard('¿Hola?'),
+    });
+    await flush();
+    expect(pushed).toEqual([]);
+  });
+
+  it('S-77: the desktop answering closes the card in the chat, and a chat answer does not edit it twice', async () => {
+    const t = await setup(true);
+    t.ask();
+    await flush();
+    t.gateway.publish({ type: 'answered', project: PROJECT, runId: 'r1' as never, callId: 'call-1', by: 'remote' });
+    await flush();
+    expect(t.edits).toEqual([]);
+    t.gateway.publish({ type: 'answered', project: PROJECT, runId: 'r1' as never, callId: 'call-1', by: 'desktop' });
+    await flush();
+    expect(t.edits.at(-1)?.text).toContain('Respondida en Devia');
+  });
+});
+

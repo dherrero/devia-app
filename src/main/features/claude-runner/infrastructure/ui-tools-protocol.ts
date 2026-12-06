@@ -16,7 +16,8 @@ import { missingUiCapabilities } from '../../../../shared/domain/ui-tools-policy
  * S-46: the rule is not a suggestion. It is written to be unmistakable (XML tag,
  * capitals, bold) and it carries its own revocation, so a Claude session that
  * moves to Telegram does not keep obeying it from an older turn. The block only
- * exists for runs that were delivered `ask_user`, which a remote run never is.
+ * exists for DESKTOP runs that were delivered `ask_user`; a Telegram run gets
+ * `REMOTE_ASK_USER_LINE` instead (S-76).
  */
 const ASK_USER_MANDATE = [
   `<${ASK_USER_MANDATE_TAG} priority="mandatory" enforcement="strict">`,
@@ -28,6 +29,15 @@ const ASK_USER_MANDATE = [
   '- **THIS RULE APPLIES ONLY WHILE THIS RUN OFFERS `devia_ask_user` AND THE USER IS ON THE DEVIA DESKTOP APP. IF A LATER DEVIA BLOCK SAYS THE CHANNEL IS TELEGRAM OR THE TOOL IS NOT AVAILABLE, THIS RULE IS VOID.**',
   `</${ASK_USER_MANDATE_TAG}>`,
 ].join('\n');
+
+/**
+ * S-76: what a TELEGRAM run is told about `devia_ask_user`. Deliberately NOT the
+ * mandate above: that block is a desktop rule (S-46) and must never appear in a
+ * chat run, so it carries none of its tags and none of the machinery keyed on
+ * them. Here the tool is an option, not an order.
+ */
+const REMOTE_ASK_USER_LINE =
+  'In this Telegram chat `devia_ask_user` reaches the user as buttons under your message: use it for a choice between options (2 to 4 options, a short question; anything the user must read goes in your reply, not in the buttons). `devia_confirm` works the same way for destructive actions. If a reasonable default exists, you may still take it and state the assumption.';
 
 /**
  * One line per tool: WHEN to reach for it, not how. The JSON schema already
@@ -52,6 +62,8 @@ const TOOL_LINES: Record<UiToolName, string> = {
     'When the user asks for a file (screenshot, report, export) or a result is too long for the chat (one file beats ten messages), call `devia_send_file` with its path relative to your working directory. It is delivered after your reply, so do not also paste its content. Max 50 MB; secrets and credentials (.env, keys…) are refused.',
   spawn_agent:
     'To have another agent implement or review a kanban task, call `devia_spawn_agent` with its `role` and `taskId` and wait: the worker reports back with a STATUS that you handle like any subagent report. It starts with no memory of this chat, so the task itself must say everything.',
+  review_dual:
+    'When the work is at the sensitive tier of the Devia Method (or the project asks for dual review on everything), COMMIT it and call `devia_review_dual` with the `taskId`: two different agents review your commits independently. `approved` means both approved; `concerns` lists what they raised (fix it or rule on each); `incomplete` means it was NOT reviewed (for example there are not two usable agents): never approve it yourself, ask the user.',
   assign_agents:
     'When your plan has tasks to implement and to review and Devia offers it, call `devia_assign_agents` ONCE before `devia_plan_approve`, listing the roles the plan uses: the user picks which agent runs each, and the choice is saved for the project. Tag each task with its role in its body.',
 };
@@ -94,11 +106,16 @@ const FALLBACK_FOOTER = [
 ].join('\n');
 
 /** Announcement of the tools this run actually got. Null when it got none. */
-export function buildUiToolsHint(advertised: readonly UiToolName[]): string | null {
+export function buildUiToolsHint(
+  advertised: readonly UiToolName[],
+  opts: { remote?: boolean } = {},
+): string | null {
   // The mandate is a block of its own (S-46); the other tools stay one paragraph.
+  // A chat run never gets the mandate (S-46 rule 3): it gets the remote line instead.
   const lines = advertised.filter((name) => name !== 'ask_user').map((name) => TOOL_LINES[name]).filter(Boolean);
+  const askBlock = opts.remote === true ? REMOTE_ASK_USER_LINE : ASK_USER_MANDATE;
   const parts = [
-    ...(advertised.includes('ask_user') ? [ASK_USER_MANDATE] : []),
+    ...(advertised.includes('ask_user') ? [askBlock] : []),
     ...(lines.length > 0 ? [lines.join(' ')] : []),
   ];
   return parts.length > 0 ? parts.join('\n\n') : null;

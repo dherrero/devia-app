@@ -37,6 +37,24 @@ describe('spawn_agent tool definition (S-56)', () => {
   });
 });
 
+describe('review_dual tool definition (S-69)', () => {
+  const def = UI_TOOL_REGISTRY.review_dual;
+
+  it('is blocking and takes only a task id and an optional baseSha: no free-form argument', () => {
+    expect(def.kind).toBe('blocking');
+    expect(def.publicName).toBe('devia_review_dual');
+    const schema = def.inputSchema as { required?: string[]; properties?: Record<string, unknown> };
+    expect(schema.required).toEqual(['taskId']);
+    expect(Object.keys(schema.properties ?? {}).sort()).toEqual(['baseSha', 'taskId']);
+  });
+
+  it('tells the model what a non-approved result means', () => {
+    expect(def.description).toMatch(/two different agents/i);
+    expect(def.description).toMatch(/approved/i);
+    expect(def.description).toMatch(/never approve|do not treat/i);
+  });
+});
+
 describe('assign_agents tool definition (S-56 T9)', () => {
   const def = UI_TOOL_REGISTRY.assign_agents;
 

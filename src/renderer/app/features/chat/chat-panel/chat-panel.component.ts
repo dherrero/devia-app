@@ -24,6 +24,9 @@ import { DiffViewerComponent } from './components/diff-viewer/diff-viewer.compon
 import { VoiceRecorder, VoiceState } from './services/voice-recorder';
 import { QueuePanelComponent } from '../queue/queue-panel.component';
 import { AutoResumeBannerComponent } from '../auto-resume/auto-resume-banner.component';
+import { CheckpointBannerComponent } from '../checkpoint/checkpoint-banner.component';
+import { CheckpointStateService } from '../checkpoint/checkpoint-state.service';
+import { buildFreshSessionPrompt } from '../../../../../shared/domain/checkpoint';
 import { UiToolHostComponent, type UiFollowUpRun } from '../ui-tools/ui-tool-host.component';
 import { UiToolsService } from '../ui-tools/ui-tools.service';
 import { renderRequestReviewResult } from '../../../../../shared/domain/ui-tools';
@@ -72,6 +75,7 @@ import type { ChatView } from './models/chat-view.model';
     DiffViewerComponent,
     QueuePanelComponent,
     AutoResumeBannerComponent,
+    CheckpointBannerComponent,
     UiToolHostComponent,
     ChatHeaderComponent,
     MessagesFeedComponent,
@@ -113,6 +117,9 @@ export class ChatPanelComponent {
   // pane it equals the base project (single-pane unchanged); an additional pane
   // carries its runKey (worktree dir). ALL live-state reads key by this.
   readonly sessionKey = computed(() => this.runKey() ?? this.effectiveProject() ?? '');
+
+  /** S-70: the clean-cut suggestion of this panel's project, if any. */
+  readonly checkpointSuggestion = computed(() => this.checkpoints.forProject(this.effectiveProject()));
   // True for an isolated additional pane that has its own git worktree (the
   // container sets it after creating the worktree). The state is still keyed by
   // runKey regardless; this only controls whether the run executes in a worktree.
@@ -125,6 +132,7 @@ export class ChatPanelComponent {
   readonly workdir = input<string | null>(null);
   readonly worktreeBranch = input<string | null>(null);
   private readonly translate = inject(TranslateService);
+  private readonly checkpoints = inject(CheckpointStateService);
   private readonly injector = inject(Injector);
   private readonly draftStore = inject(ComposerDraftStore);
   private readonly uiTools = inject(UiToolsService);
@@ -380,6 +388,21 @@ export class ChatPanelComponent {
     return this.state.pendingQuestions().get(k) ?? null;
   });
 
+  /** S-75: this session's cards whose run was stopped by question_timeout and that still wait for the user. */
+  readonly currentOrphans = computed(() => {
+    const k = this.sessionKey();
+    if (!k) return [];
+    // Read the signal so the list follows every status change.
+    this.state.orphanCards();
+    return this.state.openOrphansFor(k);
+  });
+
+  /** Whether answering an orphan resumes the agent's session (otherwise it opens a fresh conversation). */
+  readonly orphansResumable = computed(() => {
+    const k = this.sessionKey();
+    return !!k && this.state.hasResumableSession(k);
+  });
+
   readonly canSend = computed(
     () =>
       (!!this.draft().trim() || this.attachments.hasAny) &&
@@ -435,6 +458,48 @@ export class ChatPanelComponent {
    *  while a question is pending). */
   onFreeform(): void {
     requestAnimationFrame(() => this.inputBar()?.focus());
+  }
+
+  /**
+   * S-75: answer an orphaned card. The agent process is gone, so the answer is
+   * sent as a new instruction on the same session (the agent resumes with its
+   * context); a run already active on the session makes the answer wait.
+   */
+  async onAnswerOrphan(callId: string, answer: string): Promise<void> {
+    const key = this.sessionKey();
+    if (!key) return;
+    this.scroll.reengageFollow();
+    const sent = await this.state.answerOrphan(key, callId, answer, (framed, display) => this.resumeWith(framed, display));
+    if (!sent && this.state.isRunning(key)) {
+      this.toast.show(this.translate.instant('orphan_card.busy'), { kind: 'info' });
+    }
+  }
+
+  onDismissOrphan(callId: string): void {
+    const key = this.sessionKey();
+    if (key) this.state.dismissOrphan(key, callId);
+  }
+
+  /** Sends `text` to the agent exactly as the composer would (same mode, same pane identity). */
+  private async resumeWith(text: string, display: string): Promise<void> {
+    const base = this.effectiveProject();
+    const key = this.sessionKey();
+    if (!base || !key) return;
+    this.state.storeLastPrompt(key, text);
+    const result = await this.api.sendInstruction(base, text, [], this.state.runMode(key), undefined, this.paneRunOptions());
+    if (result?.queued) {
+      this.toast.show(this.translate.instant('chat.queued_position', { pos: result.position ?? 0 }), { kind: 'info' });
+    } else {
+      if (display) this.state.addMessage(key, { id: '', role: 'user', text: display });
+    }
+  }
+
+  /** An additional pane carries its runKey so its run is keyed per session; the primary pane sends none. */
+  private paneRunOptions(): { runKey: string; isolate: boolean; sessionId?: string } | undefined {
+    const runKey = this.runKey();
+    if (!runKey) return undefined;
+    const sessionId = this.sessionId();
+    return { runKey, isolate: this.isolate(), ...(sessionId ? { sessionId } : {}) };
   }
 
   /**
@@ -504,6 +569,15 @@ export class ChatPanelComponent {
       return;
     }
 
+    // S-75: with an orphaned card waiting, the typed text is its answer.
+    const orphan = this.currentOrphans().at(-1);
+    if (orphan && text && !this.state.isRunning(key)) {
+      this.draft.set('');
+      this.draftStore.clear(key);
+      await this.onAnswerOrphan(orphan.callId, text);
+      return;
+    }
+
     // Final reconcile of the auto run-mode: the reactive effect already
     // tracked the draft while typing, but a "type then immediately Enter"
     // can outrun the scheduler flush. Transition-gated, so it never overrides
@@ -568,13 +642,7 @@ export class ChatPanelComponent {
         // (and isolate decides whether it runs in its own worktree). The primary
         // pane omits runKey (identity = base, single-pane unchanged). sessionId
         // makes the worktree deterministic so close can clean it up.
-        this.runKey()
-          ? {
-              runKey: key,
-              isolate: this.isolate(),
-              ...(this.sessionId() ? { sessionId: this.sessionId()! } : {}),
-            }
-          : undefined,
+        this.paneRunOptions(),
       );
       if (result?.queued) {
         const pos = result.position ?? 0;
@@ -654,6 +722,8 @@ export class ChatPanelComponent {
     const key = this.sessionKey();
     if (!base || !key) return;
 
+    // S-70: the plan travels inlined in the prompt, so the run can start in a fresh session.
+    if (followUp.freshSession) await this.resetSession();
     this.state.setRunMode(key, followUp.mode);
     try {
       await this.api.sendInstruction(
@@ -674,6 +744,26 @@ export class ChatPanelComponent {
       console.error('[chat] plan follow-up failed:', err);
       this.toast.show(this.translate.instant('ui_tools.plan.follow_up_failed'), { kind: 'error' });
     }
+  }
+
+  /** S-70: resume from the saved checkpoint in a fresh session of the same agent. */
+  async continueFromCheckpoint(): Promise<void> {
+    const suggestion = this.checkpointSuggestion();
+    const base = this.effectiveProject();
+    const key = this.sessionKey();
+    if (!suggestion || !base || !key) return;
+    this.checkpoints.dismiss(base);
+    await this.runFollowUp({
+      prompt: buildFreshSessionPrompt(suggestion.brief),
+      displayText: this.translate.instant('chat.checkpoint.resume_message') as string,
+      mode: this.state.runMode(key),
+      freshSession: true,
+    });
+  }
+
+  dismissCheckpoint(): void {
+    const base = this.effectiveProject();
+    if (base) this.checkpoints.dismiss(base);
   }
 
   async resetSession(): Promise<void> {

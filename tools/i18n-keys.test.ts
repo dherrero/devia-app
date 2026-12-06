@@ -193,7 +193,21 @@ describe('round trip against the real files', () => {
     // 379 → 383 (S-12 bugs, es/en only; S-27 translates): +1 duplicate project name hint, +2 close-pane
     //   dirty-worktree modal, +1 interrupted-run marker. tool_summary.canceled is a protected key,
     //   translated in every language, so it adds no gap.
-    expect(Object.keys(missing).length).toBe(383);
+    // 383 → 385: +2 sdd.event.verified / verification_failed (S-68, es/en only; S-27 translates).
+    // 385 → 406: +21 for the task verification settings, card badge and receipt (S-68, es/en only; S-27 translates).
+    // 406 → 412: +6 for the dual-review receipt on tasks (S-69, es/en only; S-27 translates).
+    // 412 → 421: +9 for the dual review settings (S-69, es/en only; S-27 translates).
+    // 421 → 422: +1 for the reviewed range on the dual-review receipt (S-69, es/en only; S-27 translates).
+    // 422 → 426: +4 for the checkpoint settings block (S-70, es/en only; S-27 translates).
+    // 488 → 493: +5 for unreviewed session summaries in Settings (S-74).
+    // 487 → 488: +1 refused-edit message (S-73 review).
+    // 473 → 487: +14 for the memory approval queue (S-73, es/en only; S-27 translates).
+    // 470 → 473: +3 audit rule texts (S-72 review fixes).
+    // 445 → 470: +25 for the install audit texts (S-72, es/en only; S-27 translates).
+    // 442 → 445: +3 for the guard messages in the thread (S-71, es/en only; S-27 translates).
+    // 432 → 442: +10 for the guards block in Settings (S-71, es/en only; S-27 translates).
+    // 426 → 432: +6 for the checkpoint banner (S-70, es/en only; S-27 translates). The plan card keys live in the protected ui_tools namespace, translated in every language.
+    expect(Object.keys(missing).length).toBe(493);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

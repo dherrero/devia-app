@@ -23,7 +23,7 @@ import { UI_TOOL_NAMES, type UiToolName } from './ui-tools';
  */
 const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
   plan: ['ask_user', 'todo', 'plan_approve', 'skill', 'send_file', 'assign_agents'],
-  apply: ['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'send_file', 'spawn_agent'],
+  apply: ['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual'],
   'apply-yolo': [
     'ask_user',
     'todo',
@@ -34,6 +34,7 @@ const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
     'skill',
     'send_file',
     'spawn_agent',
+    'review_dual',
   ],
 };
 
@@ -50,7 +51,15 @@ const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
  * a remote turn then carries three or four schemas in its cached prefix
  * instead of seven.
  */
-const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_file', 'spawn_agent', 'assign_agents'];
+const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual', 'assign_agents'];
+
+/**
+ * S-76: when the chat relay can draw inline buttons, a remote run also gets the
+ * cards a single tap can answer. `plan_approve`, `request_review` and `pick`
+ * stay withheld: each needs the desktop (switch the run mode, open the diff,
+ * browse files), so a button could only pretend to answer them.
+ */
+const REMOTE_CARD_ALLOWED: readonly UiToolName[] = ['ask_user', 'confirm'];
 
 /**
  * A cross-agent worker (S-56) has nobody at the keyboard: nobody will click a
@@ -89,10 +98,21 @@ export interface UiToolPolicyInput {
    */
   canSpawnAgents?: boolean;
   /**
+   * `review_dual` (S-69) needs the feature on, a project mode other than `off`
+   * and two or more usable agents. Opt-in: absent means OFF.
+   */
+  canDualReview?: boolean;
+  /**
    * `assign_agents` (plan mode) needs the feature on and two or more usable
    * agents to choose between. Opt-in: absent means OFF.
    */
   canAssignAgents?: boolean;
+  /**
+   * The relay can draw inline buttons (S-76), so a remote run may be offered
+   * `ask_user` and `confirm`. Opt-in: absent means OFF, and a remote run then
+   * advertises exactly what it did before.
+   */
+  canRemoteCards?: boolean;
 }
 
 /**
@@ -109,13 +129,20 @@ export function resolveAdvertisedUiTools(input: UiToolPolicyInput): UiToolName[]
   const out: UiToolName[] = [];
   for (const name of UI_TOOL_NAMES) {
     if (!base.has(name)) continue;
-    if (input.isRemote && !REMOTE_ALLOWED.includes(name)) continue;
+    if (
+      input.isRemote &&
+      !REMOTE_ALLOWED.includes(name) &&
+      !(input.canRemoteCards === true && REMOTE_CARD_ALLOWED.includes(name))
+    ) {
+      continue;
+    }
     if (input.isWorker === true && !WORKER_ALLOWED.includes(name)) continue;
     if (input.preferences?.[name] === false) continue;
     if (name === 'skill' && input.hasSkills === false) continue;
     if (name === 'notify' && input.canNotify === false) continue;
     if (name === 'send_file' && input.canSendFiles !== true) continue;
     if (name === 'spawn_agent' && input.canSpawnAgents !== true) continue;
+    if (name === 'review_dual' && input.canDualReview !== true) continue;
     if (name === 'assign_agents' && input.canAssignAgents !== true) continue;
     out.push(name);
   }
@@ -142,6 +169,7 @@ export const IMPLEMENTED_UI_TOOLS: readonly UiToolName[] = [
   'request_review',
   'send_file',
   'spawn_agent',
+  'review_dual',
   'assign_agents',
 ];
 

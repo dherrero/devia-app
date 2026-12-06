@@ -16,7 +16,9 @@ import {
   MAX_UPLOAD_BYTES,
   TelegramClient,
   TelegramApiError,
+  type InlineKeyboard,
   type MediaGroupItems,
+  type TelegramCallbackQuery,
   type TelegramUpdate,
   type TelegramMessage,
   type TelegramUploadFile,
@@ -147,6 +149,8 @@ export interface IncomingMessage {
   replyFiles?(files: readonly OutboundFile[]): Promise<void>;
 }
 
+import type { IncomingCallback } from './card-resolver';
+
 export type RemoteMessageHandler = (msg: IncomingMessage) => Promise<void> | void;
 
 export interface TelegramControllerDeps {
@@ -156,6 +160,8 @@ export interface TelegramControllerDeps {
   /** Handles an authorised message. Defaults to a help/ack handler; Fase C
    *  injects the real command router. */
   onMessage?: RemoteMessageHandler;
+  /** Handles a tap on an inline button of an authorised chat (S-76). */
+  onCallback?: (cb: IncomingCallback) => Promise<void> | void;
   /** Client factory — overridable in tests. */
   createClient?: (token: string) => TelegramClient;
   /** Injectable clock (ms). */
@@ -416,6 +422,10 @@ export class TelegramController {
   }
 
   private async handleUpdate(update: TelegramUpdate): Promise<void> {
+    if (update.callback_query) {
+      await this.handleCallback(update.callback_query);
+      return;
+    }
     const msg = update.message;
     if (!msg) return;
     // Allowlist of one + ignore the pre-connection backlog.
@@ -450,6 +460,43 @@ export class TelegramController {
     await (this.deps.onMessage ?? defaultHandler)(incoming);
   }
 
+  /**
+   * A tap on an inline button. Only the authorised chat counts: a tap from
+   * anywhere else is dropped without even a toast, so a forwarded or stolen
+   * keyboard cannot answer a run.
+   */
+  private async handleCallback(query: TelegramCallbackQuery): Promise<void> {
+    const message = query.message;
+    const client = this.client;
+    if (!client || !message || message.chat.id !== this.allowedChatId || typeof query.data !== 'string') return;
+    this.markConnected();
+    const handler = this.deps.onCallback;
+    if (!handler) {
+      await client.answerCallbackQuery(query.id).catch(() => undefined);
+      return;
+    }
+    await handler({
+      id: query.id,
+      messageId: message.message_id,
+      data: query.data,
+      answer: (text) => client.answerCallbackQuery(query.id, text).then(() => undefined),
+    });
+  }
+
+  /** Send a card (text + buttons) to the authorised chat; resolves to its message id. */
+  async sendCard(text: string, keyboard: InlineKeyboard): Promise<number | undefined> {
+    if (!this.client || !this.allowedChatId) return undefined;
+    const sent = await this.client.sendMessage(this.allowedChatId, text, keyboard.length > 0 ? { keyboard } : undefined);
+    // A card with no buttons (a question answered by typing) is a plain message.
+    return sent?.message_id;
+  }
+
+  /** Rewrite a card's message; without `keyboard` the buttons go away. */
+  async editCard(messageId: number, text: string, keyboard?: InlineKeyboard): Promise<void> {
+    if (!this.client || !this.allowedChatId) return;
+    await this.client.editMessageText(this.allowedChatId, messageId, text, keyboard ?? []);
+  }
+
   private markConnected(): void {
     if (this.status.state === 'connected') return;
     this.setStatus(
@@ -460,7 +507,7 @@ export class TelegramController {
   }
 
   private replyTo(chatId: number, text: string): Promise<void> {
-    return this.client ? this.client.sendMessage(chatId, text) : Promise.resolve();
+    return this.client ? this.client.sendMessage(chatId, text).then(() => undefined) : Promise.resolve();
   }
 
   /** Buffer one album item, (re)arming the debounce that flushes the group. */

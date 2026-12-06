@@ -1,0 +1,12 @@
+.audit { display: flex; flex-direction: column; gap: 12px; }
+.audit-heading { margin: 0; font-size: 14px; font-weight: 600; }
+.audit-intro { margin: 0; font-size: 12px; opacity: 0.8; }
+.audit-group-label { font-weight: 600; margin-bottom: 4px; overflow-wrap: anywhere; }
+.audit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.audit-item { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; padding: 8px; border-radius: 6px; border: 1px solid var(--ds-border, rgba(127,127,127,.3)); }
+.audit-item.severe { border-color: var(--ds-danger, #d9534f); }
+.audit-item.warn { border-color: var(--ds-warning, #e0a800); }
+.audit-level { font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.audit-text { overflow-wrap: anywhere; }
+.audit-where { grid-column: 2; font-size: 11px; opacity: 0.7; overflow-wrap: anywhere; }
+dv-checkbox { grid-column: 1 / -1; }

@@ -165,7 +165,20 @@
     "context": "Details",
     "answered": "Pergunta respondida",
     "freeform": "Escrever resposta",
+    "default_approve": "Aprovar",
+    "default_keep_planning": "Continuar planejando",
     "unrecorded": "Resposta não registrada"
+  },
+  "orphan_card": {
+    "notice": "O turno foi interrompido. Responda quando quiser para continuar a sessão.",
+    "dismiss": "Descartar",
+    "no_resume_warning": "Esta sessão não pode ser retomada, por isso a sua resposta iniciará uma nova conversa sem o contexto anterior.",
+    "confirm_reask": "O agente voltará a pedir esta ação num novo turno.",
+    "confirm_yes": "Sim, avançar",
+    "confirm_no": "Não, cancelar",
+    "plan_hint": "Mude para o modo aplicar antes de aprovar para que o agente possa fazer alterações.",
+    "reply_prefix": "A minha resposta à sua pergunta",
+    "busy": "O agente está a trabalhar neste momento. Responda quando terminar."
   },
   "tool_summary": {
     "reading": "a ler…",
@@ -674,6 +687,8 @@
       "approve_ask": "Aceitar e perguntar",
       "approve_yolo": "Aceitar sem perguntar",
       "approve_yolo_hint": "Executa o plano em modo yolo: o agente não pedirá permissões",
+      "fresh_session": "Executar numa sessão nova",
+      "fresh_session_hint": "O contexto está pesado. O plano segue completo na primeira mensagem, por isso nada se perde.",
       "cancel": "Cancelar",
       "comment_aria": "Comentário para continuar a planear (opcional)",
       "comment_placeholder": "O que falta, o que mudar ou o que acrescentar (opcional)",

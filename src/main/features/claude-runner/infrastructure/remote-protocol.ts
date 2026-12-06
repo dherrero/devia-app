@@ -12,14 +12,32 @@
  * saying nothing, because the model has to reconcile two versions of the same
  * instruction.
  */
-export const REMOTE_PROTOCOL = [
+const REMOTE_HEADER = [
   '## Remote session — Telegram chat relay',
   '',
   'The user is talking to you through a **remote chat relay (Telegram)**, not the Devia desktop UI. This changes how you must interact:',
   '',
-  '- The user **cannot see or click** option pickers, cards, diffs, or any interactive UI. Anything you need them to read has to be in the text of your reply.',
+];
+const REMOTE_TAIL = [
   '- Keep replies concise and chat-friendly; the user reads them on a phone.',
   '- Prefer to **proceed autonomously**: when a reasonable default exists, take it and state the assumption you made, instead of stopping to ask.',
+];
+
+export const REMOTE_PROTOCOL = [
+  ...REMOTE_HEADER,
+  '- The user **cannot see or click** option pickers, cards, diffs, or any interactive UI. Anything you need them to read has to be in the text of your reply.',
+  ...REMOTE_TAIL,
+].join('\n');
+
+/**
+ * S-76: the same chat, when it can draw inline buttons. Only the first bullet
+ * changes — the user still sees no diffs, plan cards or file pickers, but a
+ * question with options reaches them as buttons.
+ */
+export const REMOTE_PROTOCOL_WITH_BUTTONS = [
+  ...REMOTE_HEADER,
+  '- The user **cannot see** diffs, plan-approval cards or file pickers: anything they need to read has to be in the text of your reply. Questions with options (`devia_ask_user`) and confirmations (`devia_confirm`) DO reach them, as buttons under a message.',
+  ...REMOTE_TAIL,
 ].join('\n');
 
 /**
@@ -46,7 +64,8 @@ export const REMOTE_QUESTION_UNAVAILABLE_ANSWER = [
  * Returns the remote protocol body for remote-origin runs, else null so the
  * caller omits it from the composed system prompt.
  */
-export function buildRemoteProtocolHint(isRemote: boolean, canSendFiles = false): string | null {
+export function buildRemoteProtocolHint(isRemote: boolean, canSendFiles = false, withButtons = false): string | null {
   if (!isRemote) return null;
-  return canSendFiles ? `${REMOTE_PROTOCOL}\n${REMOTE_SEND_FILE_LINE}` : REMOTE_PROTOCOL;
+  const body = withButtons ? REMOTE_PROTOCOL_WITH_BUTTONS : REMOTE_PROTOCOL;
+  return canSendFiles ? `${body}\n${REMOTE_SEND_FILE_LINE}` : body;
 }

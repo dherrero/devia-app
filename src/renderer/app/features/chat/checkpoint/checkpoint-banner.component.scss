@@ -1,0 +1,17 @@
+:host { display: block; }
+
+.dsm-checkpoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--dv-bor);
+  border-radius: var(--dv-r-md);
+  background: var(--dv-surf-2);
+  font-size: var(--dv-fs-xs);
+}
+.dsm-checkpoint__text { flex: 1 1 16rem; margin: 0; color: var(--dv-fg); }
+.dsm-checkpoint__actions { display: flex; gap: 0.5rem; }
+.dsm-checkpoint__hint { flex: 1 0 100%; color: var(--dv-muted); }

@@ -1,0 +1,15 @@
+<ds-question-card [question]="question()"
+                  (answer)="answer.emit($event)"
+                  (freeform)="freeform.emit()" />
+<div class="orphan-foot" role="note">
+  <p class="orphan-notice">{{ 'orphan_card.notice' | translate }}</p>
+  <button type="button" class="orphan-dismiss" (click)="dismiss.emit()">
+    {{ 'orphan_card.dismiss' | translate }}
+  </button>
+</div>
+@if (isConfirm()) {
+  <p class="orphan-reask">{{ 'orphan_card.confirm_reask' | translate }}</p>
+}
+@if (!resumable()) {
+  <p class="orphan-warning">{{ 'orphan_card.no_resume_warning' | translate }}</p>
+}

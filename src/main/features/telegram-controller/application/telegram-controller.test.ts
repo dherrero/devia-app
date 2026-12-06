@@ -572,3 +572,63 @@ describe('TelegramController', () => {
     });
   });
 });
+
+describe('TelegramController — inline button taps (S-76)', () => {
+  const tap = (chatId: number, data = 'tok123:0:o0'): TelegramUpdate => ({
+    update_id: 7,
+    callback_query: {
+      id: 'cb-1',
+      from: { id: 5, is_bot: false, first_name: 'U' },
+      message: { message_id: 42, date: NOW_SEC + 5, chat: { id: chatId, type: 'private' } },
+      data,
+    },
+  });
+  const run = async (batch: TelegramUpdate[], onCallback?: (cb: unknown) => void) => {
+    const answered: Array<{ id: string; text?: string }> = [];
+    const client = {
+      ...(fakeClient({ username: 'b', batch }) as unknown as Record<string, unknown>),
+      answerCallbackQuery: async (id: string, text?: string) => {
+        answered.push({ id, ...(text !== undefined && { text }) });
+        return true as const;
+      },
+    } as unknown as TelegramClient;
+    const c = new TelegramController({
+      config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
+      emitStatus: vi.fn(),
+      createClient: () => client,
+      now: () => NOW_MS,
+      ...(onCallback !== undefined && { onCallback: (cb) => void onCallback(cb) }),
+    });
+    await c.start();
+    await flush();
+    c.stop();
+    return answered;
+  };
+
+  it('hands a tap from the authorised chat to the callback handler', async () => {
+    const seen: unknown[] = [];
+    await run([tap(999)], (cb) => seen.push(cb));
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ id: 'cb-1', messageId: 42, data: 'tok123:0:o0' });
+  });
+
+  it('drops a tap from any other chat without answering it or reaching the handler', async () => {
+    const seen: unknown[] = [];
+    const answered = await run([tap(1234)], (cb) => seen.push(cb));
+    expect(seen).toEqual([]);
+    expect(answered).toEqual([]);
+  });
+
+  it('drops a tap that carries no data', async () => {
+    const seen: unknown[] = [];
+    const update = tap(999);
+    delete (update.callback_query as { data?: string }).data;
+    await run([update], (cb) => seen.push(cb));
+    expect(seen).toEqual([]);
+  });
+
+  it('only acknowledges the tap when no handler is wired', async () => {
+    const answered = await run([tap(999)]);
+    expect(answered).toEqual([{ id: 'cb-1' }]);
+  });
+});

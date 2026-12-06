@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import type { SafeHtml } from '@angular/platform-browser';
 import { ButtonComponent, DvAiBubbleComponent, IconComponent } from '@devia/ui';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LucideCheck, LucidePlus } from '@lucide/angular';
 import { joinMultiSelectValues } from '../../../../../../../shared/domain/question-ask';
 import type { QuestionAskEvent, QuestionOption, QuestionPrompt } from '../../../../../../types/devia';
@@ -39,6 +39,7 @@ type RenderQuestionPrompt = QuestionPrompt & {
 })
 export class QuestionCardComponent {
   private readonly markdown = inject(MarkdownRendererService);
+  private readonly translate = inject(TranslateService);
   readonly avatarOpenSrc = AVATAR_OPEN;
   readonly avatarBlinkSrc = AVATAR_BLINK;
   readonly avatarSpeakFrames = AVATAR_SPEAK_FRAMES;
@@ -61,8 +62,17 @@ export class QuestionCardComponent {
     return source.map((prompt, index) => {
       const key = `${question.toolUseId}:${prompt.id ?? index}`;
       const rendered = prompt.context ? this.markdown.render(`question:${key}`, prompt.context) : null;
+      // A lone question that shows something to approve (context) but carries no options
+      // would leave the user with only "write your own" (S-66): offer approve / keep planning.
+      const needsDefaults = source.length === 1 && !!prompt.context && !prompt.options?.length;
       return {
         ...prompt,
+        ...(needsDefaults && {
+          options: [
+            { label: this.translate.instant('question_card.default_approve') as string },
+            { label: this.translate.instant('question_card.default_keep_planning') as string },
+          ],
+        }),
         key,
         multiSelect: prompt.multiSelect === true,
         contextHtml: rendered && !rendered.plainTextFallback ? rendered.html : null,

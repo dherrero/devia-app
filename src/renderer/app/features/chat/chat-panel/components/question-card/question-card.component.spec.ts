@@ -33,6 +33,15 @@ describe('QuestionCardComponent', () => {
     expect(el.querySelector('.q-text')?.textContent?.trim()).toBe('Overwrite?');
   });
 
+  it('draws the question inside a card, like the answered record', () => {
+    fixture.componentRef.setInput('question', makeQuestion());
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('.q-card');
+    expect(card).not.toBeNull();
+    expect(card?.querySelector('.q-text')).not.toBeNull();
+    expect(card?.querySelector('.q-opt--freeform')).not.toBeNull();
+  });
+
   it('AC2: renders nothing when question is null', () => {
     fixture.componentRef.setInput('question', null);
     fixture.detectChanges();
@@ -46,6 +55,23 @@ describe('QuestionCardComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.q-opt--freeform')).not.toBeNull();
     expect(el.querySelector('.q-options')).toBeNull();
+  });
+
+  it('S-66: a question with context but no options gets default approve / keep-planning buttons', () => {
+    fixture.componentRef.setInput('question', makeQuestion({ questions: [{ id: 'q1', question: 'Approve?', context: '**Design**' }] }));
+    let answered = '';
+    fixture.componentInstance.answer.subscribe((value) => (answered = value));
+    fixture.detectChanges();
+    const pills = (fixture.nativeElement as HTMLElement).querySelectorAll('.q-options .q-opt');
+    expect(pills.length).toBe(2);
+    (pills[0] as HTMLButtonElement).click();
+    expect(answered).toBe('question_card.default_approve');
+  });
+
+  it('S-66: a plain question without context or options gets no default buttons', () => {
+    fixture.componentRef.setInput('question', makeQuestion({ questions: [{ id: 'q1', question: 'Name?' }] }));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.q-options')).toBeNull();
   });
 
   it('emits freeform when the write-your-own button is clicked', () => {

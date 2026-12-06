@@ -45,6 +45,10 @@ function createMockState() {
     assistantStreams: signal(new Map()),
     workerMessagesFor: () => [],
     pendingQuestions: signal(new Map()),
+    // S-75 — the panel draws orphaned cards; this spec has none.
+    orphanCards: signal(new Map()),
+    openOrphansFor: () => [],
+    hasResumableSession: () => true,
     queue: signal(new Map()),
     gitInfo: signal(null),
     config: signal<{ workspaceRoot?: string } | null>(null),
@@ -105,10 +109,15 @@ const mockApi = {
   listQueue: vi.fn().mockResolvedValue({ items: [], paused: false }),
   setConfig: vi.fn().mockResolvedValue({}),
   getGitDiff: vi.fn().mockResolvedValue({ hasChanges: false, files: [] }),
+  onCardAnswered: () => undefined,
   onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => {
     emitUiTool = cb;
   },
   sendUiToolResult,
+  // S-70: the checkpoint state service subscribes on construction.
+  onCheckpointSuggested: vi.fn(),
+  onSessionReset: vi.fn(),
+  decideCheckpoint: vi.fn().mockResolvedValue({ suggest: false, contextPercent: null }),
 };
 
 describe('ChatPanelComponent — request_review routing (S-25 F2.3)', () => {

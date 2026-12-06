@@ -103,7 +103,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `auto-update` | electron-updater wiring | [auto-update](docs/features/auto-update.md) |
 | `code-graph` | S-44: own code graph, `devia-code-graph` server, `/graph` view | [code-graph](docs/features/code-graph.md) |
 | `code-mode` | S-50: sandboxed scripts over the user's MCP servers | [code-mode](docs/features/code-mode.md) |
-| `telegram-controller` | Telegram remote control, UI-tool policy for remote runs, file relay | [telegram-controller](docs/features/telegram-controller.md) |
+| `telegram-controller` | Telegram remote control, UI-tool policy for remote runs, `ask_user`/`confirm`/`assign_agents` cards as inline buttons (S-76), file relay | [telegram-controller](docs/features/telegram-controller.md) |
 
 Cross-cutting capabilities: [run-modes](docs/features/run-modes.md), [auto-continue](docs/features/auto-continue.md), [session-stats](docs/features/session-stats.md), [session-handoff](docs/features/session-handoff.md), [split-view](docs/features/split-view.md), [chat-ui](docs/features/chat-ui.md), [settings](docs/features/settings.md).
 
@@ -116,6 +116,7 @@ The renderer is a **single-page Angular 21 app** with no NgModules, no RxJS (exc
 Key services:
 
 - `AppStateService` — central signals store: config, chats, assistantStreams, pendingQuestions, gitInfo, projects, queue. Implements `OnDestroy` for timer cleanup.
+- Orphaned cards (S-75): when a run dies by `question_timeout` (a blocking card — ask_user, confirm, pick, plan_approve, request_review — unanswered for 5 min) the agent still stops, but the card is NOT dropped. `AppStateService.orphanCards` keeps it (`shared/domain/orphan-card.ts`); it is saved with the session as a `kind: 'pending_card'` message (split from the thread on load, written after it on save, only while `open`). Answering goes through `AppStateService.answerOrphan` with the pane's own send: a new instruction on the same session (`--resume` via the stored `agentSessionId`), never the dead run's rendezvous. Other cancel reasons (`user`, `idle`, `guard`) still drop the cards. UI: `ds-orphan-card` wraps `ds-question-card`.
 - `ElectronApiService` — typed wrapper over `window.devia`. Only service that touches the bridge.
 - `I18nService` — language switching via @ngx-translate.
 
