@@ -101,6 +101,18 @@ export function registerMemoryIpc(ctx: FeatureContext, deps: MemoryIpcDeps): voi
     return deps.approval.reject(scope, projectPath, Array.isArray(ids) ? (ids as string[]) : []);
   });
 
+  // S-74: approve or discard session summaries an agent wrote under the gate.
+  ctx.ipc.handle(IPC.memorySessionReview, (_e, args: unknown) => {
+    const none = { done: [] as string[], missing: [] as string[] };
+    if (args === null || typeof args !== 'object') return none;
+    const { scope, projectPath } = pendingTarget(args);
+    const { items, action } = args as { items?: unknown; action?: unknown };
+    if ((scope === 'project' && !projectPath) || !Array.isArray(items) || (action !== 'approve' && action !== 'discard')) return none;
+    const result = deps.approval.reviewSummaries(scope, projectPath, items as Array<{ id: string; endedAt?: number }>, action);
+    refresh(scope, projectPath);
+    return result;
+  });
+
   ctx.ipc.handle(IPC.memoryDetectEngram, (): EngramDetectionResult => detect.execute());
 
   ctx.ipc.handle(IPC.memoryImportEngram, async (): Promise<ImportEngramResult> => {

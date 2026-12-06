@@ -1,7 +1,7 @@
 # Memory approval queue
 
 Status: implemented (queue, approval use case, Settings list and switch; only tested with fakes, never with a real agent run)
-Verified: c2b9111096cb4c9672bd1b1ab63c1141bed34e06
+Verified: 6a99b8e9b37fa0d26d7c436c8fdca43db0c9d3cb
 
 ## Purpose
 
@@ -16,7 +16,8 @@ What an agent "learns" does not enter the memory every agent recalls until the u
 - The user decides in Settings > Memory (`MemoryApprovalUseCase`, IPC `memory:pending-list|pending-approve|pending-reject`): approve, edit and approve (re-validated with the same caps) or reject, one by one or by selection. Approving saves through `MemoryUseCase.save` with the proposal's ORIGINAL agent, type, project, scope and topic key; if a live observation owns the topic key the list says "approving replaces <title>" first.
 - Audit log entries `memory-approval:approved` and `memory-approval:rejected` (agent `devia`, counts only, none for zero); never a title or content.
 - A 2 s poll of the known pending files (`PendingWatcher`) emits `memory:pending-changed { scope }` when another process wrote one; the renderer re-lists and toasts once per increase (`AppStateService`), never with content.
-- Not gated, on purpose: `mem_session_summary`, `mem_save_prompt`, Devia's own auto-capture and checkpoints, engram import, and what the user adds by hand.
+- Session summaries (S-74): with the gate on, a summary an agent writes through `mem_session_summary` is stored with `unreviewed: true` (`memory-tools.ts`, `MemoryUseCase.sessionSummary`). The automatic prompt recall (`MemoryUseCase.recall`, which passes `includeUnreviewed: false`) and the cross-agent handoff source (`recentSessionSummary`) never include it. The agent can read it back with `mem_context`, where every text carries a fixed `[UNREVIEWED ...]` warning (in `sessions[].summary` and in `recentSummaries`). Settings > Memory marks it, shows its WHOLE text (not a clamped snippet) and offers Approve (clears the flag) or Discard (deletes), one by one or for all unreviewed; a decision binds to the version listed (`endedAt`), so text an agent rewrote after it was shown is refused as stale (`memory:session-review`, `MemoryApprovalUseCase.reviewSummaries`; audit `memory-approval:summary-approved|summary-discarded`, counts only). Only an unreviewed id can be touched. An update of the same session re-marks it. Devia's own summaries (auto, handoff, checkpoint) and every pre-existing one are not flagged.
+- Not gated, on purpose: `mem_save_prompt`, Devia's own auto-capture and checkpoints, engram import, and what the user adds by hand.
 
 ## Does NOT
 
@@ -26,7 +27,10 @@ What an agent "learns" does not enter the memory every agent recalls until the u
 - Does NOT audit the proposal itself (`proposed`): the MCP server process has no audit log.
 - Does NOT notify through Telegram.
 - Does NOT show a diff against the entry an approval replaces (only its title and the topic key); an edit that the main process refuses stays open with a message.
-- Does NOT gate `mem_session_summary` (the MAIN known limit, found in the security review): an agent-written summary is recalled by `mem_context` and by the system-prompt recall of the next runs, and an agent can overwrite another session's summary by `session_id`. It stays direct by decision (the Devia Method closes every session with it); it is only bounded to 16 KiB, and `mem_save_prompt` to 8 KiB (prompts are not read by any recall path). Gating summaries too is a possible follow-up.
+- Does NOT queue `mem_session_summary` like `mem_save` (the Devia Method closes every session with it): an agent-written summary is STORED, but marked `unreviewed` (S-74, below) so it stays out of the prompt injection; it is bounded to 16 KiB, and `mem_save_prompt` to 8 KiB (prompts are not read by any recall path). An agent can still overwrite another session's summary by `session_id` (the content is then unreviewed again, but history is lost); limiting the session an agent can write is a possible follow-up.
+- Does NOT hand the previous agent's rich summary to the next agent in a cross-agent handoff until it is approved (`recentSessionSummary` excludes unreviewed): the handoff falls back to its other source.
+- Does NOT flag the handoff records and checkpoint briefs Devia writes (found in the S-74 review): they enter the prompt recall as ordinary summaries and carry agent-influenced text (the chat tail and the compressed handoff summary; kanban titles and the branch name). Out of scope here, a possible follow-up.
+- Does NOT keep the mark across a downgrade or an old `devia-memory` process spawned before the upgrade: those write and save without the flag. The Settings list shows only the newest 10 sessions (`CONTEXT_SESSION_LIMIT`), so older unreviewed ones stay out of the prompt but out of sight until newer ones are decided.
 - Does NOT cover what Devia itself writes from agent output at the end of a run (the auto summary, checkpoints, handoffs): they are not agent tool calls.
 - Does NOT stop an agent from filling the 200-slot queue with junk (the legitimate ones then hear "queue full") or from causing one toast per increase; the toast only follows the selected project.
 
@@ -61,7 +65,7 @@ IPC `memory:pending-list`, `memory:pending-approve`, `memory:pending-reject`; ev
 
 ## Tests
 
-`src/shared/domain/memory-approval.test.ts`, `pending-store.test.ts`, `pending-watcher.test.ts`, `memory-tools.approval.test.ts`, `memory-mcp-injector.test.ts`, `fs-config-repository.memory-approval.test.ts`, `memory-approval.use-case.test.ts`, `memory.ipc.pending.test.ts`, `settings-memory-section.pending.spec.ts`, `app-state.memory-pending.spec.ts`.
+`src/shared/domain/memory-approval.test.ts`, `pending-store.test.ts`, `pending-watcher.test.ts`, `memory-tools.approval.test.ts`, `memory-mcp-injector.test.ts`, `fs-config-repository.memory-approval.test.ts`, `memory-approval.use-case.test.ts` (including the summary review), `memory.use-case.test.ts` (unreviewed summaries), `memory.ipc.pending.test.ts`, `settings-memory-section.pending.spec.ts`, `app-state.memory-pending.spec.ts`.
 
 ## Unverified
 

@@ -160,6 +160,32 @@ export class SettingsMemorySectionComponent implements OnInit {
     });
   }
 
+  // ── Unreviewed agent session summaries (S-74) ─────────────────────────────
+  readonly unreviewedSessionCount = computed(() => this.memorySessions().filter((s) => s.unreviewed === true).length);
+
+  async reviewSession(s: MemorySession, action: 'approve' | 'discard'): Promise<void> {
+    await this.reviewSessions([s], action);
+  }
+
+  /** Every summary the list shows as unreviewed, never a reviewed one. */
+  async reviewAllSessions(action: 'approve' | 'discard'): Promise<void> {
+    await this.reviewSessions(this.memorySessions().filter((s) => s.unreviewed === true), action);
+  }
+
+  /** A decision binds to the version shown (`endedAt`): text an agent rewrote since is refused as stale and the list reloads. */
+  private async reviewSessions(sessions: MemorySession[], action: 'approve' | 'discard'): Promise<void> {
+    if (sessions.length === 0) return;
+    try {
+      await this.api.memorySessionReview({
+        ...this.memoryScopeArgs(),
+        items: sessions.map((s) => ({ id: s.id, ...(s.endedAt !== undefined && { endedAt: s.endedAt }) })),
+        action,
+      });
+    } finally {
+      await this.loadMemoryItems();
+    }
+  }
+
   async approvePending(p: MemoryPendingView): Promise<void> {
     await this.decide(() => this.api.memoryPendingApprove({ ...this.memoryScopeArgs(), items: [{ id: p.id }] }));
   }

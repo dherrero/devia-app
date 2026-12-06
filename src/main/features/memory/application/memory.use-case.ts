@@ -62,6 +62,11 @@ export interface ContextOpts {
    * pre-injection path passes `false` to keep the recalled feed curated.
    */
   includeAuto?: boolean;
+  /**
+   * S-74: include agent summaries the user has not approved. Defaults to true (Settings
+   * and the agent's explicit `mem_context` see them); the automatic prompt recall passes false.
+   */
+  includeUnreviewed?: boolean;
 }
 
 export interface SessionSummaryOpts {
@@ -77,6 +82,8 @@ export interface SessionSummaryOpts {
   agentId?: string;
   /** 'handoff' appends a standalone record that the upsert path never merges (S-2 F2.2). */
   kind?: 'handoff';
+  /** S-74: an agent wrote this under the approval gate; it stays out of the prompt recall. */
+  unreviewed?: boolean;
 }
 
 export interface SavePromptOpts {
@@ -218,6 +225,7 @@ export class MemoryUseCase {
   context(opts?: ContextOpts): ContextResult {
     const scope = opts?.scope ?? 'project';
     const includeAuto = opts?.includeAuto ?? true;
+    const includeUnreviewed = opts?.includeUnreviewed ?? true;
     const doc = this.store.load(scope, opts?.projectPath);
 
     // E-DSK-13 #5: filter auto-captured sessions BEFORE the recency limit so the
@@ -225,6 +233,7 @@ export class MemoryUseCase {
     // auto entries would push every agent-authored summary out of the top N.
     const sessions = doc.sessions
       .filter((s) => includeAuto || s.auto !== true)
+      .filter((s) => includeUnreviewed || s.unreviewed !== true)
       .slice()
       .sort((a, b) => b.startedAt - a.startedAt)
       .slice(0, MemoryUseCase.CONTEXT_SESSION_LIMIT);
@@ -264,6 +273,7 @@ export class MemoryUseCase {
     const summaries = this.context({
       scope,
       includeAuto: false,
+      includeUnreviewed: false,
       ...(projectPath !== undefined && { projectPath }),
     }).recentSummaries.slice(0, summaryLimit);
 
@@ -324,6 +334,7 @@ export class MemoryUseCase {
         endedAt: now,
         summary: opts.content,
         ...(opts.auto !== undefined && { auto: opts.auto }),
+        ...(opts.unreviewed === true && { unreviewed: true as const }),
         ...(opts.agentId !== undefined && { agentId: opts.agentId }),
         ...(projectPath !== undefined && { projectPath }),
       });
@@ -337,9 +348,27 @@ export class MemoryUseCase {
       endedAt: now,
       summary: opts.content,
       ...(opts.auto !== undefined && { auto: opts.auto }),
+      ...(opts.unreviewed === true && { unreviewed: true as const }),
       ...(opts.agentId !== undefined && { agentId: opts.agentId }),
       ...(projectPath !== undefined && { projectPath }),
     });
+  }
+
+  /** S-74: approve (clears the flag) or discard (deletes) agent summaries the user is shown. */
+  reviewSessions(
+    scope: MemoryScope,
+    projectPath: string | undefined,
+    items: Array<{ id: string; endedAt?: number }>,
+    action: 'approve' | 'discard',
+  ): { done: string[]; missing: string[] } {
+    const wanted = Array.isArray(items)
+      ? items
+          .filter((i) => i !== null && typeof i === 'object' && typeof i.id === 'string')
+          .map((i) => ({ id: i.id, ...(typeof i.endedAt === 'number' && { endedAt: i.endedAt }) }))
+          .slice(0, 200)
+      : [];
+    if (wanted.length === 0) return { done: [], missing: [] };
+    return this.store.reviewSessions(scope, projectPath, wanted, action);
   }
 
   // ── recentSessionSummary (S-2 F3.4) ────────────────────────────────────────
@@ -363,6 +392,7 @@ export class MemoryUseCase {
         s.sessionId === opts.sessionId &&
         s.agentId === opts.agentId &&
         s.kind !== 'handoff' &&
+        s.unreviewed !== true &&
         typeof s.summary === 'string' && s.summary.length > 0 &&
         now - (s.endedAt ?? s.startedAt) <= opts.maxAgeMs,
       )
