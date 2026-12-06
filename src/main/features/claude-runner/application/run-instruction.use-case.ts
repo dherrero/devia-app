@@ -1,7 +1,7 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { AgentRunHandlers, HarnessCatalog, ProcessHandle, ProcessTrackingRegistry } from '../domain/ports';
+import type { AgentRunHandlers, AnswerSource, HarnessCatalog, ProcessHandle, ProcessTrackingRegistry } from '../domain/ports';
 import type {
   AttachmentEnricher,
   ConfigRepository,
@@ -56,6 +56,7 @@ import {
 } from '../../../../shared/domain/ui-tools-policy';
 import { isWorkerRunKey, type AssignQuestion } from '../../../../shared/domain/cross-agent';
 import type { AssignAgentsInput } from '../../../../shared/domain/ui-tools';
+import type { RemoteCard } from '../../../../shared/domain/remote-card';
 import { normalizeCrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
 import { shouldOfferDualReview } from '../../../../shared/domain/dual-review';
 import type { McpServerRegistry } from '../../mcp';
@@ -189,14 +190,22 @@ export interface RunInstructionHandlers {
     expectsAnswer: boolean,
   ): void;
   /**
-   * S-56 T12: a REMOTE run's `devia_assign_agents` needs the user to choose,
-   * but there is no card to click: the relay asks the question as text and
-   * answers back through the gateway.
+   * S-77: a card shown on both surfaces was answered by one of them; the other
+   * must close its copy without answering.
    */
-  onRemoteAssign?(
+  onCardAnswered?(callId: string, runId: RunId, by: AnswerSource, answer: string): void;
+  /**
+   * S-76: a REMOTE run raised a blocking card (`ask_user`, `confirm`,
+   * `assign_agents`) that nobody can click: the relay (Telegram) shows `card` as
+   * buttons and answers back through the gateway. `assign` is only set for
+   * `assign_agents`, so a relay without buttons can still ask it as text.
+   */
+  onRemoteAsk?(
     callId: string,
-    ask: { question: AssignQuestion; mainAgentId: string },
+    tool: UiToolName,
+    card: RemoteCard,
     runId: RunId,
+    assign?: { question: AssignQuestion; mainAgentId: string },
   ): void;
   /**
    * Called when Claude emits a `tool_result` for a file-editing tool
@@ -886,6 +895,9 @@ export class RunInstructionUseCase {
       crossAgentCfg.enabled
       && this.deps.assignAgents !== undefined
       && (this.deps.usableAgentCount?.() ?? 0) >= 2;
+    // S-76: a chat run is offered the cards a tap can answer only while the relay is connected
+    // (it is what draws the buttons); otherwise it keeps asking in plain text.
+    const canRemoteCards = isRemote && (this.deps.remoteRelayConnected?.() ?? false);
     const uiCandidate = wiredUiTools(
       resolveAdvertisedUiTools({
         mode: requestedMode,
@@ -896,6 +908,7 @@ export class RunInstructionUseCase {
         ...(canSpawnAgents && { canSpawnAgents: true }),
         ...(canDualReview && { canDualReview: true }),
         ...(canAssignAgents && { canAssignAgents: true }),
+        ...(canRemoteCards && { canRemoteCards: true }),
         // `devia_skill` serves both skills and sub-agents.
         hasSkills: skills.length > 0 || subagents.length > 0 || kit !== null,
         canSendFiles,
@@ -1013,7 +1026,11 @@ export class RunInstructionUseCase {
     // S-32: the "send it as a file" bullet only when a file can really leave this
     // run — via the tool, or via `outbox/` (which plan mode cannot write).
     const filesReachable = canSendFiles && (uiAdvertised.includes('send_file') || requestedMode !== 'plan');
-    const remoteHint = buildRemoteProtocolHint(isRemote, filesReachable);
+    const remoteHint = buildRemoteProtocolHint(
+      isRemote,
+      filesReachable,
+      canRemoteCards && uiAdvertised.includes('ask_user'),
+    );
     // S-25: the inverse of announcing the tools — for every capability this run
     // does NOT have, the agent still has to know how to get there in plain text
     // instead of guessing or going silent.
@@ -1059,7 +1076,7 @@ export class RunInstructionUseCase {
     const allBodies = orderedBodies(promptBodies);
     // Built here (not earlier) because the baseline only offers the tools this
     // run actually got.
-    const baseline = buildSystemPrompt(tech, { advertised: uiAdvertised });
+    const baseline = buildSystemPrompt(tech, { advertised: uiAdvertised, remote: isRemote });
     const systemPrompt = composeSystemPrompt(baseline, allBodies);
     if (def.systemPromptStrategy === 'unsupported') {
       console.warn(
@@ -1078,13 +1095,14 @@ export class RunInstructionUseCase {
     if (mapper.freezesSystemPrompt) {
       const { stable, turn } = splitBodies(promptBodies, { firstTurn: isFirstTurnOfSession });
       promptForMapper = composeSystemPrompt(buildSystemPrompt(tech, { advertised: [] }), stable);
-      const uiToolsLine = buildUiToolsHint(uiAdvertised);
+      const uiToolsLine = buildUiToolsHint(uiAdvertised, { remote: isRemote });
       const facts: TurnFacts = {
         channel: isRemote ? 'telegram' : 'desktop',
         mode: requestedMode,
         cwd,
         isolatedWorktree: cwd !== cwdResult.resolvedPath,
         uiTools: uiAdvertised,
+        ...(isRemote && uiAdvertised.includes('ask_user') && { remoteCards: true }),
       };
       const block = renderTurnContext(facts, [...(uiToolsLine ? [uiToolsLine] : []), ...turn]);
       const hash = hashTurnContext(block);
@@ -1212,6 +1230,8 @@ export class RunInstructionUseCase {
       uiDir,
       mode: capabilities.mode,
       isRemote,
+      // S-77: a desktop run also puts its cards in the chat while the relay is connected.
+      ...(!isRemote && (this.deps.remoteRelayConnected?.() ?? false) && { fanOut: true }),
       advertised: uiAdvertised,
       files: fileGate,
       timeoutMs: QUESTION_TIMEOUT_MS,
@@ -1542,7 +1562,8 @@ export class RunInstructionUseCase {
     const trackedHandle: ProcessHandle = {
       kill: (reason?: CancelReason) => handle.kill(reason),
       // The renderer's answer to ANY card arrives here as a string.
-      writeToolResult: (toolUseId: string, content: string): void => interaction.answer(toolUseId, content),
+      writeToolResult: (toolUseId: string, content: string, source?: AnswerSource): void =>
+        interaction.answer(toolUseId, content, source),
     };
     this.deps.registry.attachProcess(identity, trackedHandle, runId);
   }

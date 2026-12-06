@@ -25,6 +25,8 @@ export interface TurnFacts {
   readonly isolatedWorktree: boolean;
   /** The `devia-ui` tools this turn really has, in delivery order. */
   readonly uiTools: readonly UiToolName[];
+  /** Telegram only: the chat draws `ask_user` and `confirm` as buttons (S-76). */
+  readonly remoteCards?: boolean;
 }
 
 export const TURN_CONTEXT_PREAMBLE =
@@ -38,6 +40,10 @@ const CHANNEL_LINE: Record<TurnChannel, string> = {
   telegram: 'Telegram chat relay (the user reads on a phone and cannot see cards)',
 };
 
+/** S-76: the same chat when it can draw buttons. */
+const TELEGRAM_BUTTONS_LINE =
+  'Telegram chat relay (the user reads on a phone; `devia_ask_user` and `devia_confirm` reach them as buttons, other cards are not shown)';
+
 export function renderTurnContext(facts: TurnFacts, segments: readonly string[]): string {
   const tools = facts.uiTools.length > 0 ? facts.uiTools.map(uiToolPublicName).join(', ') : 'none';
   const lines = [
@@ -45,7 +51,7 @@ export function renderTurnContext(facts: TurnFacts, segments: readonly string[])
     TURN_CONTEXT_PREAMBLE,
     '',
     '## Current facts',
-    `- Channel: ${CHANNEL_LINE[facts.channel]}`,
+    `- Channel: ${facts.channel === 'telegram' && facts.remoteCards === true ? TELEGRAM_BUTTONS_LINE : CHANNEL_LINE[facts.channel]}`,
     `- Mode: ${facts.mode}`,
     `- Working directory: ${facts.cwd}${facts.isolatedWorktree ? ' (isolated session worktree)' : ''}`,
     `- Devia UI tools available this turn: ${tools}`,

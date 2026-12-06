@@ -67,6 +67,7 @@ import type {
   TerminalDataEvent,
   TerminalExitEvent,
   QuestionAskEvent,
+  CardAnsweredEvent,
   UiToolRequestEvent,
   DiffSnapshotEvent,
   AgentsDetectedEvent,
@@ -490,6 +491,8 @@ export interface DeviaBridge {
   // AskUserQuestion multi-turn protocol (TS-CLI-05)
   onQuestionAsk(cb: (e: QuestionAskEvent) => void): void;
   questionAnswer(project: string, toolUseId: string, answer: string): Promise<void>;
+  /** S-77: the chat answered a card the desktop was also showing. */
+  onCardAnswered(cb: (e: CardAnsweredEvent) => void): void;
 
   // devia-ui interface tools (S-25)
   onUiToolRequest(cb: (e: UiToolRequestEvent) => void): void;

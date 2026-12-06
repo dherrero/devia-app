@@ -368,9 +368,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     projects: registry,
   });
   const remoteShellRunner = createShellRunner(config);
-  const telegramBuilt = buildTelegramControllerFeature({
-    config,
-    onMessage: createCommandRouter({
+  const commandRouter = createCommandRouter({
       gateway: runGateway,
       runModes,
       activeProject: new ConfigActiveProjectStore(config),
@@ -439,7 +437,16 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       mirrorDesktop: () => config.get().remoteControl.mirrorDesktop === true,
       // Telegram `/use <proyecto>` → the renderer switches to that project.
       onActiveProjectChange: (project) => send('remoteControl:select-project', { project }),
-    }),
+      // S-76: blocking cards of a Telegram run are drawn as inline buttons.
+      cards: {
+        send: (text, keyboard) => telegramBuilt.controller.sendCard(text, keyboard),
+        edit: (messageId, text, keyboard) => telegramBuilt.controller.editCard(messageId, text, keyboard),
+      },
+  });
+  const telegramBuilt = buildTelegramControllerFeature({
+    config,
+    onMessage: commandRouter,
+    onCallback: (cb) => commandRouter.handleCallback(cb),
   });
 
   // S-56: workers of other agents for the Devia Method loop. Off by default (config);

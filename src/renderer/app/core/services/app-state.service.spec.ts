@@ -53,6 +53,7 @@ const mockApi: Partial<ElectronApiService> = {
   onTerminalData: noop as any,
   onTerminalExit: noop as any,
   onQuestionAsk: noop as any,
+  onCardAnswered: noop as any,
   onDiffSnapshot: noop as any,
   onAgentsDetected: noop as any,
   onSkillRegistryChanged: noop as any,
@@ -1282,6 +1283,7 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
   let service: AppStateService;
   let fireProcessEnd: ((e: ProcessEndEvent) => void) | null = null;
   let fireQuestionAsk: ((e: QuestionAskEvent) => void) | null = null;
+  let fireCardAnswered: ((e: { project: string; callId: string; by: 'remote'; answer: string }) => void) | null = null;
 
   const PROJECT = '/ws/project-orphan';
 
@@ -1292,6 +1294,8 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
       (cb: (e: ProcessEndEvent) => void) => { fireProcessEnd = cb; };
     (mockApi as Record<string, unknown>)['onQuestionAsk'] =
       (cb: (e: QuestionAskEvent) => void) => { fireQuestionAsk = cb; };
+    (mockApi as Record<string, unknown>)['onCardAnswered'] =
+      (cb: (e: { project: string; callId: string; by: 'remote'; answer: string }) => void) => { fireCardAnswered = cb; };
 
     await TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
@@ -1304,6 +1308,35 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     service = TestBed.inject(AppStateService);
     service['wireBridgeEvents']();
     fireQuestionAsk!({ project: PROJECT, toolUseId: 'q1', question: 'Which branch?' });
+  });
+
+  it('S-77: a question answered from Telegram closes the desktop card and is not an orphan', () => {
+    fireCardAnswered!({ project: PROJECT, callId: 'q1', by: 'remote', answer: 'main' });
+    expect(service.pendingQuestions().has(PROJECT)).toBe(false);
+    expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
+  });
+
+  it('S-77: an answered-elsewhere event for another question leaves the card alone', () => {
+    fireCardAnswered!({ project: PROJECT, callId: 'other', by: 'remote', answer: 'main' });
+    expect(service.pendingQuestions().get(PROJECT)?.toolUseId).toBe('q1');
+  });
+
+  it('S-77: the Telegram answer is written into the transcript exactly like a desktop answer', () => {
+    const ASK = 'mcp__devia-ui__devia_ask_user';
+    service['assistantStreams'].set(new Map([[PROJECT, makeAssistantMsg({
+      streaming: true,
+      runId: 'run-1',
+      toolCalls: [{ id: 'q1', name: ASK, input: { question: 'Which branch?' } }],
+    } as Partial<ChatMessage>)]]));
+    fireCardAnswered!({ project: PROJECT, callId: 'q1', by: 'remote', answer: 'main' });
+    const stream = service['assistantStreams']().get(PROJECT);
+    expect(stream?.toolCalls?.[0]?.result).toBe('main');
+    expect(service.pendingQuestions().has(PROJECT)).toBe(false);
+  });
+
+  it('S-77: with no live stream the card still closes and nothing throws', () => {
+    expect(() => fireCardAnswered!({ project: PROJECT, callId: 'q1', by: 'remote', answer: 'main' })).not.toThrow();
+    expect(service.pendingQuestions().has(PROJECT)).toBe(false);
   });
 
   it('keeps the pending question as an open orphan card on question_timeout', () => {

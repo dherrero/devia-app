@@ -164,6 +164,8 @@ export const IPC = {
   // AskUserQuestion — multi-turn stdin protocol (TS-CLI-05)
   questionAsk:     'question:ask',
   questionAnswer:  'question:answer',
+  // S-77: a card shown on the desktop AND in the chat was answered from the chat.
+  cardAnswered:    'card:answered',
 
   // devia-ui interface tools (S-25). One generic pair for every tool; the
   // question card keeps its own channels above for back-compat.

@@ -74,6 +74,7 @@ describe('UiToolHostComponent (S-25 F2.0/F2.2)', () => {
         {
           provide: ElectronApiService,
           useValue: {
+            onCardAnswered: () => undefined,
             onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => {
               emit = cb;
             },
@@ -365,7 +366,7 @@ describe('UiToolHostComponent - fresh session option', () => {
         { provide: AppStateService, useValue: { appendPlanMessage, upsertTodoMessage: vi.fn(), runningPaths: signal<ReadonlySet<string>>(new Set()) } },
         {
           provide: ElectronApiService,
-          useValue: { onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint },
+          useValue: { onCardAnswered: () => undefined, onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint },
         },
       ],
     });
@@ -405,7 +406,7 @@ describe('UiToolHostComponent - fresh session option', () => {
       providers: [
         UiToolsService,
         { provide: AppStateService, useValue: { appendPlanMessage, upsertTodoMessage: vi.fn(), runningPaths: signal<ReadonlySet<string>>(new Set()) } },
-        { provide: ElectronApiService, useValue: { onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint } },
+        { provide: ElectronApiService, useValue: { onCardAnswered: () => undefined, onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint } },
       ],
     });
     TestBed.inject(UiToolsService);
@@ -436,7 +437,7 @@ describe('UiToolHostComponent - fresh session option', () => {
         providers: [
           UiToolsService,
           { provide: AppStateService, useValue: { appendPlanMessage, upsertTodoMessage: vi.fn(), runningPaths: signal<ReadonlySet<string>>(new Set()) } },
-          { provide: ElectronApiService, useValue: { onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint } },
+          { provide: ElectronApiService, useValue: { onCardAnswered: () => undefined, onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => { emit = cb; }, sendUiToolResult, decideCheckpoint } },
         ],
       });
       TestBed.inject(UiToolsService);

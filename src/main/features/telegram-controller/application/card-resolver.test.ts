@@ -1,0 +1,329 @@
+import { describe, it, expect, vi } from 'vitest';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard } from '../../../../shared/domain/remote-card';
+import { buildAssignQuestion, parseAssignReply } from '../../../../shared/domain/cross-agent';
+import type { InlineKeyboard } from '../infrastructure/telegram-client';
+import {
+  ANSWERED_ON_DESKTOP_SUFFIX,
+  EXPIRED_SUFFIX,
+  INACTIVE_TEXT,
+  createCardResolver,
+  type IncomingCallback,
+} from './card-resolver';
+
+function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean } = {}) {
+  const sent: Array<{ text: string; keyboard: InlineKeyboard }> = [];
+  const edits: Array<{ id: number; text: string; keyboard?: InlineKeyboard }> = [];
+  const said: string[] = [];
+  const answers: Array<{ project: string; callId: string; answer: string }> = [];
+  let nextId = 100;
+  const resolver = createCardResolver({
+    gateway: {
+      answerTool: (project, callId, answer) => {
+        answers.push({ project, callId, answer });
+        return opts.deliver ?? true;
+      },
+    },
+    ...(opts.cards !== false && {
+      cards: {
+        send: async (text: string, keyboard: InlineKeyboard) => {
+          if (opts.sendFails) throw new Error('boom');
+          sent.push({ text, keyboard });
+          return nextId++;
+        },
+        edit: async (id: number, text: string, keyboard?: InlineKeyboard) => {
+          edits.push({ id, text, ...(keyboard !== undefined && { keyboard }) });
+        },
+      },
+    }),
+    say: async (_project, text) => {
+      said.push(text);
+    },
+  });
+  const tap = (messageId: number, data: string): { cb: IncomingCallback; toasts: Array<string | undefined> } => {
+    const toasts: Array<string | undefined> = [];
+    return { cb: { id: 'cb', messageId, data, answer: async (t) => void toasts.push(t) }, toasts };
+  };
+  const dataOf = (row: number, sentIndex = 0): string => sent[sentIndex]?.keyboard[row]?.[0]?.callback_data ?? '';
+  return { resolver, sent, edits, said, answers, tap, dataOf };
+}
+
+const two = buildAskUserCard({ questions: [{ question: '¿Cuál?', options: [{ label: 'A' }, { label: 'B' }] }] });
+const REQ = { project: 'proj', callId: 'call-1', tool: 'ask_user' as const };
+
+describe('card resolver — buttons', () => {
+  it('sends the card with a keyboard and answers the run with the tapped option, then edits the message', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    expect(t.sent).toHaveLength(1);
+    const { cb } = t.tap(100, t.dataOf(1));
+    await t.resolver.handleCallback(cb);
+    expect(t.answers).toEqual([{ project: 'proj', callId: 'call-1', answer: 'B' }]);
+    expect(t.edits.at(-1)).toMatchObject({ id: 100 });
+    expect(t.edits.at(-1)?.keyboard).toBeUndefined();
+    expect(t.edits.at(-1)?.text).toContain('✔ B');
+  });
+
+  it('ignores a tap from a message that does not hold this card', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    const { cb, toasts } = t.tap(999, t.dataOf(0));
+    await t.resolver.handleCallback(cb);
+    expect(t.answers).toEqual([]);
+    expect(toasts).toEqual([INACTIVE_TEXT]);
+  });
+
+  it('answers once on a double tap', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    const data = t.dataOf(0);
+    await Promise.all([t.resolver.handleCallback(t.tap(100, data).cb), t.resolver.handleCallback(t.tap(100, data).cb)]);
+    expect(t.answers).toHaveLength(1);
+  });
+
+  it('says the question is no longer active for an unknown or expired token', async () => {
+    const t = setup();
+    const { cb, toasts } = t.tap(100, 'zzzzzz:0:o0');
+    await t.resolver.handleCallback(cb);
+    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(t.answers).toEqual([]);
+  });
+
+  it('ignores garbage callback data', async () => {
+    const t = setup();
+    const { cb, toasts } = t.tap(100, 'not ours');
+    await t.resolver.handleCallback(cb);
+    expect(toasts).toEqual([INACTIVE_TEXT]);
+  });
+
+  it('resolves two pending cards independently', async () => {
+    const t = setup();
+    await t.resolver.present({ project: 'proj', callId: 'call-1', tool: 'ask_user', card: two });
+    await t.resolver.present({ project: 'proj', callId: 'call-2', tool: 'ask_user', card: two });
+    await t.resolver.handleCallback(t.tap(101, t.dataOf(0, 1)).cb);
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(1, 0)).cb);
+    expect(t.answers).toEqual([
+      { project: 'proj', callId: 'call-2', answer: 'A' },
+      { project: 'proj', callId: 'call-1', answer: 'B' },
+    ]);
+  });
+
+  it('multiSelect toggles marks and Submit joins the selected answers', async () => {
+    const t = setup();
+    const card = buildAskUserCard({ questions: [{ question: '¿Cuáles?', multiSelect: true, options: [{ label: 'A' }, { label: 'B' }, { label: 'C' }] }] });
+    await t.resolver.present({ ...REQ, card });
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(2)).cb);
+    expect(t.edits.at(-1)?.keyboard?.[0]?.[0]?.text).toBe('✅ A');
+    const submit = t.sent[0]?.keyboard.find((r) => r[0]?.text.includes('Enviar'))?.[0]?.callback_data ?? '';
+    await t.resolver.handleCallback(t.tap(100, submit).cb);
+    expect(t.answers).toEqual([{ project: 'proj', callId: 'call-1', answer: 'A, C' }]);
+  });
+
+  it('Submit with nothing selected asks for a selection and answers nothing', async () => {
+    const t = setup();
+    const card = buildAskUserCard({ questions: [{ question: '¿Cuáles?', multiSelect: true, options: [{ label: 'A' }] }] });
+    await t.resolver.present({ ...REQ, card });
+    const submit = t.sent[0]?.keyboard.find((r) => r[0]?.text.includes('Enviar'))?.[0]?.callback_data ?? '';
+    const { cb, toasts } = t.tap(100, submit);
+    await t.resolver.handleCallback(cb);
+    expect(t.answers).toEqual([]);
+    expect(toasts[0]).toMatch(/al menos una/);
+  });
+
+  it('"Otra…" makes the next typed message the answer', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    const other = t.sent[0]?.keyboard.at(-1)?.[0]?.callback_data ?? '';
+    await t.resolver.handleCallback(t.tap(100, other).cb);
+    expect(await t.resolver.takeText('proj', 'una tercera vía')).toBe(true);
+    expect(t.answers).toEqual([{ project: 'proj', callId: 'call-1', answer: 'una tercera vía' }]);
+  });
+
+  it('does not consume typed text when nothing is waiting for it', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    expect(await t.resolver.takeText('proj', 'hola')).toBe(false);
+  });
+
+  it('asks several questions one after another on the same message and answers once at the end', async () => {
+    const t = setup();
+    const card = buildAskUserCard({
+      questions: [
+        { question: 'uno', options: [{ label: 'x' }] },
+        { header: 'Dos', question: 'dos', options: [{ label: 'y' }] },
+      ],
+    });
+    await t.resolver.present({ ...REQ, card });
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
+    expect(t.answers).toEqual([]);
+    const next = t.edits.at(-1)?.keyboard?.[0]?.[0]?.callback_data ?? '';
+    await t.resolver.handleCallback(t.tap(100, next).cb);
+    expect(t.answers).toEqual([{ project: 'proj', callId: 'call-1', answer: 'uno: x\nDos: y' }]);
+  });
+
+  it('a stale button of a previous step is rejected', async () => {
+    const t = setup();
+    const card = buildAskUserCard({ questions: [{ question: 'uno', options: [{ label: 'x' }] }, { question: 'dos', options: [{ label: 'y' }] }] });
+    await t.resolver.present({ ...REQ, card });
+    const first = t.dataOf(0);
+    await t.resolver.handleCallback(t.tap(100, first).cb);
+    const { cb, toasts } = t.tap(100, first);
+    await t.resolver.handleCallback(cb);
+    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(t.answers).toEqual([]);
+  });
+
+  it('a confirmation answers with the exact desktop strings and "always" only from its own button', async () => {
+    const t = setup();
+    const card = buildConfirmCard({ action: 'git push' }, true);
+    await t.resolver.present({ project: 'proj', callId: 'c1', tool: 'confirm', card });
+    const rows = t.sent[0]?.keyboard ?? [];
+    expect(rows.map((r) => r[0]?.text)).toEqual(['✅ Sí', '✅ Sí, siempre', '❌ No']);
+    await t.resolver.handleCallback(t.tap(100, rows[0]?.[0]?.callback_data ?? '').cb);
+    expect(t.answers[0]?.answer).toContain('CONFIRMED');
+    expect(t.answers[0]?.answer).not.toContain('always allow');
+  });
+
+  it('a question without options is asked as text and the next line answers it', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: buildAskUserCard('¿Cómo lo llamamos?') });
+    expect(t.sent[0]?.text).toContain('Escribe tu respuesta');
+    expect(await t.resolver.takeText('proj', 'Devia')).toBe(true);
+    expect(t.answers[0]?.answer).toBe('Devia');
+  });
+
+  it('tells the user when the agent is no longer waiting', async () => {
+    const t = setup({ deliver: false });
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
+    expect(t.said.at(-1)).toMatch(/ya no está esperando/);
+    expect(t.edits.at(-1)?.text).toContain(EXPIRED_SUFFIX);
+  });
+});
+
+describe('card resolver — assign_agents', () => {
+  it('asks one step per role and answers with the "n. key" lines parseAssignReply reads', async () => {
+    const t = setup();
+    const question = buildAssignQuestion(['implementer', 'reviewer'], ['claude', 'pi'], 'claude');
+    await t.resolver.present({ project: 'proj', callId: 'a1', tool: 'assign_agents', card: buildAssignCard(question, 'claude') });
+    expect(t.sent[0]?.text).toContain('(1/2)');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
+    expect(t.answers).toEqual([]);
+    const second = t.edits.at(-1)?.keyboard?.[0]?.[0]?.callback_data ?? '';
+    await t.resolver.handleCallback(t.tap(100, second).cb);
+    const answer = t.answers[0]?.answer ?? '';
+    expect(answer).toBe('1. b\n2. a');
+    expect(parseAssignReply(answer, question).ok).toBe(true);
+  });
+});
+
+describe('card resolver — expiry', () => {
+  it('edits pending cards to "Caducada" and rejects later taps', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.expire('proj');
+    expect(t.edits.at(-1)?.text).toContain(EXPIRED_SUFFIX);
+    expect(t.edits.at(-1)?.keyboard).toBeUndefined();
+    const { cb, toasts } = t.tap(100, t.dataOf(0));
+    await t.resolver.handleCallback(cb);
+    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(t.answers).toEqual([]);
+  });
+
+  it('leaves the cards of other projects alone', async () => {
+    const t = setup();
+    await t.resolver.present({ project: 'other', callId: 'x', tool: 'ask_user', card: two });
+    await t.resolver.expire('proj');
+    expect(t.edits).toEqual([]);
+  });
+});
+
+describe('card resolver — answered on the desktop (S-77)', () => {
+  it('edits the card to "Respondida en Devia", removes the buttons and rejects a later tap', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.settleAnswered('proj', 'call-1');
+    expect(t.edits.at(-1)?.text).toContain(ANSWERED_ON_DESKTOP_SUFFIX);
+    expect(t.edits.at(-1)?.keyboard).toBeUndefined();
+    const { cb, toasts } = t.tap(100, t.dataOf(0));
+    await t.resolver.handleCallback(cb);
+    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(t.answers).toEqual([]);
+  });
+
+  it('tells a text-mode chat the same thing, and a typed answer afterwards is not consumed', async () => {
+    const t = setup({ cards: false });
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.settleAnswered('proj', 'call-1');
+    expect(t.said.at(-1)).toBe(ANSWERED_ON_DESKTOP_SUFFIX);
+    expect(await t.resolver.takeText('proj', '1')).toBe(false);
+  });
+
+  it('ignores a call it does not know, or one that belongs to another project', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.settleAnswered('proj', 'ghost');
+    await t.resolver.settleAnswered('other', 'call-1');
+    expect(t.edits).toEqual([]);
+  });
+
+  it('a typed answer reaches a waiting card even when the chat is on another project', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: buildAskUserCard('¿Cómo lo llamamos?') });
+    expect(await t.resolver.takeText('another-active-project', 'Devia')).toBe(true);
+    expect(t.answers).toEqual([{ project: 'proj', callId: 'call-1', answer: 'Devia' }]);
+  });
+});
+
+describe('card resolver — text fallback', () => {
+  it('asks as a numbered list when there is no transport, and a number answers', async () => {
+    const t = setup({ cards: false });
+    await t.resolver.present({ ...REQ, card: two });
+    expect(t.said[0]).toContain('1. A');
+    expect(t.said[0]).toContain('2. B');
+    expect(await t.resolver.takeText('proj', '2')).toBe(true);
+    expect(t.answers).toEqual([{ project: 'proj', callId: 'call-1', answer: 'B' }]);
+  });
+
+  it('falls back to text when sending the keyboard fails, and the run is not left hanging', async () => {
+    const t = setup({ sendFails: true });
+    await t.resolver.present({ ...REQ, card: two });
+    expect(t.said[0]).toContain('1. A');
+    expect(await t.resolver.takeText('proj', '1')).toBe(true);
+    expect(t.answers[0]?.answer).toBe('A');
+  });
+
+  it('accepts free text as the answer when the question allows it', async () => {
+    const t = setup({ cards: false });
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.takeText('proj', 'otra cosa');
+    expect(t.answers[0]?.answer).toBe('otra cosa');
+  });
+
+  it('re-asks when a confirmation gets something that is not a number', async () => {
+    const t = setup({ cards: false });
+    await t.resolver.present({ project: 'proj', callId: 'c1', tool: 'confirm', card: buildConfirmCard({ action: 'x' }, false) });
+    expect(await t.resolver.takeText('proj', 'quizá')).toBe(true);
+    expect(t.answers).toEqual([]);
+    expect(t.said.at(-1)).toContain('No entendí');
+    await t.resolver.takeText('proj', '2');
+    expect(t.answers[0]?.answer).toContain('REFUSED');
+  });
+
+  it('unknown numbers do not answer a multi-choice question', async () => {
+    const t = setup({ cards: false });
+    const card = buildAskUserCard({ questions: [{ question: 'q', options: [{ label: 'A' }] }] });
+    await t.resolver.present({ ...REQ, card });
+    await t.resolver.takeText('proj', '7');
+    expect(t.answers[0]?.answer).toBe('7');
+  });
+});
+
+describe('card resolver — misc', () => {
+  it('present ignores a card with no steps', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: { tool: 'ask_user', steps: [] } });
+    expect(t.sent).toEqual([]);
+    expect(vi.isMockFunction(t.resolver.present)).toBe(false);
+  });
+});

@@ -54,6 +54,14 @@ const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
 const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual', 'assign_agents'];
 
 /**
+ * S-76: when the chat relay can draw inline buttons, a remote run also gets the
+ * cards a single tap can answer. `plan_approve`, `request_review` and `pick`
+ * stay withheld: each needs the desktop (switch the run mode, open the diff,
+ * browse files), so a button could only pretend to answer them.
+ */
+const REMOTE_CARD_ALLOWED: readonly UiToolName[] = ['ask_user', 'confirm'];
+
+/**
  * A cross-agent worker (S-56) has nobody at the keyboard: nobody will click a
  * card of a worker, so every tool that waits for a person is withheld. It keeps
  * the checklist and the skill index, which need no one.
@@ -99,6 +107,12 @@ export interface UiToolPolicyInput {
    * agents to choose between. Opt-in: absent means OFF.
    */
   canAssignAgents?: boolean;
+  /**
+   * The relay can draw inline buttons (S-76), so a remote run may be offered
+   * `ask_user` and `confirm`. Opt-in: absent means OFF, and a remote run then
+   * advertises exactly what it did before.
+   */
+  canRemoteCards?: boolean;
 }
 
 /**
@@ -115,7 +129,13 @@ export function resolveAdvertisedUiTools(input: UiToolPolicyInput): UiToolName[]
   const out: UiToolName[] = [];
   for (const name of UI_TOOL_NAMES) {
     if (!base.has(name)) continue;
-    if (input.isRemote && !REMOTE_ALLOWED.includes(name)) continue;
+    if (
+      input.isRemote &&
+      !REMOTE_ALLOWED.includes(name) &&
+      !(input.canRemoteCards === true && REMOTE_CARD_ALLOWED.includes(name))
+    ) {
+      continue;
+    }
     if (input.isWorker === true && !WORKER_ALLOWED.includes(name)) continue;
     if (input.preferences?.[name] === false) continue;
     if (name === 'skill' && input.hasSkills === false) continue;

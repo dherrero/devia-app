@@ -1945,6 +1945,48 @@ describe('RunInstructionUseCase — devia_send_file (S-32)', () => {
     expect(seen.args.includes('--send-roots')).toBe(offered);
   });
 
+  it.each([
+    ['remote run, relay connected', true, 'remote', true],
+    ['remote run, no relay', false, 'remote', false],
+    ['desktop run, relay connected', true, 'renderer', false],
+  ] as const)('S-76: %s → ask_user and confirm offered: %s', (_label, connected, origin, offered) => {
+    const { seen } = argvOf({ config: projectConfig(), remoteRelayConnected: () => connected }, origin);
+    expect(seen.tools.includes('ask_user')).toBe(origin === 'renderer' || offered);
+    expect(seen.tools.includes('confirm')).toBe(origin === 'renderer' || offered);
+    expect(seen.tools.includes('plan_approve')).toBe(false);
+    expect(seen.tools.includes('request_review')).toBe(origin === 'renderer');
+    expect(seen.tools.includes('pick')).toBe(origin === 'renderer');
+  });
+
+  /** What Claude (frozen system prompt) is told THIS turn: the per-turn context block. */
+  function turnContextOf(connected: boolean): string {
+    const h = build({ id: 'claude', name: 'Claude Code' }, {
+      config: projectConfig(),
+      remoteRelayConnected: () => connected,
+      uiMcpServer: (dir, tools, harness) => injector.serverConfig(dir, tools, harness),
+    });
+    const prepare = vi.spyOn(h.mappers.forDef(h.def), 'prepareRun');
+    h.uc.execute('proj-a', 'do thing', [], makeHandlers(), 'apply', [], 'remote', false);
+    return prepare.mock.calls[0]?.[0]?.turnContext ?? '';
+  }
+
+  it('S-76: a Telegram run with buttons is told so, and never gets the desktop mandate', () => {
+    const block = turnContextOf(true);
+    expect(block).toContain('Remote session — Telegram chat relay');
+    expect(block).toContain('reach them as buttons');
+    expect(block).toContain('devia_ask_user');
+    expect(block).not.toContain('devia-ask-user-protocol');
+    expect(block).not.toMatch(/cannot see or click/);
+  });
+
+  it('S-76: a Telegram run without a relay keeps the plain-text protocol', () => {
+    const block = turnContextOf(false);
+    expect(block).toMatch(/cannot see or click/);
+    expect(block).toContain('cannot see cards');
+    expect(block).not.toContain('as buttons');
+    expect(block).toContain('No multiple-choice tool');
+  });
+
   it('a run without relay keeps the tool set and argv byte-identical', () => {
     const without = argvOf({ config: projectConfig() }, 'renderer').seen;
     const disconnected = argvOf({ config: projectConfig({ mirrorDesktop: true }), remoteRelayConnected: () => false }, 'renderer').seen;

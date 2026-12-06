@@ -1,6 +1,7 @@
 import type {
   ProcessHandle,
   ProcessTrackingRegistry,
+  AnswerSource,
 } from '../domain/ports';
 import type { ProjectRecord } from '../../../shared/ports';
 import type { RunId } from '../../../../shared/domain/agent';
@@ -176,10 +177,10 @@ export class InMemoryProjectRegistry implements ProcessTrackingRegistry {
     }
   }
 
-  writeToolResult(projectPath: string, toolUseId: string, content: string): void {
+  writeToolResult(projectPath: string, toolUseId: string, content: string, source?: AnswerSource): void {
     const record = this.internal(projectPath);
     if (!record?.handle) return;
-    record.handle.writeToolResult?.(toolUseId, content);
+    record.handle.writeToolResult?.(toolUseId, content, source);
   }
 
   /**

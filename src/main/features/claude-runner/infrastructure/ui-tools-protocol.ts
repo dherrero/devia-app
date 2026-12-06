@@ -16,7 +16,8 @@ import { missingUiCapabilities } from '../../../../shared/domain/ui-tools-policy
  * S-46: the rule is not a suggestion. It is written to be unmistakable (XML tag,
  * capitals, bold) and it carries its own revocation, so a Claude session that
  * moves to Telegram does not keep obeying it from an older turn. The block only
- * exists for runs that were delivered `ask_user`, which a remote run never is.
+ * exists for DESKTOP runs that were delivered `ask_user`; a Telegram run gets
+ * `REMOTE_ASK_USER_LINE` instead (S-76).
  */
 const ASK_USER_MANDATE = [
   `<${ASK_USER_MANDATE_TAG} priority="mandatory" enforcement="strict">`,
@@ -28,6 +29,15 @@ const ASK_USER_MANDATE = [
   '- **THIS RULE APPLIES ONLY WHILE THIS RUN OFFERS `devia_ask_user` AND THE USER IS ON THE DEVIA DESKTOP APP. IF A LATER DEVIA BLOCK SAYS THE CHANNEL IS TELEGRAM OR THE TOOL IS NOT AVAILABLE, THIS RULE IS VOID.**',
   `</${ASK_USER_MANDATE_TAG}>`,
 ].join('\n');
+
+/**
+ * S-76: what a TELEGRAM run is told about `devia_ask_user`. Deliberately NOT the
+ * mandate above: that block is a desktop rule (S-46) and must never appear in a
+ * chat run, so it carries none of its tags and none of the machinery keyed on
+ * them. Here the tool is an option, not an order.
+ */
+const REMOTE_ASK_USER_LINE =
+  'In this Telegram chat `devia_ask_user` reaches the user as buttons under your message: use it for a choice between options (2 to 4 options, a short question; anything the user must read goes in your reply, not in the buttons). `devia_confirm` works the same way for destructive actions. If a reasonable default exists, you may still take it and state the assumption.';
 
 /**
  * One line per tool: WHEN to reach for it, not how. The JSON schema already
@@ -96,11 +106,16 @@ const FALLBACK_FOOTER = [
 ].join('\n');
 
 /** Announcement of the tools this run actually got. Null when it got none. */
-export function buildUiToolsHint(advertised: readonly UiToolName[]): string | null {
+export function buildUiToolsHint(
+  advertised: readonly UiToolName[],
+  opts: { remote?: boolean } = {},
+): string | null {
   // The mandate is a block of its own (S-46); the other tools stay one paragraph.
+  // A chat run never gets the mandate (S-46 rule 3): it gets the remote line instead.
   const lines = advertised.filter((name) => name !== 'ask_user').map((name) => TOOL_LINES[name]).filter(Boolean);
+  const askBlock = opts.remote === true ? REMOTE_ASK_USER_LINE : ASK_USER_MANDATE;
   const parts = [
-    ...(advertised.includes('ask_user') ? [ASK_USER_MANDATE] : []),
+    ...(advertised.includes('ask_user') ? [askBlock] : []),
     ...(lines.length > 0 ? [lines.join(' ')] : []),
   ];
   return parts.length > 0 ? parts.join('\n\n') : null;

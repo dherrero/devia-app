@@ -90,6 +90,45 @@ describe('resolveAdvertisedUiTools — assign_agents (S-56 T9)', () => {
   });
 });
 
+describe('resolveAdvertisedUiTools — remote cards as buttons (S-76)', () => {
+  const remote = { mode: 'apply', isRemote: true, delivered: true } as const;
+
+  it('is opt-in: a remote run without button support keeps the old set', () => {
+    expect(resolveAdvertisedUiTools(remote)).not.toContain('ask_user');
+    expect(resolveAdvertisedUiTools(remote)).not.toContain('confirm');
+  });
+
+  it('offers ask_user and confirm once the relay can draw buttons', () => {
+    const tools = resolveAdvertisedUiTools({ ...remote, canRemoteCards: true });
+    expect(tools).toContain('ask_user');
+    expect(tools).toContain('confirm');
+  });
+
+  it('still withholds the cards a tap cannot answer: plan approval, diff review and file picks', () => {
+    for (const mode of ['plan', 'apply', 'apply-yolo'] as const) {
+      const tools = resolveAdvertisedUiTools({ ...remote, mode, canRemoteCards: true });
+      expect(tools).not.toContain('plan_approve');
+      expect(tools).not.toContain('request_review');
+      expect(tools).not.toContain('pick');
+    }
+  });
+
+  it('does not offer confirm in plan mode, and can be narrowed by the user preference', () => {
+    expect(resolveAdvertisedUiTools({ ...remote, mode: 'plan', canRemoteCards: true })).toEqual(['ask_user', 'todo', 'skill']);
+    expect(
+      resolveAdvertisedUiTools({ ...remote, canRemoteCards: true, preferences: { ask_user: false } }),
+    ).not.toContain('ask_user');
+  });
+
+  it('never widens a desktop run', () => {
+    expect(resolveAdvertisedUiTools({ ...base, canRemoteCards: true })).toEqual(resolveAdvertisedUiTools(base));
+  });
+
+  it('never offers them to a worker', () => {
+    expect(resolveAdvertisedUiTools({ ...remote, canRemoteCards: true, isWorker: true })).toEqual(['todo', 'skill']);
+  });
+});
+
 describe('resolveAdvertisedUiTools — cross-agent workers (S-56)', () => {
   const worker = { mode: 'apply', isRemote: false, delivered: true, isWorker: true } as const;
 

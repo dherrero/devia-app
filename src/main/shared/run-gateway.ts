@@ -6,6 +6,8 @@ import type { CancelReason } from '../../shared/domain/agent-event';
 import type { SendInstructionResult } from '../../shared/domain/queue';
 import type { RunMode } from '../../shared/domain/run-capabilities';
 import type { AssignQuestion, WorkerRun } from '../../shared/domain/cross-agent';
+import type { RemoteCard } from '../../shared/domain/remote-card';
+import type { UiToolName } from '../../shared/domain/ui-tools';
 
 /**
  * In-process bridge between the claude-runner and other main-process consumers
@@ -131,17 +133,32 @@ export interface RunFileRejectedEvent {
   source: RunFileSource;
 }
 /**
- * S-56 T12: the agent of a REMOTE run asked the user which agent runs each
- * role. The relay shows the question as text; the user's reply goes back
- * through {@link RunGateway.answerTool}.
+ * S-76: the agent of a REMOTE run raised a blocking card (`ask_user`, `confirm`,
+ * `assign_agents`). The relay draws `card` as buttons; the user's answer goes
+ * back through {@link RunGateway.answerTool}. `assign` is set only for
+ * `assign_agents` (S-56 T12) so a relay without buttons can ask it as text.
  */
 export interface RunAskEvent {
   type: 'ask';
   project: string;
   runId?: RunId;
   callId: string;
-  question: AssignQuestion;
-  mainAgentId: string;
+  tool: UiToolName;
+  card: RemoteCard;
+  assign?: { question: AssignQuestion; mainAgentId: string };
+}
+
+/**
+ * S-77: a card that lives on the desktop AND in the chat was answered by `by`.
+ * The relay closes its copy when the desktop answered; the renderer closes its
+ * own when the chat did.
+ */
+export interface RunAnsweredEvent {
+  type: 'answered';
+  project: string;
+  runId?: RunId;
+  callId: string;
+  by: 'desktop' | 'remote';
 }
 
 /** S-56 T12: a cross-agent worker of `project`'s controller changed state. */
@@ -182,6 +199,7 @@ export type RunGatewayEvent =
   | RunFileEvent
   | RunFileRejectedEvent
   | RunAskEvent
+  | RunAnsweredEvent
   | RunWorkerEvent
   | RunCheckpointEvent
   | RunGuardEvent;
