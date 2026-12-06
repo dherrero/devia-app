@@ -27,7 +27,8 @@ import { isForeignEvent } from '../../../../shared/domain/agent';
 import { parseWorkerRunKey, type WorkerRun } from '../../../../shared/domain/cross-agent';
 import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shared/domain/chat';
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
-import type { OrphanCard } from '../../../../shared/domain/orphan-card';
+import { frameOrphanAnswer, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
+import { extractSessionIdentity } from '../../../../shared/domain/session';
 import { planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
   appendAgentEvent,
@@ -136,6 +137,59 @@ export class AppStateService implements OnDestroy {
     const fresh = cards.filter((c) => !current.some((o) => o.callId === c.callId));
     if (fresh.length === 0) return;
     next.set(key, [...current, ...fresh]);
+    this._orphanCards.set(next);
+  }
+
+  /** The cards of a session still waiting for the user. */
+  openOrphansFor(key: SessionKey): OrphanCard[] {
+    return (this._orphanCards().get(key) ?? []).filter((c) => c.status === 'open');
+  }
+
+  /** True when the thread holds a native agent session id, so answering resumes it instead of starting afresh. */
+  hasResumableSession(key: SessionKey): boolean {
+    return extractSessionIdentity(this.chats().get(key) ?? []).agentSessionId !== undefined;
+  }
+
+  /**
+   * Answer an orphaned card: the agent is gone, so the answer goes out as a new
+   * instruction on the same session (`send` is the pane's own send, which knows
+   * the run mode and run key). The card is marked answered BEFORE sending, so a
+   * second click or a composer reply cannot send it twice; a failed send reopens
+   * it. False when nothing was sent.
+   */
+  async answerOrphan(
+    key: SessionKey,
+    callId: string,
+    answer: string,
+    send: (framed: string) => Promise<unknown>,
+  ): Promise<boolean> {
+    const card = this.openOrphansFor(key).find((c) => c.callId === callId);
+    if (!card || this.isRunning(key)) return false;
+    this.setOrphanStatus(key, callId, 'answered');
+    const framed = frameOrphanAnswer(card, answer, {
+      prefix: this.translate.instant('orphan_card.reply_prefix'),
+      confirmNote: this.translate.instant('orphan_card.confirm_reask'),
+    });
+    try {
+      await send(framed);
+      return true;
+    } catch (err) {
+      console.error('[answerOrphan] failed:', err);
+      this.setOrphanStatus(key, callId, 'open');
+      return false;
+    }
+  }
+
+  /** Discard an orphaned card without telling the agent anything. */
+  dismissOrphan(key: SessionKey, callId: string): void {
+    this.setOrphanStatus(key, callId, 'dismissed');
+  }
+
+  private setOrphanStatus(key: SessionKey, callId: string, status: OrphanCardStatus): void {
+    const current = this._orphanCards().get(key);
+    if (!current?.some((c) => c.callId === callId)) return;
+    const next = new Map(this._orphanCards());
+    next.set(key, current.map((c) => (c.callId === callId ? { ...c, status } : c)));
     this._orphanCards.set(next);
   }
 

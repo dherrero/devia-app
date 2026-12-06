@@ -1328,6 +1328,82 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     expect(msg?.cancelReason).toBe('question_timeout');
   });
 
+  describe('answering an orphan', () => {
+    const questionAnswer = vi.fn();
+    const sendUiToolResult = vi.fn();
+
+    beforeEach(() => {
+      questionAnswer.mockReset();
+      sendUiToolResult.mockReset();
+      (mockApi as Record<string, unknown>)['questionAnswer'] = questionAnswer;
+      (mockApi as Record<string, unknown>)['sendUiToolResult'] = sendUiToolResult;
+      fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
+    });
+
+    it('sends the framed answer once through the resume callback and never touches the dead run', async () => {
+      const send = vi.fn().mockResolvedValue(undefined);
+      await expect(service.answerOrphan(PROJECT, 'q1', 'main', send)).resolves.toBe(true);
+      expect(send).toHaveBeenCalledOnce();
+      expect(send.mock.calls[0][0]).toContain('Which branch?');
+      expect(send.mock.calls[0][0]).toContain('main');
+      expect(questionAnswer).not.toHaveBeenCalled();
+      expect(sendUiToolResult).not.toHaveBeenCalled();
+      expect(service.orphanCards().get(PROJECT)?.[0].status).toBe('answered');
+    });
+
+    it('a second answer to the same card sends nothing', async () => {
+      const send = vi.fn().mockResolvedValue(undefined);
+      await service.answerOrphan(PROJECT, 'q1', 'main', send);
+      await expect(service.answerOrphan(PROJECT, 'q1', 'again', send)).resolves.toBe(false);
+      expect(send).toHaveBeenCalledOnce();
+    });
+
+    it('two answers fired together send only one', async () => {
+      const send = vi.fn().mockResolvedValue(undefined);
+      const [a, b] = await Promise.all([
+        service.answerOrphan(PROJECT, 'q1', 'one', send),
+        service.answerOrphan(PROJECT, 'q1', 'two', send),
+      ]);
+      expect([a, b].filter(Boolean)).toHaveLength(1);
+      expect(send).toHaveBeenCalledOnce();
+    });
+
+    it('waits while another run is active on the session and leaves the card open', async () => {
+      service.runningPaths.set(new Set([PROJECT]));
+      const send = vi.fn();
+      await expect(service.answerOrphan(PROJECT, 'q1', 'main', send)).resolves.toBe(false);
+      expect(send).not.toHaveBeenCalled();
+      expect(service.orphanCards().get(PROJECT)?.[0].status).toBe('open');
+    });
+
+    it('reopens the card when the resume fails', async () => {
+      const send = vi.fn().mockRejectedValue(new Error('boom'));
+      await expect(service.answerOrphan(PROJECT, 'q1', 'main', send)).resolves.toBe(false);
+      expect(service.orphanCards().get(PROJECT)?.[0].status).toBe('open');
+    });
+
+    it('dismissing marks the card dismissed and sends nothing', () => {
+      service.dismissOrphan(PROJECT, 'q1');
+      expect(service.orphanCards().get(PROJECT)?.[0].status).toBe('dismissed');
+      expect(questionAnswer).not.toHaveBeenCalled();
+    });
+
+    it('openOrphansFor lists only open cards', async () => {
+      expect(service.openOrphansFor(PROJECT)).toHaveLength(1);
+      service.dismissOrphan(PROJECT, 'q1');
+      expect(service.openOrphansFor(PROJECT)).toHaveLength(0);
+    });
+
+    it('hasResumableSession reads the agentSessionId from the thread', () => {
+      expect(service.hasResumableSession(PROJECT)).toBe(false);
+      service.addMessage(PROJECT, {
+        id: 'a1', role: 'assistant', text: 'x',
+        events: [{ kind: 'session_started', agentSessionId: 'abc' }],
+      } as ChatMessage);
+      expect(service.hasResumableSession(PROJECT)).toBe(true);
+    });
+  });
+
   it('flags the session as timed out so UI-tool cards can be orphaned too', () => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
     expect(service.questionTimedOut().has(PROJECT)).toBe(true);
