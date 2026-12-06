@@ -1404,6 +1404,68 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     });
   });
 
+  describe('persistence of orphans', () => {
+    const saveChat = vi.fn().mockResolvedValue(true);
+    const pendingCard = (callId: string, status: string) => ({
+      kind: 'pending_card', id: `orphan-${callId}`, callId, tool: 'ask_user',
+      input: {}, question: `Q ${callId}`, status, createdAt: 1,
+    });
+
+    beforeEach(() => {
+      saveChat.mockClear();
+      (mockApi as Record<string, unknown>)['saveChat'] = saveChat;
+      fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
+    });
+
+    it('writes open orphans into the saved messages, after the thread, and keeps them out of the live thread', async () => {
+      await service.flushSave(PROJECT);
+      const saved = saveChat.mock.calls[0][1] as { kind?: string; callId?: string }[];
+      expect(saved.at(-1)).toMatchObject({ kind: 'pending_card', callId: 'q1', status: 'open' });
+      expect((service.chats().get(PROJECT) ?? []).some((m) => (m as { kind?: string }).kind === 'pending_card')).toBe(false);
+    });
+
+    it('does not write answered or dismissed orphans', async () => {
+      await service.answerOrphan(PROJECT, 'q1', 'main', () => Promise.resolve());
+      await service.flushSave(PROJECT);
+      const saved = saveChat.mock.calls[0][1] as { kind?: string }[];
+      expect(saved.some((m) => m.kind === 'pending_card')).toBe(false);
+    });
+
+    it('restores open orphans from a loaded session and keeps them out of the thread', () => {
+      service.loadSessionIntoKey('/ws/other', [
+        { id: 'a', role: 'assistant', text: 'hi' } as ChatMessage,
+        pendingCard('p1', 'open') as unknown as ChatMessage,
+        pendingCard('p2', 'answered') as unknown as ChatMessage,
+        pendingCard('p3', 'dismissed') as unknown as ChatMessage,
+      ]);
+      expect(service.openOrphansFor('/ws/other').map((c) => c.callId)).toEqual(['p1']);
+      expect(service.chats().get('/ws/other')?.map((m) => m.id)).toEqual(['a']);
+    });
+
+    it('replaces the orphans of a key when another session is loaded into it', () => {
+      service.loadSessionIntoKey(PROJECT, [{ id: 'a', role: 'assistant', text: 'hi' } as ChatMessage]);
+      expect(service.openOrphansFor(PROJECT)).toHaveLength(0);
+    });
+
+    it('dismissing schedules a save so the card is not restored next time', async () => {
+      vi.useFakeTimers();
+      try {
+        service.dismissOrphan(PROJECT, 'q1');
+        await vi.advanceTimersByTimeAsync(600);
+        expect(saveChat).toHaveBeenCalled();
+        const saved = saveChat.mock.calls.at(-1)![1] as { kind?: string }[];
+        expect(saved.some((m) => m.kind === 'pending_card')).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a session reset drops the orphans', () => {
+      service.clearChat(PROJECT);
+      expect(service.openOrphansFor(PROJECT)).toHaveLength(0);
+    });
+  });
+
   it('flags the session as timed out so UI-tool cards can be orphaned too', () => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
     expect(service.questionTimedOut().has(PROJECT)).toBe(true);

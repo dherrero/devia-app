@@ -27,7 +27,7 @@ import { isForeignEvent } from '../../../../shared/domain/agent';
 import { parseWorkerRunKey, type WorkerRun } from '../../../../shared/domain/cross-agent';
 import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shared/domain/chat';
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
-import { frameOrphanAnswer, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
+import { frameOrphanAnswer, isOrphanCard, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
 import { extractSessionIdentity } from '../../../../shared/domain/session';
 import { planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
@@ -138,6 +138,15 @@ export class AppStateService implements OnDestroy {
     if (fresh.length === 0) return;
     next.set(key, [...current, ...fresh]);
     this._orphanCards.set(next);
+    this.scheduleSave(key);
+  }
+
+  /** Replace a session's orphans with the open ones read back from its saved messages. */
+  private restoreOrphans(key: SessionKey, orphans: readonly OrphanCard[]): void {
+    const next = new Map(this._orphanCards());
+    if (orphans.length > 0) next.set(key, [...orphans]);
+    else if (!next.delete(key)) return;
+    this._orphanCards.set(next);
   }
 
   /** The cards of a session still waiting for the user. */
@@ -191,6 +200,7 @@ export class AppStateService implements OnDestroy {
     const next = new Map(this._orphanCards());
     next.set(key, current.map((c) => (c.callId === callId ? { ...c, status } : c)));
     this._orphanCards.set(next);
+    this.scheduleSave(key);
   }
 
   acknowledgeQuestionTimeout(key: SessionKey): void {
@@ -807,8 +817,11 @@ export class AppStateService implements OnDestroy {
     try {
       const loaded = await this.api.loadChats() as Record<string, ChatMessage[]>;
       const map = new Map<string, ChatMessage[]>();
-      for (const [projectPath, messages] of Object.entries(loaded ?? {})) {
-        if (Array.isArray(messages) && messages.length > 0) {
+      for (const [projectPath, saved] of Object.entries(loaded ?? {})) {
+        // S-75: orphaned cards travel in the saved messages; they are not part of the thread.
+        const { thread: messages, orphans } = splitOrphans(Array.isArray(saved) ? saved : []);
+        this.restoreOrphans(projectPath, orphans);
+        if (messages.length > 0) {
           // REV-AGENT-CORE-002: when a message carries a valid persisted event
           // log, rebuild the compacted fields from it so the bubble renders
           // deterministically. Falls back to the existing compacted shape
@@ -1111,6 +1124,7 @@ export class AppStateService implements OnDestroy {
     // doesn't show the previous session's context/cost until the next save.
     const stats = new Map(this.sessionStats());
     if (stats.delete(project)) this.sessionStats.set(stats);
+    this.restoreOrphans(project, []);
   }
 
   /** Wipe the visible thread for a reset session: clear the in-memory chat,
@@ -1263,6 +1277,8 @@ export class AppStateService implements OnDestroy {
   private persistChat(sessionKey: SessionKey, messages: unknown[], stats: SessionStats): Promise<true> {
     const target = this.sessionPersistence.get(sessionKey);
     const runMode = this.runMode(sessionKey);
+    // S-75: cards still waiting for the user are saved after the thread (answered or dismissed ones are not).
+    messages = [...messages, ...this.openOrphansFor(sessionKey)];
     return target
       ? this.api.saveChatAs(target.baseProject, target.sessionId, messages, stats, target.workdir, target.worktreeBranch, runMode)
       : this.api.saveChat(sessionKey, messages, stats, runMode);
@@ -1548,9 +1564,11 @@ export class AppStateService implements OnDestroy {
   /** Load a switched/adopted session's transcript into a live-state key. */
   loadSessionIntoKey(key: SessionKey, messages: ChatMessage[], stats?: SessionStats, runMode?: RunMode): void {
     this.restoreRunMode(key, runMode);
+    const { thread, orphans } = splitOrphans(messages);
+    this.restoreOrphans(key, orphans);
     const map = new Map(this.chats());
     // T-680: only when no run is live on this key — a streaming turn is not an interrupted one.
-    map.set(key, this.markInterruptedTail(messages, key));
+    map.set(key, this.markInterruptedTail(thread, key));
     this.chats.set(map);
     const statsMap = new Map(this.sessionStats());
     if (stats) statsMap.set(key, stats);
@@ -2473,4 +2491,18 @@ export function transcriptQuestionId(stream: ChatMessage, toolUseId: string): st
     if (call && isAskUserTool(call.name) && call.result === undefined) return call.id;
   }
   return toolUseId;
+}
+
+/** Separates the saved orphaned cards (S-75) from the chat thread they were saved with. */
+function splitOrphans(saved: readonly unknown[]): { thread: ChatMessage[]; orphans: OrphanCard[] } {
+  const thread: ChatMessage[] = [];
+  const orphans: OrphanCard[] = [];
+  for (const m of saved) {
+    if (isOrphanCard(m)) {
+      if (m.status === 'open') orphans.push(m);
+    } else {
+      thread.push(m as ChatMessage);
+    }
+  }
+  return { thread, orphans };
 }
