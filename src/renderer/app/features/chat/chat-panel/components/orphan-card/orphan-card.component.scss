@@ -1,0 +1,35 @@
+:host { display: block; }
+
+.orphan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+
+.orphan-notice,
+.orphan-warning,
+.orphan-reask {
+  margin: 0;
+  font-size: var(--dv-fs-sm);
+  line-height: 1.4;
+  color: var(--dv-muted);
+}
+
+.orphan-warning,
+.orphan-reask {
+  color: var(--dv-warn);
+}
+
+.orphan-dismiss {
+  align-self: flex-end;
+  padding: 0.25rem 0.625rem;
+  border: 0.5px solid var(--dv-bor);
+  border-radius: var(--dv-r-lg);
+  background: transparent;
+  color: var(--dv-muted);
+  font-size: var(--dv-fs-xs);
+  cursor: pointer;
+}
+
+.orphan-dismiss:hover { background: var(--dv-surf); }

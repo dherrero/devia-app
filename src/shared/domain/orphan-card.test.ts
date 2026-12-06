@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameOrphanAnswer, isOrphanCard, openOrphanCards, orphanQuestionText, type OrphanCard } from './orphan-card';
+import { frameOrphanAnswer, isOrphanCard, openOrphanCards, orphanQuestionText, orphanToQuestionEvent, type OrphanCard } from './orphan-card';
 
 const labels = { prefix: 'Answer to your question', confirmNote: 'The action is requested again.' };
 
@@ -55,5 +55,49 @@ describe('orphan-card', () => {
     expect(orphanQuestionText('pick', { prompt: 'Choose a file' })).toBe('Choose a file');
     expect(orphanQuestionText('request_review', {})).toBe('request_review');
     expect(orphanQuestionText('pick', null)).toBe('pick');
+  });
+
+  describe('orphanToQuestionEvent', () => {
+    const q = { yes: 'Yes, do it', no: 'No, cancel', planHint: 'Switch to apply mode first.' };
+
+    it('an ask_user card keeps its questions and options', () => {
+      const event = orphanToQuestionEvent(
+        card({ input: { questions: [{ question: 'Which branch?', options: [{ label: 'main' }, { label: 'dev' }] }] } }),
+        '/ws/p',
+        q,
+      );
+      expect(event).toMatchObject({ project: '/ws/p', toolUseId: 'c1', question: 'Which branch?' });
+      expect(event.questions?.[0]?.options?.map((o) => o.label)).toEqual(['main', 'dev']);
+    });
+
+    it('a confirm card shows the whole action as context and offers yes / no', () => {
+      const event = orphanToQuestionEvent(
+        card({ tool: 'confirm', input: { action: 'rm -rf dist', detail: 'removes the build' }, question: 'rm -rf dist' }),
+        '/ws/p',
+        q,
+      );
+      const prompt = event.questions?.[0];
+      expect(prompt?.context).toContain('rm -rf dist');
+      expect(prompt?.context).toContain('removes the build');
+      expect(prompt?.options?.map((o) => o.label)).toEqual(['Yes, do it', 'No, cancel']);
+    });
+
+    it('a plan_approve card shows the plan as context with the mode hint and no fixed options', () => {
+      const event = orphanToQuestionEvent(
+        card({ tool: 'plan_approve', input: { title: 'My plan', plan: '## Steps\n1. one' }, question: 'My plan' }),
+        '/ws/p',
+        q,
+      );
+      const prompt = event.questions?.[0];
+      expect(prompt?.context).toContain('## Steps');
+      expect(prompt?.context).toContain('Switch to apply mode first.');
+      expect(prompt?.options).toBeUndefined();
+    });
+
+    it('pick and request_review cards are a plain question the user answers by typing', () => {
+      const event = orphanToQuestionEvent(card({ tool: 'pick', input: { prompt: 'Choose a file' }, question: 'Choose a file' }), '/ws/p', q);
+      expect(event.question).toBe('Choose a file');
+      expect(event.questions?.[0]?.options).toBeUndefined();
+    });
   });
 });

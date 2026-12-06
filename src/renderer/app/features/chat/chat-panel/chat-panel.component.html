@@ -62,6 +62,20 @@
                       (requestChatView)="view.set('chat')" />
     }
 
+    <!-- ── Orphaned cards (S-75) ───────────────────────────────
+         Cards whose agent was stopped by question_timeout. Answering one
+         resumes the agent's session. -->
+    @if (view() === 'chat') {
+      @for (orphan of currentOrphans(); track orphan.callId) {
+        <ds-orphan-card [card]="orphan"
+                        [project]="sessionKey()"
+                        [resumable]="orphansResumable()"
+                        (answer)="onAnswerOrphan(orphan.callId, $event)"
+                        (freeform)="onFreeform()"
+                        (dismiss)="onDismissOrphan(orphan.callId)" />
+      }
+    }
+
     <!-- ── devia-ui cards (S-25) ───────────────────────────────
          Mounted OUTSIDE the windowed message feed on purpose: it must
          not affect the bottom anchoring or the top sentinel's

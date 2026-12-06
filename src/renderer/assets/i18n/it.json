@@ -169,6 +169,18 @@
     "default_keep_planning": "Continua a pianificare",
     "unrecorded": "Risposta non registrata"
   },
+  "orphan_card": {
+    "notice": "L'agente si è fermato in attesa della tua risposta. Rispondi quando vuoi e riprenderà la sessione.",
+    "dismiss": "Scarta",
+    "no_resume_warning": "Questa sessione non può essere ripresa: la tua risposta avvierà una nuova conversazione senza il contesto precedente.",
+    "confirm_reask": "L'agente richiederà di nuovo questa azione in un nuovo turno.",
+    "confirm_yes": "Sì, procedi",
+    "confirm_no": "No, annulla",
+    "plan_hint": "Passa alla modalità applica prima di approvare, così l'agente potrà fare modifiche.",
+    "reply_prefix": "La mia risposta alla tua domanda",
+    "timeout_note": "L'agente si è fermato perché non hai risposto entro 5 minuti. La tua domanda è ancora qui: rispondi e la sessione continua.",
+    "busy": "L'agente sta lavorando in questo momento. Rispondi quando avrà finito."
+  },
   "tool_summary": {
     "reading": "lettura…",
     "applying": "applicazione…",

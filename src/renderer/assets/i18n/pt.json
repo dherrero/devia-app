@@ -169,6 +169,18 @@
     "default_keep_planning": "Continuar planejando",
     "unrecorded": "Resposta não registrada"
   },
+  "orphan_card": {
+    "notice": "O agente parou à espera da sua resposta. Responda quando quiser e ele retomará a sessão.",
+    "dismiss": "Descartar",
+    "no_resume_warning": "Esta sessão não pode ser retomada, por isso a sua resposta iniciará uma nova conversa sem o contexto anterior.",
+    "confirm_reask": "O agente voltará a pedir esta ação num novo turno.",
+    "confirm_yes": "Sim, avançar",
+    "confirm_no": "Não, cancelar",
+    "plan_hint": "Mude para o modo aplicar antes de aprovar para que o agente possa fazer alterações.",
+    "reply_prefix": "A minha resposta à sua pergunta",
+    "timeout_note": "O agente parou porque você não respondeu em 5 minutos. A pergunta continua aqui: responda e a sessão continua.",
+    "busy": "O agente está a trabalhar neste momento. Responda quando terminar."
+  },
   "tool_summary": {
     "reading": "a ler…",
     "applying": "a aplicar…",

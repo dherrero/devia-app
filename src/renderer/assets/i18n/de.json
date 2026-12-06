@@ -169,6 +169,18 @@
     "default_keep_planning": "Weiter planen",
     "unrecorded": "Antwort nicht gespeichert"
   },
+  "orphan_card": {
+    "notice": "Der Agent hat angehalten, während er auf deine Antwort wartete. Antworte, wann du willst, dann setzt er die Sitzung fort.",
+    "dismiss": "Verwerfen",
+    "no_resume_warning": "Diese Sitzung kann nicht fortgesetzt werden. Deine Antwort startet eine neue Unterhaltung ohne den bisherigen Kontext.",
+    "confirm_reask": "Der Agent fragt diese Aktion in einem neuen Durchgang erneut an.",
+    "confirm_yes": "Ja, los",
+    "confirm_no": "Nein, abbrechen",
+    "plan_hint": "Wechsle vor dem Genehmigen in den Anwendungsmodus, damit der Agent Änderungen vornehmen kann.",
+    "reply_prefix": "Meine Antwort auf deine Frage",
+    "timeout_note": "Der Agent hat angehalten, weil du nicht innerhalb von 5 Minuten geantwortet hast. Deine Frage steht noch: Antworte, und die Sitzung läuft weiter.",
+    "busy": "Der Agent arbeitet gerade. Antworte, wenn er fertig ist."
+  },
   "tool_summary": {
     "reading": "lese…",
     "applying": "wende an…",

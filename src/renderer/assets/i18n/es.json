@@ -238,6 +238,18 @@
     "default_keep_planning": "Seguir planeando",
     "unrecorded": "Respuesta no registrada"
   },
+  "orphan_card": {
+    "notice": "El agente se paró esperando tu respuesta. Responde cuando quieras y retomará la sesión.",
+    "dismiss": "Descartar",
+    "no_resume_warning": "Esta sesión no se puede reanudar, así que tu respuesta abrirá una conversación nueva sin el contexto anterior.",
+    "confirm_reask": "El agente volverá a pedir esta acción desde un turno nuevo.",
+    "confirm_yes": "Sí, adelante",
+    "confirm_no": "No, cancelar",
+    "plan_hint": "Cambia a modo aplicar antes de aprobar para que el agente pueda hacer cambios.",
+    "reply_prefix": "Mi respuesta a tu pregunta",
+    "timeout_note": "El agente se detuvo porque no respondiste en 5 minutos. Tu pregunta sigue aquí: respóndela y la sesión continúa.",
+    "busy": "El agente está trabajando ahora mismo. Responde cuando termine."
+  },
   "tool_summary": {
     "reading": "leyendo…",
     "applying": "aplicando…",

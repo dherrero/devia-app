@@ -169,6 +169,18 @@
     "default_keep_planning": "Continuer à planifier",
     "unrecorded": "Réponse non enregistrée"
   },
+  "orphan_card": {
+    "notice": "L'agent s'est arrêté en attendant votre réponse. Répondez quand vous voulez, il reprendra la session.",
+    "dismiss": "Ignorer",
+    "no_resume_warning": "Cette session ne peut pas être reprise : votre réponse ouvrira une nouvelle conversation sans le contexte précédent.",
+    "confirm_reask": "L'agent redemandera cette action lors d'un nouveau tour.",
+    "confirm_yes": "Oui, allez-y",
+    "confirm_no": "Non, annuler",
+    "plan_hint": "Passez en mode application avant d'approuver pour que l'agent puisse faire des modifications.",
+    "reply_prefix": "Ma réponse à votre question",
+    "timeout_note": "L'agent s'est arrêté car vous n'avez pas répondu en 5 minutes. Votre question est toujours là : répondez et la session continue.",
+    "busy": "L'agent travaille en ce moment. Répondez quand il aura terminé."
+  },
   "tool_summary": {
     "reading": "lecture…",
     "applying": "application…",

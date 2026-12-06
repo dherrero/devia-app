@@ -1,3 +1,5 @@
+import type { QuestionAskEvent, QuestionPrompt } from '../contracts/events';
+import { normalizeAskUserQuestionInput } from './question-ask';
 import type { UiToolName } from './ui-tools';
 
 /**
@@ -67,4 +69,44 @@ export function orphanQuestionText(tool: UiToolName, input: unknown): string {
     }
   }
   return tool;
+}
+
+export interface OrphanQuestionLabels {
+  /** `confirm` answers, in the UI language. */
+  yes: string;
+  no: string;
+  /** Appended to a plan: the agent was left in plan mode and cannot write until the mode changes. */
+  planHint: string;
+}
+
+/**
+ * An orphaned card in the shape the question card draws (S-75): one component
+ * serves every tool. Questions and plans keep their own text; a confirm shows
+ * its whole action so a late "yes" is an informed one.
+ */
+export function orphanToQuestionEvent(card: OrphanCard, project: string, labels: OrphanQuestionLabels): QuestionAskEvent {
+  const base = { project, toolUseId: card.callId };
+  const input = (card.input !== null && typeof card.input === 'object' ? card.input : {}) as Record<string, unknown>;
+  const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+  if (card.tool === 'ask_user') {
+    const n = normalizeAskUserQuestionInput(card.input);
+    return { ...base, question: n.question, ...(n.options && { options: n.options }), questions: n.questions };
+  }
+
+  let prompt: QuestionPrompt;
+  if (card.tool === 'confirm') {
+    const detail = text(input['detail']);
+    prompt = {
+      id: 'q1',
+      question: card.question,
+      context: ['```', text(input['action']) || card.question, '```', ...(detail ? ['', detail] : [])].join('\n'),
+      options: [{ label: labels.yes }, { label: labels.no }],
+    };
+  } else if (card.tool === 'plan_approve') {
+    prompt = { id: 'q1', question: card.question, context: `${text(input['plan'])}\n\n_${labels.planHint}_` };
+  } else {
+    prompt = { id: 'q1', question: card.question };
+  }
+  return { ...base, question: prompt.question, questions: [prompt] };
 }

@@ -42,6 +42,7 @@ import { MessagesFeedComponent } from './components/messages-feed/messages-feed.
 import { AttachmentsBarComponent } from './components/attachments-bar/attachments-bar.component';
 import { ModeBarComponent } from './components/mode-bar/mode-bar.component';
 import { InputBarComponent } from './components/input-bar/input-bar.component';
+import { OrphanCardComponent } from './components/orphan-card/orphan-card.component';
 import { ComposerDraftStore } from '../composer/composer-draft.store';
 import { detectModeIntent, type ModeIntent } from './utils/auto-mode.util';
 import type { ChatView } from './models/chat-view.model';
@@ -82,6 +83,7 @@ import type { ChatView } from './models/chat-view.model';
     AttachmentsBarComponent,
     ModeBarComponent,
     InputBarComponent,
+    OrphanCardComponent,
   ],
   // Each panel instance owns its own services so split-view panels
   // (T-149/T-143) carry independent scroll + attachment state.
@@ -496,13 +498,10 @@ export class ChatPanelComponent {
 
   /** An additional pane carries its runKey so its run is keyed per session; the primary pane sends none. */
   private paneRunOptions(): { runKey: string; isolate: boolean; sessionId?: string } | undefined {
-    return this.runKey()
-      ? {
-          runKey: this.sessionKey()!,
-          isolate: this.isolate(),
-          ...(this.sessionId() ? { sessionId: this.sessionId()! } : {}),
-        }
-      : undefined;
+    const runKey = this.runKey();
+    if (!runKey) return undefined;
+    const sessionId = this.sessionId();
+    return { runKey, isolate: this.isolate(), ...(sessionId ? { sessionId } : {}) };
   }
 
   /**
