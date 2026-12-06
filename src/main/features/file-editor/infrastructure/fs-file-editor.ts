@@ -67,7 +67,10 @@ export class FsFileEditor implements FileEditor {
     if (!workspaceRoot) return { ok: false, reason: 'error' };
     const root = path.resolve(workspaceRoot);
     const projectRoot = path.resolve(root, project);
-    if (!isPathContained(projectRoot, root)) return { ok: false, reason: 'outside' };
+    const worktrees = path.join(path.resolve(this.config.deviaDir()), 'worktrees');
+    const inWorkspace = isPathContained(projectRoot, root);
+    const inWorktree = projectRoot !== worktrees && isPathContained(projectRoot, worktrees);
+    if (!inWorkspace && !inWorktree) return { ok: false, reason: 'outside' };
     const abs = path.resolve(projectRoot, relPath);
     if (!isPathContained(abs, projectRoot)) return { ok: false, reason: 'outside' };
     try {

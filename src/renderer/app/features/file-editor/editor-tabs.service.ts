@@ -27,6 +27,7 @@ export class EditorTabsService {
   private readonly _tabs = signal<EditorTab[]>([]);
   private readonly activeKey = signal<string | null>(null);
   private readonly _openError = signal<EditorOpenError | null>(null);
+  private readonly opening = new Map<string, Promise<void>>();
   private readonly _focusRequest = signal(0);
   private readonly _savedCount = signal(0);
 
@@ -46,8 +47,16 @@ export class EditorTabsService {
     this.activeKey.set(keyOf(project, path));
   }
 
-  async open(project: string, path: string): Promise<void> {
+  open(project: string, path: string): Promise<void> {
     const key = keyOf(project, path);
+    const pending = this.opening.get(key);
+    if (pending) return pending;
+    const work = this.doOpen(project, path, key).finally(() => this.opening.delete(key));
+    this.opening.set(key, work);
+    return work;
+  }
+
+  private async doOpen(project: string, path: string, key: string): Promise<void> {
     if (this._tabs().some((t) => tabKey(t) === key)) {
       this._openError.set(null);
       this.activeKey.set(key);

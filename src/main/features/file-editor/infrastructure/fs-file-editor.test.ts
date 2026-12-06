@@ -12,6 +12,7 @@ describe('FsFileEditor', () => {
   let workspace: string;
   let project: string;
   let outside: string;
+  let deviaDir: string;
   let editor: FsFileEditor;
 
   beforeEach(() => {
@@ -21,7 +22,12 @@ describe('FsFileEditor', () => {
     outside = path.join(tmp, 'outside');
     fs.mkdirSync(project, { recursive: true });
     fs.mkdirSync(outside);
-    const config = { get: () => ({ workspaceRoot: workspace }) } as unknown as ConfigRepository;
+    deviaDir = path.join(tmp, 'devia');
+    fs.mkdirSync(path.join(deviaDir, 'worktrees', 'proj', 'sess1'), { recursive: true });
+    const config = {
+      get: () => ({ workspaceRoot: workspace }),
+      deviaDir: () => deviaDir,
+    } as unknown as ConfigRepository;
     editor = new FsFileEditor(config);
   });
 
@@ -129,5 +135,23 @@ describe('FsFileEditor', () => {
     const { mtimeMs } = fs.statSync(file);
     await editor.write('proj', 'a.txt', 'y', mtimeMs);
     expect(fs.readdirSync(project)).toEqual(['a.txt']);
+  });
+
+  it('a session worktree under <deviaDir>/worktrees is editable (split panes live outside the workspace)', async () => {
+    const wt = path.join(deviaDir, 'worktrees', 'proj', 'sess1');
+    fs.writeFileSync(path.join(wt, 'a.txt'), 'wt');
+
+    const read = await editor.read(wt, 'a.txt');
+    expect(read.ok && read.content).toBe('wt');
+    if (!read.ok) throw new Error('read failed');
+    const res = await editor.write(wt, 'a.txt', 'wt2', read.mtimeMs);
+    expect(res.ok).toBe(true);
+    expect(fs.readFileSync(path.join(wt, 'a.txt'), 'utf8')).toBe('wt2');
+  });
+
+  it('an absolute project that is neither in the workspace nor a session worktree is outside', async () => {
+    fs.writeFileSync(path.join(outside, 'x.txt'), 'x');
+    expect(await editor.read(outside, 'x.txt')).toEqual({ ok: false, reason: 'outside' });
+    expect(await editor.read(path.join(deviaDir, 'worktrees', '..'), 'x.txt')).toEqual({ ok: false, reason: 'outside' });
   });
 });

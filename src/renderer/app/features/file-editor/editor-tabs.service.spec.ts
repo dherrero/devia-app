@@ -225,4 +225,18 @@ describe('EditorTabsService', () => {
     await svc.save('p', 'a.ts');
     expect(svc.savedCount()).toBe(1);
   });
+
+  it('two concurrent opens of the same file (double click) create one tab and read once', async () => {
+    let resolveRead!: (r: FileReadResult) => void;
+    api.readFile.mockReturnValue(new Promise((r) => (resolveRead = r)));
+
+    const first = svc.open('p', 'a.ts');
+    const second = svc.open('p', 'a.ts');
+    resolveRead(read('x', 1));
+    await Promise.all([first, second]);
+
+    expect(svc.tabs()).toHaveLength(1);
+    expect(api.readFile).toHaveBeenCalledTimes(1);
+    expect(svc.activeTab()?.path).toBe('a.ts');
+  });
 });
