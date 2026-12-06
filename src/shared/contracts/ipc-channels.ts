@@ -149,6 +149,10 @@ export const IPC = {
   // Project tree (file explorer with git status overlay)
   projectTreeList: 'projectTree:list',
 
+  // File editor (read/write of a single project file)
+  fileRead:  'file:read',
+  fileWrite: 'file:write',
+
   // Instruction queue (AionUi-style per-project parking lot)
   queueList:       'queue:list',
   queueAdd:        'queue:add',

@@ -99,6 +99,7 @@ import type {
   SkillsRunResult,
 } from '../domain/skill';
 import type { ProjectTreeResult } from '../domain/project-tree';
+import type { FileReadResult, FileWriteResult } from '../domain/file-editor';
 import type {
   SkillRegistrySnapshot,
   SkillRegistryRefreshResult,
@@ -361,6 +362,16 @@ export interface DeviaBridge {
     subPath?: string,
     force?: boolean,
   ): Promise<ProjectTreeResult>;
+
+  // File editor — read/write one file inside a project. `write` needs the
+  // mtime returned by the last read/write; a mismatch yields `conflict`.
+  readFile(project: string, relPath: string): Promise<FileReadResult>;
+  writeFile(
+    project: string,
+    relPath: string,
+    content: string,
+    expectedMtimeMs: number,
+  ): Promise<FileWriteResult>;
 
   // Compose
   /** `composeFile` (project-relative) targets a nested compose file found

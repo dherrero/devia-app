@@ -19,7 +19,7 @@ devia-app/
 │   ├── main/               Electron main process (TS → dist/main/main/, CommonJS)
 │   │   ├── shell/          Entry points: main.ts, preload.ts, composition-root.ts
 │   │   ├── shared/         Cross-feature ports, persistence helpers, workspace-paths
-│   │   └── features/       36 bounded contexts (one folder = one feature; each has a page in docs/features/)
+│   │   └── features/       37 bounded contexts (one folder = one feature; each has a page in docs/features/)
 │   │
 │   ├── renderer/           Angular 21 SPA (TS → dist/renderer/)
 │   │   ├── main.ts         bootstrapApplication
@@ -79,6 +79,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `git` | Status watcher, diff, branch switcher, ff-only pull, session worktrees | [git](docs/features/git.md) |
 | `mcp` | MCP server registry, per-agent native-config sync, exposure (direct / code mode), catalog | [mcp](docs/features/mcp.md) |
 | `project-tree` | Read-only file tree with git status overlay | [project-tree](docs/features/project-tree.md) |
+| `file-editor` | S-78: read/write one UTF-8 project file with containment, symlink, binary, 1 MiB and mtime-conflict guards | [file-editor](docs/features/file-editor.md) |
 | `skills` | Skill discovery (GitHub/local), install into each agent's dir, list, remove | [skills](docs/features/skills.md) |
 | `skill-registry` | Per-project `.devia/skill-registry.md` index | [skill-registry](docs/features/skill-registry.md) |
 | `sub-agents` | Reusable sub-agent definitions synced to each CLI | [sub-agents](docs/features/sub-agents.md) |
