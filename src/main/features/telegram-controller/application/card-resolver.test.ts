@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { buildAskUserCard, buildConfirmCard } from '../../../../shared/domain/remote-card';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard } from '../../../../shared/domain/remote-card';
+import { buildAssignQuestion, parseAssignReply } from '../../../../shared/domain/cross-agent';
 import type { InlineKeyboard } from '../infrastructure/telegram-client';
 import { EXPIRED_SUFFIX, INACTIVE_TEXT, createCardResolver, type IncomingCallback } from './card-resolver';
 
@@ -191,6 +192,22 @@ describe('card resolver — buttons', () => {
     await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
     expect(t.said.at(-1)).toMatch(/ya no está esperando/);
     expect(t.edits.at(-1)?.text).toContain(EXPIRED_SUFFIX);
+  });
+});
+
+describe('card resolver — assign_agents', () => {
+  it('asks one step per role and answers with the "n. key" lines parseAssignReply reads', async () => {
+    const t = setup();
+    const question = buildAssignQuestion(['implementer', 'reviewer'], ['claude', 'pi'], 'claude');
+    await t.resolver.present({ project: 'proj', callId: 'a1', tool: 'assign_agents', card: buildAssignCard(question, 'claude') });
+    expect(t.sent[0]?.text).toContain('(1/2)');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
+    expect(t.answers).toEqual([]);
+    const second = t.edits.at(-1)?.keyboard?.[0]?.[0]?.callback_data ?? '';
+    await t.resolver.handleCallback(t.tap(100, second).cb);
+    const answer = t.answers[0]?.answer ?? '';
+    expect(answer).toBe('1. b\n2. a');
+    expect(parseAssignReply(answer, question).ok).toBe(true);
   });
 });
 
