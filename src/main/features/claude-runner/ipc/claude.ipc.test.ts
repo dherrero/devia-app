@@ -356,15 +356,26 @@ describe('claude.ipc — remote assignment question (S-56 T12)', () => {
   it('publishes the question on the gateway under the run identity, for the relay to ask as text', () => {
     const t = setup();
     const handlers = t.start('proj-a');
-    handlers.onRemoteAssign?.('call-1', { question: QUESTION, mainAgentId: 'claude' }, RUN_ID);
+    const card = { tool: 'assign_agents' as const, steps: [] };
+    handlers.onRemoteAsk?.('call-1', 'assign_agents', card, RUN_ID, { question: QUESTION, mainAgentId: 'claude' });
     expect(t.events).toContainEqual({
       type: 'ask',
       project: 'proj-a',
       runId: RUN_ID,
       callId: 'call-1',
-      question: QUESTION,
-      mainAgentId: 'claude',
+      tool: 'assign_agents',
+      card,
+      assign: { question: QUESTION, mainAgentId: 'claude' },
     });
+    t.ipc.dispose();
+  });
+
+  it('publishes an ask_user card without an assign payload (S-76)', () => {
+    const t = setup();
+    const handlers = t.start('proj-a');
+    const card = { tool: 'ask_user' as const, steps: [] };
+    handlers.onRemoteAsk?.('call-2', 'ask_user', card, RUN_ID);
+    expect(t.events).toContainEqual({ type: 'ask', project: 'proj-a', runId: RUN_ID, callId: 'call-2', tool: 'ask_user', card });
     t.ipc.dispose();
   });
 

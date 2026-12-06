@@ -258,15 +258,16 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
       ctx.send('claude:output', { project: identity, runId, line });
       deps.runGateway?.publish({ type: 'output', project: identity, runId, line });
     },
-    onRemoteAssign: (callId, ask, runId) => {
-      // S-56 T12: the relay (Telegram) asks this as text and answers via `answerTool`.
+    onRemoteAsk: (callId, tool, card, runId, assign) => {
+      // S-76: the relay (Telegram) draws the card as buttons and answers via `answerTool`.
       deps.runGateway?.publish({
         type: 'ask',
         project: identity,
         runId,
         callId,
-        question: ask.question,
-        mainAgentId: ask.mainAgentId,
+        tool,
+        card,
+        ...(assign !== undefined && { assign }),
       });
     },
     onRateLimited: ({ agentId, resetsAt }) => {

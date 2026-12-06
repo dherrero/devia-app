@@ -28,8 +28,9 @@ describe('RunGateway — tool answers and new events (S-56 T12)', () => {
       project: 'proj-a',
       runId: 'r1' as RunId,
       callId: 'call-1',
-      mainAgentId: 'claude',
-      question: { roles: ['implementer'], options: [{ key: 'a', agentId: 'main' }] },
+      tool: 'assign_agents',
+      card: { tool: 'assign_agents', steps: [] },
+      assign: { mainAgentId: 'claude', question: { roles: ['implementer'], options: [{ key: 'a', agentId: 'main' }] } },
     });
     gateway.publish({ type: 'worker', project: 'proj-a', worker });
     expect(seen.map((e) => e.type)).toEqual(['ask', 'worker']);

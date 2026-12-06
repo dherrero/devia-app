@@ -282,11 +282,11 @@ describe('RunInteraction — devia_assign_agents', () => {
   });
 
   describe('on a remote (Telegram) run', () => {
-    const onRemoteAssign = vi.fn();
+    const onRemoteAsk = vi.fn();
     const remote = (assign: NonNullable<RunInteractionContext['assignAgents']>, over: Partial<RunInteractionContext> = {}): RunInteraction =>
-      build(assign, { isRemote: true, handlers: { onRemoteAssign, onUiToolRequest }, timeoutMs: 1_000, ...over });
+      build(assign, { isRemote: true, handlers: { onRemoteAsk, onUiToolRequest }, timeoutMs: 1_000, ...over });
 
-    beforeEach(() => onRemoteAssign.mockClear());
+    beforeEach(() => onRemoteAsk.mockClear());
 
     it('asks through the remote channel, never the desktop card, and waits for the reply', async () => {
       const assign = {
@@ -299,7 +299,13 @@ describe('RunInteraction — devia_assign_agents', () => {
       request('c1');
       await tick();
 
-      expect(onRemoteAssign).toHaveBeenCalledWith('c1', { question, mainAgentId: 'claude' }, 'run-1');
+      expect(onRemoteAsk).toHaveBeenCalledWith(
+        'c1',
+        'assign_agents',
+        expect.objectContaining({ tool: 'assign_agents' }),
+        'run-1',
+        { question, mainAgentId: 'claude' },
+      );
       expect(onUiToolRequest).not.toHaveBeenCalled();
 
       interaction.answer('c1', '1. b\n2. a');
@@ -340,7 +346,7 @@ describe('RunInteraction — devia_assign_agents', () => {
       interaction.start();
       request('c1');
       await tick();
-      expect(onRemoteAssign).not.toHaveBeenCalled();
+      expect(onRemoteAsk).not.toHaveBeenCalled();
       expect(answerOf('c1')).toContain('Saved for this project');
     });
 
@@ -353,5 +359,138 @@ describe('RunInteraction — devia_assign_agents', () => {
       await tick();
       expect(answerOf('c1')).toMatch(/cannot be asked/i);
     });
+  });
+});
+
+/**
+ * S-76: on a remote (Telegram) run, `devia_ask_user` and `devia_confirm` reach
+ * the chat as buttons through `onRemoteAsk` instead of a desktop card.
+ */
+describe('RunInteraction — remote ask_user and confirm (S-76)', () => {
+  let uiDir: string;
+  let interaction: RunInteraction;
+  const handle = { kill: vi.fn(), answer: vi.fn(() => false), keepAlive: vi.fn() };
+  const onRemoteAsk = vi.fn();
+  const onQuestionAsk = vi.fn();
+  const onUiToolRequest = vi.fn();
+  const grantConfirmation = vi.fn();
+
+  const build = (over: Partial<RunInteractionContext> = {}): RunInteraction =>
+    new RunInteraction({
+      runId: 'run-1' as RunId,
+      agentId: 'claude',
+      projectName: 'proj-a',
+      projectCheckout: '/ws/proj-a',
+      cwd: '/ws/proj-a',
+      uiDir,
+      mode: 'apply',
+      isRemote: true,
+      advertised: ['ask_user', 'confirm'],
+      timeoutMs: 1_000,
+      handlers: { onRemoteAsk, onQuestionAsk, onUiToolRequest },
+      grantConfirmation,
+      ...over,
+    });
+  const request = (callId: string, tool: 'ask_user' | 'confirm', toolInput: unknown): void =>
+    writeUiRequest(uiDir, { callId, tool, toolInput, expectsAnswer: true });
+  const answerOf = (callId: string): string | undefined => readUiAnswer(answerFilePath(uiDir, callId))?.answer;
+  const tick = async (ms = 100): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(ms);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    uiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-remote-ask-'));
+    for (const fn of [handle.kill, handle.keepAlive, onRemoteAsk, onQuestionAsk, onUiToolRequest, grantConfirmation]) fn.mockClear();
+  });
+
+  afterEach(() => {
+    interaction?.stop();
+    vi.useRealTimers();
+    fs.rmSync(uiDir, { recursive: true, force: true });
+  });
+
+  it('publishes ask_user as a card on the remote channel and draws nothing on the desktop', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', { questions: [{ question: '¿Cuál?', options: [{ label: 'A' }, { label: 'B' }] }] });
+    await tick();
+
+    expect(onRemoteAsk).toHaveBeenCalledTimes(1);
+    const [callId, tool, card, runId] = onRemoteAsk.mock.calls[0] as [string, string, { steps: Array<{ options: unknown[] }> }, string];
+    expect([callId, tool, runId]).toEqual(['q1', 'ask_user', 'run-1']);
+    expect(card.steps[0]?.options).toHaveLength(2);
+    expect(onQuestionAsk).not.toHaveBeenCalled();
+    expect(handle.answer).not.toHaveBeenCalled();
+  });
+
+  it('writes the button answer as the tool answer', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', { question: '¿Cuál?', options: [{ label: 'A' }] });
+    await tick();
+    interaction.answer('q1', 'A');
+    expect(answerOf('q1')).toBe('A');
+  });
+
+  it('arms no kill timer while the phone user thinks', async () => {
+    interaction = build({ timeoutMs: 500 });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', { question: '¿Cuál?', options: [{ label: 'A' }] });
+    await tick(60_000);
+    expect(handle.kill).not.toHaveBeenCalled();
+  });
+
+  it('publishes the card once even though the request file is seen on many polls', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', { question: '¿Cuál?', options: [{ label: 'A' }] });
+    await tick(1_000);
+    expect(onRemoteAsk).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a relay that can ask, tells the agent to ask in plain text instead of hanging', async () => {
+    interaction = build({ handlers: { onQuestionAsk, onUiToolRequest } });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', { question: '¿Cuál?' });
+    await tick();
+    expect(answerOf('q1')).toMatch(/not available/i);
+  });
+
+  it('publishes confirm as buttons and grants "always" only from the explicit answer', async () => {
+    interaction = build();
+    interaction.attach(handle);
+    interaction.start();
+    request('c1', 'confirm', { action: 'rm -rf dist' });
+    await tick();
+    expect(onRemoteAsk).toHaveBeenCalledWith('c1', 'confirm', expect.objectContaining({ tool: 'confirm' }), 'run-1');
+    expect(onUiToolRequest).not.toHaveBeenCalled();
+
+    const card = onRemoteAsk.mock.calls[0]?.[2] as { steps: Array<{ options: Array<{ label: string; answer: string }> }> };
+    const yes = card.steps[0]?.options.find((o) => o.label === '✅ Sí');
+    interaction.answer('c1', yes?.answer ?? '');
+    expect(grantConfirmation).not.toHaveBeenCalled();
+
+    request('c2', 'confirm', { action: 'git push' });
+    await tick();
+    const card2 = onRemoteAsk.mock.calls[1]?.[2] as typeof card;
+    const always = card2.steps[0]?.options.find((o) => o.label === '✅ Sí, siempre');
+    interaction.answer('c2', always?.answer ?? '');
+    expect(grantConfirmation).toHaveBeenCalledWith('/ws/proj-a', 'git push', 'claude');
+  });
+
+  it('keeps the desktop card path when the run is not remote', async () => {
+    interaction = build({ isRemote: false });
+    interaction.attach(handle);
+    interaction.start();
+    request('q1', 'ask_user', { question: '¿Cuál?', options: [{ label: 'A' }] });
+    await tick();
+    expect(onRemoteAsk).not.toHaveBeenCalled();
+    expect(onQuestionAsk).toHaveBeenCalledTimes(1);
   });
 });

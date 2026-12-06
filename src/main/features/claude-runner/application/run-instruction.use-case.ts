@@ -56,6 +56,7 @@ import {
 } from '../../../../shared/domain/ui-tools-policy';
 import { isWorkerRunKey, type AssignQuestion } from '../../../../shared/domain/cross-agent';
 import type { AssignAgentsInput } from '../../../../shared/domain/ui-tools';
+import type { RemoteCard } from '../../../../shared/domain/remote-card';
 import { normalizeCrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
 import { shouldOfferDualReview } from '../../../../shared/domain/dual-review';
 import type { McpServerRegistry } from '../../mcp';
@@ -189,14 +190,17 @@ export interface RunInstructionHandlers {
     expectsAnswer: boolean,
   ): void;
   /**
-   * S-56 T12: a REMOTE run's `devia_assign_agents` needs the user to choose,
-   * but there is no card to click: the relay asks the question as text and
-   * answers back through the gateway.
+   * S-76: a REMOTE run raised a blocking card (`ask_user`, `confirm`,
+   * `assign_agents`) that nobody can click: the relay (Telegram) shows `card` as
+   * buttons and answers back through the gateway. `assign` is only set for
+   * `assign_agents`, so a relay without buttons can still ask it as text.
    */
-  onRemoteAssign?(
+  onRemoteAsk?(
     callId: string,
-    ask: { question: AssignQuestion; mainAgentId: string },
+    tool: UiToolName,
+    card: RemoteCard,
     runId: RunId,
+    assign?: { question: AssignQuestion; mainAgentId: string },
   ): void;
   /**
    * Called when Claude emits a `tool_result` for a file-editing tool

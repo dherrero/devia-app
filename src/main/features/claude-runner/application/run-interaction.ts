@@ -5,6 +5,7 @@ import type { RunId } from '../../../../shared/domain/agent';
 import type { QuestionPrompt } from '../../../../shared/contracts/events';
 import { normalizeAskUserQuestionInput } from '../../../../shared/domain/question-ask';
 import type { AssignQuestion } from '../../../../shared/domain/cross-agent';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard } from '../../../../shared/domain/remote-card';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import {
   classifyUiDecision,
@@ -15,6 +16,7 @@ import {
   normalizeSpawnAgentInput,
   normalizeUiToolInput,
   type AssignAgentsInput,
+  type ConfirmInput,
   type ReviewDualInput,
   type SpawnAgentInput,
   renderConfirmResult,
@@ -83,7 +85,7 @@ export interface RunInteractionContext {
   };
   readonly handlers: Pick<
     RunInstructionHandlers,
-    'onQuestionAsk' | 'onUiToolRequest' | 'onRunFileRejected' | 'onRemoteAssign'
+    'onQuestionAsk' | 'onUiToolRequest' | 'onRunFileRejected' | 'onRemoteAsk'
   >;
   readonly auditLog?: AgentAuditLog;
   readonly isConfirmationGranted?: (projectAbs: string, action: string) => boolean;
@@ -252,13 +254,15 @@ export class RunInteraction {
         // A remote (Telegram) user cannot click a card: the relay asks it as text. No
         // kill timer — a phone user may take long, the MCP side bounds the agent's wait,
         // and a late reply still saves the choice while the run lives.
-        if (this.ctx.isRemote && this.ctx.handlers.onRemoteAssign) {
+        if (this.ctx.isRemote && this.ctx.handlers.onRemoteAsk) {
           this.pendingAssign.set(callId, prepared.question);
           this.pendingUiCalls.set(callId, 'assign_agents');
-          this.ctx.handlers.onRemoteAssign(
+          this.ctx.handlers.onRemoteAsk(
             callId,
-            { question: prepared.question, mainAgentId: prepared.mainAgentId },
+            'assign_agents',
+            buildAssignCard(prepared.question, prepared.mainAgentId),
             this.ctx.runId,
+            { question: prepared.question, mainAgentId: prepared.mainAgentId },
           );
           return;
         }
@@ -476,11 +480,29 @@ export class RunInteraction {
     }, this.ctx.timeoutMs);
   }
 
-  private surfaceAskUserQuestion(toolUseId: string, input: unknown, kind: 'question' | 'permission' = 'question'): void {
+  private surfaceAskUserQuestion(
+    toolUseId: string,
+    input: unknown,
+    kind: 'question' | 'permission' = 'question',
+    viaUiTool = false,
+  ): void {
     const { handlers } = this.ctx;
     if (!handlers.onQuestionAsk) return;
     if (this.seen.has(toolUseId)) return;
     this.seen.add(toolUseId);
+
+    // S-76: `devia_ask_user` on a remote run reaches the chat as buttons. No kill
+    // timer: a phone user may take long, and the MCP side bounds the agent's wait.
+    if (this.ctx.isRemote && viaUiTool && kind === 'question') {
+      if (!handlers.onRemoteAsk) {
+        writeUiAnswer(this.ctx.uiDir, toolUseId, REMOTE_QUESTION_UNAVAILABLE_ANSWER);
+        return;
+      }
+      this.audit('ask_user', toolUseId, 'request');
+      this.pendingUiCalls.set(toolUseId, 'ask_user');
+      handlers.onRemoteAsk(toolUseId, 'ask_user', buildAskUserCard(input), this.ctx.runId);
+      return;
+    }
 
     const normalized = normalizeAskUserQuestionInput(input);
     // A remote (Telegram) user cannot click a card: answer with a canned
@@ -506,7 +528,7 @@ export class RunInteraction {
   private registerUiToolHandlers(): void {
     const { handlers } = this.ctx;
     if (handlers.onQuestionAsk) {
-      this.uiToolHandlers.ask_user = (callId, input): void => this.surfaceAskUserQuestion(callId, input);
+      this.uiToolHandlers.ask_user = (callId, input): void => this.surfaceAskUserQuestion(callId, input, 'question', true);
     }
     // Served by the main process itself: no card, so it needs no renderer handler.
     if (this.ctx.spawnWorker && this.ctx.advertised.includes('spawn_agent')) {
@@ -554,6 +576,18 @@ export class RunInteraction {
             return;
           }
           if (action) this.pendingConfirmActions.set(callId, action);
+          // S-76: a remote user answers the confirmation with buttons.
+          if (this.ctx.isRemote && handlers.onRemoteAsk) {
+            this.audit(tool, callId, 'request');
+            this.pendingUiCalls.set(callId, 'confirm');
+            handlers.onRemoteAsk(
+              callId,
+              'confirm',
+              buildConfirmCard(normalized as ConfirmInput, this.ctx.grantConfirmation !== undefined),
+              this.ctx.runId,
+            );
+            return;
+          }
         }
         this.audit(tool, callId, 'request');
         if (blocking) {

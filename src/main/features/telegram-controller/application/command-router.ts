@@ -513,14 +513,14 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
     // S-56 T12: the controller asked which agent runs each role. The run's chat shows it as text.
     if (event.type === 'ask') {
       const owner = forwarders.get(event.project);
-      if (!owner) return;
+      if (!owner || !event.assign) return;
       pendingAsks.set(event.project, {
         callId: event.callId,
-        question: event.question,
-        mainAgentId: event.mainAgentId,
+        question: event.assign.question,
+        mainAgentId: event.assign.mainAgentId,
         chosen: {},
       });
-      void owner.say(renderAssignQuestionText(event.question, event.mainAgentId)).catch(() => { /* best effort */ });
+      void owner.say(renderAssignQuestionText(event.assign.question, event.assign.mainAgentId)).catch(() => { /* best effort */ });
       return;
     }
     // A worker ended: one short line, nothing while it works (the heartbeat covers that).

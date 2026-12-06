@@ -1089,7 +1089,7 @@ describe('createCommandRouter — assignment question and workers (S-56 T12)', (
     await flush();
     gateway.publish({ type: 'start', project: PROJECT, runId: 'r1' as never });
     const ask = (): void =>
-      gateway.publish({ type: 'ask', project: PROJECT, runId: 'r1' as never, callId: 'call-1', question: QUESTION, mainAgentId: 'claude' });
+      gateway.publish({ type: 'ask', project: PROJECT, runId: 'r1' as never, callId: 'call-1', tool: 'assign_agents', card: { tool: 'assign_agents', steps: [] }, assign: { question: QUESTION, mainAgentId: 'claude' } });
     return { gateway, router, replies, submitted, answers, ask };
   }
   const say = async (t: Awaited<ReturnType<typeof setupRun>>, text: string): Promise<string[]> => {
