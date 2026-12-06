@@ -27,9 +27,15 @@ export class EditorTabsService {
   private readonly _tabs = signal<EditorTab[]>([]);
   private readonly activeKey = signal<string | null>(null);
   private readonly _openError = signal<EditorOpenError | null>(null);
+  private readonly _focusRequest = signal(0);
+  private readonly _savedCount = signal(0);
 
   readonly tabs = this._tabs.asReadonly();
   readonly openError = this._openError.asReadonly();
+  /** Bumps on every successful open (new or already open): the chat panel switches to the editor view on it. */
+  readonly focusRequest = this._focusRequest.asReadonly();
+  /** Bumps after each successful save: the file tree and git state refresh on it. */
+  readonly savedCount = this._savedCount.asReadonly();
   readonly activeTab = computed(() => this._tabs().find((t) => tabKey(t) === this.activeKey()) ?? null);
 
   dirty(tab: EditorTab): boolean {
@@ -45,6 +51,7 @@ export class EditorTabsService {
     if (this._tabs().some((t) => tabKey(t) === key)) {
       this._openError.set(null);
       this.activeKey.set(key);
+      this._focusRequest.update((n) => n + 1);
       return;
     }
     const res = await this.api.readFile(project, path);
@@ -58,6 +65,7 @@ export class EditorTabsService {
       { project, path, content: res.content, savedContent: res.content, mtimeMs: res.mtimeMs, conflict: false, error: null },
     ]);
     this.activeKey.set(key);
+    this._focusRequest.update((n) => n + 1);
   }
 
   edit(project: string, path: string, content: string): void {
@@ -71,6 +79,7 @@ export class EditorTabsService {
     const res = await this.api.writeFile(project, path, sent, tab.mtimeMs);
     if (res.ok) {
       this.patch(project, path, { savedContent: sent, mtimeMs: res.mtimeMs, conflict: false, error: null });
+      this._savedCount.update((n) => n + 1);
     } else if (res.reason === 'conflict') {
       this.patch(project, path, { conflict: true, error: null });
     } else {

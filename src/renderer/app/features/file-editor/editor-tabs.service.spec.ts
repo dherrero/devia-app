@@ -200,4 +200,29 @@ describe('EditorTabsService', () => {
 
     expect(svc.openError()).toBeNull();
   });
+
+  it('focusRequest bumps on every successful open, including an already open tab, never on failure', async () => {
+    api.readFile.mockResolvedValueOnce(read('x', 1));
+    await svc.open('p', 'a.ts');
+    expect(svc.focusRequest()).toBe(1);
+
+    await svc.open('p', 'a.ts');
+    expect(svc.focusRequest()).toBe(2);
+
+    api.readFile.mockResolvedValueOnce({ ok: false, reason: 'binary' });
+    await svc.open('p', 'b.png');
+    expect(svc.focusRequest()).toBe(2);
+  });
+
+  it('savedCount bumps after a successful save only', async () => {
+    api.readFile.mockResolvedValue(read('a', 1));
+    await svc.open('p', 'a.ts');
+    api.writeFile.mockResolvedValueOnce({ ok: false, reason: 'conflict' });
+    await svc.save('p', 'a.ts');
+    expect(svc.savedCount()).toBe(0);
+
+    api.writeFile.mockResolvedValueOnce({ ok: true, mtimeMs: 2 });
+    await svc.save('p', 'a.ts');
+    expect(svc.savedCount()).toBe(1);
+  });
 });

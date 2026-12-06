@@ -1,0 +1,51 @@
+<div class="ev-bar" role="tablist">
+  @for (tab of tabs.tabs(); track tab.project + '\u0000' + tab.path) {
+    <div class="ev-tab" [class.active]="isActive(tab)" [title]="tab.project + '/' + tab.path">
+      <button class="ev-tab-btn" type="button" role="tab"
+              [attr.aria-selected]="isActive(tab)"
+              (click)="tabs.activate(tab.project, tab.path)">
+        <span class="ev-name">{{ nameOf(tab) }}</span>
+        @if (tabs.dirty(tab)) {
+          <span class="ev-dirty" [attr.aria-label]="'file_editor.unsaved' | translate">●</span>
+        }
+      </button>
+      <button class="ev-close" type="button"
+              [attr.aria-label]="'file_editor.close' | translate"
+              (click)="close(tab)">
+        <dv-icon [icon]="LucideX" size="sm" />
+      </button>
+    </div>
+  }
+</div>
+
+@if (tabs.activeTab(); as tab) {
+  @if (tab.conflict) {
+    <div class="ev-conflict" role="alert">
+      <span class="ev-msg">{{ 'file_editor.conflict_text' | translate }}</span>
+      <button class="ev-reload" type="button" (click)="tabs.reload(tab.project, tab.path)">
+        {{ 'file_editor.reload' | translate }}
+      </button>
+      <button class="ev-keep" type="button" (click)="tabs.keepMine(tab.project, tab.path)">
+        {{ 'file_editor.keep_mine' | translate }}
+      </button>
+    </div>
+  }
+  @if (tab.error) {
+    <div class="ev-error" role="alert">{{ 'file_editor.save_error_' + tab.error | translate }}</div>
+  }
+  <div class="ev-toolbar">
+    <span class="ev-path">{{ tab.path }}</span>
+    <button class="ev-save" type="button"
+            [disabled]="!tabs.dirty(tab)"
+            (click)="tabs.save(tab.project, tab.path)">
+      {{ 'file_editor.save' | translate }}
+    </button>
+  </div>
+  <ds-code-editor class="ev-editor"
+                  [value]="tab.content"
+                  [path]="tab.path"
+                  (valueChange)="tabs.edit(tab.project, tab.path, $event)"
+                  (save)="tabs.save(tab.project, tab.path)" />
+} @else {
+  <div class="ev-empty">{{ 'file_editor.empty' | translate }}</div>
+}
