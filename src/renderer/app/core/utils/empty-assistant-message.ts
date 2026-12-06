@@ -25,6 +25,6 @@ export function isEmptyAssistantMessage(msg: ChatMessage): boolean {
 function holdsOnlyAnOrphanedQuestion(msg: ChatMessage): boolean {
   if (msg.cancelReason !== 'question_timeout') return false;
   const calls = msg.toolCalls ?? [];
-  if (calls.length === 0 || msg.tools?.length) return false;
+  if (calls.length === 0 || !(msg.tools ?? []).every(isAskUserTool)) return false;
   return calls.every((c) => isAskUserTool(c.name) && c.result === undefined && c.isError !== true);
 }
