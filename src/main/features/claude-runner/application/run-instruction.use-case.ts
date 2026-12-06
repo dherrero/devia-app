@@ -193,7 +193,7 @@ export interface RunInstructionHandlers {
    * S-77: a card shown on both surfaces was answered by one of them; the other
    * must close its copy without answering.
    */
-  onCardAnswered?(callId: string, runId: RunId, by: AnswerSource): void;
+  onCardAnswered?(callId: string, runId: RunId, by: AnswerSource, answer: string): void;
   /**
    * S-76: a REMOTE run raised a blocking card (`ask_user`, `confirm`,
    * `assign_agents`) that nobody can click: the relay (Telegram) shows `card` as

@@ -270,11 +270,11 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         ...(assign !== undefined && { assign }),
       });
     },
-    onCardAnswered: (callId, runId, by) => {
+    onCardAnswered: (callId, runId, by, answer) => {
       // S-77: a card lives on the desktop AND in the chat; whichever surface did not
       // answer closes its copy. The renderer is told only when the CHAT answered.
       deps.runGateway?.publish({ type: 'answered', project: identity, runId, callId, by });
-      if (by === 'remote') ctx.send('card:answered', { project: identity, callId, by });
+      if (by === 'remote') ctx.send('card:answered', { project: identity, callId, by, answer });
     },
     onRateLimited: ({ agentId, resetsAt }) => {
       if (!extras?.resume || resetsAt === undefined) return;

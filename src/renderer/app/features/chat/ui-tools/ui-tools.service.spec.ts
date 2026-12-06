@@ -41,7 +41,7 @@ const PLAN_INPUT = {
 
 describe('UiToolsService (S-25)', () => {
   let service: UiToolsService;
-  let answeredElsewhere: (e: { project: string; callId: string; by: 'remote' }) => void = () => undefined;
+  let answeredElsewhere: (e: { project: string; callId: string; by: 'remote'; answer: string }) => void = () => undefined;
 
   beforeEach(() => {
     sendUiToolResult.mockClear();
@@ -60,7 +60,7 @@ describe('UiToolsService (S-25)', () => {
         {
           provide: ElectronApiService,
           useValue: {
-            onCardAnswered: (cb: (e: { project: string; callId: string; by: 'remote' }) => void) => {
+            onCardAnswered: (cb: (e: { project: string; callId: string; by: 'remote'; answer: string }) => void) => {
               answeredElsewhere = cb;
             },
             onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => {
@@ -210,7 +210,7 @@ describe('UiToolsService (S-25)', () => {
   it('S-77: a card answered from Telegram is dropped and sends nothing back', () => {
     emit(request({ callId: 'a' }));
     emit(request({ callId: 'b', tool: 'pick' }));
-    answeredElsewhere({ project: 'proj-a', callId: 'a', by: 'remote' });
+    answeredElsewhere({ project: 'proj-a', callId: 'a', by: 'remote', answer: 'yes' });
 
     expect(service.requestsFor('proj-a').map((r) => r.callId)).toEqual(['b']);
     expect(sendUiToolResult).not.toHaveBeenCalled();
@@ -218,8 +218,8 @@ describe('UiToolsService (S-25)', () => {
 
   it('S-77: an answered-elsewhere event for another session or an unknown call touches nothing', () => {
     emit(request({ callId: 'a' }));
-    answeredElsewhere({ project: 'proj-b', callId: 'a', by: 'remote' });
-    answeredElsewhere({ project: 'proj-a', callId: 'ghost', by: 'remote' });
+    answeredElsewhere({ project: 'proj-b', callId: 'a', by: 'remote', answer: 'yes' });
+    answeredElsewhere({ project: 'proj-a', callId: 'ghost', by: 'remote', answer: 'yes' });
 
     expect(service.requestsFor('proj-a').map((r) => r.callId)).toEqual(['a']);
   });

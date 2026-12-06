@@ -1379,30 +1379,37 @@ export class AppStateService implements OnDestroy {
     const map = this.pendingQuestions();
     const pending = map.get(project);
     if (!pending) return;
-    const next = new Map(map);
-    next.delete(project);
-    this.pendingQuestions.set(next);
-
-    // Reflect the answer on the AskUserQuestion tool call optimistically so
-    // the transcript's answered-question card appears at once. Claude later
-    // streams the real tool_result (which overwrites this with the same
-    // semantics); other agents receive the result on stdin and never echo it
-    // back, so this synthetic event is their only record of the answer.
-    const stream = this.assistantStreams().get(project);
-    if (stream) {
-      this.applyAgentEvent(project, stream.runId, {
-        type: 'tool_result',
-        toolUseId: transcriptQuestionId(stream, pending.toolUseId),
-        content: answer,
-        isError: false,
-      });
-    }
+    this.recordQuestionAnswer(project, pending.toolUseId, answer);
 
     try {
       await this.api.questionAnswer(pending.project, pending.toolUseId, answer);
     } catch (err) {
       console.error('[answerQuestion] failed:', err);
     }
+  }
+
+  /**
+   * Close a pending question and write its answer into the transcript, exactly as
+   * if it had been answered here. Shared by the desktop answer and by an answer
+   * that arrived from Telegram (S-77).
+   *
+   * The answered-question card appears at once. Claude later streams the real
+   * tool_result (which overwrites this with the same semantics); other agents
+   * receive the result on stdin and never echo it back, so this synthetic event
+   * is their only record of the answer.
+   */
+  private recordQuestionAnswer(project: string, toolUseId: string, answer: string): void {
+    const next = new Map(this.pendingQuestions());
+    next.delete(project);
+    this.pendingQuestions.set(next);
+    const stream = this.assistantStreams().get(project);
+    if (!stream) return;
+    this.applyAgentEvent(project, stream.runId, {
+      type: 'tool_result',
+      toolUseId: transcriptQuestionId(stream, toolUseId),
+      content: answer,
+      isError: false,
+    });
   }
 
   /** Refresh the available sessions list for a project. */
@@ -2002,14 +2009,12 @@ export class AppStateService implements OnDestroy {
       this.pendingQuestions.set(next);
     });
 
-    // S-77: the card was ALSO shown in Telegram and answered there. Close ours
-    // without answering: the agent already has the reply.
+    // S-77: the card was ALSO shown in Telegram and answered there. Show the answer
+    // as if it had been given here, and send nothing: the agent already has it.
     this.api.onCardAnswered((e) => {
       const current = this.pendingQuestions().get(e.project);
       if (current?.toolUseId !== e.callId) return;
-      const next = new Map(this.pendingQuestions());
-      next.delete(e.project);
-      this.pendingQuestions.set(next);
+      this.recordQuestionAnswer(e.project, e.callId, e.answer);
     });
 
     // TS-CLI-10: attach diff snapshot to the matching tool call record in the

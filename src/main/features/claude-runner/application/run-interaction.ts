@@ -418,7 +418,7 @@ export class RunInteraction {
     if (this.dualCalls.has(toolUseId)) {
       if (this.dualAnswered.has(toolUseId)) return;
       this.dualAnswered.add(toolUseId);
-      this.ctx.handlers.onCardAnswered?.(toolUseId, this.ctx.runId, source);
+      this.ctx.handlers.onCardAnswered?.(toolUseId, this.ctx.runId, source, content);
     }
     this.clearQuestionTimer();
     // A dialog the agent raised natively: back through its own channel.

@@ -382,16 +382,16 @@ describe('claude.ipc — remote assignment question (S-56 T12)', () => {
   it('S-77: a card answered from the chat is published as answered and the renderer is told to close its copy', () => {
     const t = setup();
     const handlers = t.start('proj-a');
-    handlers.onCardAnswered?.('call-3', RUN_ID, 'remote');
+    handlers.onCardAnswered?.('call-3', RUN_ID, 'remote', 'Opción B');
     expect(t.events).toContainEqual({ type: 'answered', project: 'proj-a', runId: RUN_ID, callId: 'call-3', by: 'remote' });
-    expect(t.send).toHaveBeenCalledWith('card:answered', { project: 'proj-a', callId: 'call-3', by: 'remote' });
+    expect(t.send).toHaveBeenCalledWith('card:answered', { project: 'proj-a', callId: 'call-3', by: 'remote', answer: 'Opción B' });
     t.ipc.dispose();
   });
 
   it('S-77: a card answered on the desktop is published for the chat but the renderer is not told', () => {
     const t = setup();
     const handlers = t.start('proj-a');
-    handlers.onCardAnswered?.('call-4', RUN_ID, 'desktop');
+    handlers.onCardAnswered?.('call-4', RUN_ID, 'desktop', 'x');
     expect(t.events).toContainEqual({ type: 'answered', project: 'proj-a', runId: RUN_ID, callId: 'call-4', by: 'desktop' });
     expect(t.send).not.toHaveBeenCalledWith('card:answered', expect.anything());
     t.ipc.dispose();

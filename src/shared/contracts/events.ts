@@ -263,6 +263,8 @@ export interface CardAnsweredEvent {
   project: string;
   callId: string;
   by: 'remote';
+  /** What the chat answered, so the thread can record it as if it had been answered here. */
+  answer: string;
 }
 
 /**

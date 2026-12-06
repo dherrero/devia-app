@@ -577,7 +577,7 @@ describe('RunInteraction — cards on both surfaces (S-77)', () => {
     expect(answerOf('q1')).toBe('A');
     expect(handle.answer).not.toHaveBeenCalled();
     expect(onCardAnswered).toHaveBeenCalledTimes(1);
-    expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'desktop');
+    expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'desktop', 'A');
   });
 
   it('the first answer wins: the chat answers, and the desktop copy is told to close', async () => {
@@ -590,7 +590,7 @@ describe('RunInteraction — cards on both surfaces (S-77)', () => {
     interaction.answer('q1', 'A', 'desktop');
     expect(answerOf('q1')).toBe('B');
     expect(onCardAnswered).toHaveBeenCalledTimes(1);
-    expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'remote');
+    expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'remote', 'B');
   });
 
   it('a confirm "always" granted from the chat is persisted once', async () => {
