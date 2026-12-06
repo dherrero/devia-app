@@ -27,6 +27,7 @@ import { isForeignEvent } from '../../../../shared/domain/agent';
 import { parseWorkerRunKey, type WorkerRun } from '../../../../shared/domain/cross-agent';
 import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shared/domain/chat';
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
+import type { OrphanCard } from '../../../../shared/domain/orphan-card';
 import { planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
   appendAgentEvent,
@@ -114,6 +115,36 @@ export class AppStateService implements OnDestroy {
   // REV-TS-CLI-05-04: Map instead of single signal so parallel sessions each
   // keep their own pending question without clobbering each other.
   readonly pendingQuestions = signal<Map<SessionKey, QuestionAskEvent>>(new Map());
+
+  // ── Orphaned cards (S-75) ──────────────────────────────────────────────
+  // A run killed by `question_timeout` leaves its blocking cards behind: the
+  // agent is gone, the card stays, and answering it resumes the session.
+  private readonly _orphanCards = signal<Map<SessionKey, OrphanCard[]>>(new Map());
+  readonly orphanCards = this._orphanCards.asReadonly();
+
+  // Sessions whose last run ended by `question_timeout`. UiToolsService reads it
+  // when the run stops to orphan ITS cards too (it cannot be injected here), then
+  // acknowledges it.
+  private readonly _questionTimedOut = signal<ReadonlySet<SessionKey>>(new Set());
+  readonly questionTimedOut = this._questionTimedOut.asReadonly();
+
+  /** Add cards to a session's orphans; a callId already present is left as it is. */
+  orphanize(key: SessionKey, cards: readonly OrphanCard[]): void {
+    if (cards.length === 0) return;
+    const next = new Map(this._orphanCards());
+    const current = next.get(key) ?? [];
+    const fresh = cards.filter((c) => !current.some((o) => o.callId === c.callId));
+    if (fresh.length === 0) return;
+    next.set(key, [...current, ...fresh]);
+    this._orphanCards.set(next);
+  }
+
+  acknowledgeQuestionTimeout(key: SessionKey): void {
+    if (!this._questionTimedOut().has(key)) return;
+    const next = new Set(this._questionTimedOut());
+    next.delete(key);
+    this._questionTimedOut.set(next);
+  }
 
   // REV-AGENT-CORE-006 / S-13 T-148: per-session run-mode map.
   // Single-session invariant: the only key in use is selectedProject() (the
@@ -1672,6 +1703,7 @@ export class AppStateService implements OnDestroy {
     this.api.onProcessStart((e: ProcessStartEvent) => {
       // A cross-agent worker is not a project: it must not light up the "running" state of one.
       if (parseWorkerRunKey(e.project) === null) this.markRunning(e.project, true);
+      this.acknowledgeQuestionTimeout(e.project);
       // REV-TS-CLI-05-02: clear any stale pendingQuestion from a previous run
       // before starting a new one so the question card never shows stale state.
       // REV-TS-CLI-05-04: delete from Map rather than null-setting a single signal.
@@ -1726,6 +1758,11 @@ export class AppStateService implements OnDestroy {
         return;
       }
       this.flushPendingTextDelta(e.project);
+      // S-75: flagged BEFORE the run stops, so UiToolsService (which reacts to the
+      // run stopping) already sees it and keeps its cards as orphans.
+      if (e.cancelReason === 'question_timeout') {
+        this._questionTimedOut.set(new Set(this._questionTimedOut()).add(e.project));
+      }
       this.markRunning(e.project, false);
       const streams = new Map(this.assistantStreams());
       const stream = streams.get(e.project);
@@ -1785,7 +1822,7 @@ export class AppStateService implements OnDestroy {
           e.cancelReason === 'user' ? 'Cancelado por ti.' :
           e.cancelReason === 'idle' ? 'Cancelado por inactividad (5 min sin salida).' :
           e.cancelReason === 'guard' ? 'Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.' :
-          e.cancelReason === 'question_timeout' ? 'Cancelado: no respondiste a la pregunta en 5 minutos.' :
+          e.cancelReason === 'question_timeout' ? this.translate.instant('orphan_card.timeout_note') :
           null;
         // REV-TS-CLI-11-04: classification is stored as a typed field on the
         // message (errorClassification) rather than encoded into the text string.
@@ -1807,7 +1844,22 @@ export class AppStateService implements OnDestroy {
       // REV-TS-CLI-05-02: clear any pending question when the process ends so
       // the question card disappears even if the user never answered it.
       // REV-TS-CLI-05-04: delete from Map rather than null-setting a single signal.
-      if (this.pendingQuestions().has(e.project)) {
+      const dyingQuestion = this.pendingQuestions().get(e.project);
+      if (dyingQuestion) {
+        // S-75: a question nobody answered in time is not lost — it stays as an
+        // orphan the user can still answer, which resumes the agent's session.
+        if (e.cancelReason === 'question_timeout') {
+          this.orphanize(e.project, [{
+            kind: 'pending_card',
+            id: `orphan-${dyingQuestion.toolUseId}`,
+            callId: dyingQuestion.toolUseId,
+            tool: 'ask_user',
+            input: { question: dyingQuestion.question, options: dyingQuestion.options, questions: dyingQuestion.questions },
+            question: dyingQuestion.question,
+            status: 'open',
+            createdAt: Date.now(),
+          }]);
+        }
         const next = new Map(this.pendingQuestions());
         next.delete(e.project);
         this.pendingQuestions.set(next);

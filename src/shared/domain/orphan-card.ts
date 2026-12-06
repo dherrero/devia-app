@@ -54,3 +54,17 @@ export function frameOrphanAnswer(card: OrphanCard, answer: string, labels: Orph
   const base = `${labels.prefix} «${card.question}»: ${answer}`;
   return card.tool === 'confirm' ? `${base}\n\n${labels.confirmNote}` : base;
 }
+
+const QUESTION_FIELDS = ['action', 'question', 'title', 'prompt', 'message', 'summary'] as const;
+
+/** What a tool card asked, in one line: its first readable text field, else the tool name. */
+export function orphanQuestionText(tool: UiToolName, input: unknown): string {
+  if (input !== null && typeof input === 'object') {
+    const obj = input as Record<string, unknown>;
+    for (const field of QUESTION_FIELDS) {
+      const value = obj[field];
+      if (typeof value === 'string' && value.trim() !== '') return value.trim();
+    }
+  }
+  return tool;
+}

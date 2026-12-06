@@ -15,6 +15,7 @@ import { AppStateService, transcriptQuestionId } from './app-state.service';
 import { ElectronApiService } from './electron-api.service';
 import { ToastService } from './toast.service';
 import type { ChatMessage } from '../../../../shared/domain/chat';
+import type { QuestionAskEvent } from '../../../../shared/contracts/events';
 import type { DeviaConfigView, ProcessEndEvent } from '../../../types/devia';
 
 // ── Minimal stubs ──────────────────────────────────────────────────────────
@@ -1273,5 +1274,64 @@ describe('AppStateService — review follow-ups (T-669, T-680, T-684)', () => {
     resolveList([]);
     await pending;
     expect(service.selectedProject()).toBe('a/b');
+  });
+});
+
+// ── S-75: a run killed by question_timeout leaves its cards as orphans ───────
+describe('AppStateService — orphaned cards after question_timeout', () => {
+  let service: AppStateService;
+  let fireProcessEnd: ((e: ProcessEndEvent) => void) | null = null;
+  let fireQuestionAsk: ((e: QuestionAskEvent) => void) | null = null;
+
+  const PROJECT = '/ws/project-orphan';
+
+  beforeEach(async () => {
+    fireProcessEnd = null;
+    fireQuestionAsk = null;
+    (mockApi as Record<string, unknown>)['onProcessEnd'] =
+      (cb: (e: ProcessEndEvent) => void) => { fireProcessEnd = cb; };
+    (mockApi as Record<string, unknown>)['onQuestionAsk'] =
+      (cb: (e: QuestionAskEvent) => void) => { fireQuestionAsk = cb; };
+
+    await TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [
+        AppStateService,
+        { provide: ElectronApiService, useValue: mockApi },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    }).compileComponents();
+    service = TestBed.inject(AppStateService);
+    service['wireBridgeEvents']();
+    fireQuestionAsk!({ project: PROJECT, toolUseId: 'q1', question: 'Which branch?' });
+  });
+
+  it('keeps the pending question as an open orphan card on question_timeout', () => {
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
+    expect(service.pendingQuestions().has(PROJECT)).toBe(false);
+    const cards = service.orphanCards().get(PROJECT) ?? [];
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ callId: 'q1', tool: 'ask_user', question: 'Which branch?', status: 'open' });
+  });
+
+  it.each(['user', 'idle', 'guard'] as const)('does not orphan the card when the run ends by %s', (reason) => {
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: reason });
+    expect(service.pendingQuestions().has(PROJECT)).toBe(false);
+    expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
+  });
+
+  it('replaces the "you did not answer" message with a note that the card is still there', () => {
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
+    const msg = service.chats().get(PROJECT)?.at(-1);
+    expect(msg?.role).toBe('system');
+    expect(msg?.text).not.toContain('no respondiste');
+    expect(msg?.cancelReason).toBe('question_timeout');
+  });
+
+  it('flags the session as timed out so UI-tool cards can be orphaned too', () => {
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
+    expect(service.questionTimedOut().has(PROJECT)).toBe(true);
+    service.acknowledgeQuestionTimeout(PROJECT);
+    expect(service.questionTimedOut().has(PROJECT)).toBe(false);
   });
 });

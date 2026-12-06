@@ -11,6 +11,7 @@ import {
   type TodoItem,
   type UiToolName,
 } from '../../../../../shared/domain/ui-tools';
+import { orphanQuestionText, type OrphanCard } from '../../../../../shared/domain/orphan-card';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -95,10 +96,34 @@ export class UiToolsService {
     effect(() => {
       const running = this.appState.runningPaths();
       for (const key of wasRunning) {
-        if (!running.has(key)) this.clear(key);
+        if (running.has(key)) continue;
+        // S-75: a run killed by question_timeout leaves its unanswered cards as
+        // orphans; answering one later resumes the agent's session.
+        if (this.appState.questionTimedOut().has(key)) {
+          const orphans = this.takeForOrphaning(key);
+          if (orphans.length > 0) this.appState.orphanize(key, orphans);
+          this.appState.acknowledgeQuestionTimeout(key);
+        }
+        this.clear(key);
       }
       wasRunning = new Set(running);
     });
+  }
+
+  /** The session's unanswered cards, as open orphans. Fire-and-forget cards have nothing to answer. */
+  takeForOrphaning(sessionKey: string): OrphanCard[] {
+    return this.requestsFor(sessionKey)
+      .filter((r) => r.expectsAnswer)
+      .map((r) => ({
+        kind: 'pending_card' as const,
+        id: `orphan-${r.callId}`,
+        callId: r.callId,
+        tool: r.tool,
+        input: r.input,
+        question: orphanQuestionText(r.tool, r.input),
+        status: 'open' as const,
+        createdAt: r.since,
+      }));
   }
 
   requestsFor(sessionKey: string): PendingUiTool[] {
