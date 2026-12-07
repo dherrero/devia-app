@@ -97,6 +97,10 @@ const bridge: DeviaBridge = {
   // Project tree
   listProjectTree:(project, subPath, force) => ipcRenderer.invoke('projectTree:list', project, subPath ?? '', !!force),
 
+  // File editor
+  readFile:       (project, relPath) => ipcRenderer.invoke('file:read', project, relPath),
+  writeFile:      (project, relPath, content, expectedMtimeMs) => ipcRenderer.invoke('file:write', project, relPath, content, expectedMtimeMs),
+
   // Compose + clone
   runCompose:     (project, action, composeFile) => ipcRenderer.send('compose:run', project, action, composeFile),
   dockerDetect:   ()                      => ipcRenderer.invoke('docker:detect'),

@@ -53,7 +53,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Issue trackers as task sources (GitHub, GitLab, Linear, Jira) | not implemented | [sdd](features/sdd.md) | searched `src` for gitlab/jira/linear: only unrelated matches |
 | AI-generated commit messages / PR descriptions, "fix failing checks" | not implemented | [git](features/git.md) | no UI action |
 | Attribution of AI vs human lines | not implemented | [chat-ui](features/chat-ui.md) | searched `src`: none |
-| Built-in file editor | not implemented | [project-tree](features/project-tree.md) | tree is read-only; no editor library in `package.json` (monaco/codemirror absent); files open via the OS or an IDE ([shell](features/shell.md)) |
+| Built-in file editor | implemented | [file-editor](features/file-editor.md) | CodeMirror 6, manual save, mtime conflict check, UTF-8 only, 1 MiB limit; no autosave, LSP or create/rename/delete; external IDE still via [shell](features/shell.md) |
 | Open in IDE (10 IDEs) | implemented | [shell](features/shell.md) | |
 | Integrated terminal per project | implemented | [terminal](features/terminal.md) | hidden in split view |
 | Docker Compose panel | implemented | [docker-compose](features/docker-compose.md) | |

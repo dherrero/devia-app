@@ -46,6 +46,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/pinned-projects.md](features/pinned-projects.md) | Sidebar pinning |
 | [features/clone.md](features/clone.md) | Clone a repo into the workspace |
 | [features/project-tree.md](features/project-tree.md) | File tree in the right rail |
+| [features/file-editor.md](features/file-editor.md) | Edit one project file from the tree (CodeMirror 6) |
 | [features/snapshot.md](features/snapshot.md) | Config/file snapshots before destructive operations |
 | [features/attachments.md](features/attachments.md) | Composer attachments of any file type |
 | [features/outbox.md](features/outbox.md) | Files the agent emits, archived and optionally relayed |

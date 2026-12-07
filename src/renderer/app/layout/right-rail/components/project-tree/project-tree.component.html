@@ -66,7 +66,8 @@
             [project]="project()"
             [depth]="0"
             [refreshToken]="refreshToken()"
-            (fileOpen)="onFileOpen($event)" />
+            (fileOpen)="onFileOpen($event)"
+            (fileDiff)="onFileDiff($event)" />
         }
       }
     </div>

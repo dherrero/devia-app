@@ -48,6 +48,7 @@ import { buildQueueFeature } from '../features/queue';
 import { buildTerminalFeature } from '../features/terminal';
 import { buildSkillsFeature } from '../features/skills';
 import { buildProjectTreeFeature } from '../features/project-tree';
+import { buildFileEditorFeature } from '../features/file-editor';
 import { buildPromptPacksFeature } from '../features/prompt-packs';
 import { buildMcpFeature } from '../features/mcp';
 import { migrateLegacyMcpPaths } from '../features/mcp/infrastructure/legacy-path-migration';
@@ -655,6 +656,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     // Modules: candidates for license gating later.
     gitBuilt.feature,
     buildProjectTreeFeature({ config }).feature,
+    buildFileEditorFeature({ config }).feature,
     buildComposeFeature({ config }),
     buildCloneFeature({ config }),
     buildVoiceFeature(),

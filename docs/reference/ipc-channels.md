@@ -28,6 +28,7 @@ Generated from `src/shared/contracts/ipc-channels.ts` (`IPC` const, 196 channels
 | `mcp` | `mcp:install`, `mcp:remove`, `mcp:sync`, `mcp:probe`, `mcp:get`, `mcp:set-exposure`, `mcp:list-changed` |
 | `memory` | `memory:detect-engram`, `memory:import-engram`, `memory:search`, `memory:list`, `memory:list-sessions`, `memory:set-pinned`, `memory:forget`, `memory:clear` |
 | `outbox` | `outbox:file` |
+| `file` | `file:read`, `file:write` |
 | `pinned` | `pinned:get`, `pinned:set` |
 | `process` | `process:start`, `process:end`, `process:stop`, `process:stop-all` |
 | `project` | `project:new`, `project:new-base`, `project:trash`, `project:move` |

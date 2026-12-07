@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal,
 } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   ButtonComponent, IconComponent, MenuComponent, TooltipDirective, type MenuItemDef,
 } from '@devia/ui';
@@ -12,6 +12,8 @@ import type { ProjectTreeNode } from '../../../../../../shared/domain/project-tr
 import type { IdeId, IdeInfo } from '../../../../../../shared/domain/ide';
 import { AppStateService } from '../../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../../core/services/electron-api.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { EditorTabsService } from '../../../../features/file-editor/editor-tabs.service';
 import { MenuTriggerButtonComponent } from '../../../../shared/components/menu-trigger-button/menu-trigger-button.component';
 import { TreeNodeComponent } from './components/tree-node/tree-node.component';
 
@@ -67,6 +69,9 @@ export class ProjectTreeComponent {
   private readonly api = inject(ElectronApiService);
   private readonly state = inject(AppStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly tabs = inject(EditorTabsService);
+  private readonly toast = inject(ToastService);
+  private readonly translate = inject(TranslateService);
 
   readonly roots = signal<ProjectTreeNode[]>([]);
   readonly loading = signal(false);
@@ -130,6 +135,13 @@ export class ProjectTreeComponent {
       // intentional no-op (see comment above)
     });
 
+    // A save changes tracked/untracked state; nothing else announces it.
+    effect(() => {
+      if (this.tabs.savedCount() === 0) return;
+      this.refresh(true);
+      void this.state.refreshGit(this.absolutePath());
+    });
+
     void this.loadIdes();
   }
 
@@ -138,7 +150,15 @@ export class ProjectTreeComponent {
     void this.loadRoot(force);
   }
 
-  onFileOpen(filePath: string): void {
+  async onFileOpen(filePath: string): Promise<void> {
+    await this.tabs.open(this.project(), filePath);
+    const err = this.tabs.openError();
+    if (err) {
+      this.toast.show(this.translate.instant(`file_editor.open_error_${err.reason}`), { kind: 'error' });
+    }
+  }
+
+  onFileDiff(filePath: string): void {
     this.state.focusedDiffFile.set(filePath);
   }
 
