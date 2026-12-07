@@ -893,8 +893,9 @@ export interface DeviaBridge {
    * manual check or the restart-to-install.
    */
   readonly update: {
-    /** Trigger a manual update check (no-op in dev / unpackaged builds). */
-    check(): Promise<void>;
+    /** Trigger a manual update check. In dev / unpackaged builds nothing runs
+     *  and `packaged` is false, so the UI must not wait for status events. */
+    check(): Promise<{ packaged: boolean }>;
     /** Quit and install a downloaded update, relaunching the app. */
     install(): Promise<void>;
     /** Subscribe to update lifecycle status changes. */
