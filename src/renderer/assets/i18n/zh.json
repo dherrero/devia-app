@@ -72,6 +72,7 @@
     "zoom_out": "缩小",
     "zoom_reset": "重置缩放",
     "zoom_in": "放大",
+    "check_updates": "检查更新…",
     "settings": "设置"
   },
   "mode": {
@@ -998,5 +999,17 @@
     "open_error_not_found": "该文件已不存在。",
     "open_error_outside": "此文件位于项目之外。",
     "open_error_error": "无法打开该文件。"
+  },
+  "update_dialog": {
+    "title": "检查更新",
+    "checking": "正在检查更新…",
+    "up_to_date": "您已使用最新版本。",
+    "downloading": "正在下载版本 {{version}}…",
+    "available": "有新版本 {{version}}。是否立即更新并重启？",
+    "error": "无法检查更新。",
+    "dev": "开发模式下不可用。",
+    "cancel": "取消",
+    "accept": "确定",
+    "ok": "确定"
   }
 }

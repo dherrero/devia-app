@@ -97,6 +97,7 @@
     "zoom_out": "Alejar zoom",
     "zoom_reset": "Restablecer zoom",
     "zoom_in": "Acercar zoom",
+    "check_updates": "Buscar actualizaciones…",
     "settings": "Configuración"
   },
   "theme": {
@@ -1581,5 +1582,17 @@
     "open_error_not_found": "El archivo ya no existe.",
     "open_error_outside": "Este archivo está fuera del proyecto.",
     "open_error_error": "No se pudo abrir el archivo."
+  },
+  "update_dialog": {
+    "title": "Buscar actualizaciones",
+    "checking": "Buscando actualizaciones…",
+    "up_to_date": "Tienes la última versión.",
+    "downloading": "Descargando la versión {{version}}…",
+    "available": "Hay una nueva versión {{version}}. ¿Quieres actualizar y reiniciar ahora?",
+    "error": "No se pudo buscar actualizaciones.",
+    "dev": "No disponible en desarrollo.",
+    "cancel": "Cancelar",
+    "accept": "Aceptar",
+    "ok": "Aceptar"
   }
 }

@@ -97,6 +97,7 @@
     "zoom_out": "Zoom out",
     "zoom_reset": "Reset zoom",
     "zoom_in": "Zoom in",
+    "check_updates": "Check for updates…",
     "settings": "Settings"
   },
   "theme": {
@@ -1581,5 +1582,17 @@
     "open_error_not_found": "The file no longer exists.",
     "open_error_outside": "This file is outside the project.",
     "open_error_error": "The file could not be opened."
+  },
+  "update_dialog": {
+    "title": "Check for updates",
+    "checking": "Checking for updates…",
+    "up_to_date": "You have the latest version.",
+    "downloading": "Downloading version {{version}}…",
+    "available": "A new version {{version}} is available. Update and restart now?",
+    "error": "Could not check for updates.",
+    "dev": "Not available in development.",
+    "cancel": "Cancel",
+    "accept": "OK",
+    "ok": "OK"
   }
 }

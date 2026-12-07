@@ -72,6 +72,7 @@
     "zoom_out": "Reduir zoom",
     "zoom_reset": "Restablir zoom",
     "zoom_in": "Augmentar zoom",
+    "check_updates": "Cerca actualitzacions…",
     "settings": "Configuració"
   },
   "mode": {
@@ -1002,5 +1003,17 @@
     "open_error_not_found": "El fitxer ja no existeix.",
     "open_error_outside": "Aquest fitxer és fora del projecte.",
     "open_error_error": "No s'ha pogut obrir el fitxer."
+  },
+  "update_dialog": {
+    "title": "Cerca actualitzacions",
+    "checking": "Cercant actualitzacions…",
+    "up_to_date": "Tens l'última versió.",
+    "downloading": "Descarregant la versió {{version}}…",
+    "available": "Hi ha una nova versió {{version}}. Vols actualitzar i reiniciar ara?",
+    "error": "No s'han pogut cercar actualitzacions.",
+    "dev": "No disponible en desenvolupament.",
+    "cancel": "Cancel·la",
+    "accept": "Accepta",
+    "ok": "Accepta"
   }
 }

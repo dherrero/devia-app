@@ -72,6 +72,7 @@
     "zoom_out": "Riduci zoom",
     "zoom_reset": "Reimposta zoom",
     "zoom_in": "Aumenta zoom",
+    "check_updates": "Verifica aggiornamenti…",
     "settings": "Impostazioni"
   },
   "mode": {
@@ -998,5 +999,17 @@
     "open_error_not_found": "Il file non esiste più.",
     "open_error_outside": "Questo file è fuori dal progetto.",
     "open_error_error": "Non è stato possibile aprire il file."
+  },
+  "update_dialog": {
+    "title": "Verifica aggiornamenti",
+    "checking": "Verifica degli aggiornamenti…",
+    "up_to_date": "Hai l'ultima versione.",
+    "downloading": "Download della versione {{version}}…",
+    "available": "È disponibile una nuova versione {{version}}. Aggiornare e riavviare ora?",
+    "error": "Impossibile verificare gli aggiornamenti.",
+    "dev": "Non disponibile in sviluppo.",
+    "cancel": "Annulla",
+    "accept": "OK",
+    "ok": "OK"
   }
 }
