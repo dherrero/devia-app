@@ -81,6 +81,7 @@ export function buildAutoUpdateFeature(deps: AutoUpdateDeps = {}): Feature {
 
       ctx.ipc.handle(IPC.updateCheck, async () => {
         if (isPackaged) await check();
+        return { packaged: isPackaged };
       });
       ctx.ipc.handle(IPC.updateInstall, () => {
         if (isPackaged) updater.quitAndInstall();

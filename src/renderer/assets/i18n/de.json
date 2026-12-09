@@ -72,6 +72,7 @@
     "zoom_out": "Zoom verringern",
     "zoom_reset": "Zoom zurücksetzen",
     "zoom_in": "Zoom erhöhen",
+    "check_updates": "Nach Updates suchen…",
     "settings": "Einstellungen"
   },
   "mode": {
@@ -1002,5 +1003,17 @@
     "open_error_not_found": "Die Datei existiert nicht mehr.",
     "open_error_outside": "Diese Datei liegt außerhalb des Projekts.",
     "open_error_error": "Die Datei konnte nicht geöffnet werden."
+  },
+  "update_dialog": {
+    "title": "Nach Updates suchen",
+    "checking": "Suche nach Updates…",
+    "up_to_date": "Sie haben die neueste Version.",
+    "downloading": "Version {{version}} wird heruntergeladen…",
+    "available": "Eine neue Version {{version}} ist verfügbar. Jetzt aktualisieren und neu starten?",
+    "error": "Die Suche nach Updates ist fehlgeschlagen.",
+    "dev": "In der Entwicklung nicht verfügbar.",
+    "cancel": "Abbrechen",
+    "accept": "OK",
+    "ok": "OK"
   }
 }

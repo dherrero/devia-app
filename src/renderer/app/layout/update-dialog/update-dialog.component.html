@@ -1,0 +1,48 @@
+<div class="update-dialog" role="dialog" aria-labelledby="update-title">
+  <header class="modal-header">
+    <div class="modal-header-left">
+      <span class="modal-icon" aria-hidden="true"><dv-icon [icon]="LucideRefreshCw" size="sm" /></span>
+      <h2 class="modal-title" id="update-title">{{ 'update_dialog.title' | translate }}</h2>
+    </div>
+    <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Cerrar" (clicked)="close()">
+      <dv-icon [icon]="LucideX" size="sm" />
+    </dv-button>
+  </header>
+
+  <section class="modal-body" [attr.data-view]="view()" aria-live="polite">
+    @switch (view()) {
+      @case ('up_to_date') { <p>{{ 'update_dialog.up_to_date' | translate }}</p> }
+      @case ('downloading') {
+        <p>{{ 'update_dialog.downloading' | translate: { version: info().version ?? '' } }}
+          @if (info().percent !== undefined) { <strong>{{ info().percent }}%</strong> }
+        </p>
+      }
+      @case ('ready') { <p>{{ 'update_dialog.available' | translate: { version: info().version ?? '' } }}</p> }
+      @case ('error') {
+        <p>{{ 'update_dialog.error' | translate }}</p>
+        @if (info().error) { <p class="detail">{{ info().error }}</p> }
+      }
+      @case ('dev') { <p>{{ 'update_dialog.dev' | translate }}</p> }
+      @default {
+        <p class="checking"><dv-spinner size="sm" /> {{ 'update_dialog.checking' | translate }}</p>
+      }
+    }
+  </section>
+
+  @if (view() !== 'checking' && view() !== 'idle') {
+    <footer class="modal-footer">
+      @switch (view()) {
+        @case ('ready') {
+          <dv-button data-action="cancel" variant="ghost" size="sm" (clicked)="close()">{{ 'update_dialog.cancel' | translate }}</dv-button>
+          <dv-button data-action="install" variant="primary" size="sm" (clicked)="install()">{{ 'update_dialog.accept' | translate }}</dv-button>
+        }
+        @case ('downloading') {
+          <dv-button data-action="cancel" variant="ghost" size="sm" (clicked)="close()">{{ 'update_dialog.cancel' | translate }}</dv-button>
+        }
+        @default {
+          <dv-button data-action="ok" variant="primary" size="sm" (clicked)="close()">{{ 'update_dialog.ok' | translate }}</dv-button>
+        }
+      }
+    </footer>
+  }
+</div>

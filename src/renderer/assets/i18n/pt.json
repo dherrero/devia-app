@@ -72,6 +72,7 @@
     "zoom_out": "Diminuir zoom",
     "zoom_reset": "Repor zoom",
     "zoom_in": "Aumentar zoom",
+    "check_updates": "Procurar atualizações…",
     "settings": "Definições"
   },
   "mode": {
@@ -998,5 +999,17 @@
     "open_error_not_found": "O arquivo não existe mais.",
     "open_error_outside": "Este arquivo está fora do projeto.",
     "open_error_error": "Não foi possível abrir o arquivo."
+  },
+  "update_dialog": {
+    "title": "Procurar atualizações",
+    "checking": "A procurar atualizações…",
+    "up_to_date": "Tem a versão mais recente.",
+    "downloading": "A transferir a versão {{version}}…",
+    "available": "Existe uma nova versão {{version}}. Atualizar e reiniciar agora?",
+    "error": "Não foi possível procurar atualizações.",
+    "dev": "Indisponível em desenvolvimento.",
+    "cancel": "Cancelar",
+    "accept": "OK",
+    "ok": "OK"
   }
 }
