@@ -15,6 +15,7 @@ Generated from `src/shared/contracts/ipc-channels.ts` (`IPC` const, 196 channels
 | `bases` | `bases:list`, `bases:read-json`, `bases:write-json` |
 | `chats` | `chats:loadAll`, `chats:save`, `chats:save-as` |
 | `claude` | `claude:output` |
+| `claude-login` | `claude-login:start`, `claude-login:submit`, `claude-login:cancel` |
 | `clone` | `clone:run`, `clone:start`, `clone:output`, `clone:end` |
 | `code-graph` | `code-graph:status`, `code-graph:index`, `code-graph:cancel`, `code-graph:reset`, `code-graph:set-agent-access`, `code-graph:set-auto-update`, `code-graph:update`, `code-graph:watch`, `code-graph:unwatch`, `code-graph:progress`, `code-graph:status-changed`, `code-graph:overview`, `code-graph:expand`, `code-graph:node-detail`, `code-graph:search`, `code-graph:usage` |
 | `compose` | `compose:run`, `compose:start`, `compose:output`, `compose:end`, `compose:detect`, `compose:search` |
