@@ -21,6 +21,8 @@ import { ElectronApiService } from '../../../core/services/electron-api.service'
 import { ToastService } from '../../../core/services/toast.service';
 import { EmptyStateComponent } from './components/empty-state/empty-state.component';
 import { DiffViewerComponent } from './components/diff-viewer/diff-viewer.component';
+import { EditorViewComponent } from '../../file-editor/editor-view/editor-view.component';
+import { EditorTabsService } from '../../file-editor/editor-tabs.service';
 import { VoiceRecorder, VoiceState } from './services/voice-recorder';
 import { QueuePanelComponent } from '../queue/queue-panel.component';
 import { AutoResumeBannerComponent } from '../auto-resume/auto-resume-banner.component';
@@ -73,6 +75,7 @@ import type { ChatView } from './models/chat-view.model';
     TranslateModule,
     EmptyStateComponent,
     DiffViewerComponent,
+    EditorViewComponent,
     QueuePanelComponent,
     AutoResumeBannerComponent,
     CheckpointBannerComponent,
@@ -91,6 +94,8 @@ import type { ChatView } from './models/chat-view.model';
 })
 export class ChatPanelComponent {
   readonly state = inject(AppStateService);
+  private readonly editorTabs = inject(EditorTabsService);
+  readonly editorCount = computed(() => this.editorTabs.tabs().length);
   readonly api = inject(ElectronApiService);
   readonly scroll = inject(ChatScrollService);
   readonly stickToBottom = this.scroll.stickToBottom;
@@ -197,6 +202,19 @@ export class ChatPanelComponent {
     // and clears it so subsequent clicks on the same file fire again.
     effect(() => {
       if (this.state.focusedDiffFile() !== null) this.view.set('changes');
+    });
+
+    // S-78: opening a file from the tree (new or already open) shows the editor.
+    // Starting from the current value keeps a freshly mounted panel on the chat.
+    let seenEditorFocus = this.editorTabs.focusRequest();
+    effect(() => {
+      const n = this.editorTabs.focusRequest();
+      if (n === seenEditorFocus) return;
+      seenEditorFocus = n;
+      this.view.set('editor');
+    });
+    effect(() => {
+      if (this.view() === 'editor' && this.editorCount() === 0) this.view.set('chat');
     });
 
     // Snap to bottom whenever the user enters or re-enters the chat

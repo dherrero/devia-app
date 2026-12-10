@@ -97,6 +97,7 @@
     "zoom_out": "Zoom out",
     "zoom_reset": "Reset zoom",
     "zoom_in": "Zoom in",
+    "check_updates": "Check for updates…",
     "settings": "Settings"
   },
   "theme": {
@@ -201,7 +202,8 @@
     "outbox": {
       "for_telegram": "For Telegram",
       "for_telegram_hint": "Devia sends it to the Telegram chat when the reply finishes"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Retry",
@@ -1561,5 +1563,36 @@
       "title": "Quota or balance used up",
       "cause": "The plan or balance of the provider does not allow more requests right now. Check your plan."
     }
+  },
+  "file_editor": {
+    "empty": "Open a file from the file tree to edit it.",
+    "save": "Save",
+    "close": "Close file",
+    "unsaved": "Unsaved changes",
+    "confirm_close": "\"{{name}}\" has unsaved changes. Close it and discard them?",
+    "conflict_text": "This file changed on disk since you opened it.",
+    "reload": "Reload from disk",
+    "keep_mine": "Keep my version",
+    "save_error_not_found": "The file no longer exists on disk. It was not recreated.",
+    "save_error_outside": "This file is outside the project and cannot be saved.",
+    "save_error_too_large": "The file is larger than 1 MB and cannot be saved.",
+    "save_error_error": "The file could not be saved.",
+    "open_error_binary": "Binary files cannot be opened in the editor.",
+    "open_error_too_large": "Files larger than 1 MB cannot be opened in the editor.",
+    "open_error_not_found": "The file no longer exists.",
+    "open_error_outside": "This file is outside the project.",
+    "open_error_error": "The file could not be opened."
+  },
+  "update_dialog": {
+    "title": "Check for updates",
+    "checking": "Checking for updates…",
+    "up_to_date": "You have the latest version.",
+    "downloading": "Downloading version {{version}}…",
+    "available": "A new version {{version}} is available. Update and restart now?",
+    "error": "Could not check for updates.",
+    "dev": "Not available in development.",
+    "cancel": "Cancel",
+    "accept": "OK",
+    "ok": "OK"
   }
 }

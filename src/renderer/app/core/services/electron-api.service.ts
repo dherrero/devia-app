@@ -100,6 +100,12 @@ export class ElectronApiService {
     return this.api.listProjectTree(project, subPath, force);
   }
 
+  // File editor
+  readFile(project: string, relPath: string) { return this.api.readFile(project, relPath); }
+  writeFile(project: string, relPath: string, content: string, expectedMtimeMs: number) {
+    return this.api.writeFile(project, relPath, content, expectedMtimeMs);
+  }
+
 
   // Compose
   runCompose(project: string, action: 'deploy' | 'down' | 'logs', composeFile?: string) {

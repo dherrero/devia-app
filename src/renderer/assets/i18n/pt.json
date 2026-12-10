@@ -72,6 +72,7 @@
     "zoom_out": "Diminuir zoom",
     "zoom_reset": "Repor zoom",
     "zoom_in": "Aumentar zoom",
+    "check_updates": "Procurar atualizações…",
     "settings": "Definições"
   },
   "mode": {
@@ -132,7 +133,8 @@
     "outbox": {
       "for_telegram": "Para o Telegram",
       "for_telegram_hint": "O Devia envia-o para o chat do Telegram ao terminar a resposta"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Tentar de novo",
@@ -978,5 +980,36 @@
       "hub": "Nó central",
       "exported": "Exportado"
     }
+  },
+  "file_editor": {
+    "empty": "Abra um arquivo da árvore de arquivos para editá-lo.",
+    "save": "Salvar",
+    "close": "Fechar arquivo",
+    "unsaved": "Alterações não salvas",
+    "confirm_close": "\"{{name}}\" tem alterações não salvas. Fechar e descartá-las?",
+    "conflict_text": "Este arquivo mudou no disco desde que você o abriu.",
+    "reload": "Recarregar do disco",
+    "keep_mine": "Manter minha versão",
+    "save_error_not_found": "O arquivo não existe mais no disco. Ele não foi recriado.",
+    "save_error_outside": "Este arquivo está fora do projeto e não pode ser salvo.",
+    "save_error_too_large": "O arquivo tem mais de 1 MB e não pode ser salvo.",
+    "save_error_error": "Não foi possível salvar o arquivo.",
+    "open_error_binary": "Arquivos binários não podem ser abertos no editor.",
+    "open_error_too_large": "Arquivos com mais de 1 MB não podem ser abertos no editor.",
+    "open_error_not_found": "O arquivo não existe mais.",
+    "open_error_outside": "Este arquivo está fora do projeto.",
+    "open_error_error": "Não foi possível abrir o arquivo."
+  },
+  "update_dialog": {
+    "title": "Procurar atualizações",
+    "checking": "A procurar atualizações…",
+    "up_to_date": "Tem a versão mais recente.",
+    "downloading": "A transferir a versão {{version}}…",
+    "available": "Existe uma nova versão {{version}}. Atualizar e reiniciar agora?",
+    "error": "Não foi possível procurar atualizações.",
+    "dev": "Indisponível em desenvolvimento.",
+    "cancel": "Cancelar",
+    "accept": "OK",
+    "ok": "OK"
   }
 }

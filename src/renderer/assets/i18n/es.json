@@ -97,6 +97,7 @@
     "zoom_out": "Alejar zoom",
     "zoom_reset": "Restablecer zoom",
     "zoom_in": "Acercar zoom",
+    "check_updates": "Buscar actualizaciones…",
     "settings": "Configuración"
   },
   "theme": {
@@ -201,7 +202,8 @@
     "outbox": {
       "for_telegram": "Para Telegram",
       "for_telegram_hint": "Devia lo envía al chat de Telegram al terminar la respuesta"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Reintentar",
@@ -1561,5 +1563,36 @@
       "title": "Cuota o saldo agotado",
       "cause": "El plan o el saldo del proveedor no permite más peticiones ahora mismo. Revisa tu plan."
     }
+  },
+  "file_editor": {
+    "empty": "Abre un archivo del árbol de archivos para editarlo.",
+    "save": "Guardar",
+    "close": "Cerrar archivo",
+    "unsaved": "Cambios sin guardar",
+    "confirm_close": "\"{{name}}\" tiene cambios sin guardar. ¿Cerrarlo y descartarlos?",
+    "conflict_text": "Este archivo ha cambiado en disco desde que lo abriste.",
+    "reload": "Recargar desde disco",
+    "keep_mine": "Mantener mi versión",
+    "save_error_not_found": "El archivo ya no existe en disco. No se ha vuelto a crear.",
+    "save_error_outside": "Este archivo está fuera del proyecto y no se puede guardar.",
+    "save_error_too_large": "El archivo supera 1 MB y no se puede guardar.",
+    "save_error_error": "No se pudo guardar el archivo.",
+    "open_error_binary": "Los archivos binarios no se pueden abrir en el editor.",
+    "open_error_too_large": "Los archivos de más de 1 MB no se pueden abrir en el editor.",
+    "open_error_not_found": "El archivo ya no existe.",
+    "open_error_outside": "Este archivo está fuera del proyecto.",
+    "open_error_error": "No se pudo abrir el archivo."
+  },
+  "update_dialog": {
+    "title": "Buscar actualizaciones",
+    "checking": "Buscando actualizaciones…",
+    "up_to_date": "Tienes la última versión.",
+    "downloading": "Descargando la versión {{version}}…",
+    "available": "Hay una nueva versión {{version}}. ¿Quieres actualizar y reiniciar ahora?",
+    "error": "No se pudo buscar actualizaciones.",
+    "dev": "No disponible en desarrollo.",
+    "cancel": "Cancelar",
+    "accept": "Aceptar",
+    "ok": "Aceptar"
   }
 }

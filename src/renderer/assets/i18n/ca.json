@@ -72,6 +72,7 @@
     "zoom_out": "Reduir zoom",
     "zoom_reset": "Restablir zoom",
     "zoom_in": "Augmentar zoom",
+    "check_updates": "Cerca actualitzacions…",
     "settings": "Configuració"
   },
   "mode": {
@@ -132,7 +133,8 @@
     "outbox": {
       "for_telegram": "Per a Telegram",
       "for_telegram_hint": "Devia l'envia al xat de Telegram en acabar la resposta"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Torna-ho a provar",
@@ -982,5 +984,36 @@
       "hub": "Node central",
       "exported": "Exportat"
     }
+  },
+  "file_editor": {
+    "empty": "Obre un fitxer de l'arbre de fitxers per editar-lo.",
+    "save": "Desa",
+    "close": "Tanca el fitxer",
+    "unsaved": "Canvis sense desar",
+    "confirm_close": "\"{{name}}\" té canvis sense desar. El vols tancar i descartar-los?",
+    "conflict_text": "Aquest fitxer ha canviat al disc des que el vas obrir.",
+    "reload": "Recarrega des del disc",
+    "keep_mine": "Mantén la meva versió",
+    "save_error_not_found": "El fitxer ja no existeix al disc. No s'ha tornat a crear.",
+    "save_error_outside": "Aquest fitxer és fora del projecte i no es pot desar.",
+    "save_error_too_large": "El fitxer supera 1 MB i no es pot desar.",
+    "save_error_error": "No s'ha pogut desar el fitxer.",
+    "open_error_binary": "Els fitxers binaris no es poden obrir a l'editor.",
+    "open_error_too_large": "Els fitxers de més d'1 MB no es poden obrir a l'editor.",
+    "open_error_not_found": "El fitxer ja no existeix.",
+    "open_error_outside": "Aquest fitxer és fora del projecte.",
+    "open_error_error": "No s'ha pogut obrir el fitxer."
+  },
+  "update_dialog": {
+    "title": "Cerca actualitzacions",
+    "checking": "Cercant actualitzacions…",
+    "up_to_date": "Tens l'última versió.",
+    "downloading": "Descarregant la versió {{version}}…",
+    "available": "Hi ha una nova versió {{version}}. Vols actualitzar i reiniciar ara?",
+    "error": "No s'han pogut cercar actualitzacions.",
+    "dev": "No disponible en desenvolupament.",
+    "cancel": "Cancel·la",
+    "accept": "Accepta",
+    "ok": "Accepta"
   }
 }

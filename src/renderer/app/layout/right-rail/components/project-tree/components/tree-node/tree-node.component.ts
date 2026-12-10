@@ -39,7 +39,10 @@ export class TreeNodeComponent {
    *  a refresh of the whole tree. Implemented as a monotonic number. */
   readonly refreshToken = input<number>(0);
 
+  /** Plain click on a file: open it in the editor. */
   readonly fileOpen = output<string>();
+  /** Shift+click on a file: show it in the diff view (the pre-editor behaviour). */
+  readonly fileDiff = output<string>();
 
   private readonly api = inject(ElectronApiService);
 
@@ -80,14 +83,15 @@ export class TreeNodeComponent {
     });
   }
 
-  onRowClick(): void {
+  onRowClick(event?: MouseEvent): void {
     const n = this.node();
     if (n.isDir) {
       const next = !this.expanded();
       this.expanded.set(next);
       if (next) void this.ensureChildren();
     } else {
-      this.fileOpen.emit(n.path);
+      if (event?.shiftKey) this.fileDiff.emit(n.path);
+      else this.fileOpen.emit(n.path);
     }
   }
 

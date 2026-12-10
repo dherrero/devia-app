@@ -172,3 +172,40 @@ describe('ElectronApiService code graph wrappers', () => {
     expect(unsubscribe).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('ElectronApiService file editor wrappers', () => {
+  const originalDevia = (window as unknown as { devia?: unknown }).devia;
+  const bridge = {
+    platform: 'linux',
+    isWSL: false,
+    readFile: vi.fn(async () => ({ ok: true, content: 'x', mtimeMs: 1 })),
+    writeFile: vi.fn(async () => ({ ok: true, mtimeMs: 2 })),
+  };
+
+  beforeEach(() => {
+    bridge.readFile.mockClear();
+    bridge.writeFile.mockClear();
+    (window as unknown as { devia?: unknown }).devia = new Proxy(bridge, {
+      get: (target, prop) => (prop in target ? target[prop as keyof typeof target] : () => undefined),
+    });
+    TestBed.resetTestingModule();
+  });
+
+  afterEach(() => {
+    (window as unknown as { devia?: unknown }).devia = originalDevia;
+  });
+
+  it('readFile forwards (project, relPath) and returns the bridge result', async () => {
+    const service = TestBed.inject(ElectronApiService);
+
+    await expect(service.readFile('a/b', 'src/x.ts')).resolves.toEqual({ ok: true, content: 'x', mtimeMs: 1 });
+    expect(bridge.readFile).toHaveBeenCalledWith('a/b', 'src/x.ts');
+  });
+
+  it('writeFile forwards the four arguments including the expected mtime', async () => {
+    const service = TestBed.inject(ElectronApiService);
+
+    await expect(service.writeFile('a/b', 'src/x.ts', 'new', 1)).resolves.toEqual({ ok: true, mtimeMs: 2 });
+    expect(bridge.writeFile).toHaveBeenCalledWith('a/b', 'src/x.ts', 'new', 1);
+  });
+});

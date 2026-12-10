@@ -1,0 +1,44 @@
+:host { display: block; width: min(26rem, 95vw); }
+.update-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--dv-surf);
+  border: 1px solid var(--dv-bor);
+  border-radius: var(--dv-r-xl);
+  color: var(--dv-fg);
+  box-shadow: var(--dv-shadow-lg);
+}
+.modal-header {
+  height: 3.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--dv-bor);
+}
+.modal-header-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.modal-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--dv-r-md);
+  background: var(--dv-acc-lo);
+  border: 1px solid var(--dv-acc-bor);
+  color: var(--dv-acc);
+}
+.modal-title { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+.modal-body { padding: 1.125rem 1rem; p { margin: 0; } }
+.checking { display: flex; align-items: center; gap: 0.5rem; }
+.detail { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--dv-fg-2, var(--dv-fg)); opacity: 0.8; }
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--dv-bor);
+}

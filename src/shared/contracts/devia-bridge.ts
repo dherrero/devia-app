@@ -99,6 +99,7 @@ import type {
   SkillsRunResult,
 } from '../domain/skill';
 import type { ProjectTreeResult } from '../domain/project-tree';
+import type { FileReadResult, FileWriteResult } from '../domain/file-editor';
 import type {
   SkillRegistrySnapshot,
   SkillRegistryRefreshResult,
@@ -361,6 +362,16 @@ export interface DeviaBridge {
     subPath?: string,
     force?: boolean,
   ): Promise<ProjectTreeResult>;
+
+  // File editor — read/write one file inside a project. `write` needs the
+  // mtime returned by the last read/write; a mismatch yields `conflict`.
+  readFile(project: string, relPath: string): Promise<FileReadResult>;
+  writeFile(
+    project: string,
+    relPath: string,
+    content: string,
+    expectedMtimeMs: number,
+  ): Promise<FileWriteResult>;
 
   // Compose
   /** `composeFile` (project-relative) targets a nested compose file found
@@ -882,8 +893,9 @@ export interface DeviaBridge {
    * manual check or the restart-to-install.
    */
   readonly update: {
-    /** Trigger a manual update check (no-op in dev / unpackaged builds). */
-    check(): Promise<void>;
+    /** Trigger a manual update check. In dev / unpackaged builds nothing runs
+     *  and `packaged` is false, so the UI must not wait for status events. */
+    check(): Promise<{ packaged: boolean }>;
     /** Quit and install a downloaded update, relaunching the app. */
     install(): Promise<void>;
     /** Subscribe to update lifecycle status changes. */
