@@ -1,3 +1,4 @@
+/* eslint-disable no-control-regex -- matching ESC/BEL is the point: the CLI wraps its URL in terminal escape sequences */
 const OSC = /\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g;
 const CSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 

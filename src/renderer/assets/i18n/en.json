@@ -1473,6 +1473,29 @@
       "exported": "Exported"
     }
   },
+  "claude_login": {
+    "title": "Renew your Claude login",
+    "starting": "Starting the sign-in…",
+    "step_open": "1. Open this link on any device and sign in to Claude.",
+    "step_code": "2. Paste the code the page shows you.",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "code_label": "Sign-in code",
+    "code_placeholder": "Paste the code here",
+    "send": "Sign in",
+    "cancel": "Cancel",
+    "try_again": "Try again",
+    "errors": {
+      "busy": "Another sign-in is already in progress. Finish or cancel it first.",
+      "not_installed": "Claude Code is not installed on this machine.",
+      "no_url": "Claude did not give a sign-in link in time. Try again.",
+      "spawn_failed": "Could not start the sign-in. Try again.",
+      "rejected": "The code was not accepted. Start a new sign-in and try again.",
+      "timeout": "The sign-in took too long and was cancelled. Try again.",
+      "process_exited": "The sign-in ended before it finished. Try again.",
+      "no_session": "There is no sign-in in progress. Try again."
+    }
+  },
   "agent_error": {
     "details": "Technical details",
     "copied": "Details copied",
