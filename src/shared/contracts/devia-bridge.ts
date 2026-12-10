@@ -19,6 +19,7 @@ import type {
 import type { NewFromBaseResult } from '../domain/base';
 import type { RemoteControlStatus, TelegramTestResult } from '../domain/remote-control';
 import type { UpdateStatus } from '../domain/update';
+import type { ClaudeLoginStartResult, ClaudeLoginSubmitResult } from '../domain/claude-login';
 import type {
   CodeGraphStatus,
   GraphExpandOptions,
@@ -900,5 +901,15 @@ export interface DeviaBridge {
     install(): Promise<void>;
     /** Subscribe to update lifecycle status changes. */
     onStatus(cb: (s: UpdateStatus) => void): void;
+  };
+
+  /**
+   * Renew the Claude Code subscription login (S-80). `start` returns the URL to open on any
+   * device; `submit` takes the code the page shows. One login at a time.
+   */
+  readonly claudeLogin: {
+    start(): Promise<ClaudeLoginStartResult>;
+    submit(code: string): Promise<ClaudeLoginSubmitResult>;
+    cancel(): Promise<void>;
   };
 }

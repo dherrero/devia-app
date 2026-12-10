@@ -378,6 +378,12 @@ const bridge: DeviaBridge = {
     install:  ()   => ipcRenderer.invoke('update:install'),
     onStatus: (cb) => { ipcRenderer.on('update:status', (_e, d) => cb(d)); },
   },
+
+  claudeLogin: {
+    start:  ()     => ipcRenderer.invoke('claude-login:start'),
+    submit: (code) => ipcRenderer.invoke('claude-login:submit', code),
+    cancel: ()     => ipcRenderer.invoke('claude-login:cancel'),
+  },
 };
 
 contextBridge.exposeInMainWorld('devia', bridge);
