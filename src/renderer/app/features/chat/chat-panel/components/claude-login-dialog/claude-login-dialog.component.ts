@@ -35,6 +35,8 @@ export class ClaudeLoginDialogComponent implements OnInit, OnDestroy {
   readonly errorKey = signal<string | null>(null);
   readonly canSend = computed(() => this.state() === 'waiting_code' && this.code().trim().length > 0);
 
+  /** The login this dialog started; main only lets the owner submit or cancel it. */
+  private sessionId: string | null = null;
   /** Once the login is done there is nothing left in main to cancel. */
   private finished = false;
 
@@ -43,15 +45,17 @@ export class ClaudeLoginDialogComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (!this.finished) void this.api.claudeLoginCancel();
+    if (!this.finished && this.sessionId !== null) void this.api.claudeLoginCancel(this.sessionId);
   }
 
   async retry(): Promise<void> {
     this.state.set('starting');
     this.errorKey.set(null);
     this.code.set('');
+    this.sessionId = null;
     const result = await this.api.claudeLoginStart();
     if (result.ok) {
+      this.sessionId = result.sessionId;
       this.url.set(result.url);
       this.state.set('waiting_code');
     } else {
@@ -64,9 +68,9 @@ export class ClaudeLoginDialogComponent implements OnInit, OnDestroy {
   }
 
   async submit(): Promise<void> {
-    if (!this.canSend()) return;
+    if (!this.canSend() || this.sessionId === null) return;
     this.state.set('verifying');
-    const result = await this.api.claudeLoginSubmit(this.code().trim());
+    const result = await this.api.claudeLoginSubmit(this.code().trim(), this.sessionId);
     if (result.ok) {
       this.finished = true;
       this.ref?.close('done');

@@ -8,13 +8,14 @@ const MAX_CODE_LENGTH = 512;
 
 export function registerClaudeLoginIpc(ctx: FeatureContext, service: ClaudeLoginPort): void {
   ctx.ipc.handle(IPC.claudeLoginStart, () => service.start());
-  ctx.ipc.handle(IPC.claudeLoginSubmit, async (_event, code: unknown): Promise<ClaudeLoginSubmitResult> => {
+  ctx.ipc.handle(IPC.claudeLoginSubmit, async (_event, code: unknown, sessionId: unknown): Promise<ClaudeLoginSubmitResult> => {
+    if (typeof sessionId !== 'string' || sessionId.length === 0) return { ok: false, error: 'no_session' };
     if (typeof code !== 'string' || code.trim().length === 0 || code.length > MAX_CODE_LENGTH) {
       return { ok: false, error: 'rejected' };
     }
-    return await service.submitCode(code);
+    return await service.submitCode(sessionId, code);
   });
-  ctx.ipc.handle(IPC.claudeLoginCancel, () => {
-    service.cancel();
+  ctx.ipc.handle(IPC.claudeLoginCancel, (_event, sessionId: unknown) => {
+    if (typeof sessionId === 'string' && sessionId.length > 0) service.cancel(sessionId);
   });
 }

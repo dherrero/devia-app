@@ -381,8 +381,8 @@ const bridge: DeviaBridge = {
 
   claudeLogin: {
     start:  ()     => ipcRenderer.invoke('claude-login:start'),
-    submit: (code) => ipcRenderer.invoke('claude-login:submit', code),
-    cancel: ()     => ipcRenderer.invoke('claude-login:cancel'),
+    submit: (code, sessionId) => ipcRenderer.invoke('claude-login:submit', code, sessionId),
+    cancel: (sessionId)       => ipcRenderer.invoke('claude-login:cancel', sessionId),
   },
 };
 

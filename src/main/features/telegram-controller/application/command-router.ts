@@ -164,6 +164,9 @@ export type CommandRouter = RemoteMessageHandler & {
 
 type ReplyFn = (text: string) => Promise<void>;
 
+/** Telegram's legacy Markdown reads `_` pairs as italics inside a URL; a backslash keeps them literal. */
+const escapeMarkdown = (text: string): string => text.replace(/([_*`[])/g, '\\$1');
+
 const LOGIN_START_ERRORS: Record<string, string> = {
   busy: 'ya hay un acceso en curso (quizá abierto en la app de escritorio).',
   not_installed: 'Claude Code no está instalado en este equipo.',
@@ -542,33 +545,47 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   // S-80: the instruction of the Telegram run in flight per project, so an expired login can re-run it,
   // and the login waiting for its code (one at a time: one authorised chat, one login service).
   const remoteRuns = new Map<string, { text: string; msg: IncomingMessage }>();
-  let pendingLogin: { project: string; instruction: string; msg: IncomingMessage } | null = null;
+  interface LoginWaiter { project: string; instruction: string; msg: IncomingMessage }
+  let pendingLogin: (LoginWaiter & { sessionId: string; waiting: LoginWaiter[] }) | null = null;
 
-  const sendLoginLink = async (project: string, instruction: string, msg: IncomingMessage): Promise<void> => {
+  const sendLoginLink = async (waiter: LoginWaiter, waiting: LoginWaiter[] = []): Promise<void> => {
     const login = deps.claudeLogin;
     if (!login) return;
-    const started = await login.start();
-    if (!started.ok) {
-      pendingLogin = null;
-      await msg.reply(`⚠️ No pude iniciar el acceso a Claude: ${LOGIN_START_ERRORS[started.error]}`);
+    // One login, one code: a second failed run joins the pending one instead of asking for another link.
+    if (pendingLogin !== null) {
+      pendingLogin.waiting.push(waiter);
+      await waiter.msg.reply(`⏳ También se reintentará lo de ${plainText(leaf(waiter.project))} con el mismo código.`);
       return;
     }
-    pendingLogin = { project, instruction, msg };
-    await msg.reply(
-      `🔑 Tu sesión de Claude ha caducado.\n1. Abre este enlace en cualquier dispositivo e inicia sesión:\n${started.url}\n2. Pega aquí el código que te muestra la página.\n(Escribe "cancelar" para dejarlo.)`,
+    const started = await login.start();
+    if (!started.ok) {
+      await waiter.msg.reply(`⚠️ No pude iniciar el acceso a Claude: ${LOGIN_START_ERRORS[started.error]}`);
+      return;
+    }
+    pendingLogin = { ...waiter, sessionId: started.sessionId, waiting };
+    await waiter.msg.reply(
+      `🔑 Tu sesión de Claude ha caducado.\n1. Abre este enlace en cualquier dispositivo e inicia sesión:\n${escapeMarkdown(started.url)}\n2. Pega aquí el código que te muestra la página.\n(Escribe "cancelar" para dejarlo.)`,
     );
   };
 
-  /** The next plain message after the link is the code: it is never an instruction for the agent. */
-  const takeLoginCode = async (text: string, msg: IncomingMessage): Promise<void> => {
+  /**
+   * The next plain message after the link is the code: it is never an instruction for the agent.
+   * Returns false when there was no live login to give it to, so the text goes on as a normal message.
+   */
+  const takeLoginCode = async (text: string, msg: IncomingMessage): Promise<boolean> => {
     const pending = pendingLogin;
     const login = deps.claudeLogin;
-    if (!pending || !login) return;
+    if (!pending || !login) return false;
     if (/^(cancelar|cancel)$/i.test(text)) {
       pendingLogin = null;
-      login.cancel();
+      login.cancel(pending.sessionId);
       await msg.reply('Acceso a Claude cancelado.');
-      return;
+      return true;
+    }
+    const result = await login.submitCode(pending.sessionId, text);
+    if (!result.ok && result.error === 'no_session') {
+      pendingLogin = null;
+      return false;
     }
     try {
       await msg.deleteSelf?.();
@@ -576,14 +593,14 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       /* best effort: Telegram refuses some deletes, the login still goes on */
     }
     pendingLogin = null;
-    const result = await login.submitCode(text);
     if (result.ok) {
       await pending.msg.reply('✅ Sesión de Claude renovada. Reenvío tu último mensaje…');
-      await runInstruction(pending.project, pending.instruction, pending.msg);
-      return;
+      for (const waiter of [pending, ...pending.waiting]) await runInstruction(waiter.project, waiter.instruction, waiter.msg);
+      return true;
     }
     await pending.msg.reply(`❌ ${LOGIN_SUBMIT_ERRORS[result.error]}`);
-    if (result.error === 'rejected') await sendLoginLink(pending.project, pending.instruction, pending.msg);
+    if (result.error === 'rejected') await sendLoginLink({ project: pending.project, instruction: pending.instruction, msg: pending.msg }, pending.waiting);
+    return true;
   };
 
   deps.gateway.subscribe((event) => {
@@ -676,7 +693,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       const tail = (tails.get(event.project) ?? Promise.resolve())
         .then(() => done.finish(event.code, event.error, stoppedByUser(event), event.userError))
         .catch(() => { /* a failed reply must not break the chain */ })
-        .then(() => (event.userError?.code === 'login_expired' && remoteRun ? sendLoginLink(event.project, remoteRun.text, remoteRun.msg) : undefined))
+        .then(() => (event.userError?.code === 'login_expired' && remoteRun ? sendLoginLink({ project: event.project, instruction: remoteRun.text, msg: remoteRun.msg }) : undefined))
         .catch(() => { /* the error was already reported */ })
         .finally(() => done.dispose());
       tails.set(event.project, tail);
@@ -819,10 +836,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
 
     // Free text → instruction in the active project.
     if (!text.startsWith('/')) {
-      if (pendingLogin !== null) {
-        await takeLoginCode(text, msg);
-        return;
-      }
+      if (pendingLogin !== null && (await takeLoginCode(text, msg))) return;
       const project = deps.activeProject.get();
       if (!project) {
         await msg.reply('No hay proyecto activo. Abre un proyecto en Devia o usa /use <proyecto>.');

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { ClaudeLoginStartResult, ClaudeLoginSubmitResult } from '../../../../shared/domain/claude-login';
 import type { ClaudeLoginPort } from '../../../shared/ports/claude-login.port';
 import { extractAuthUrl } from './login-output';
@@ -25,6 +26,7 @@ export interface ClaudeLoginDeps {
 type Phase = 'waiting_url' | 'waiting_code' | 'verifying';
 
 interface Session {
+  readonly id: string;
   readonly proc: LoginProcess;
   phase: Phase;
   output: string;
@@ -47,7 +49,7 @@ const DEFAULT_VERIFY_TIMEOUT_MS = 30_000;
 export class ClaudeLoginService implements ClaudeLoginPort {
   private session: Session | null = null;
   /** Why the last session ended without anyone asking, so the next submit can say so once. */
-  private lastEnd: 'timeout' | 'exited' | null = null;
+  private lastEnd: { readonly id: string; readonly reason: 'timeout' | 'exited' } | null = null;
 
   constructor(private readonly deps: ClaudeLoginDeps) {}
 
@@ -62,6 +64,7 @@ export class ClaudeLoginService implements ClaudeLoginPort {
       return Promise.resolve({ ok: false, error: code === 'ENOENT' ? 'not_installed' : 'spawn_failed' });
     }
     const session: Session = {
+      id: randomUUID(),
       proc,
       phase: 'waiting_url',
       output: '',
@@ -86,14 +89,17 @@ export class ClaudeLoginService implements ClaudeLoginPort {
     });
   }
 
-  submitCode(code: string): Promise<ClaudeLoginSubmitResult> {
+  submitCode(sessionId: string, code: string): Promise<ClaudeLoginSubmitResult> {
     const session = this.session;
     if (session === null) {
-      const reason = this.lastEnd;
-      this.lastEnd = null;
-      return Promise.resolve({ ok: false, error: reason === 'timeout' ? 'timeout' : reason === 'exited' ? 'process_exited' : 'no_session' });
+      const last = this.lastEnd;
+      if (last !== null && last.id === sessionId) {
+        this.lastEnd = null;
+        return Promise.resolve({ ok: false, error: last.reason === 'timeout' ? 'timeout' : 'process_exited' });
+      }
+      return Promise.resolve({ ok: false, error: 'no_session' });
     }
-    if (session.phase !== 'waiting_code') return Promise.resolve({ ok: false, error: 'no_session' });
+    if (session.id !== sessionId || session.phase !== 'waiting_code') return Promise.resolve({ ok: false, error: 'no_session' });
     session.phase = 'verifying';
     return new Promise<ClaudeLoginSubmitResult>((resolve) => {
       session.resolveSubmit = resolve;
@@ -107,9 +113,9 @@ export class ClaudeLoginService implements ClaudeLoginPort {
     });
   }
 
-  cancel(): void {
+  cancel(sessionId?: string): void {
     const session = this.session;
-    if (session === null) return;
+    if (session === null || (sessionId !== undefined && session.id !== sessionId)) return;
     this.lastEnd = null;
     this.settleStart(session, { ok: false, error: 'spawn_failed' });
     this.settleSubmit(session, { ok: false, error: 'process_exited' });
@@ -124,7 +130,7 @@ export class ClaudeLoginService implements ClaudeLoginPort {
     session.phase = 'waiting_code';
     if (session.urlTimer !== null) clearTimeout(session.urlTimer);
     session.urlTimer = null;
-    this.settleStart(session, { ok: true, url });
+    this.settleStart(session, { ok: true, url, sessionId: session.id });
   }
 
   private handleExit(session: Session, code: number | null): void {
@@ -134,7 +140,7 @@ export class ClaudeLoginService implements ClaudeLoginPort {
       this.settleStart(session, { ok: false, error: session.spawnError === 'ENOENT' ? 'not_installed' : 'spawn_failed' });
       this.end(session);
     } else if (session.phase === 'waiting_code') {
-      this.lastEnd = 'exited';
+      this.lastEnd = { id: session.id, reason: 'exited' };
       this.end(session);
     } else {
       void this.verify(session, code);
@@ -161,7 +167,7 @@ export class ClaudeLoginService implements ClaudeLoginPort {
 
   private handleTimeout(session: Session): void {
     if (this.session !== session) return;
-    this.lastEnd = 'timeout';
+    this.lastEnd = { id: session.id, reason: 'timeout' };
     this.settleSubmit(session, { ok: false, error: 'timeout' });
     this.end(session);
   }

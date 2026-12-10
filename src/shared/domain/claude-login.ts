@@ -1,6 +1,7 @@
 /** Outcome of asking Devia to start renewing the Claude Code login (S-80). */
 export type ClaudeLoginStartResult =
-  | { readonly ok: true; readonly url: string }
+  /** `sessionId` is the caller's proof of ownership: submit and cancel only act on the login it started. */
+  | { readonly ok: true; readonly url: string; readonly sessionId: string }
   | { readonly ok: false; readonly error: 'busy' | 'not_installed' | 'no_url' | 'spawn_failed' };
 
 /** Outcome of handing the pasted code to the login in progress. */

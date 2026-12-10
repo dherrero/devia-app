@@ -32,6 +32,13 @@ describe('extractAuthUrl', () => {
     expect(extractAuthUrl('Opening browser to sign in…\n')).toBeNull();
   });
 
+  it('waits for the end of the URL instead of returning one cut by the read boundary', () => {
+    const cut = `visit: ${URL.slice(0, 60)}`;
+    expect(extractAuthUrl(cut)).toBeNull();
+    expect(extractAuthUrl(`${cut}${URL.slice(60)}`)).toBeNull();
+    expect(extractAuthUrl(`${cut}${URL.slice(60)}\n`)).toBe(URL);
+  });
+
   it('never returns a URL that is not an Anthropic authorize URL', () => {
     expect(extractAuthUrl('visit: https://evil.example/oauth/authorize?code=true')).toBeNull();
     expect(extractAuthUrl('visit: https://claude.com.evil.example/cai/oauth/authorize?code=true')).toBeNull();

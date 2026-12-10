@@ -31,7 +31,7 @@ describe('ClaudeLoginDialogComponent', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    claudeLoginStart.mockResolvedValue({ ok: true, url: URL });
+    claudeLoginStart.mockResolvedValue({ ok: true, url: URL, sessionId: 's1' });
     claudeLoginSubmit.mockResolvedValue({ ok: true });
     claudeLoginCancel.mockResolvedValue(undefined);
     await TestBed.configureTestingModule({
@@ -74,7 +74,7 @@ describe('ClaudeLoginDialogComponent', () => {
     await open();
     cmp().onCodeChange('  abc#def \n');
     await cmp().submit();
-    expect(claudeLoginSubmit).toHaveBeenCalledWith('abc#def');
+    expect(claudeLoginSubmit).toHaveBeenCalledWith('abc#def', 's1');
     expect(close).toHaveBeenCalledWith('done');
   });
 
@@ -96,6 +96,14 @@ describe('ClaudeLoginDialogComponent', () => {
     await open();
     fixture.destroy();
     expect(claudeLoginCancel).toHaveBeenCalledOnce();
+    expect(claudeLoginCancel).toHaveBeenCalledWith('s1');
+  });
+
+  it('does not cancel a login it never started: closing a dialog that got busy leaves the other channel\'s login alone', async () => {
+    claudeLoginStart.mockResolvedValue({ ok: false, error: 'busy' });
+    await open();
+    fixture.destroy();
+    expect(claudeLoginCancel).not.toHaveBeenCalled();
   });
 
   it('does not cancel anything after a successful login', async () => {

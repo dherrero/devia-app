@@ -475,8 +475,8 @@ export class ElectronApiService {
 
   // Claude login renewal (S-80). Thin pass-through to bridge.claudeLogin.*.
   claudeLoginStart() { return this.api.claudeLogin.start(); }
-  claudeLoginSubmit(code: string) { return this.api.claudeLogin.submit(code); }
-  claudeLoginCancel() { return this.api.claudeLogin.cancel(); }
+  claudeLoginSubmit(code: string, sessionId: string) { return this.api.claudeLogin.submit(code, sessionId); }
+  claudeLoginCancel(sessionId: string) { return this.api.claudeLogin.cancel(sessionId); }
 
   // Code graph (S-44). `project` is the workspace-relative key.
   codeGraphStatus(project: string) { return this.api.codeGraphStatus(project); }

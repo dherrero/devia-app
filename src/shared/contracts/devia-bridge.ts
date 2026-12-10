@@ -909,7 +909,7 @@ export interface DeviaBridge {
    */
   readonly claudeLogin: {
     start(): Promise<ClaudeLoginStartResult>;
-    submit(code: string): Promise<ClaudeLoginSubmitResult>;
-    cancel(): Promise<void>;
+    submit(code: string, sessionId: string): Promise<ClaudeLoginSubmitResult>;
+    cancel(sessionId: string): Promise<void>;
   };
 }
