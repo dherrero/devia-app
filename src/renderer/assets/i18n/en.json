@@ -1495,6 +1495,10 @@
       "title": "The agent is not signed in",
       "cause": "Sign in to the agent's CLI or set its API key in Settings › Execution."
     },
+    "login_expired": {
+      "title": "Your Claude login has expired",
+      "cause": "Your subscription login reached its limit and cannot be renewed automatically. Sign in again to continue."
+    },
     "image_too_large": {
       "title": "An image is too large",
       "cause": "Each image is limited to 5 MB. Shrink the attached image and send it again."

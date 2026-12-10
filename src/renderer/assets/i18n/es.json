@@ -1495,6 +1495,10 @@
       "title": "El agente no tiene la sesión iniciada",
       "cause": "Inicia sesión en el CLI del agente o define su clave de API en Ajustes › Ejecución."
     },
+    "login_expired": {
+      "title": "Tu sesión de Claude ha caducado",
+      "cause": "El inicio de sesión de tu suscripción llegó a su límite y no se puede renovar solo. Inicia sesión de nuevo para continuar."
+    },
     "image_too_large": {
       "title": "Una imagen es demasiado grande",
       "cause": "Cada imagen está limitada a 5 MB. Reduce la imagen adjunta y vuelve a enviarla."

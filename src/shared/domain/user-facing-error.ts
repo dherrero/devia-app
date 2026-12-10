@@ -42,6 +42,7 @@ export interface UserFacingError {
 export const AGENT_ERROR_CODES = [
   'usage_limit',
   'auth_required',
+  'login_expired',
   'image_too_large',
   'context_too_large',
   'model_unavailable',
