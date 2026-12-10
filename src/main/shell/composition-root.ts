@@ -445,6 +445,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         send: (text, keyboard) => telegramBuilt.controller.sendCard(text, keyboard),
         edit: (messageId, text, keyboard) => telegramBuilt.controller.editCard(messageId, text, keyboard),
       },
+      // S-80: an expired Claude login is renewed from the chat, through the same service as the desktop dialog.
+      claudeLogin,
   });
   const telegramBuilt = buildTelegramControllerFeature({
     config,
