@@ -49,6 +49,7 @@ function fakeClient(opts: {
   getMeError?: unknown;
   batch?: TelegramUpdate[];
   sent?: Array<{ chatId: number | string; text: string }>;
+  deleted?: Array<{ chatId: number | string; messageId: number }>;
   setCommands?: Array<{ commands: readonly BotCommand[]; opts?: { scope?: unknown; language_code?: string } | undefined }>;
   setCommandsError?: unknown;
   uploads?: Array<{ op: string; chatId: number | string; names: string[]; opts?: unknown; bytes: number[] }>;
@@ -67,6 +68,7 @@ function fakeClient(opts: {
       return opts.batch ?? [];
     },
     sendMessage: async (chatId: number | string, text: string) => { opts.sent?.push({ chatId, text }); },
+    deleteMessage: async (chatId: number | string, messageId: number) => { opts.deleted?.push({ chatId, messageId }); return true; },
     setMyCommands: async (
       commands: readonly BotCommand[],
       callOpts?: { scope?: unknown; language_code?: string },
@@ -228,6 +230,23 @@ describe('TelegramController', () => {
     await flush();
     await flush();
     expect(sent.at(-1)).toEqual({ chatId: 999, text: 'pong' });
+    c.stop();
+  });
+
+  it('lets the handler delete the message it received', async () => {
+    const deleted: Array<{ chatId: number | string; messageId: number }> = [];
+    const onMessage = vi.fn(async (m: IncomingMessage) => { await m.deleteSelf?.(); });
+    const c = new TelegramController({
+      config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
+      emitStatus: vi.fn(),
+      onMessage,
+      createClient: () => fakeClient({ username: 'b', batch: [msg({ message_id: 7 })], deleted }),
+      now: () => NOW_MS,
+    });
+    await c.start();
+    await flush();
+    await flush();
+    expect(deleted).toEqual([{ chatId: 999, messageId: 7 }]);
     c.stop();
   });
 
