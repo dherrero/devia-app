@@ -1,4 +1,5 @@
 import type { QuestionAskEvent, QuestionPrompt } from '../contracts/events';
+import type { CancelReason } from './agent-event';
 import { normalizeAskUserQuestionInput } from './question-ask';
 import type { UiToolName } from './ui-tools';
 
@@ -38,6 +39,17 @@ export function isOrphanCard(v: unknown): v is OrphanCard {
     typeof o['status'] === 'string' &&
     STATUSES.includes(o['status'])
   );
+}
+
+/**
+ * Whether a run that ended with blocking cards still unanswered leaves them as
+ * orphans (S-81). Only a deliberate stop by the user (Stop, /stop, reset, closing
+ * the pane) or a guard closes them: any other end — the question timeout, idle,
+ * the MCP tool timeout of a card shown on desktop AND Telegram, a plain exit —
+ * is a broken turn, and answering later just continues the session.
+ */
+export function shouldOrphanOnEnd(cancelReason: CancelReason | undefined): boolean {
+  return cancelReason !== 'user' && cancelReason !== 'guard';
 }
 
 export function openOrphanCards(messages: readonly unknown[]): OrphanCard[] {

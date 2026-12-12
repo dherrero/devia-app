@@ -1339,6 +1339,25 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     expect(service.pendingQuestions().has(PROJECT)).toBe(false);
   });
 
+  it('S-81: keeps the pending question as an orphan when the run ends with no cancel reason (MCP timeout)', () => {
+    fireProcessEnd!({ project: PROJECT, code: 0 });
+    expect(service.pendingQuestions().has(PROJECT)).toBe(false);
+    expect((service.orphanCards().get(PROJECT) ?? []).map((c) => c.callId)).toEqual(['q1']);
+    expect(service.questionTimedOut().has(PROJECT)).toBe(true);
+  });
+
+  it('S-81: a user stop or a guard leaves no orphan', () => {
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'stopped', cancelReason: 'user' });
+    expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
+    expect(service.questionTimedOut().has(PROJECT)).toBe(false);
+  });
+
+  it('S-81: a busy rejection ends nothing and orphans nothing', () => {
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'busy' });
+    expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
+    expect(service.questionTimedOut().has(PROJECT)).toBe(false);
+  });
+
   it('keeps the pending question as an open orphan card on question_timeout', () => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
     expect(service.pendingQuestions().has(PROJECT)).toBe(false);
@@ -1347,7 +1366,7 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     expect(cards[0]).toMatchObject({ callId: 'q1', tool: 'ask_user', question: 'Which branch?', status: 'open' });
   });
 
-  it.each(['user', 'idle', 'guard'] as const)('does not orphan the card when the run ends by %s', (reason) => {
+  it.each(['user', 'guard'] as const)('does not orphan the card when the run ends by %s', (reason) => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: reason });
     expect(service.pendingQuestions().has(PROJECT)).toBe(false);
     expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);

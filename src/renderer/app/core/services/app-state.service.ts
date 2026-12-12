@@ -27,7 +27,7 @@ import { isForeignEvent } from '../../../../shared/domain/agent';
 import { parseWorkerRunKey, type WorkerRun } from '../../../../shared/domain/cross-agent';
 import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shared/domain/chat';
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
-import { frameOrphanAnswer, isOrphanCard, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
+import { frameOrphanAnswer, isOrphanCard, shouldOrphanOnEnd, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
 import { extractSessionIdentity } from '../../../../shared/domain/session';
 import { planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
@@ -1860,9 +1860,11 @@ export class AppStateService implements OnDestroy {
         return;
       }
       this.flushPendingTextDelta(e.project);
-      // S-75: flagged BEFORE the run stops, so UiToolsService (which reacts to the
+      // S-75/S-81: flagged BEFORE the run stops, so UiToolsService (which reacts to the
       // run stopping) already sees it and keeps its cards as orphans.
-      if (e.cancelReason === 'question_timeout') {
+      // S-81: any end but a deliberate stop; a `busy` rejection never ran, so it ends nothing.
+      const orphanOnEnd = e.error !== 'busy' && shouldOrphanOnEnd(e.cancelReason);
+      if (orphanOnEnd) {
         this._questionTimedOut.set(new Set(this._questionTimedOut()).add(e.project));
       }
       this.markRunning(e.project, false);
@@ -1950,7 +1952,7 @@ export class AppStateService implements OnDestroy {
       if (dyingQuestion) {
         // S-75: a question nobody answered in time is not lost — it stays as an
         // orphan the user can still answer, which resumes the agent's session.
-        if (e.cancelReason === 'question_timeout') {
+        if (orphanOnEnd) {
           this.orphanize(e.project, [{
             kind: 'pending_card',
             id: `orphan-${dyingQuestion.toolUseId}`,
