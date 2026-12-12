@@ -18,6 +18,12 @@ export const CLAUDE_RULES: readonly MatcherRule[] = [
     reason: 'unrecoverable',
     hint: "Your organization manages Claude's MCP config — servers can't be added per-invocation. Set DEVIA_ASSUME_ENTERPRISE_MCP=1 so Devia skips them, or ask IT to add Devia's servers to the enterprise config.",
   },
+  // ── Claude Code CLI: subscription login expired (hard limit, needs a browser login) ──
+  {
+    pattern: /login reached its time limit|cannot be renewed|run\s+`?claude\s+auth\s+login`?/i,
+    reason: 'auth_required',
+    hint: 'Run `claude auth login` to sign in again.',
+  },
   // ── Claude Code CLI: not logged in ──
   {
     pattern: /not logged in|run\s+`?claude\s+login`?/i,

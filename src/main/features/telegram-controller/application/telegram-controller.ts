@@ -147,6 +147,8 @@ export interface IncomingMessage {
    *  audio); one file degrades to `replyFile`. Rejects on failure — with a
    *  `PartialUploadError` when only some of the files failed. */
   replyFiles?(files: readonly OutboundFile[]): Promise<void>;
+  /** Delete this very message from the chat (best effort, false when Telegram refuses). */
+  deleteSelf?(): Promise<boolean>;
 }
 
 import type { IncomingCallback } from './card-resolver';
@@ -456,6 +458,7 @@ export class TelegramController {
       reply: (text) => this.replyTo(msg.chat.id, text),
       replyFile: (file) => this.sendFiles([file]),
       replyFiles: (files) => this.sendFiles(files),
+      deleteSelf: async () => (await this.client?.deleteMessage(msg.chat.id, msg.message_id)) ?? false,
     };
     await (this.deps.onMessage ?? defaultHandler)(incoming);
   }

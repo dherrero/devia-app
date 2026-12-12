@@ -44,6 +44,7 @@ import {
 } from '../features/pinned-projects';
 import { buildShellFeature } from '../features/shell';
 import { buildAutoUpdateFeature } from '../features/auto-update';
+import { buildClaudeLoginFeature, createClaudeLoginService } from '../features/claude-login';
 import { buildQueueFeature } from '../features/queue';
 import { buildTerminalFeature } from '../features/terminal';
 import { buildSkillsFeature } from '../features/skills';
@@ -143,6 +144,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const runGateway   = new RunGateway();                  // E-DSK-14 (runner ↔ remote)
   const configChanges = new ConfigChangeBus();            // saved-config changes: workspace publishes, claude-runner reacts (S-45)
   const runModes     = new RunModeStore();                // run mode per session, shared app ↔ Telegram
+  const claudeLogin  = createClaudeLoginService();         // one login at a time, shared by the app and Telegram
 
   // Run mode sync. The desktop pushes its changes in; changes that originate in
   // main (Telegram, a session reset) are pushed to the renderer. A desktop
@@ -443,6 +445,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         send: (text, keyboard) => telegramBuilt.controller.sendCard(text, keyboard),
         edit: (messageId, text, keyboard) => telegramBuilt.controller.editCard(messageId, text, keyboard),
       },
+      // S-80: an expired Claude login is renewed from the chat, through the same service as the desktop dialog.
+      claudeLogin,
   });
   const telegramBuilt = buildTelegramControllerFeature({
     config,
@@ -634,6 +638,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     }),
     buildShellFeature({ config }),
     buildAutoUpdateFeature(),
+    buildClaudeLoginFeature(claudeLogin),
     buildOutboxFeature(),
     buildAttachmentsFeature(),
     buildTerminalFeature({ config }),

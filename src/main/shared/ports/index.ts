@@ -24,3 +24,4 @@ export type { StarterKitsPort, StarterKitRun } from './starter-kits.port';
 export type { WorktreeLifecycleHooks } from './worktree-lifecycle-hooks.port';
 export type { RunCompletion, RunOutcome, RunCompletionOptions } from './run-completion.port';
 export type { ToolGuard, ToolGuardRun } from './tool-guard.port';
+export type { ClaudeLoginPort } from './claude-login.port';

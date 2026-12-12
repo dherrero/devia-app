@@ -32,6 +32,7 @@ import {
   type WorkerState,
 } from '../../../../shared/domain/cross-agent';
 import type { IncomingMessage, OutboundFile, RemoteMessageHandler } from './telegram-controller';
+import type { ClaudeLoginPort } from '../../../shared/ports/claude-login.port';
 import { PartialUploadError, describeError } from './telegram-controller';
 import { MAX_MEDIA_GROUP } from '../infrastructure/telegram-client';
 import { HELP_TEXT } from './commands';
@@ -152,6 +153,8 @@ export interface CommandRouterDeps {
   onFileOutcome?: FileOutcomeFn;
   /** Draws a run's blocking cards as inline buttons (S-76). Absent → they are asked as numbered text. */
   cards?: CardTransport;
+  /** Renews an expired Claude login from the chat (S-80). Absent → the error is only reported. */
+  claudeLogin?: ClaudeLoginPort;
 }
 
 /** The router handles messages AND taps on the buttons it drew. */
@@ -160,6 +163,22 @@ export type CommandRouter = RemoteMessageHandler & {
 };
 
 type ReplyFn = (text: string) => Promise<void>;
+
+/** Telegram's legacy Markdown reads `_` pairs as italics inside a URL; a backslash keeps them literal. */
+const escapeMarkdown = (text: string): string => text.replace(/([_*`[])/g, '\\$1');
+
+const LOGIN_START_ERRORS: Record<string, string> = {
+  busy: 'ya hay un acceso en curso (quizá abierto en la app de escritorio).',
+  not_installed: 'Claude Code no está instalado en este equipo.',
+  no_url: 'Claude no dio el enlace a tiempo.',
+  spawn_failed: 'no se pudo iniciar el acceso.',
+};
+const LOGIN_SUBMIT_ERRORS: Record<string, string> = {
+  rejected: 'El código no se aceptó. Te mando un enlace nuevo.',
+  timeout: 'El acceso tardó demasiado y se canceló. Vuelve a enviar tu mensaje para empezar otro.',
+  process_exited: 'El acceso terminó antes de completarse. Vuelve a enviar tu mensaje para empezar otro.',
+  no_session: 'No hay ningún acceso en curso. Vuelve a enviar tu mensaje para empezar otro.',
+};
 
 /** Where a forwarder uploads the run's files: the originating chat
  *  (`replyFile(s)`) or, for the desktop mirror, `pushFile(s)`. */
@@ -523,6 +542,67 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const guardAnnounced = new Map<string, number>();
   const GUARD_ANNOUNCE_MAX = 3;
 
+  // S-80: the instruction of the Telegram run in flight per project, so an expired login can re-run it,
+  // and the login waiting for its code (one at a time: one authorised chat, one login service).
+  const remoteRuns = new Map<string, { text: string; msg: IncomingMessage }>();
+  interface LoginWaiter { project: string; instruction: string; msg: IncomingMessage }
+  let pendingLogin: (LoginWaiter & { sessionId: string; waiting: LoginWaiter[] }) | null = null;
+
+  const sendLoginLink = async (waiter: LoginWaiter, waiting: LoginWaiter[] = []): Promise<void> => {
+    const login = deps.claudeLogin;
+    if (!login) return;
+    // One login, one code: a second failed run joins the pending one instead of asking for another link.
+    if (pendingLogin !== null) {
+      pendingLogin.waiting.push(waiter);
+      await waiter.msg.reply(`⏳ También se reintentará lo de ${plainText(leaf(waiter.project))} con el mismo código.`);
+      return;
+    }
+    const started = await login.start();
+    if (!started.ok) {
+      await waiter.msg.reply(`⚠️ No pude iniciar el acceso a Claude: ${LOGIN_START_ERRORS[started.error]}`);
+      return;
+    }
+    pendingLogin = { ...waiter, sessionId: started.sessionId, waiting };
+    await waiter.msg.reply(
+      `🔑 Tu sesión de Claude ha caducado.\n1. Abre este enlace en cualquier dispositivo e inicia sesión:\n${escapeMarkdown(started.url)}\n2. Pega aquí el código que te muestra la página.\n(Escribe "cancelar" para dejarlo.)`,
+    );
+  };
+
+  /**
+   * The next plain message after the link is the code: it is never an instruction for the agent.
+   * Returns false when there was no live login to give it to, so the text goes on as a normal message.
+   */
+  const takeLoginCode = async (text: string, msg: IncomingMessage): Promise<boolean> => {
+    const pending = pendingLogin;
+    const login = deps.claudeLogin;
+    if (!pending || !login) return false;
+    if (/^(cancelar|cancel)$/i.test(text)) {
+      pendingLogin = null;
+      login.cancel(pending.sessionId);
+      await msg.reply('Acceso a Claude cancelado.');
+      return true;
+    }
+    const result = await login.submitCode(pending.sessionId, text);
+    if (!result.ok && result.error === 'no_session') {
+      pendingLogin = null;
+      return false;
+    }
+    try {
+      await msg.deleteSelf?.();
+    } catch {
+      /* best effort: Telegram refuses some deletes, the login still goes on */
+    }
+    pendingLogin = null;
+    if (result.ok) {
+      await pending.msg.reply('✅ Sesión de Claude renovada. Reenvío tu último mensaje…');
+      for (const waiter of [pending, ...pending.waiting]) await runInstruction(waiter.project, waiter.instruction, waiter.msg);
+      return true;
+    }
+    await pending.msg.reply(`❌ ${LOGIN_SUBMIT_ERRORS[result.error]}`);
+    if (result.error === 'rejected') await sendLoginLink({ project: pending.project, instruction: pending.instruction, msg: pending.msg }, pending.waiting);
+    return true;
+  };
+
   deps.gateway.subscribe((event) => {
     // S-56 T12: the controller asked which agent runs each role. The run's chat shows it as text.
     if (event.type === 'ask') {
@@ -588,6 +668,8 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       pendingAsks.delete(event.project);
       void cardResolver.expire(event.project).catch(() => { /* cosmetic */ });
     }
+    const remoteRun = event.type === 'end' ? remoteRuns.get(event.project) : undefined;
+    if (event.type === 'end') remoteRuns.delete(event.project);
     let forwarder = forwarders.get(event.project);
     if (
       !forwarder &&
@@ -611,6 +693,8 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       const tail = (tails.get(event.project) ?? Promise.resolve())
         .then(() => done.finish(event.code, event.error, stoppedByUser(event), event.userError))
         .catch(() => { /* a failed reply must not break the chain */ })
+        .then(() => (event.userError?.code === 'login_expired' && remoteRun ? sendLoginLink({ project: event.project, instruction: remoteRun.text, msg: remoteRun.msg }) : undefined))
+        .catch(() => { /* the error was already reported */ })
         .finally(() => done.dispose());
       tails.set(event.project, tail);
       void tail.then(() => {
@@ -628,11 +712,13 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     if (existing) existing.setReply(reply, files);
     else forwarders.set(project, new RunForwarder(project, reply, now, heartbeatMs, forwarderOptions(files)));
 
+    remoteRuns.set(project, { text, msg });
     let result;
     try {
       result = deps.gateway.submit(project, text, { origin: 'remote', mode: modeOf(project) });
     } catch {
       forwarders.delete(project);
+      remoteRuns.delete(project);
       await reply('No se pudo lanzar la instrucción (el motor de ejecución no está listo).');
       return;
     }
@@ -750,6 +836,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
 
     // Free text → instruction in the active project.
     if (!text.startsWith('/')) {
+      if (pendingLogin !== null && (await takeLoginCode(text, msg))) return;
       const project = deps.activeProject.get();
       if (!project) {
         await msg.reply('No hay proyecto activo. Abre un proyecto en Devia o usa /use <proyecto>.');

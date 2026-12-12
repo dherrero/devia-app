@@ -1475,3 +1475,178 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
   });
 });
 
+
+describe('createCommandRouter — Claude login renewal (S-80)', () => {
+  const P = 'Eviatech/devia';
+  const URL = 'https://claude.com/cai/oauth/authorize?code=true&state=abc';
+  const CODE = 'AbCdEfGhIjKlMnOpQrStUv#1234567890abcdefghij';
+  const EXPIRED = {
+    code: 'login_expired',
+    title: 'Tu sesión de Claude ha caducado',
+    cause: 'Inicia sesión de nuevo.',
+    actions: [],
+    details: 'Failed to authenticate: this login reached its time limit',
+  };
+
+  function setup(opts: { withPort?: boolean } = {}) {
+    const gateway = new RunGateway();
+    const submitted: string[] = [];
+    gateway.bindSubmit((_p, t) => { submitted.push(t); return { queued: false }; });
+    const login = {
+      start: vi.fn(async (): Promise<{ ok: true; url: string; sessionId: string } | { ok: false; error: string }> => ({ ok: true, url: URL, sessionId: 'sid-1' })),
+      submitCode: vi.fn(async (_sessionId: string, _code: string): Promise<{ ok: true } | { ok: false; error: string }> => ({ ok: true })),
+      cancel: vi.fn(),
+    };
+    const active = mutableProject(P);
+    const router = createCommandRouter({
+      gateway, activeProject: active, ports: fakePorts(), now: () => 0, heartbeatMs: 1e9,
+      ...(opts.withPort !== false && { claudeLogin: login as never }),
+    });
+    const replies: string[] = [];
+    const deleted = vi.fn(async () => true);
+    const msg = (text: string): IncomingMessage => ({
+      chatId: 1, text, messageId: 1, date: 1,
+      reply: async (t: string) => { replies.push(t); },
+      deleteSelf: deleted,
+    });
+    const end = async (userError?: typeof EXPIRED, project = P): Promise<void> => {
+      gateway.publish({ type: 'start', project, agentId: 'claude' });
+      gateway.publish({ type: 'end', project, code: 1, error: 'Failed to authenticate', ...(userError && { userError }) } as RunEndEvent);
+      await flush();
+    };
+    return { router, login, replies, submitted, deleted, msg, end, active };
+  }
+
+  it('a remote run that fails with login_expired sends the sign-in link and asks for the code', async () => {
+    const { router, login, replies, msg, end } = setup();
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    expect(login.start).toHaveBeenCalledOnce();
+    const text = replies.join('\n');
+    expect(text).toContain(URL);
+    expect(text.toLowerCase()).toContain('cancelar');
+  });
+
+  it('takes the next plain message as the code, deletes it, and re-runs the failed instruction', async () => {
+    const { router, login, replies, submitted, deleted, msg, end } = setup();
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    await router(msg(CODE));
+    expect(login.submitCode).toHaveBeenCalledWith('sid-1', CODE);
+    expect(deleted).toHaveBeenCalledOnce();
+    expect(submitted).toEqual(['haz X', 'haz X']);
+    expect(submitted).not.toContain(CODE);
+    expect(replies.join('\n')).toContain('✅');
+  });
+
+  it('keeps going when Telegram refuses to delete the code message', async () => {
+    const { router, login, deleted, submitted, msg, end } = setup();
+    deleted.mockRejectedValue(new Error('cannot delete'));
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    await router(msg(CODE));
+    expect(login.submitCode).toHaveBeenCalledWith('sid-1', CODE);
+    expect(submitted).toEqual(['haz X', 'haz X']);
+  });
+
+  it('says a rejected code was not accepted and sends a fresh link', async () => {
+    const { router, login, replies, msg, end } = setup();
+    login.submitCode.mockResolvedValueOnce({ ok: false, error: 'rejected' });
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    await router(msg('wrong'));
+    expect(replies.join('\n')).toContain('no se aceptó');
+    expect(login.start).toHaveBeenCalledTimes(2);
+    await router(msg(CODE));
+    expect(login.submitCode).toHaveBeenLastCalledWith('sid-1', CODE);
+  });
+
+  it('"cancelar" cancels the login and goes back to normal instructions', async () => {
+    const { router, login, submitted, msg, end } = setup();
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    await router(msg('cancelar'));
+    expect(login.cancel).toHaveBeenCalledOnce();
+    expect(login.cancel).toHaveBeenCalledWith('sid-1');
+    expect(login.submitCode).not.toHaveBeenCalled();
+    await router(msg('otra cosa'));
+    expect(submitted).toEqual(['haz X', 'otra cosa']);
+  });
+
+  it('a /command while waiting for the code is handled as a command, not as the code', async () => {
+    const { router, login, replies, msg, end } = setup();
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    await router(msg('/help'));
+    expect(login.submitCode).not.toHaveBeenCalled();
+    expect(replies.join('\n')).toContain('control remoto');
+  });
+
+  it('gives the plain reason and keeps nothing pending when the login cannot start', async () => {
+    const { router, login, replies, submitted, msg, end } = setup();
+    login.start.mockResolvedValue({ ok: false, error: 'not_installed' });
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    expect(replies.join('\n')).toContain('no está instalado');
+    await router(msg('siguiente'));
+    expect(login.submitCode).not.toHaveBeenCalled();
+    expect(submitted).toEqual(['haz X', 'siguiente']);
+  });
+
+  it('does nothing extra for other errors, for runs started elsewhere, or without the port', async () => {
+    const a = setup();
+    await a.router(a.msg('haz X'));
+    await a.end({ ...EXPIRED, code: 'transient' });
+    expect(a.login.start).not.toHaveBeenCalled();
+
+    const b = setup();
+    await b.end(EXPIRED);
+    expect(b.login.start).not.toHaveBeenCalled();
+
+    const c = setup({ withPort: false });
+    await c.router(c.msg('haz X'));
+    await c.end(EXPIRED);
+    await c.router(c.msg('siguiente'));
+    expect(c.submitted).toEqual(['haz X', 'siguiente']);
+  });
+  it('a second failure while a login is pending waits for the same code instead of starting another login (the code is never an instruction)', async () => {
+    const { router, login, replies, submitted, msg, end, active } = setup();
+    await router(msg('haz X'));
+    active.set('Eviatech/other');
+    await router(msg('haz Y'));
+    await end(EXPIRED, P);
+    await end(EXPIRED, 'Eviatech/other');
+    expect(login.start).toHaveBeenCalledOnce();
+    expect(replies.join('\n')).toContain('mismo código');
+    await router(msg(CODE));
+    expect(login.submitCode).toHaveBeenCalledOnce();
+    expect(login.submitCode).toHaveBeenCalledWith('sid-1', CODE);
+    expect(submitted).not.toContain(CODE);
+    expect(submitted).toEqual(['haz X', 'haz Y', 'haz X', 'haz Y']);
+  });
+
+  it('a stale pending login does not swallow the next message: it runs as an instruction and is not deleted', async () => {
+    const { router, login, deleted, submitted, msg, end } = setup();
+    login.submitCode.mockResolvedValueOnce({ ok: false, error: 'no_session' });
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    await router(msg('una instrucción de verdad'));
+    expect(submitted).toEqual(['haz X', 'una instrucción de verdad']);
+    expect(deleted).not.toHaveBeenCalled();
+    await router(msg('y otra'));
+    expect(login.submitCode).toHaveBeenCalledOnce();
+    expect(submitted).toEqual(['haz X', 'una instrucción de verdad', 'y otra']);
+  });
+
+  it('escapes the Markdown characters of the link so Telegram does not turn its underscores into italics', async () => {
+    const real = 'https://claude.com/cai/oauth/authorize?code=true&client_id=9d1c&response_type=code&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&scope=org%3Acreate_api_key&code_challenge=EWdX_yRL&code_challenge_method=S256&state=ab_cd*e';
+    const { router, login, replies, msg, end } = setup();
+    login.start.mockResolvedValue({ ok: true, url: real, sessionId: 'sid-1' });
+    await router(msg('haz X'));
+    await end(EXPIRED);
+    const text = replies.find((r) => r.includes('authorize')) ?? '';
+    const urlPart = text.slice(text.indexOf('https://'), text.indexOf('\n', text.indexOf('https://')));
+    expect(urlPart).not.toMatch(/(?<!\\)[_*`[]/);
+    expect(urlPart.replace(/\\([_*`[])/g, '$1')).toBe(real);
+  });
+});

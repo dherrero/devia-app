@@ -5,6 +5,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { DialogService } from '@devia/ui';
 import { AgentErrorCardComponent } from './agent-error-card.component';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 import { KeyboardShortcutsService } from '../../../../../core/layout/keyboard-shortcuts.service';
@@ -28,6 +30,7 @@ describe('AgentErrorCardComponent', () => {
   const getConfig = vi.fn();
   const setConfig = vi.fn();
   const toast = vi.fn();
+  const dialogOpen = vi.fn();
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const buttons = (): HTMLElement[] => Array.from(el().querySelectorAll('.agent-error-card__actions dv-button'));
 
@@ -41,6 +44,7 @@ describe('AgentErrorCardComponent', () => {
         { provide: ElectronApiService, useValue: { getConfig, setConfig } },
         { provide: KeyboardShortcutsService, useValue: { openSettings } },
         { provide: ToastService, useValue: { show: toast } },
+        { provide: DialogService, useValue: { open: dialogOpen } },
       ],
     }).compileComponents();
     TestBed.inject(TranslateService).setTranslation('en', {
@@ -114,5 +118,46 @@ describe('AgentErrorCardComponent', () => {
     }));
     expect(buttons().length).toBe(2);
     expect(fixture.componentInstance.buttons().map((b) => b.kind)).toEqual(['login']);
+  });
+
+  describe('expired Claude login (S-80)', () => {
+    const expired = (): UserFacingError => error({
+      code: 'login_expired',
+      variant: undefined as never,
+      actions: [{ kind: 'login', agentId: 'claude' }, { kind: 'copy_details' }],
+    });
+
+    it('the login action opens the login dialog instead of Settings', async () => {
+      dialogOpen.mockReturnValue({ closed: of('cancelled') });
+      render(expired());
+      await fixture.componentInstance.run({ kind: 'login', agentId: 'claude' });
+      expect(dialogOpen).toHaveBeenCalledOnce();
+      expect(openSettings).not.toHaveBeenCalled();
+    });
+
+    it('asks to retry the turn when the dialog finishes with done', async () => {
+      dialogOpen.mockReturnValue({ closed: of('done') });
+      render(expired());
+      const retried = vi.fn();
+      fixture.componentInstance.retry.subscribe(retried);
+      await fixture.componentInstance.run({ kind: 'login', agentId: 'claude' });
+      expect(retried).toHaveBeenCalledOnce();
+    });
+
+    it('does not retry when the dialog is cancelled', async () => {
+      dialogOpen.mockReturnValue({ closed: of('cancelled') });
+      render(expired());
+      const retried = vi.fn();
+      fixture.componentInstance.retry.subscribe(retried);
+      await fixture.componentInstance.run({ kind: 'login', agentId: 'claude' });
+      expect(retried).not.toHaveBeenCalled();
+    });
+
+    it('any other login error still opens Settings › Execution', async () => {
+      render(error({ code: 'auth_required', actions: [{ kind: 'login', agentId: 'codex' }, { kind: 'copy_details' }] }));
+      await fixture.componentInstance.run({ kind: 'login', agentId: 'codex' });
+      expect(dialogOpen).not.toHaveBeenCalled();
+      expect(openSettings).toHaveBeenCalledWith('execution');
+    });
   });
 });

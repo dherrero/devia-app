@@ -326,6 +326,11 @@ export const IPC = {
   updateCheck:   'update:check',
   updateInstall: 'update:install',
   updateStatus:  'update:status',
+
+  // Claude login renewal (S-80): one `claude auth login` at a time, URL out, pasted code back.
+  claudeLoginStart:  'claude-login:start',
+  claudeLoginSubmit: 'claude-login:submit',
+  claudeLoginCancel: 'claude-login:cancel',
 } as const;
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];
