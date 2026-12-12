@@ -46,7 +46,7 @@ function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; 
     ...(opts.resume !== 'absent' && {
       resume: async (project: string, text: string) => {
         resumed.push({ project, text });
-        return opts.resume ?? true;
+        return opts.resume === undefined ? true : opts.resume === true;
       },
     }),
   });
