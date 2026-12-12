@@ -1,7 +1,7 @@
 # Claude login renewal
 
 Status: implemented
-Verified: 1aaed22 + the final-review fixes (feature/claude-login-renewal, before merge to dev)
+Verified: 33c94c7 (origin/dev the branch was rebased on; real-CLI behaviour still UNVERIFIED, see Gotchas)
 
 ## Purpose
 
