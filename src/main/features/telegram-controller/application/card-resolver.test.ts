@@ -6,11 +6,14 @@ import {
   ANSWERED_ON_DESKTOP_SUFFIX,
   EXPIRED_SUFFIX,
   INACTIVE_TEXT,
+  ORPHAN_NOTE,
+  RESUME_BUSY_TEXT,
   createCardResolver,
   type IncomingCallback,
 } from './card-resolver';
 
-function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean } = {}) {
+function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; resume?: boolean | 'absent' } = {}) {
+  const resumed: Array<{ project: string; text: string }> = [];
   const sent: Array<{ text: string; keyboard: InlineKeyboard }> = [];
   const edits: Array<{ id: number; text: string; keyboard?: InlineKeyboard }> = [];
   const said: string[] = [];
@@ -38,13 +41,19 @@ function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean }
     say: async (_project, text) => {
       said.push(text);
     },
+    ...(opts.resume !== 'absent' && {
+      resume: async (project: string, text: string) => {
+        resumed.push({ project, text });
+        return opts.resume ?? true;
+      },
+    }),
   });
   const tap = (messageId: number, data: string): { cb: IncomingCallback; toasts: Array<string | undefined> } => {
     const toasts: Array<string | undefined> = [];
     return { cb: { id: 'cb', messageId, data, answer: async (t) => void toasts.push(t) }, toasts };
   };
   const dataOf = (row: number, sentIndex = 0): string => sent[sentIndex]?.keyboard[row]?.[0]?.callback_data ?? '';
-  return { resolver, sent, edits, said, answers, tap, dataOf };
+  return { resolver, sent, edits, said, answers, resumed, tap, dataOf };
 }
 
 const two = buildAskUserCard({ questions: [{ question: '¿Cuál?', options: [{ label: 'A' }, { label: 'B' }] }] });
@@ -325,5 +334,75 @@ describe('card resolver — misc', () => {
     await t.resolver.present({ ...REQ, card: { tool: 'ask_user', steps: [] } });
     expect(t.sent).toEqual([]);
     expect(vi.isMockFunction(t.resolver.present)).toBe(false);
+  });
+});
+
+describe('card resolver — orphaned cards (S-81)', () => {
+  const confirm = buildConfirmCard({ action: 'rm -rf dist' }, false);
+
+  it('orphan() keeps the buttons and adds a note that the agent stopped', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.orphan('proj');
+    const edit = t.edits.at(-1);
+    expect(edit?.id).toBe(100);
+    expect(edit?.keyboard?.length).toBeGreaterThan(0);
+    expect(edit?.text).toContain(ORPHAN_NOTE);
+  });
+
+  it('a tap on an orphan resumes the session with the framed answer and never touches the dead run', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.orphan('proj');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
+    expect(t.answers).toEqual([]);
+    expect(t.resumed).toEqual([{ project: 'proj', text: 'Mi respuesta a tu pregunta «¿Cuál?»: B' }]);
+    expect(t.edits.at(-1)?.text).toContain('✔ B');
+    expect(t.edits.at(-1)?.keyboard).toBeUndefined();
+  });
+
+  it('a double tap on an orphan resumes once', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.orphan('proj');
+    const data = t.dataOf(0);
+    await Promise.all([t.resolver.handleCallback(t.tap(100, data).cb), t.resolver.handleCallback(t.tap(100, data).cb)]);
+    expect(t.resumed).toHaveLength(1);
+  });
+
+  it('a confirm orphan tells the agent the action is asked again', async () => {
+    const t = setup();
+    await t.resolver.present({ project: 'proj', callId: 'c2', tool: 'confirm', card: confirm });
+    await t.resolver.orphan('proj');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
+    expect(t.resumed[0]?.text).toContain('volverá a pedir esta acción');
+  });
+
+  it('when the session cannot be resumed (busy) the card stays answerable and says so', async () => {
+    const t = setup({ resume: false });
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.orphan('proj');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
+    expect(t.said.at(-1)).toBe(RESUME_BUSY_TEXT);
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
+    expect(t.resumed).toHaveLength(2);
+  });
+
+  it('without a resume port an orphan is expired like before', async () => {
+    const t = setup({ resume: 'absent' });
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.orphan('proj');
+    expect(t.edits.at(-1)?.text).toContain(EXPIRED_SUFFIX);
+  });
+
+  it('expire() still closes an orphan (/stop, /reset)', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.orphan('proj');
+    await t.resolver.expire('proj');
+    const { cb, toasts } = t.tap(100, t.dataOf(0));
+    await t.resolver.handleCallback(cb);
+    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(t.resumed).toEqual([]);
   });
 });
