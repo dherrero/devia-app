@@ -14,6 +14,7 @@ import {
 
 function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; resume?: boolean | 'absent' } = {}) {
   const resumed: Array<{ project: string; text: string }> = [];
+  const orphanAnswered: Array<{ project: string; callId: string; answer: string }> = [];
   const sent: Array<{ text: string; keyboard: InlineKeyboard }> = [];
   const edits: Array<{ id: number; text: string; keyboard?: InlineKeyboard }> = [];
   const said: string[] = [];
@@ -41,6 +42,7 @@ function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; 
     say: async (_project, text) => {
       said.push(text);
     },
+    onOrphanAnswered: (project, callId, answer) => void orphanAnswered.push({ project, callId, answer }),
     ...(opts.resume !== 'absent' && {
       resume: async (project: string, text: string) => {
         resumed.push({ project, text });
@@ -53,7 +55,7 @@ function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; 
     return { cb: { id: 'cb', messageId, data, answer: async (t) => void toasts.push(t) }, toasts };
   };
   const dataOf = (row: number, sentIndex = 0): string => sent[sentIndex]?.keyboard[row]?.[0]?.callback_data ?? '';
-  return { resolver, sent, edits, said, answers, resumed, tap, dataOf };
+  return { resolver, sent, edits, said, answers, resumed, orphanAnswered, tap, dataOf };
 }
 
 const two = buildAskUserCard({ questions: [{ question: '¿Cuál?', options: [{ label: 'A' }, { label: 'B' }] }] });
@@ -359,6 +361,19 @@ describe('card resolver — orphaned cards (S-81)', () => {
     expect(t.resumed).toEqual([{ project: 'proj', text: 'Mi respuesta a tu pregunta «¿Cuál?»: B' }]);
     expect(t.edits.at(-1)?.text).toContain('✔ B');
     expect(t.edits.at(-1)?.keyboard).toBeUndefined();
+  });
+
+  it('tells the desktop the orphan was answered here, only once the session was resumed', async () => {
+    const t = setup();
+    await t.resolver.present({ ...REQ, card: two });
+    await t.resolver.orphan('proj');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
+    expect(t.orphanAnswered).toEqual([{ project: 'proj', callId: 'call-1', answer: 'B' }]);
+    const busy = setup({ resume: false });
+    await busy.resolver.present({ ...REQ, card: two });
+    await busy.resolver.orphan('proj');
+    await busy.resolver.handleCallback(busy.tap(100, busy.dataOf(0)).cb);
+    expect(busy.orphanAnswered).toEqual([]);
   });
 
   it('a double tap on an orphan resumes once', async () => {

@@ -56,6 +56,8 @@ export interface CardResolverDeps {
    * cannot start now (the project is busy). Absent → an orphaned card is simply expired.
    */
   resume?(project: string, framedAnswer: string): Promise<boolean>;
+  /** S-81: an orphaned card was answered here; the desktop closes its copy without sending anything. */
+  onOrphanAnswered?(project: string, callId: string, answer: string): void;
 }
 
 export const INACTIVE_TEXT = 'Esta pregunta ya no está activa';
@@ -169,6 +171,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     );
     const resumed = await (deps.resume as NonNullable<CardResolverDeps['resume']>)(p.project, framed).catch(() => false);
     if (resumed) {
+      deps.onOrphanAnswered?.(p.project, p.callId, answer);
       await settle(p, `✔ ${summary(p)}`);
       return;
     }

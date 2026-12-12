@@ -153,6 +153,8 @@ export interface CommandRouterDeps {
   onFileOutcome?: FileOutcomeFn;
   /** Draws a run's blocking cards as inline buttons (S-76). Absent → they are asked as numbered text. */
   cards?: CardTransport;
+  /** S-81: a card whose run had ended was answered in the chat; the desktop closes its copy. */
+  onOrphanAnswered?: (project: string, callId: string, answer: string) => void;
 }
 
 /** The router handles messages AND taps on the buttons it drew. */
@@ -517,6 +519,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     ...(deps.cards !== undefined && { cards: deps.cards }),
     // A desktop run has no forwarder (S-77): its cards go to the authorised chat all the same.
     say: (project, text) => forwarders.get(project)?.say(text) ?? deps.pushChat?.(text) ?? Promise.resolve(),
+    ...(deps.onOrphanAnswered !== undefined && { onOrphanAnswered: deps.onOrphanAnswered }),
     // S-81: a tap on a card whose run ended continues the session as a normal instruction of the chat.
     resume: async (project, framedAnswer) => {
       if (deps.ports.isRunning(project)) return false;

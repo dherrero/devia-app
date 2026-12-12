@@ -637,6 +637,12 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
     },
   );
 
+  // S-81: an orphaned card was answered on the desktop. Its run is gone, so nothing is
+  // delivered to an agent: the chat only learns it can close its copy (first answer wins).
+  ctx.ipc.handle(IPC.cardOrphanAnswered, (_e, projectName: string, callId: string): void => {
+    deps.runGateway?.publish({ type: 'answered', project: String(projectName), callId: String(callId), by: 'desktop' });
+  });
+
   // AskUserQuestion multi-turn protocol (TS-CLI-05): the renderer sends the
   // user's answer here; we route it to the running process's stdin.
   ctx.ipc.handle(

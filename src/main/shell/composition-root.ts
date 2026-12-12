@@ -421,6 +421,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       // enabled. `telegramBuilt.controller` resolves lazily at call time (after
       // the feature registers), so the forward reference is safe.
       pushChat: (text) => telegramBuilt.controller.push(text),
+      // S-81: a card whose run had ended was answered in the chat: the desktop closes its copy.
+      onOrphanAnswered: (project, callId, answer) => send('card:answered', { project, callId, by: 'remote', answer }),
       // S-32: a mirrored run's files go to the chat too; every upload is audited.
       pushChatFile: (file) => telegramBuilt.controller.pushFile(file),
       pushChatFiles: (files) => telegramBuilt.controller.pushFiles(files),

@@ -183,6 +183,8 @@ export class AppStateService implements OnDestroy {
       // A question already shows as an answered card once its answer is recorded; no extra user bubble.
       await send(framed, card.tool === 'ask_user' ? '' : answer);
       if (card.tool === 'ask_user') this.recordOrphanAnswer(key, answer);
+      // S-81: a copy of this card may be waiting in the chat too; it closes without answering.
+      void Promise.resolve(this.api.cardOrphanAnswered(key, callId)).catch(() => undefined);
       return true;
     } catch (err) {
       console.error('[answerOrphan] failed:', err);
@@ -2015,8 +2017,15 @@ export class AppStateService implements OnDestroy {
     // as if it had been given here, and send nothing: the agent already has it.
     this.api.onCardAnswered((e) => {
       const current = this.pendingQuestions().get(e.project);
-      if (current?.toolUseId !== e.callId) return;
-      this.recordQuestionAnswer(e.project, e.callId, e.answer);
+      if (current?.toolUseId === e.callId) {
+        this.recordQuestionAnswer(e.project, e.callId, e.answer);
+        return;
+      }
+      // S-81: the chat answered a card whose run had already ended: close the orphan, send nothing.
+      const orphan = this.openOrphansFor(e.project).find((c) => c.callId === e.callId);
+      if (!orphan) return;
+      this.setOrphanStatus(e.project, e.callId, 'answered');
+      if (orphan.tool === 'ask_user') this.recordOrphanAnswer(e.project, e.answer);
     });
 
     // TS-CLI-10: attach diff snapshot to the matching tool call record in the
