@@ -31,7 +31,14 @@ import { CheckpointStateService } from '../checkpoint/checkpoint-state.service';
 import { buildFreshSessionPrompt } from '../../../../../shared/domain/checkpoint';
 import { UiToolHostComponent, type UiFollowUpRun } from '../ui-tools/ui-tool-host.component';
 import { UiToolsService } from '../ui-tools/ui-tools.service';
-import { renderRequestReviewResult } from '../../../../../shared/domain/ui-tools';
+import {
+  buildPlanFollowUpPrompt,
+  isPlanRunDecision,
+  normalizePlanApproveInput,
+  renderPlanApproveResult,
+  renderRequestReviewResult,
+  type PlanApproveResult,
+} from '../../../../../shared/domain/ui-tools';
 import {
   MAX_ATTACHMENTS_TOTAL_BYTES,
   MAX_ATTACHMENT_BYTES,
@@ -493,6 +500,43 @@ export class ChatPanelComponent {
     }
   }
 
+  /**
+   * S-81: a plan whose agent is gone is decided with the same decisions as a live
+   * one. Run decisions start the apply run on the resumed session (what the host's
+   * follow-up does); keep-planning resumes it in plan mode with the comment.
+   */
+  async onOrphanPlanDecided(callId: string, result: PlanApproveResult): Promise<void> {
+    const key = this.sessionKey();
+    const card = this.currentOrphans().find((c) => c.callId === callId);
+    const plan = card ? normalizePlanApproveInput(card.input) : null;
+    if (!key || !card || !plan) return;
+    this.scroll.reengageFollow();
+    const run = isPlanRunDecision(result.decision);
+    const yolo = result.decision === 'approve_and_run_yolo';
+    const sent = await this.state.answerOrphan(key, callId, renderPlanApproveResult(result), async (framed) => {
+      this.state.appendPlanMessage(key, {
+        ...plan,
+        decision: result.decision,
+        ...(result.comment ? { comment: result.comment } : {}),
+        decidedAt: Date.now(),
+      });
+      if (run) {
+        const started = await this.runFollowUp({
+          prompt: buildPlanFollowUpPrompt(plan, yolo),
+          displayText: `Ejecuta el plan aprobado${yolo ? ' (sin preguntar)' : ''}: ${plan.title}`,
+          mode: yolo ? 'apply-yolo' : 'apply',
+          ...(result.freshSession === true && { freshSession: true }),
+        });
+        if (!started) throw new Error('plan follow-up failed');
+        return;
+      }
+      await this.resumeWith(framed, result.comment ?? '');
+    });
+    if (!sent && this.state.isRunning(key)) {
+      this.toast.show(this.translate.instant('orphan_card.busy'), { kind: 'info' });
+    }
+  }
+
   onDismissOrphan(callId: string): void {
     const key = this.sessionKey();
     if (key) this.state.dismissOrphan(key, callId);
@@ -735,10 +779,10 @@ export class ChatPanelComponent {
    * the agent is still busy, which means `submitInstruction` parks this in the
    * queue and the runner dispatches it the moment the current turn ends.
    */
-  async runFollowUp(followUp: UiFollowUpRun): Promise<void> {
+  async runFollowUp(followUp: UiFollowUpRun): Promise<boolean> {
     const base = this.effectiveProject();
     const key = this.sessionKey();
-    if (!base || !key) return;
+    if (!base || !key) return false;
 
     // S-70: the plan travels inlined in the prompt, so the run can start in a fresh session.
     if (followUp.freshSession) await this.resetSession();
@@ -758,9 +802,11 @@ export class ChatPanelComponent {
             }
           : undefined,
       );
+      return true;
     } catch (err) {
       console.error('[chat] plan follow-up failed:', err);
       this.toast.show(this.translate.instant('ui_tools.plan.follow_up_failed'), { kind: 'error' });
+      return false;
     }
   }
 

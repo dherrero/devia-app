@@ -22,6 +22,7 @@ import { UiTodoCardComponent } from '../../../ui-tools/cards/ui-todo-card.compon
 import { isEmptyAssistantMessage } from '../../../../../core/utils/empty-assistant-message';
 import { QuestionCardComponent } from '../question-card/question-card.component';
 import { OrphanCardComponent } from '../orphan-card/orphan-card.component';
+import type { PlanApproveResult } from '../../../../../../../shared/domain/ui-tools';
 import type { OrphanCard } from '../../../../../../../shared/domain/orphan-card';
 import { isAskUserTool } from '../../../../../../../shared/domain/question-ask';
 import { ChatScrollService } from '../../services/chat-scroll.service';
@@ -94,6 +95,7 @@ export class MessagesFeedComponent implements OnDestroy {
   readonly answer = output<string>();
   readonly freeform = output<void>();
   readonly answerOrphan = output<{ callId: string; answer: string }>();
+  readonly planDecidedOrphan = output<{ callId: string; result: PlanApproveResult }>();
   readonly dismissOrphan = output<string>();
 
   protected readonly LucideMessageSquare = LucideMessageSquare;
