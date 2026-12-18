@@ -89,9 +89,13 @@ function isAnsweredQuestion(tc: ToolCallRecord): boolean {
  * saved before the answer was recorded on the right tool call still show what
  * was asked. While the run is live the interactive card owns it.
  */
-function showsQuestionRecord(tc: ToolCallRecord, runStatus: string | undefined): boolean {
+function showsQuestionRecord(tc: ToolCallRecord, runStatus: string | undefined, cancelReason?: string): boolean {
   if (tc.isError === true) return false;
-  return isAnsweredQuestion(tc) || (runStatus !== 'running' && tc.result === undefined);
+  if (isAnsweredQuestion(tc)) return true;
+  // S-75: a run stopped by question_timeout leaves the question as an orphan card at the
+  // end of the feed, which still takes the answer. A record here would show it twice.
+  if (cancelReason === 'question_timeout') return false;
+  return runStatus !== 'running' && tc.result === undefined;
 }
 
 import { AgentErrorCardComponent } from '../../../agent-error-card/agent-error-card.component';
@@ -236,7 +240,7 @@ export class AssistantTurnComponent {
       // dropped here); once answered, it stays in the transcript as a
       // read-only question+answer record.
       if (toolCall && isAskUserTool(toolCall.name)) {
-        return showsQuestionRecord(toolCall, msg.runStatus)
+        return showsQuestionRecord(toolCall, msg.runStatus, msg.cancelReason)
           ? { kind: 'question' as const, toolCall }
           : null;
       }
@@ -269,7 +273,7 @@ export class AssistantTurnComponent {
   /** Answered AskUserQuestion calls for the legacy (no contentBlocks) path. */
   readonly legacyAnsweredQuestions = computed<ToolCallRecord[]>(() =>
     (this.msg().toolCalls ?? []).filter(
-      (tc) => isAskUserTool(tc.name) && showsQuestionRecord(tc, this.msg().runStatus),
+      (tc) => isAskUserTool(tc.name) && showsQuestionRecord(tc, this.msg().runStatus, this.msg().cancelReason),
     ),
   );
 

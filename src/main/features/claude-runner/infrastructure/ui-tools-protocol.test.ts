@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { UI_TOOL_NAMES, type UiToolName } from '../../../../shared/domain/ui-tools';
+import { hasAskUserMandate } from '../../../../shared/domain/ask-user-mandate';
 import { buildUiFallbackHint, buildUiToolsHint } from './ui-tools-protocol';
 
 describe('buildUiToolsHint', () => {
@@ -165,5 +166,45 @@ describe('send_file (S-32 T-368)', () => {
       }
     }
     expect(buildUiFallbackHint(['ask_user', 'plan_approve', 'request_review', 'confirm'], { mode: 'apply' })).toBeNull();
+  });
+});
+
+describe('review_dual hint (S-69)', () => {
+  it('is announced only when the tool is offered', () => {
+    expect(buildUiToolsHint(['todo']) as string).not.toContain('devia_review_dual');
+    expect(buildUiToolsHint(['todo', 'review_dual']) as string).toContain('devia_review_dual');
+  });
+
+  it('tells the agent to commit first, to treat incomplete as NOT reviewed and never to approve it itself', () => {
+    const hint = buildUiToolsHint(['review_dual']) as string;
+    expect(hint).toMatch(/COMMIT/);
+    expect(hint).toMatch(/incomplete/);
+    expect(hint).toMatch(/NOT reviewed/);
+    expect(hint).toMatch(/never approve it yourself/i);
+  });
+});
+
+describe('buildUiToolsHint — a Telegram run (S-76)', () => {
+  it('never carries the desktop mandate block or any of its tags', () => {
+    const hint = buildUiToolsHint(['ask_user', 'confirm'], { remote: true }) as string;
+    expect(hint).not.toContain('devia-ask-user-protocol');
+    expect(hint).not.toMatch(/MANDATORY|VIOLATION/);
+    expect(hasAskUserMandate(hint)).toBe(false);
+  });
+
+  it('announces ask_user as buttons, as an option and not as an order', () => {
+    const hint = buildUiToolsHint(['ask_user'], { remote: true }) as string;
+    expect(hint).toContain('devia_ask_user');
+    expect(hint).toMatch(/buttons/);
+    expect(hint).toMatch(/Telegram/);
+  });
+
+  it('leaves a desktop run byte-identical', () => {
+    expect(buildUiToolsHint(['ask_user', 'todo'], { remote: false })).toBe(buildUiToolsHint(['ask_user', 'todo']));
+    expect(hasAskUserMandate(buildUiToolsHint(['ask_user'], { remote: false }) as string)).toBe(true);
+  });
+
+  it('says nothing about ask_user when the run was not given it', () => {
+    expect(buildUiToolsHint(['todo'], { remote: true }) as string).not.toContain('devia_ask_user');
   });
 });

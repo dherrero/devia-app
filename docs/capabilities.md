@@ -53,7 +53,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Issue trackers as task sources (GitHub, GitLab, Linear, Jira) | not implemented | [sdd](features/sdd.md) | searched `src` for gitlab/jira/linear: only unrelated matches |
 | AI-generated commit messages / PR descriptions, "fix failing checks" | not implemented | [git](features/git.md) | no UI action |
 | Attribution of AI vs human lines | not implemented | [chat-ui](features/chat-ui.md) | searched `src`: none |
-| Built-in file editor | not implemented | [project-tree](features/project-tree.md) | tree is read-only; no editor library in `package.json` (monaco/codemirror absent); files open via the OS or an IDE ([shell](features/shell.md)) |
+| Built-in file editor | implemented | [file-editor](features/file-editor.md) | CodeMirror 6, manual save, mtime conflict check, UTF-8 only, 1 MiB limit; no autosave, LSP or create/rename/delete; external IDE still via [shell](features/shell.md) |
 | Open in IDE (10 IDEs) | implemented | [shell](features/shell.md) | |
 | Integrated terminal per project | implemented | [terminal](features/terminal.md) | hidden in split view |
 | Docker Compose panel | implemented | [docker-compose](features/docker-compose.md) | |
@@ -65,12 +65,17 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | MCP manager delivering servers to 9 agents' native configs | implemented | [mcp](features/mcp.md) | 8-entry catalog; kimi/hermes via ACP; qoder/deepseek none |
 | Interactive cards for any agent (questions, plan approval, review, confirm, pick) | implemented | [ui-tools](features/ui-tools.md) | desktop only; withheld on Telegram |
 | Persistent memory (`devia-memory`) with optional semantic re-rank | implemented | [memory](features/memory.md) | |
-| Spec/task kanban driven by the agent (`devia-kanban`) | implemented | [sdd](features/sdd.md) | 13 tools |
+| Spec/task kanban driven by the agent (`devia-kanban`) | implemented | [sdd](features/sdd.md) | 14 tools; verification receipts (S-68) |
 | Skills manager across agents | implemented | [skills](features/skills.md), [skill-registry](features/skill-registry.md) | |
 | Sub-agent definitions synced to CLIs | implemented | [sub-agents](features/sub-agents.md) | |
 | Prompt packs | partial | [prompt-packs](features/prompt-packs.md) | scanner and compose exist; no UI, no built-in packs, never selected in a run |
 | Built-in development method (Devia Method) | implemented | [starter-kits](features/starter-kits.md) | |
 | Workers of other agents for the method loop | implemented | [cross-agent](features/cross-agent.md) | S-56: off by default; tools `devia_assign_agents` (plan) and `devia_spawn_agent` (apply), worker bubbles, Telegram flow; not yet run with real agents |
+| Approval queue for agent memory | implemented | [memory-approval](features/memory-approval.md) | S-73: what an agent saves with mem_save waits as a pending proposal until the user approves, edits or rejects it in Settings > Memory; never recalled while pending; fails closed; filter not sandbox; only tested with fakes |
+| Audit before installing skills and MCP | implemented | [install-audit](features/install-audit.md) | S-72: scans a skill or an MCP candidate before it is installed (download-and-run, secrets, hidden Unicode, prompt injection, broad paths, unpinned packages); serious findings need an explicit acknowledgement enforced in main; detector, not a guarantee; only tested with fakes |
+| Guards on risky tool calls | implemented | [guards](features/guards.md) | S-71: detects destructive shell, force-push, hard reset and secret-file writes of any agent after the call is emitted; warn or stop the run; project rules can only tighten; tested with fakes |
+| Clean-cut suggestions at kanban boundaries | implemented | [checkpoint](features/checkpoint.md) | S-70: banner, plan-card option and Telegram line at a closed task, an approved plan or a finished spec; never guesses an unknown context; only tested with fakes |
+| Dual review by two different agents | implemented | [cross-agent](features/cross-agent.md) | S-69: `devia_review_dual`, verdict computed from both STATUS reports, receipt on the task; per-project mode and reviewers in Settings; only exercised with fakes, not a closing gate |
 | Own code graph (6 languages) served over MCP and a `/graph` view | implemented | [code-graph](features/code-graph.md) | |
 | Sandboxed TypeScript scripts over MCP servers (code mode) | implemented | [code-mode](features/code-mode.md) | read-only v1 |
 | Plugin / extension system for third-party panels, themes or workers | not implemented | [settings](features/settings.md) | searched `src` for a plugin manifest/host API: none (the kit's `.claude-plugin` is Claude's own plugin format) |
@@ -87,6 +92,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Remote runtime: SSH hosts, headless server, cloud VMs | not implemented | [process-and-ipc](architecture/process-and-ipc.md) | searched `src` for ssh clients and a server mode: none; everything runs on the local machine |
 | Agent hibernation / background idle management | not implemented | [claude-runner](features/claude-runner.md) | not applicable: runs are headless per turn, no persistent PTY per agent |
 | Auto-update of installed builds | implemented | [auto-update](features/auto-update.md) | not on unpackaged builds or Linux `.deb` |
+| Renew an expired Claude Code login (URL + code) | implemented | [claude-login](features/claude-login.md) | Claude subscription only; code-over-pipe against the real CLI is UNVERIFIED (manual probe) |
 | Audit log of tool calls | implemented | [security](features/security.md) | stored in Electron userData |
 | Default-deny environment for agent processes, SSRF guard | not implemented | [security](features/security.md) | the primitives exist (`env-slicer`, `ssrf-validator`) but are not wired |
 | Platforms | implemented | [build-and-distribution](architecture/build-and-distribution.md) | macOS, Windows (nsis x64), Linux (AppImage, deb x64) |

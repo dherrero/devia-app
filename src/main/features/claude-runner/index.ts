@@ -9,6 +9,7 @@ import type {
 } from '../../shared/ports';
 import type { TechDetector } from '../workspace/domain/ports';
 import type { ProcessTrackingRegistry } from './domain/ports';
+import type { ToolGuard } from '../../shared/ports';
 import type { CliAdapterRegistry, CliLauncher } from '../cli-adapters';
 import type { WorktreeRef } from '../git/domain/worktree-ref';
 import type { EnsureWorktreeResult } from '../git';
@@ -51,6 +52,8 @@ export interface ClaudeRunnerDeps {
    * Defaults to NullAuditLog when not provided so existing callers don't break.
    */
   auditLog?: AgentAuditLog;
+  /** S-71: judges each tool call; a `stop` hit ends the run. Optional. */
+  toolGuard?: ToolGuard;
   /**
    * Git inspector for fetching diff snapshots after file-editing tool results
    * (TS-CLI-10). Optional — when absent diff snapshots are silently skipped.
@@ -179,6 +182,10 @@ export interface ClaudeRunnerDeps {
   assignAgents?: import('./application/run-instruction.use-case').AssignAgentsPort;
   /** S-56: how many agents can take a worker right now (cached snapshot). */
   usableAgentCount?: () => number;
+  /** S-69: the two independent reviewers of `devia_review_dual`; absent ⇒ the tool is never offered. */
+  reviewDual?: (call: import('./application/run-instruction.use-case').ReviewDualCall) => Promise<string>;
+  /** S-69: the project's dual-review mode. */
+  dualReviewMode?: (project: string) => import('../../../shared/domain/dual-review').DualReviewMode;
   /** S-56: cancels the workers of a controller run when it ends. */
   cancelWorkers?: (parentKey: string) => number;
   /** Notified after a session reset (the run mode goes back to its default). */
@@ -207,6 +214,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     outbox: deps.outbox,
     tech: deps.tech,
     auditLog,
+    ...(deps.toolGuard !== undefined && { toolGuard: deps.toolGuard }),
     ...(deps.promptPacks !== undefined && { promptPacks: deps.promptPacks }),
     ...(deps.mcpServers !== undefined && { mcpServers: deps.mcpServers }),
     ...(deps.kanbanMcpServer !== undefined && { kanbanMcpServer: deps.kanbanMcpServer }),
@@ -236,6 +244,8 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     ...(deps.remoteRelayConnected !== undefined && { remoteRelayConnected: deps.remoteRelayConnected }),
     ...(deps.spawnWorker !== undefined && { spawnWorker: deps.spawnWorker }),
     ...(deps.usableAgentCount !== undefined && { usableAgentCount: deps.usableAgentCount }),
+    ...(deps.reviewDual !== undefined && { reviewDual: deps.reviewDual }),
+    ...(deps.dualReviewMode !== undefined && { dualReviewMode: deps.dualReviewMode }),
     ...(deps.assignAgents !== undefined && { assignAgents: deps.assignAgents }),
     ...(deps.cancelWorkers !== undefined && { cancelWorkers: deps.cancelWorkers }),
     ...(deps.isLiveSessionWorktree !== undefined && { isLiveSessionWorktree: deps.isLiveSessionWorktree }),

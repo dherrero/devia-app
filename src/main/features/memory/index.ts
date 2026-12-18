@@ -1,3 +1,7 @@
+import type { AgentAuditLog } from '../security/audit-log';
+import { MemoryApprovalUseCase } from './application/memory-approval.use-case';
+import { PendingStore } from './infrastructure/pending-store';
+import { PendingWatcher } from './infrastructure/pending-watcher';
 import * as fs from 'node:fs';
 
 import type { Feature, FeatureContext } from '../../shared/feature';
@@ -24,6 +28,8 @@ import { registerMemoryIpc } from './ipc/memory.ipc';
  */
 export interface MemoryDeps {
   config: ConfigRepository;
+  /** S-73: where approvals and rejections leave their trail (counts only). Optional. */
+  audit?: Pick<AgentAuditLog, 'append'>;
 }
 
 export interface MemoryFeatureBuilt {
@@ -60,6 +66,8 @@ export interface MemoryFeatureBuilt {
     sessionId?: string,
     agentId?: string,
   ) => void;
+  /** S-70: stores a checkpoint brief as a plain session summary of the project. */
+  readonly saveCheckpoint: (projectPath: string, content: string) => boolean;
   /** S-2 F3.4: fresh rich summary a specific agent recorded for a session. */
   readonly recentHandoffSummary: (
     projectPath: string,
@@ -73,11 +81,17 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
   const deviaDir = (): string => deps.config.deviaDir();
   const store = new MemoryStore(deviaDir);
   const useCase = new MemoryUseCase(store);
-  const injector = new MemoryMcpInjector(deviaDir);
+  const injector = new MemoryMcpInjector(deviaDir, () => deps.config.get().memory.requireApproval !== false);
+  const pending = new PendingStore(deviaDir);
+  const approval = new MemoryApprovalUseCase(pending, useCase, store, deps.audit);
+  let watcher: PendingWatcher | undefined;
   const detect = new DetectEngramUseCase(makeSpawnSyncRunner(), (p) => fs.existsSync(p));
 
   const feature: Feature = {
     id: 'memory',
+    onBeforeQuit() {
+      watcher?.stop();
+    },
     register(ctx: FeatureContext) {
       // Fold session-worktree-keyed orphan stores back into their base
       // project's memory.json (one-shot per orphan; merged files are renamed
@@ -96,7 +110,10 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
           err instanceof Error ? err.message : String(err),
         );
       }
-      registerMemoryIpc(ctx, { config: deps.config, store, useCase, detect });
+      registerMemoryIpc(ctx, { config: deps.config, store, useCase, detect, approval });
+      // The MCP server writes the pending files from another process: look for changes.
+      watcher = new PendingWatcher(deviaDir, (change) => ctx.send('memory:pending-changed', change));
+      watcher.start();
     },
   };
 
@@ -132,6 +149,11 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
         ...(startedAt !== undefined && { startedAt }),
         ...(agentId !== undefined && { agentId }),
       });
+    },
+    /** S-70: a checkpoint is a plain (non-auto) session summary, so `mem_context` and the pre-injection can read it. */
+    saveCheckpoint: (projectPath: string, content: string): boolean => {
+      useCase.sessionSummary({ content, projectPath });
+      return true;
     },
     saveMemoryHandoff: (projectPath: string, content: string, sessionId?: string, agentId?: string): void => {
       useCase.sessionSummary({

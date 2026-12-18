@@ -97,6 +97,10 @@ const bridge: DeviaBridge = {
   // Project tree
   listProjectTree:(project, subPath, force) => ipcRenderer.invoke('projectTree:list', project, subPath ?? '', !!force),
 
+  // File editor
+  readFile:       (project, relPath) => ipcRenderer.invoke('file:read', project, relPath),
+  writeFile:      (project, relPath, content, expectedMtimeMs) => ipcRenderer.invoke('file:write', project, relPath, content, expectedMtimeMs),
+
   // Compose + clone
   runCompose:     (project, action, composeFile) => ipcRenderer.send('compose:run', project, action, composeFile),
   dockerDetect:   ()                      => ipcRenderer.invoke('docker:detect'),
@@ -131,6 +135,7 @@ const bridge: DeviaBridge = {
   installSkills:        (req)             => ipcRenderer.invoke('skills:install', req),
   removeSkill:          (req)             => ipcRenderer.invoke('skills:remove', req),
   discoverSkills:       (req)             => ipcRenderer.invoke('skills:discover', req),
+  auditSkills:          (req)             => ipcRenderer.invoke('skills:audit', req),
   cancelSkillDiscovery: (id)              => ipcRenderer.invoke('skills:cancel-discovery', id),
 
   // CLI adapters
@@ -164,6 +169,9 @@ const bridge: DeviaBridge = {
   onAgentChanged:   (cb) => { ipcRenderer.on('agent:changed',     (_e, d) => cb(d)); },
   onEffectiveAgentChanged: (cb) => { ipcRenderer.on('agents:effective-changed', (_e, d) => cb(d)); },
   onWorkerChanged:  (cb) => { ipcRenderer.on('worker:changed',    (_e, d) => cb(d)); },
+  onCheckpointSuggested: (cb) => { ipcRenderer.on('checkpoint:suggested', (_e, d) => cb(d)); },
+  decideCheckpoint: (project) => ipcRenderer.invoke('checkpoint:decide', project),
+  onGuardTriggered: (cb) => { ipcRenderer.on('guard:triggered', (_e, d) => cb(d)); },
   cancelWorker:     (workerId)  => ipcRenderer.invoke('worker:cancel', workerId),
   cancelAllWorkers: (parentKey) => ipcRenderer.invoke('worker:cancel-all', parentKey),
   listWorkers:      (parentKey) => ipcRenderer.invoke('worker:list', parentKey),
@@ -174,6 +182,8 @@ const bridge: DeviaBridge = {
 
   // AskUserQuestion multi-turn protocol (TS-CLI-05)
   onQuestionAsk:    (cb) => { ipcRenderer.on('question:ask',      (_e, d) => cb(d)); },
+  onCardAnswered:   (cb) => { ipcRenderer.on('card:answered',     (_e, d) => cb(d)); },
+  cardOrphanAnswered: (project, callId) => ipcRenderer.invoke('card:orphan-answered', project, callId),
   questionAnswer:   (project, toolUseId, answer) =>
     ipcRenderer.invoke('question:answer', project, toolUseId, answer),
 
@@ -229,6 +239,7 @@ const bridge: DeviaBridge = {
     remove:         (id, projectPath)      => ipcRenderer.invoke('mcp:remove', id, projectPath),
     sync:           (scope, projectPath)   => ipcRenderer.invoke('mcp:sync', scope, projectPath),
     probe:          (id)                   => ipcRenderer.invoke('mcp:probe', id),
+    audit:          (req)                  => ipcRenderer.invoke('mcp:audit', req),
     setExposure:    (id, exposure, projectPath) => ipcRenderer.invoke('mcp:set-exposure', id, exposure, projectPath),
     onListChanged:  (cb)                   => {
       const handler = (_e: unknown, d: { servers: Parameters<typeof cb>[0] }) =>
@@ -282,6 +293,18 @@ const bridge: DeviaBridge = {
     notifyOs:             (title, body)    => ipcRenderer.invoke('sdd:notify-os', title, body),
   },
 
+  // Dual review setting per project (S-69).
+  dualReview: {
+    get: (projectPath) => ipcRenderer.invoke('cross-agent:dual-review:get', projectPath),
+    set: (projectPath, value) => ipcRenderer.invoke('cross-agent:dual-review:set', projectPath, value),
+  },
+
+  // Verification commands per project (S-68).
+  verification: {
+    get: (projectPath) => ipcRenderer.invoke('verification:get', projectPath),
+    set: (projectPath, value) => ipcRenderer.invoke('verification:set', projectPath, value),
+  },
+
   // Starter kits (S-38).
   starterKits: {
     status: (projectPath) => ipcRenderer.invoke('starter-kits:status', projectPath),
@@ -324,6 +347,15 @@ const bridge: DeviaBridge = {
     setPinned:    (args)    => ipcRenderer.invoke('memory:set-pinned', args),
     forget:       (args)    => ipcRenderer.invoke('memory:forget', args),
     clear:        (args)    => ipcRenderer.invoke('memory:clear', args),
+    pendingList:    (args)  => ipcRenderer.invoke('memory:pending-list', args),
+    pendingApprove: (args)  => ipcRenderer.invoke('memory:pending-approve', args),
+    pendingReject:  (args)  => ipcRenderer.invoke('memory:pending-reject', args),
+    sessionReview:  (args)  => ipcRenderer.invoke('memory:session-review', args),
+  },
+  onMemoryPendingChanged: (cb) => {
+    const handler = (_e: unknown, d: { scope: 'project' | 'personal' }): void => cb(d);
+    ipcRenderer.on('memory:pending-changed', handler);
+    return () => ipcRenderer.removeListener('memory:pending-changed', handler);
   },
 
   // Remote control (E-DSK-14) — Telegram controller.
@@ -346,6 +378,12 @@ const bridge: DeviaBridge = {
     check:    ()   => ipcRenderer.invoke('update:check'),
     install:  ()   => ipcRenderer.invoke('update:install'),
     onStatus: (cb) => { ipcRenderer.on('update:status', (_e, d) => cb(d)); },
+  },
+
+  claudeLogin: {
+    start:  ()     => ipcRenderer.invoke('claude-login:start'),
+    submit: (code, sessionId) => ipcRenderer.invoke('claude-login:submit', code, sessionId),
+    cancel: (sessionId)       => ipcRenderer.invoke('claude-login:cancel', sessionId),
   },
 };
 

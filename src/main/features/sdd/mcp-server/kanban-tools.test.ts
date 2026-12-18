@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { KanbanStore } from '../kanban/infrastructure/kanban-store';
 import { KanbanUseCase } from '../kanban/application/kanban.use-case';
-import { KANBAN_TOOLS, advertisedKanbanTools, callKanbanTool } from './kanban-tools';
+import { KANBAN_TOOLS, advertisedKanbanTools, callKanbanTool, callKanbanToolAsync } from './kanban-tools';
+import type { VerificationPorts } from '../verification/verification-ports';
 
 describe('kanban MCP tools (T5)', () => {
   let dir: string;
@@ -152,5 +153,156 @@ describe('advertisedKanbanTools (S-16 T-188)', () => {
   it('bootstrap tools are a real subset of the full surface', () => {
     const full = new Set(KANBAN_TOOLS.map((t) => t.name));
     for (const t of advertisedKanbanTools(true)) expect(full.has(t.name)).toBe(true);
+  });
+});
+
+describe('kanban verification tools (S-68)', () => {
+  let dir: string;
+  let store: KanbanStore;
+  const project = '/tmp/mcp-verify';
+  const command = { id: 'test', label: 'Tests', command: 'npm', args: ['test'] };
+  const ok = { id: 'test', exitCode: 0, timedOut: false, durationMs: 5, outputDigest: 'd', tail: 'ok', logPath: '/x' };
+
+  function ports(over: Partial<VerificationPorts> = {}): VerificationPorts {
+    return {
+      load: () => ({ mode: 'warn', commands: [command] }),
+      head: () => 'abc1234567',
+      run: async () => [ok],
+      now: () => '2026-11-30T00:00:00.000Z',
+      ...over,
+    };
+  }
+  function depsWith(p?: VerificationPorts) {
+    return { useCase: new KanbanUseCase(store), store, projectPath: project, ...(p ? { verification: p } : {}) };
+  }
+  function oneTask(): string {
+    const d = depsWith();
+    d.useCase.createSpec(project, 's', '');
+    return d.useCase.createTask(project, 'S-1', 't', '').id;
+  }
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-mcp-verify-'));
+    store = new KanbanStore(() => dir);
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('the verify tool takes only a task id: no way to pass a command', () => {
+    const tool = KANBAN_TOOLS.find((t) => t.name === 'kanban_verify_task');
+    expect(Object.keys((tool?.inputSchema['properties'] as Record<string, unknown>) ?? {})).toEqual(['taskId']);
+  });
+
+  it('verify refuses when the project has no commands configured', async () => {
+    const id = oneTask();
+    const d = depsWith(ports({ load: () => undefined }));
+    await expect(callKanbanToolAsync(d, 'kanban_verify_task', { taskId: id })).rejects.toThrow('not configured');
+  });
+
+  it('verify stores a receipt bound to HEAD and reports each command', async () => {
+    const id = oneTask();
+    const text = await callKanbanToolAsync(depsWith(ports()), 'kanban_verify_task', { taskId: id });
+    expect(text).toContain('test: ok');
+    expect(text).toContain('passed');
+    const v = store.taskView(project, id);
+    expect(v?.verification?.commit).toBe('abc1234567');
+    expect(v?.verification?.passed).toBe(true);
+  });
+
+  it('verify reports failures and timeouts', async () => {
+    const id = oneTask();
+    const bad = ports({ run: async () => [{ ...ok, exitCode: 2 }, { ...ok, id: 'b', exitCode: null, timedOut: true }] });
+    const text = await callKanbanToolAsync(depsWith(bad), 'kanban_verify_task', { taskId: id });
+    expect(text).toContain('test: exit 2');
+    expect(text).toContain('b: timeout');
+    expect(text).toContain('failed');
+    expect(store.taskView(project, id)?.verification?.passed).toBe(false);
+  });
+
+  it('verify rejects an unknown task and never runs anything', async () => {
+    let ran = false;
+    const d = depsWith(ports({ run: async () => { ran = true; return [ok]; } }));
+    await expect(callKanbanToolAsync(d, 'kanban_verify_task', { taskId: 'T-9' })).rejects.toThrow('not found');
+    expect(ran).toBe(false);
+  });
+
+  it('warn mode closes with a visible mark when there is no receipt', () => {
+    const id = oneTask();
+    const text = callKanbanTool(depsWith(ports()), 'kanban_close_task', { taskId: id });
+    expect(text).toBe(`Closed ${id} (unverified).`);
+    expect(store.taskView(project, id)?.verificationStatus).toBe('unverified');
+  });
+
+  it('warn mode closes plainly after a green receipt for the current commit', async () => {
+    const id = oneTask();
+    const d = depsWith(ports());
+    await callKanbanToolAsync(d, 'kanban_verify_task', { taskId: id });
+    expect(callKanbanTool(d, 'kanban_close_task', { taskId: id })).toBe(`Closed ${id}.`);
+    expect(store.taskView(project, id)?.verificationStatus).toBe('verified');
+  });
+
+  it('a receipt for an older commit counts as unverified', async () => {
+    const id = oneTask();
+    await callKanbanToolAsync(depsWith(ports()), 'kanban_verify_task', { taskId: id });
+    const moved = depsWith(ports({ head: () => 'fffffff000' }));
+    expect(callKanbanTool(moved, 'kanban_close_task', { taskId: id })).toContain('(unverified)');
+  });
+
+  it('block mode refuses without a green current receipt and leaves the task open', async () => {
+    const id = oneTask();
+    const block = ports({ load: () => ({ mode: 'block', commands: [command] }) });
+    expect(() => callKanbanTool(depsWith(block), 'kanban_close_task', { taskId: id })).toThrow('kanban_verify_task');
+    expect(store.taskView(project, id)?.column).not.toBe('done');
+    await callKanbanToolAsync(depsWith(block), 'kanban_verify_task', { taskId: id });
+    expect(callKanbanTool(depsWith(block), 'kanban_close_task', { taskId: id })).toBe(`Closed ${id}.`);
+  });
+
+  it('moving a task to done goes through the same gate as closing it', async () => {
+    const id = oneTask();
+    const block = ports({ load: () => ({ mode: 'block', commands: [command] }) });
+    expect(() => callKanbanTool(depsWith(block), 'kanban_move_task', { taskId: id, column: 'done' })).toThrow('kanban_verify_task');
+    expect(store.taskView(project, id)?.column).not.toBe('done');
+    const warn = callKanbanTool(depsWith(ports()), 'kanban_move_task', { taskId: id, column: 'done' });
+    expect(warn).toContain('(unverified)');
+    expect(store.taskView(project, id)?.verificationStatus).toBe('unverified');
+  });
+
+  it('moving to another column, or without ports, is unaffected', () => {
+    const id = oneTask();
+    const block = ports({ load: () => ({ mode: 'block', commands: [command] }) });
+    expect(callKanbanTool(depsWith(block), 'kanban_move_task', { taskId: id, column: 'in_progress' })).toBe(`Moved ${id} to in_progress.`);
+    expect(callKanbanTool(depsWith(), 'kanban_move_task', { taskId: id, column: 'done' })).toBe(`Moved ${id} to done.`);
+  });
+
+  it('an unreadable or invalid configuration never opens the gate: close, move-to-done and verify all refuse', async () => {
+    const id = oneTask();
+    const bad = ports({ load: () => 'invalid' });
+    expect(() => callKanbanTool(depsWith(bad), 'kanban_close_task', { taskId: id })).toThrow('invalid');
+    expect(() => callKanbanTool(depsWith(bad), 'kanban_move_task', { taskId: id, column: 'done' })).toThrow('invalid');
+    await expect(callKanbanToolAsync(depsWith(bad), 'kanban_verify_task', { taskId: id })).rejects.toThrow('invalid');
+    expect(store.taskView(project, id)?.column).not.toBe('done');
+  });
+
+  it('a long verification does not overwrite what was written to the board meanwhile', async () => {
+    const id = oneTask();
+    const other = new KanbanUseCase(new KanbanStore(() => dir));
+    const slow = ports({
+      run: async () => {
+        other.comment(project, id, 'user', 'written while the commands ran');
+        return [ok];
+      },
+    });
+    await callKanbanToolAsync(depsWith(slow), 'kanban_verify_task', { taskId: id });
+    const thread = store.taskView(project, id)?.thread.map((m) => m.body) ?? [];
+    expect(thread).toContain('written while the commands ran');
+    expect(store.taskView(project, id)?.verification?.passed).toBe(true);
+  });
+
+  it('without ports (or with nothing configured) closing behaves exactly as before', () => {
+    const id = oneTask();
+    expect(callKanbanTool(depsWith(), 'kanban_close_task', { taskId: id })).toBe(`Closed ${id}.`);
+    const id2 = (() => { const d = depsWith(); return d.useCase.createTask(project, 'S-1', 'u', '').id; })();
+    const none = depsWith(ports({ load: () => undefined }));
+    expect(callKanbanTool(none, 'kanban_close_task', { taskId: id2 })).toBe(`Closed ${id2}.`);
+    expect(store.taskView(project, id2)?.verificationStatus).toBeUndefined();
   });
 });

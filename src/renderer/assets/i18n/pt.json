@@ -72,6 +72,7 @@
     "zoom_out": "Diminuir zoom",
     "zoom_reset": "Repor zoom",
     "zoom_in": "Aumentar zoom",
+    "check_updates": "Procurar atualizações…",
     "settings": "Definições"
   },
   "mode": {
@@ -132,7 +133,8 @@
     "outbox": {
       "for_telegram": "Para o Telegram",
       "for_telegram_hint": "O Devia envia-o para o chat do Telegram ao terminar a resposta"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Tentar de novo",
@@ -165,7 +167,20 @@
     "context": "Details",
     "answered": "Pergunta respondida",
     "freeform": "Escrever resposta",
+    "default_approve": "Aprovar",
+    "default_keep_planning": "Continuar planejando",
     "unrecorded": "Resposta não registrada"
+  },
+  "orphan_card": {
+    "notice": "O turno foi interrompido. Responda quando quiser para continuar a sessão.",
+    "dismiss": "Descartar",
+    "no_resume_warning": "Esta sessão não pode ser retomada, por isso a sua resposta iniciará uma nova conversa sem o contexto anterior.",
+    "confirm_reask": "O agente voltará a pedir esta ação num novo turno.",
+    "confirm_yes": "Sim, avançar",
+    "confirm_no": "Não, cancelar",
+    "plan_hint": "Mude para o modo aplicar antes de aprovar para que o agente possa fazer alterações.",
+    "reply_prefix": "A minha resposta à sua pergunta",
+    "busy": "O agente está a trabalhar neste momento. Responda quando terminar."
   },
   "tool_summary": {
     "reading": "a ler…",
@@ -674,6 +689,8 @@
       "approve_ask": "Aceitar e perguntar",
       "approve_yolo": "Aceitar sem perguntar",
       "approve_yolo_hint": "Executa o plano em modo yolo: o agente não pedirá permissões",
+      "fresh_session": "Executar numa sessão nova",
+      "fresh_session_hint": "O contexto está pesado. O plano segue completo na primeira mensagem, por isso nada se perde.",
       "cancel": "Cancelar",
       "comment_aria": "Comentário para continuar a planear (opcional)",
       "comment_placeholder": "O que falta, o que mudar ou o que acrescentar (opcional)",
@@ -963,5 +980,36 @@
       "hub": "Nó central",
       "exported": "Exportado"
     }
+  },
+  "file_editor": {
+    "empty": "Abra um arquivo da árvore de arquivos para editá-lo.",
+    "save": "Salvar",
+    "close": "Fechar arquivo",
+    "unsaved": "Alterações não salvas",
+    "confirm_close": "\"{{name}}\" tem alterações não salvas. Fechar e descartá-las?",
+    "conflict_text": "Este arquivo mudou no disco desde que você o abriu.",
+    "reload": "Recarregar do disco",
+    "keep_mine": "Manter minha versão",
+    "save_error_not_found": "O arquivo não existe mais no disco. Ele não foi recriado.",
+    "save_error_outside": "Este arquivo está fora do projeto e não pode ser salvo.",
+    "save_error_too_large": "O arquivo tem mais de 1 MB e não pode ser salvo.",
+    "save_error_error": "Não foi possível salvar o arquivo.",
+    "open_error_binary": "Arquivos binários não podem ser abertos no editor.",
+    "open_error_too_large": "Arquivos com mais de 1 MB não podem ser abertos no editor.",
+    "open_error_not_found": "O arquivo não existe mais.",
+    "open_error_outside": "Este arquivo está fora do projeto.",
+    "open_error_error": "Não foi possível abrir o arquivo."
+  },
+  "update_dialog": {
+    "title": "Procurar atualizações",
+    "checking": "A procurar atualizações…",
+    "up_to_date": "Tem a versão mais recente.",
+    "downloading": "A transferir a versão {{version}}…",
+    "available": "Existe uma nova versão {{version}}. Atualizar e reiniciar agora?",
+    "error": "Não foi possível procurar atualizações.",
+    "dev": "Indisponível em desenvolvimento.",
+    "cancel": "Cancelar",
+    "accept": "OK",
+    "ok": "OK"
   }
 }

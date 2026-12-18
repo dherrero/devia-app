@@ -2,7 +2,8 @@ import * as readline from 'node:readline';
 
 import { KanbanUseCase } from '../kanban/application/kanban.use-case';
 import { KanbanStore } from '../kanban/infrastructure/kanban-store';
-import { advertisedKanbanTools, callKanbanTool } from './kanban-tools';
+import { createVerificationPorts } from '../verification/verification-ports';
+import { advertisedKanbanTools, callKanbanToolAsync } from './kanban-tools';
 
 /**
  * devia-kanban — standalone MCP server (E-DSK-12 T5).
@@ -52,6 +53,12 @@ function main(): void {
   const store = new KanbanStore(() => deviaDir);
   // No hooks: this process only mutates the file. The app watches it.
   const useCase = new KanbanUseCase(store);
+  const verification = createVerificationPorts({
+    deviaDir,
+    projectPath: project,
+    cwd: process.cwd(),
+    baseEnv: process.env,
+  });
 
   const send = (msg: object): void => {
     process.stdout.write(`${JSON.stringify(msg)}\n`);
@@ -100,15 +107,15 @@ function main(): void {
         const name = typeof params?.['name'] === 'string' ? (params['name'] as string) : '';
         const args = params?.['arguments'];
         store.invalidate(project); // always operate on the freshest board
-        try {
-          const text = callKanbanTool({ useCase, store, projectPath: project }, name, args);
-          respond(id, { content: [{ type: 'text', text }] });
-        } catch (err) {
-          respond(id, {
-            content: [{ type: 'text', text: `Error: ${(err as Error).message}` }],
-            isError: true,
-          });
-        }
+        // Async because kanban_verify_task waits for the project's commands.
+        callKanbanToolAsync({ useCase, store, projectPath: project, verification }, name, args).then(
+          (text) => respond(id, { content: [{ type: 'text', text }] }),
+          (err: unknown) =>
+            respond(id, {
+              content: [{ type: 'text', text: `Error: ${(err as Error).message}` }],
+              isError: true,
+            }),
+        );
         return;
       }
 

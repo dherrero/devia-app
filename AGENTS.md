@@ -19,7 +19,7 @@ devia-app/
 │   ├── main/               Electron main process (TS → dist/main/main/, CommonJS)
 │   │   ├── shell/          Entry points: main.ts, preload.ts, composition-root.ts
 │   │   ├── shared/         Cross-feature ports, persistence helpers, workspace-paths
-│   │   └── features/       36 bounded contexts (one folder = one feature; each has a page in docs/features/)
+│   │   └── features/       37 bounded contexts (one folder = one feature; each has a page in docs/features/)
 │   │
 │   ├── renderer/           Angular 21 SPA (TS → dist/renderer/)
 │   │   ├── main.ts         bootstrapApplication
@@ -78,7 +78,8 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `terminal` | node-pty terminal per project | [terminal](docs/features/terminal.md) |
 | `git` | Status watcher, diff, branch switcher, ff-only pull, session worktrees | [git](docs/features/git.md) |
 | `mcp` | MCP server registry, per-agent native-config sync, exposure (direct / code mode), catalog | [mcp](docs/features/mcp.md) |
-| `project-tree` | Read-only file tree with git status overlay | [project-tree](docs/features/project-tree.md) |
+| `project-tree` | File tree with git status overlay (click opens the editor) | [project-tree](docs/features/project-tree.md) |
+| `file-editor` | S-78: edit one UTF-8 project file from the tree (CodeMirror 6): containment, symlink, binary, 1 MiB and mtime-conflict guards; renderer tabs/editor view in `renderer/app/features/file-editor/` | [file-editor](docs/features/file-editor.md) |
 | `skills` | Skill discovery (GitHub/local), install into each agent's dir, list, remove | [skills](docs/features/skills.md) |
 | `skill-registry` | Per-project `.devia/skill-registry.md` index | [skill-registry](docs/features/skill-registry.md) |
 | `sub-agents` | Reusable sub-agent definitions synced to each CLI | [sub-agents](docs/features/sub-agents.md) |
@@ -103,7 +104,8 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `auto-update` | electron-updater wiring | [auto-update](docs/features/auto-update.md) |
 | `code-graph` | S-44: own code graph, `devia-code-graph` server, `/graph` view | [code-graph](docs/features/code-graph.md) |
 | `code-mode` | S-50: sandboxed scripts over the user's MCP servers | [code-mode](docs/features/code-mode.md) |
-| `telegram-controller` | Telegram remote control, UI-tool policy for remote runs, file relay | [telegram-controller](docs/features/telegram-controller.md) |
+| `claude-login` | S-80: renew an expired Claude Code subscription login from the app or Telegram (`claude auth login`: URL out, pasted code back, one at a time) | [claude-login](docs/features/claude-login.md) |
+| `telegram-controller` | Telegram remote control, UI-tool policy for remote runs, `ask_user`/`confirm`/`assign_agents` cards as inline buttons (S-76), file relay | [telegram-controller](docs/features/telegram-controller.md) |
 
 Cross-cutting capabilities: [run-modes](docs/features/run-modes.md), [auto-continue](docs/features/auto-continue.md), [session-stats](docs/features/session-stats.md), [session-handoff](docs/features/session-handoff.md), [split-view](docs/features/split-view.md), [chat-ui](docs/features/chat-ui.md), [settings](docs/features/settings.md).
 
@@ -116,6 +118,7 @@ The renderer is a **single-page Angular 21 app** with no NgModules, no RxJS (exc
 Key services:
 
 - `AppStateService` — central signals store: config, chats, assistantStreams, pendingQuestions, gitInfo, projects, queue. Implements `OnDestroy` for timer cleanup.
+- Orphaned cards (S-75): when a run dies by `question_timeout` (a blocking card — ask_user, confirm, pick, plan_approve, request_review — unanswered for 5 min) the agent still stops, but the card is NOT dropped. `AppStateService.orphanCards` keeps it (`shared/domain/orphan-card.ts`); it is saved with the session as a `kind: 'pending_card'` message (split from the thread on load, written after it on save, only while `open`). Answering goes through `AppStateService.answerOrphan` with the pane's own send: a new instruction on the same session (`--resume` via the stored `agentSessionId`), never the dead run's rendezvous. Other cancel reasons (`user`, `idle`, `guard`) still drop the cards. UI: `ds-orphan-card` wraps `ds-question-card`. **S-81 extends it**: a run that ends for ANY reason except a deliberate stop (`cancelReason` `user`/`guard`, or a `busy` rejection) leaves its unanswered cards as orphans (`shouldOrphanOnEnd` in `orphan-card.ts`) — this covers the desktop+Telegram case, where no kill timer is armed and the run ends by the MCP tool timeout. An orphaned `plan_approve` is drawn with the real `ds-ui-plan-card` and decides like a live plan (`ChatPanelComponent.onOrphanPlanDecided`: approve → apply follow-up run on the resumed session, keep planning → resume in plan mode). Telegram: `CardResolver.orphan(project)` keeps `ask_user`/`confirm` buttons tappable after the run ends (only `/stop`, `/reset` or a user stop `expire` them); a tap resumes the session through the router's `resume` (a normal remote instruction with the framed answer). Orphans of Telegram live only in main's memory. **S-83: the plan reaches Telegram.** `plan_approve` is in `REMOTE_CARD_TOOLS`/`REMOTE_CARD_ALLOWED` (plan mode only, relay with buttons): `buildPlanCard` (`shared/domain/remote-card.ts`) draws title/plan/steps/risks (cut at `PLAN_CARD_TEXT_LIMIT`) with ✅ Aprobar, ⚡ Aprobar sin preguntar, ✏️ Seguir planeando; typed text goes through `renderOtherAnswer` (`otherAs: 'keep_planning'`) as a comment. `RunInteraction` only fans the card out; the decision's effects stay in the RENDERER: `card:answered` carries the answer, `UiToolsService.onAnsweredInChat` parses it with `parsePlanApproveAnswer` (inverse of `renderPlanApproveResult`), records the plan message + stepper and notifies `onRemotePlanDecided`, and `UiToolHostComponent` emits the same `followUp` its own buttons emit (no second follow-up: first answer wins). An ORPHANED plan answered in Telegram is not a question: `CardResolver.resumeOrphan` resumes with `buildPlanFollowUpPrompt(card.plan)` in apply/apply-yolo (or plan for keep planning) through `resume(project, text, mode)`, which also switches the chat's mode; the desktop closes its orphan and appends the decided plan to the thread. Not done: a plan too long for one message is cut, not sent as a file. First answer wins across surfaces: the renderer tells main via `card:orphan-answered` (gateway `answered` by `desktop` → Telegram closes its copy) and main tells the renderer via `card:answered` (the renderer closes the orphan without sending).
 - `ElectronApiService` — typed wrapper over `window.devia`. Only service that touches the bridge.
 - `I18nService` — language switching via @ngx-translate.
 

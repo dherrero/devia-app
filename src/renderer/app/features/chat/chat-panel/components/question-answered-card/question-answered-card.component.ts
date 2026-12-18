@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import type { SafeHtml } from '@angular/platform-browser';
 import { IconComponent } from '@devia/ui';
 import { TranslateModule } from '@ngx-translate/core';
 import { LucideCheck } from '@lucide/angular';
@@ -8,6 +9,7 @@ import {
   resolveAskUserQuestionAnswers,
   splitMultiSelectAnswer,
 } from '../../../../../../../shared/domain/question-ask';
+import { MarkdownRendererService } from '../../services/markdown-renderer.service';
 
 interface AnsweredOption {
   label: string;
@@ -20,6 +22,8 @@ interface AnsweredPrompt {
   question: string;
   /** What was shown to approve (S-64); folded in the record. */
   context: string | null;
+  /** Sanitized markdown of `context`, or null to fall back to plain text. */
+  contextHtml: SafeHtml | null;
   options: AnsweredOption[];
   /** The answer text when it matches no option (free-form reply). */
   freeAnswer: string | null;
@@ -47,6 +51,7 @@ interface AnsweredPrompt {
   styleUrl: './question-answered-card.component.scss',
 })
 export class QuestionAnsweredCardComponent {
+  private readonly markdown = inject(MarkdownRendererService);
   readonly LucideCheck = LucideCheck;
 
   readonly toolCall = input.required<ToolCallRecord>();
@@ -66,11 +71,14 @@ export class QuestionAnsweredCardComponent {
         selected: answer.length > 0 && split.selected.includes(opt.label),
       }));
       const matched = options.some((opt) => opt.selected);
+      const key = `${tc.id}:${prompt.id ?? index}`;
+      const rendered = prompt.context ? this.markdown.render(`answered:${key}`, prompt.context) : null;
       return {
-        key: `${tc.id}:${prompt.id ?? index}`,
+        key,
         header: prompt.header ?? null,
         question: prompt.question,
         context: prompt.context ?? null,
+        contextHtml: rendered && !rendered.plainTextFallback ? rendered.html : null,
         options,
         freeAnswer: answer && !matched ? answer : split.rest || null,
         unrecorded: answer.length === 0,

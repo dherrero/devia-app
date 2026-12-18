@@ -67,6 +67,14 @@ export const claudeExplainer: AgentExplainer = (input) => {
       [],
     );
   }
+  if (/login reached its time limit|cannot be renewed|run\s+`?claude\s+auth\s+login`?/i.test(raw)) {
+    return make(
+      'login_expired',
+      'Tu sesión de Claude ha caducado',
+      'El inicio de sesión de tu suscripción llegó a su límite y no se puede renovar solo. Inicia sesión de nuevo para continuar.',
+      [{ kind: 'login', agentId: ctx.agentId }],
+    );
+  }
   if (/not logged in|run\s+`?claude\s+login`?|\/login/i.test(raw)) {
     return make('auth_required', 'Claude no tiene la sesión iniciada', 'Inicia sesión en Claude Code o configura ANTHROPIC_API_KEY en Ajustes.', [
       { kind: 'login', agentId: ctx.agentId },

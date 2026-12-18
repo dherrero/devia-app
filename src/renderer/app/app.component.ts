@@ -25,6 +25,8 @@ import { ToastService } from './core/services/toast.service';
 import { UpgradeToastComponent } from './layout/upgrade/upgrade-toast.component';
 import { StarterKitIntroComponent } from './layout/starter-kit/starter-kit-intro.component';
 import { UpgradeToastService } from './layout/upgrade/services/upgrade-toast.service';
+import { UpdateCheckService } from './core/services/update-check.service';
+import { UpdateDialogComponent } from './layout/update-dialog/update-dialog.component';
 import { RightRailComponent } from './layout/right-rail/right-rail.component';
 import { KanbanStateService } from './features/kanban/services/kanban-state.service';
 import { BootstrapModalComponent } from './features/kanban/components/bootstrap-modal/bootstrap-modal.component';
@@ -71,6 +73,7 @@ export class AppComponent implements OnInit {
   private readonly queue = inject(QueueService);
   private readonly cdkDialog = inject(Dialog);
   private readonly toast = inject(ToastService);
+  private readonly updates = inject(UpdateCheckService);
   private readonly translate = inject(TranslateService);
   private readonly kanban = inject(KanbanStateService);
 
@@ -159,7 +162,7 @@ export class AppComponent implements OnInit {
     this.state.init();
     this.shortcuts.init();
     // Auto-update: surface a toast when a release is downloading / ready.
-    this.api.onUpdateStatus((s) => this.onUpdateStatus(s));
+    this.updates.events$.subscribe((s) => this.onUpdateStatus(s));
   }
 
   private onUpdateStatus(s: UpdateStatus) {
@@ -176,7 +179,7 @@ export class AppComponent implements OnInit {
           durationMs: 60_000,
           action: {
             label: this.translate.instant('toasts.update_restart'),
-            onAction: () => void this.api.installUpdate(),
+            onAction: () => this.updates.install(),
           },
         },
       );
@@ -193,6 +196,24 @@ export class AppComponent implements OnInit {
       backdropClass: 'dv-dialog-backdrop',
       autoFocus: 'first-tabbable',
       restoreFocus: true,
+    });
+  }
+
+  private updateDialogOpen = false;
+
+  openUpdateDialog() {
+    if (this.updateDialogOpen) return;
+    this.updateDialogOpen = true;
+    void this.updates.check();
+    const ref = this.cdkDialog.open(UpdateDialogComponent, {
+      maxWidth: 'calc(100vw - 2rem)',
+      panelClass: 'dv-dialog-panel',
+      backdropClass: 'dv-dialog-backdrop',
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+    });
+    ref.closed.subscribe(() => {
+      this.updateDialogOpen = false;
     });
   }
 

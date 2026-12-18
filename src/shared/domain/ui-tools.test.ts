@@ -16,6 +16,7 @@ import {
   normalizePickInput,
   normalizePlanApproveInput,
   normalizeRequestReviewInput,
+  normalizeReviewDualInput,
   normalizeSendFileInput,
   normalizeSkillInput,
   normalizeSpawnAgentInput,
@@ -23,6 +24,7 @@ import {
   normalizeUiToolInput,
   renderConfirmResult,
   renderPickResult,
+  parsePlanApproveAnswer,
   renderPlanApproveResult,
   renderRequestReviewResult,
   uiToolFromPublicName,
@@ -387,6 +389,44 @@ describe('devia_spawn_agent (S-56)', () => {
   });
 });
 
+describe('PlanApproveResult.freshSession (S-70)', () => {
+  it('never changes what the agent is told: the choice is Devia\'s, not the model\'s', () => {
+    const plain = renderPlanApproveResult({ decision: 'approve_and_run' });
+    expect(renderPlanApproveResult({ decision: 'approve_and_run', freshSession: true })).toBe(plain);
+    expect(renderPlanApproveResult({ decision: 'approve_and_run_yolo', freshSession: true })).toBe(
+      renderPlanApproveResult({ decision: 'approve_and_run_yolo' }),
+    );
+  });
+});
+
+describe('devia_review_dual (S-69)', () => {
+  it('is blocking and served by the main process, not drawn as a card', () => {
+    expect(uiToolPublicName('review_dual')).toBe('devia_review_dual');
+    expect(isBlockingUiTool('review_dual')).toBe(true);
+    expect(isServerHandledUiTool('review_dual')).toBe(true);
+  });
+
+  it('keeps a task id and an optional hex baseSha', () => {
+    expect(normalizeReviewDualInput({ taskId: ' T-12 ' })).toEqual({ taskId: 'T-12' });
+    expect(normalizeReviewDualInput({ taskId: 'T-1', baseSha: 'ABCDEF0' })).toEqual({ taskId: 'T-1', baseSha: 'abcdef0' });
+    expect(normalizeReviewDualInput({ taskId: 'T-1', baseSha: 'a'.repeat(40) })).toEqual({ taskId: 'T-1', baseSha: 'a'.repeat(40) });
+  });
+
+  it('rejects an unusable task id and anything that is not a plain commit hash (no argument can reach git)', () => {
+    expect(normalizeReviewDualInput({})).toBeNull();
+    expect(normalizeReviewDualInput({ taskId: 'T-1; rm -rf' })).toBeNull();
+    for (const baseSha of ['--output=x', '-x', 'HEAD~1', 'a b', 'abc', 'g'.repeat(10), 'a'.repeat(41), 5]) {
+      expect(normalizeReviewDualInput({ taskId: 'T-1', baseSha })).toBeNull();
+    }
+  });
+
+  it('never throws on garbage and is routed by normalizeUiToolInput', () => {
+    for (const input of GARBAGE) expect(() => normalizeReviewDualInput(input)).not.toThrow();
+    expect(normalizeUiToolInput('review_dual', { taskId: 'T-3' })).toEqual({ taskId: 'T-3' });
+    expect(normalizeUiToolInput('review_dual', {})).toBeNull();
+  });
+});
+
 describe('devia_assign_agents (S-56 T9)', () => {
   it('is a blocking card tool, not served by main alone', () => {
     expect(uiToolPublicName('assign_agents')).toBe('devia_assign_agents');
@@ -411,5 +451,24 @@ describe('devia_assign_agents (S-56 T9)', () => {
       expect(normalizeAssignAgentsInput(input).roles).toEqual(['implementer', 'reviewer']);
     }
     expect(normalizeUiToolInput('assign_agents', { roles: ['implementer'] })).toEqual({ roles: ['implementer'], reassign: false });
+  });
+});
+
+describe('parsePlanApproveAnswer (S-83)', () => {
+  it('reads back every decision a renderer produced', () => {
+    for (const decision of ['approve_and_run', 'approve_and_run_yolo', 'keep_planning', 'approve', 'reject'] as const) {
+      expect(parsePlanApproveAnswer(renderPlanApproveResult({ decision }))).toEqual({ decision });
+    }
+  });
+
+  it('recovers the comment', () => {
+    expect(parsePlanApproveAnswer(renderPlanApproveResult({ decision: 'keep_planning', comment: 'añade tests' }))).toEqual({
+      decision: 'keep_planning',
+      comment: 'añade tests',
+    });
+  });
+
+  it('returns null for text that is not a plan answer', () => {
+    expect(parsePlanApproveAnswer('A')).toBeNull();
   });
 });

@@ -72,6 +72,7 @@
     "zoom_out": "缩小",
     "zoom_reset": "重置缩放",
     "zoom_in": "放大",
+    "check_updates": "检查更新…",
     "settings": "设置"
   },
   "mode": {
@@ -132,7 +133,8 @@
     "outbox": {
       "for_telegram": "用于 Telegram",
       "for_telegram_hint": "回复完成后，Devia 会将其发送到 Telegram 聊天"
-    }
+    },
+    "tab_editor": "编辑器"
   },
   "message_bubble": {
     "retry": "重试",
@@ -165,7 +167,20 @@
     "context": "Details",
     "answered": "问题已回答",
     "freeform": "自定义回答",
+    "default_approve": "批准",
+    "default_keep_planning": "继续规划",
     "unrecorded": "未记录回答"
+  },
+  "orphan_card": {
+    "notice": "本轮已中断。你随时可以回答，以继续这次会话。",
+    "dismiss": "忽略",
+    "no_resume_warning": "此会话无法恢复，因此你的回答将开启一段没有先前上下文的新对话。",
+    "confirm_reask": "代理会在新的一轮中再次请求此操作。",
+    "confirm_yes": "是，继续",
+    "confirm_no": "否，取消",
+    "plan_hint": "批准前请切换到应用模式，这样代理才能进行修改。",
+    "reply_prefix": "我对你的问题的回答",
+    "busy": "代理正在工作。请在它完成后再回答。"
   },
   "tool_summary": {
     "reading": "读取中…",
@@ -674,6 +689,8 @@
       "approve_ask": "接受并询问",
       "approve_yolo": "接受且不再询问",
       "approve_yolo_hint": "以 yolo 模式执行计划：智能体不会请求权限",
+      "fresh_session": "在新会话中执行",
+      "fresh_session_hint": "上下文已经很重。计划会完整地放在第一条消息中，因此不会丢失任何内容。",
       "cancel": "取消",
       "comment_aria": "继续规划的备注（可选）",
       "comment_placeholder": "还缺什么、要改什么或补充什么信息（可选）",
@@ -963,5 +980,36 @@
       "hub": "中心节点",
       "exported": "已导出"
     }
+  },
+  "file_editor": {
+    "empty": "从文件树中打开一个文件即可编辑。",
+    "save": "保存",
+    "close": "关闭文件",
+    "unsaved": "未保存的更改",
+    "confirm_close": "“{{name}}”有未保存的更改。要关闭并放弃这些更改吗？",
+    "conflict_text": "自你打开以来，此文件已在磁盘上发生变化。",
+    "reload": "从磁盘重新加载",
+    "keep_mine": "保留我的版本",
+    "save_error_not_found": "该文件已不在磁盘上，未重新创建。",
+    "save_error_outside": "此文件位于项目之外，无法保存。",
+    "save_error_too_large": "文件超过 1 MB，无法保存。",
+    "save_error_error": "无法保存该文件。",
+    "open_error_binary": "二进制文件无法在编辑器中打开。",
+    "open_error_too_large": "超过 1 MB 的文件无法在编辑器中打开。",
+    "open_error_not_found": "该文件已不存在。",
+    "open_error_outside": "此文件位于项目之外。",
+    "open_error_error": "无法打开该文件。"
+  },
+  "update_dialog": {
+    "title": "检查更新",
+    "checking": "正在检查更新…",
+    "up_to_date": "您已使用最新版本。",
+    "downloading": "正在下载版本 {{version}}…",
+    "available": "有新版本 {{version}}。是否立即更新并重启？",
+    "error": "无法检查更新。",
+    "dev": "开发模式下不可用。",
+    "cancel": "取消",
+    "accept": "确定",
+    "ok": "确定"
   }
 }

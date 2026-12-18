@@ -100,6 +100,12 @@ export class ElectronApiService {
     return this.api.listProjectTree(project, subPath, force);
   }
 
+  // File editor
+  readFile(project: string, relPath: string) { return this.api.readFile(project, relPath); }
+  writeFile(project: string, relPath: string, content: string, expectedMtimeMs: number) {
+    return this.api.writeFile(project, relPath, content, expectedMtimeMs);
+  }
+
 
   // Compose
   runCompose(project: string, action: 'deploy' | 'down' | 'logs', composeFile?: string) {
@@ -149,6 +155,7 @@ export class ElectronApiService {
   installSkills(req: Parameters<DeviaBridge['installSkills']>[0]) { return this.api.installSkills(req); }
   removeSkill(req: Parameters<DeviaBridge['removeSkill']>[0]) { return this.api.removeSkill(req); }
   discoverSkills(req: Parameters<DeviaBridge['discoverSkills']>[0]) { return this.api.discoverSkills(req); }
+  auditSkills(req: Parameters<DeviaBridge['auditSkills']>[0]) { return this.api.auditSkills(req); }
   cancelSkillDiscovery(id: string) { return this.api.cancelSkillDiscovery(id); }
 
   // CLI adapters (multi-CLI picker in Settings)
@@ -183,6 +190,9 @@ export class ElectronApiService {
   onAgentChanged   = this.api.onAgentChanged.bind(this.api);
   onEffectiveAgentChanged = this.api.onEffectiveAgentChanged.bind(this.api);
   onWorkerChanged  = this.api.onWorkerChanged.bind(this.api);
+  onCheckpointSuggested = this.api.onCheckpointSuggested.bind(this.api);
+  decideCheckpoint = this.api.decideCheckpoint.bind(this.api);
+  onGuardTriggered = this.api.onGuardTriggered.bind(this.api);
   cancelWorker(workerId: string) { return this.api.cancelWorker(workerId); }
   cancelAllWorkers(parentKey: string) { return this.api.cancelAllWorkers(parentKey); }
   listWorkers(parentKey: string) { return this.api.listWorkers(parentKey); }
@@ -193,6 +203,10 @@ export class ElectronApiService {
 
   // AskUserQuestion multi-turn protocol (TS-CLI-05)
   onQuestionAsk    = this.api.onQuestionAsk.bind(this.api);
+  onCardAnswered   = this.api.onCardAnswered.bind(this.api);
+  cardOrphanAnswered(project: string, callId: string) {
+    return this.api.cardOrphanAnswered(project, callId);
+  }
   questionAnswer(project: string, toolUseId: string, answer: string) {
     return this.api.questionAnswer(project, toolUseId, answer);
   }
@@ -278,6 +292,7 @@ export class ElectronApiService {
     return this.api.mcp.sync(scope, projectPath);
   }
   mcpProbe(id: string) { return this.api.mcp.probe(id); }
+  mcpAudit(req: Parameters<typeof this.api.mcp.audit>[0]) { return this.api.mcp.audit(req); }
   mcpSetExposure(id: string, exposure: 'direct' | 'codemode', projectPath?: string) {
     return this.api.mcp.setExposure(id, exposure, projectPath);
   }
@@ -306,6 +321,10 @@ export class ElectronApiService {
   }
 
   // Starter kits (S-38).
+  getDualReview(projectPath: string) { return this.api.dualReview.get(projectPath); }
+  setDualReview(projectPath: string, value: Parameters<typeof this.api.dualReview.set>[1]) { return this.api.dualReview.set(projectPath, value); }
+  getVerification(projectPath: string) { return this.api.verification.get(projectPath); }
+  setVerification(projectPath: string, value: Parameters<typeof this.api.verification.set>[1]) { return this.api.verification.set(projectPath, value); }
   starterKitStatus(projectPath?: string) { return this.api.starterKits.status(projectPath); }
   setStarterKit(req: Parameters<typeof this.api.starterKits.set>[0]) { return this.api.starterKits.set(req); }
 
@@ -330,6 +349,11 @@ export class ElectronApiService {
   clearMemory(args?: Parameters<typeof this.api.memory.clear>[0]) {
     return this.api.memory.clear(args);
   }
+  memoryPendingList(args: Parameters<typeof this.api.memory.pendingList>[0]) { return this.api.memory.pendingList(args); }
+  memoryPendingApprove(args: Parameters<typeof this.api.memory.pendingApprove>[0]) { return this.api.memory.pendingApprove(args); }
+  memoryPendingReject(args: Parameters<typeof this.api.memory.pendingReject>[0]) { return this.api.memory.pendingReject(args); }
+  memorySessionReview(args: Parameters<typeof this.api.memory.sessionReview>[0]) { return this.api.memory.sessionReview(args); }
+  onMemoryPendingChanged(cb: Parameters<typeof this.api.onMemoryPendingChanged>[0]) { return this.api.onMemoryPendingChanged(cb); }
 
   // Devia-native SDD (E-DSK-12). Thin pass-through to bridge.sdd.*.
   sddBootstrap(projectPath: string, force?: boolean) {
@@ -451,6 +475,11 @@ export class ElectronApiService {
   onUpdateStatus(cb: Parameters<typeof this.api.update.onStatus>[0]) {
     this.api.update.onStatus(cb);
   }
+
+  // Claude login renewal (S-80). Thin pass-through to bridge.claudeLogin.*.
+  claudeLoginStart() { return this.api.claudeLogin.start(); }
+  claudeLoginSubmit(code: string, sessionId: string) { return this.api.claudeLogin.submit(code, sessionId); }
+  claudeLoginCancel(sessionId: string) { return this.api.claudeLogin.cancel(sessionId); }
 
   // Code graph (S-44). `project` is the workspace-relative key.
   codeGraphStatus(project: string) { return this.api.codeGraphStatus(project); }

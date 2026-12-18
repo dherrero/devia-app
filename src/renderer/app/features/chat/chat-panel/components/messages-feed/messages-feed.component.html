@@ -37,7 +37,7 @@
         />
       }
     }
-    @if (stream(); as streamMsg) {
+    @if (visibleStream(); as streamMsg) {
       <ds-message-bubble
         [msg]="streamMsg"
         [isLatest]="true"
@@ -52,6 +52,15 @@
       <ds-question-card [question]="q"
                         (answer)="answer.emit($event)"
                         (freeform)="freeform.emit()" />
+    }
+    @for (orphan of orphans(); track orphan.callId) {
+      <ds-orphan-card [card]="orphan"
+                      [project]="orphanProject()"
+                      [resumable]="orphanResumable()"
+                      (answer)="answerOrphan.emit({ callId: orphan.callId, answer: $event })"
+                      (freeform)="freeform.emit()"
+                      (planDecided)="planDecidedOrphan.emit({ callId: orphan.callId, result: $event })"
+                      (dismiss)="dismissOrphan.emit(orphan.callId)" />
     }
   </div>
 </div>

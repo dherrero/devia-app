@@ -66,6 +66,9 @@ export interface AgentProcessHandle {
   keepAlive?(): void;
 }
 
+/** Who answered a card (S-77): the desktop UI or the Telegram relay. */
+export type AnswerSource = 'desktop' | 'remote';
+
 /**
  * What the registry holds per running project. `writeToolResult` is the IPC
  * entry point for the user's answer to ANY card (the renderer sends a string);
@@ -73,7 +76,7 @@ export interface AgentProcessHandle {
  */
 export interface ProcessHandle {
   kill(reason?: CancelReason): void;
-  writeToolResult?(toolUseId: string, content: string): void;
+  writeToolResult?(toolUseId: string, content: string, source?: AnswerSource): void;
 }
 
 /**
@@ -94,7 +97,7 @@ export interface ProcessTrackingRegistry extends ProjectRegistry {
    * Write a tool_result to the running process's stdin (multi-turn protocol).
    * No-op if the project has no attached process or the handle lacks the method.
    */
-  writeToolResult(projectPath: string, toolUseId: string, content: string): void;
+  writeToolResult(projectPath: string, toolUseId: string, content: string, source?: AnswerSource): void;
   /**
    * Cancel a specific run by id. Sends SIGTERM if the process is still active;
    * returns silently if no project is currently running that runId

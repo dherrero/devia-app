@@ -32,10 +32,15 @@ import {
   type WorkerState,
 } from '../../../../shared/domain/cross-agent';
 import type { IncomingMessage, OutboundFile, RemoteMessageHandler } from './telegram-controller';
+import type { ClaudeLoginPort } from '../../../shared/ports/claude-login.port';
 import { PartialUploadError, describeError } from './telegram-controller';
 import { MAX_MEDIA_GROUP } from '../infrastructure/telegram-client';
 import { HELP_TEXT } from './commands';
+import { shouldOrphanOnEnd } from '../../../../shared/domain/orphan-card';
+import { createCardResolver, type CardTransport, type IncomingCallback } from './card-resolver';
 import { foldAssistantText } from './stream-text';
+import { checkpointLine } from './checkpoint-line';
+import { guardLine, guardRepeatLine } from './guard-line';
 import { attachmentLabel, buildAttachmentInstruction } from './attachment-note';
 
 /** Resolves the project Telegram instructions target. */
@@ -147,9 +152,36 @@ export interface CommandRouterDeps {
   pushChatFiles?: (files: readonly OutboundFile[]) => Promise<void>;
   /** Per-file delivery outcome, wired to the audit log (S-32). */
   onFileOutcome?: FileOutcomeFn;
+  /** Draws a run's blocking cards as inline buttons (S-76). Absent → they are asked as numbered text. */
+  cards?: CardTransport;
+  /** S-81: a card whose run had ended was answered in the chat; the desktop closes its copy. */
+  onOrphanAnswered?: (project: string, callId: string, answer: string) => void;
+  /** Renews an expired Claude login from the chat (S-80). Absent → the error is only reported. */
+  claudeLogin?: ClaudeLoginPort;
 }
 
+/** The router handles messages AND taps on the buttons it drew. */
+export type CommandRouter = RemoteMessageHandler & {
+  handleCallback(cb: IncomingCallback): Promise<void>;
+};
+
 type ReplyFn = (text: string) => Promise<void>;
+
+/** Telegram's legacy Markdown reads `_` pairs as italics inside a URL; a backslash keeps them literal. */
+const escapeMarkdown = (text: string): string => text.replace(/([_*`[])/g, '\\$1');
+
+const LOGIN_START_ERRORS: Record<string, string> = {
+  busy: 'ya hay un acceso en curso (quizá abierto en la app de escritorio).',
+  not_installed: 'Claude Code no está instalado en este equipo.',
+  no_url: 'Claude no dio el enlace a tiempo.',
+  spawn_failed: 'no se pudo iniciar el acceso.',
+};
+const LOGIN_SUBMIT_ERRORS: Record<string, string> = {
+  rejected: 'El código no se aceptó. Te mando un enlace nuevo.',
+  timeout: 'El acceso tardó demasiado y se canceló. Vuelve a enviar tu mensaje para empezar otro.',
+  process_exited: 'El acceso terminó antes de completarse. Vuelve a enviar tu mensaje para empezar otro.',
+  no_session: 'No hay ningún acceso en curso. Vuelve a enviar tu mensaje para empezar otro.',
+};
 
 /** Where a forwarder uploads the run's files: the originating chat
  *  (`replyFile(s)`) or, for the desktop mirror, `pushFile(s)`. */
@@ -467,7 +499,7 @@ function fileSinkOf(msg: Pick<IncomingMessage, 'replyFile' | 'replyFiles'>): Fil
   return replyFile && replyFiles ? { sendFile: replyFile, sendFiles: replyFiles } : undefined;
 }
 
-export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandler {
+export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const now = deps.now ?? Date.now;
   const heartbeatMs = deps.heartbeatMs ?? DEFAULT_HEARTBEAT_MS;
   const forwarders = new Map<string, RunForwarder>();
@@ -501,20 +533,123 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
   // register one before submitting); when desktop mirroring is on we create one
   // on its `start`, pushing the user prompt first so the chat shows both sides.
   const pendingAsks = new Map<string, PendingAsk>();
+  const cardResolver = createCardResolver({
+    gateway: deps.gateway,
+    ...(deps.cards !== undefined && { cards: deps.cards }),
+    // A desktop run has no forwarder (S-77): its cards go to the authorised chat all the same.
+    say: (project, text) => forwarders.get(project)?.say(text) ?? deps.pushChat?.(text) ?? Promise.resolve(),
+    ...(deps.onOrphanAnswered !== undefined && { onOrphanAnswered: deps.onOrphanAnswered }),
+    // S-81: a tap on a card whose run ended continues the session as a normal instruction of the chat.
+    resume: async (project, framedAnswer, mode) => {
+      if (deps.ports.isRunning(project)) return false;
+      if (!forwarders.get(project)) {
+        if (!deps.pushChat) return false;
+        forwarders.set(project, new RunForwarder(project, deps.pushChat, now, heartbeatMs, forwarderOptions(mirrorFiles)));
+      }
+      try {
+        // S-83: approving an orphaned plan switches the chat's mode, as the desktop card would.
+        if (mode !== undefined && mode !== modeOf(project)) modes.set(project, mode, 'remote');
+        deps.gateway.submit(project, framedAnswer, { origin: 'remote', mode: mode ?? modeOf(project) });
+      } catch {
+        return false;
+      }
+      return true;
+    },
+  });
   const announcedWorkers = new Set<string>();
+  const announcedCheckpoints = new Set<string>();
+  /** S-71: how many times each (run, rule) was announced; a loop of identical hits must not flood the chat. */
+  const guardAnnounced = new Map<string, number>();
+  const GUARD_ANNOUNCE_MAX = 3;
+
+  // S-80: the instruction of the Telegram run in flight per project, so an expired login can re-run it,
+  // and the login waiting for its code (one at a time: one authorised chat, one login service).
+  const remoteRuns = new Map<string, { text: string; msg: IncomingMessage }>();
+  interface LoginWaiter { project: string; instruction: string; msg: IncomingMessage }
+  let pendingLogin: (LoginWaiter & { sessionId: string; waiting: LoginWaiter[] }) | null = null;
+
+  const sendLoginLink = async (waiter: LoginWaiter, waiting: LoginWaiter[] = []): Promise<void> => {
+    const login = deps.claudeLogin;
+    if (!login) return;
+    // One login, one code: a second failed run joins the pending one instead of asking for another link.
+    if (pendingLogin !== null) {
+      pendingLogin.waiting.push(waiter);
+      await waiter.msg.reply(`⏳ También se reintentará lo de ${plainText(leaf(waiter.project))} con el mismo código.`);
+      return;
+    }
+    const started = await login.start();
+    if (!started.ok) {
+      await waiter.msg.reply(`⚠️ No pude iniciar el acceso a Claude: ${LOGIN_START_ERRORS[started.error]}`);
+      return;
+    }
+    pendingLogin = { ...waiter, sessionId: started.sessionId, waiting };
+    await waiter.msg.reply(
+      `🔑 Tu sesión de Claude ha caducado.\n1. Abre este enlace en cualquier dispositivo e inicia sesión:\n${escapeMarkdown(started.url)}\n2. Pega aquí el código que te muestra la página.\n(Escribe "cancelar" para dejarlo.)`,
+    );
+  };
+
+  /**
+   * The next plain message after the link is the code: it is never an instruction for the agent.
+   * Returns false when there was no live login to give it to, so the text goes on as a normal message.
+   */
+  const takeLoginCode = async (text: string, msg: IncomingMessage): Promise<boolean> => {
+    const pending = pendingLogin;
+    const login = deps.claudeLogin;
+    if (!pending || !login) return false;
+    if (/^(cancelar|cancel)$/i.test(text)) {
+      pendingLogin = null;
+      login.cancel(pending.sessionId);
+      await msg.reply('Acceso a Claude cancelado.');
+      return true;
+    }
+    const result = await login.submitCode(pending.sessionId, text);
+    if (!result.ok && result.error === 'no_session') {
+      pendingLogin = null;
+      return false;
+    }
+    try {
+      await msg.deleteSelf?.();
+    } catch {
+      /* best effort: Telegram refuses some deletes, the login still goes on */
+    }
+    pendingLogin = null;
+    if (result.ok) {
+      await pending.msg.reply('✅ Sesión de Claude renovada. Reenvío tu último mensaje…');
+      for (const waiter of [pending, ...pending.waiting]) await runInstruction(waiter.project, waiter.instruction, waiter.msg);
+      return true;
+    }
+    await pending.msg.reply(`❌ ${LOGIN_SUBMIT_ERRORS[result.error]}`);
+    if (result.error === 'rejected') await sendLoginLink({ project: pending.project, instruction: pending.instruction, msg: pending.msg }, pending.waiting);
+    return true;
+  };
 
   deps.gateway.subscribe((event) => {
     // S-56 T12: the controller asked which agent runs each role. The run's chat shows it as text.
     if (event.type === 'ask') {
       const owner = forwarders.get(event.project);
-      if (!owner) return;
+      // S-77: a run started from the desktop has no owner chat forwarder; its cards still
+      // reach the authorised chat when there is a way to draw them.
+      if (!owner && !deps.cards) return;
+      // S-76: with a transport the card is drawn as buttons; without one only the
+      // assignment question has a text form of its own, the rest is asked as a numbered list.
+      if (deps.cards || !event.assign || !owner) {
+        void cardResolver
+          .present({ project: event.project, callId: event.callId, tool: event.tool, card: event.card })
+          .catch(() => { /* best effort: the run's own wait is bounded on the MCP side */ });
+        return;
+      }
       pendingAsks.set(event.project, {
         callId: event.callId,
-        question: event.question,
-        mainAgentId: event.mainAgentId,
+        question: event.assign.question,
+        mainAgentId: event.assign.mainAgentId,
         chosen: {},
       });
-      void owner.say(renderAssignQuestionText(event.question, event.mainAgentId)).catch(() => { /* best effort */ });
+      void owner.say(renderAssignQuestionText(event.assign.question, event.assign.mainAgentId)).catch(() => { /* best effort */ });
+      return;
+    }
+    // S-77: the desktop answered a card that was also in the chat.
+    if (event.type === 'answered') {
+      if (event.by === 'desktop') void cardResolver.settleAnswered(event.project, event.callId).catch(() => { /* cosmetic */ });
       return;
     }
     // A worker ended: one short line, nothing while it works (the heartbeat covers that).
@@ -528,7 +663,38 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
       void owner.say(workerEndLine(worker)).catch(() => { /* best effort */ });
       return;
     }
-    if (event.type === 'end') pendingAsks.delete(event.project);
+    // S-70: Devia suggests a clean cut. One line, once per suggestion, only to the chat driving the project.
+    if (event.type === 'checkpoint') {
+      const owner = forwarders.get(event.project);
+      if (!owner || announcedCheckpoints.has(event.checkpointId)) return;
+      announcedCheckpoints.add(event.checkpointId);
+      void owner.say(checkpointLine(event)).catch(() => { /* best effort */ });
+      return;
+    }
+    // S-71: a guard matched a tool call. One line, only to the chat driving the project; at most
+    // three per (run, rule), then one "se repite", then silence. A stop is always announced.
+    if (event.type === 'guard') {
+      const owner = forwarders.get(event.project);
+      if (!owner) return;
+      const key = `${event.runId ?? ''}:${event.ruleId}`;
+      const seen = guardAnnounced.get(key) ?? 0;
+      guardAnnounced.set(key, seen + 1);
+      if (guardAnnounced.size > 500) guardAnnounced.delete(guardAnnounced.keys().next().value as string);
+      const text = event.action === 'stop' || seen < GUARD_ANNOUNCE_MAX ? guardLine(event) : seen === GUARD_ANNOUNCE_MAX ? guardRepeatLine(event.ruleId) : null;
+      if (text !== null) void owner.say(text).catch(() => { /* best effort */ });
+      return;
+    }
+    if (event.type === 'end') {
+      pendingAsks.delete(event.project);
+      // S-81: a run that ended on its own (timeout, idle, plain exit) leaves its cards tappable;
+      // only a stop by the user or a guard closes them. A `busy` rejection never ran: it ends nothing.
+      if (event.error !== 'busy') {
+        const closes = !shouldOrphanOnEnd(event.cancelReason);
+        void (closes ? cardResolver.expire(event.project) : cardResolver.orphan(event.project)).catch(() => { /* cosmetic */ });
+      }
+    }
+    const remoteRun = event.type === 'end' ? remoteRuns.get(event.project) : undefined;
+    if (event.type === 'end') remoteRuns.delete(event.project);
     let forwarder = forwarders.get(event.project);
     if (
       !forwarder &&
@@ -552,6 +718,8 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
       const tail = (tails.get(event.project) ?? Promise.resolve())
         .then(() => done.finish(event.code, event.error, stoppedByUser(event), event.userError))
         .catch(() => { /* a failed reply must not break the chain */ })
+        .then(() => (event.userError?.code === 'login_expired' && remoteRun ? sendLoginLink({ project: event.project, instruction: remoteRun.text, msg: remoteRun.msg }) : undefined))
+        .catch(() => { /* the error was already reported */ })
         .finally(() => done.dispose());
       tails.set(event.project, tail);
       void tail.then(() => {
@@ -569,11 +737,13 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
     if (existing) existing.setReply(reply, files);
     else forwarders.set(project, new RunForwarder(project, reply, now, heartbeatMs, forwarderOptions(files)));
 
+    remoteRuns.set(project, { text, msg });
     let result;
     try {
       result = deps.gateway.submit(project, text, { origin: 'remote', mode: modeOf(project) });
     } catch {
       forwarders.delete(project);
+      remoteRuns.delete(project);
       await reply('No se pudo lanzar la instrucción (el motor de ejecución no está listo).');
       return;
     }
@@ -673,7 +843,7 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
     await reply(skipped ? '✅ Sin repartir: todo con el agente principal.' : '✅ Reparto recibido. El agente continúa.');
   };
 
-  return async (msg: IncomingMessage): Promise<void> => {
+  const handler = async (msg: IncomingMessage): Promise<void> => {
     // Media messages carry a caption (the instruction) + downloaded files.
     if (msg.attachments && msg.attachments.length > 0) {
       await runWithAttachments(msg);
@@ -691,11 +861,13 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
 
     // Free text → instruction in the active project.
     if (!text.startsWith('/')) {
+      if (pendingLogin !== null && (await takeLoginCode(text, msg))) return;
       const project = deps.activeProject.get();
       if (!project) {
         await msg.reply('No hay proyecto activo. Abre un proyecto en Devia o usa /use <proyecto>.');
         return;
       }
+      if (await cardResolver.takeText(project, text)) return;
       if (pendingAsks.has(project)) {
         await answerPendingAsk(project, text, msg.reply);
         return;
@@ -927,6 +1099,7 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
         const { path: project } = target;
         const wasRunning = deps.ports.isRunning(project);
         pendingAsks.delete(project);
+        void cardResolver.expire(project).catch(() => { /* cosmetic */ });
         deps.ports.workers?.cancelAll(project);
         deps.gateway.stop(project);
         await msg.reply(wasRunning ? `⏹️ Detenido *${leaf(project)}*.` : `No había nada en ejecución en *${leaf(project)}*.`);
@@ -941,6 +1114,7 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
         }
         const { path: project } = target;
         pendingAsks.delete(project);
+        void cardResolver.expire(project).catch(() => { /* cosmetic */ });
         deps.ports.workers?.cancelAll(project);
         deps.gateway.resetSession(project);
         await msg.reply(`🧹 Sesión reiniciada en *${leaf(project)}*. La próxima instrucción empieza de cero.`);
@@ -951,4 +1125,5 @@ export function createCommandRouter(deps: CommandRouterDeps): RemoteMessageHandl
         await msg.reply(`Comando no reconocido: ${cmd}. Usa /help.`);
     }
   };
+  return Object.assign(handler, { handleCallback: cardResolver.handleCallback });
 }

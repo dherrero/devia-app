@@ -44,10 +44,12 @@ import {
 } from '../features/pinned-projects';
 import { buildShellFeature } from '../features/shell';
 import { buildAutoUpdateFeature } from '../features/auto-update';
+import { buildClaudeLoginFeature, createClaudeLoginService } from '../features/claude-login';
 import { buildQueueFeature } from '../features/queue';
 import { buildTerminalFeature } from '../features/terminal';
 import { buildSkillsFeature } from '../features/skills';
 import { buildProjectTreeFeature } from '../features/project-tree';
+import { buildFileEditorFeature } from '../features/file-editor';
 import { buildPromptPacksFeature } from '../features/prompt-packs';
 import { buildMcpFeature } from '../features/mcp';
 import { migrateLegacyMcpPaths } from '../features/mcp/infrastructure/legacy-path-migration';
@@ -77,6 +79,9 @@ import {
 import { RunGateway } from '../shared/run-gateway';
 import { buildCrossAgentFeature } from '../features/cross-agent';
 import { createGitRunner } from '../features/cross-agent/infrastructure/git-runner';
+import { buildCheckpointFeature } from '../features/checkpoint';
+import { buildGuardsFeature } from '../features/guards';
+import { contextPercentOf } from '../../shared/domain/checkpoint';
 import { ensureWorktreeSync } from '../features/git/infrastructure/cli-git-worktree-manager';
 import { resolveAndValidateCwd } from '../features/cli-adapters/infrastructure/resolve-cwd';
 import { RunModeStore } from '../shared/run-mode-store';
@@ -139,6 +144,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const runGateway   = new RunGateway();                  // E-DSK-14 (runner ↔ remote)
   const configChanges = new ConfigChangeBus();            // saved-config changes: workspace publishes, claude-runner reacts (S-45)
   const runModes     = new RunModeStore();                // run mode per session, shared app ↔ Telegram
+  const claudeLogin  = createClaudeLoginService();         // one login at a time, shared by the app and Telegram
 
   // Run mode sync. The desktop pushes its changes in; changes that originate in
   // main (Telegram, a session reset) are pushed to the renderer. A desktop
@@ -285,6 +291,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const mcpBuilt = buildMcpFeature({
     deviaDir: () => config.deviaDir(),
     snapshot: snapshotFeature.create,
+    audit: auditLog,
   });
   // S-3 T-50: one-shot migration of MCP entries Devia wrote to the
   // wrong path in earlier versions. Moves Devia-managed entries to
@@ -317,6 +324,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const skillsFeature = buildSkillsFeature({
     config,
     snapshot: snapshotFeature.create,
+    audit: auditLog,
   });
 
   // E-DSK-12: built before the array so its purger can be injected into
@@ -327,7 +335,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // S-1: Devia internal memory + engram integration. Built before the array
   // so its `memoryMcpServer` callback can be handed to the Claude runner
   // (Phase 3b) the same way `sddBuilt.kanbanMcpServer` is.
-  const memoryBuilt = buildMemoryFeature({ config });
+  const memoryBuilt = buildMemoryFeature({ config, audit: auditLog });
 
   // S-44: Code Graph (project knowledge graph). Built before the array so its
   // `codeGraphMcpServer` callback can be handed to the runner like memory's.
@@ -363,9 +371,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     projects: registry,
   });
   const remoteShellRunner = createShellRunner(config);
-  const telegramBuilt = buildTelegramControllerFeature({
-    config,
-    onMessage: createCommandRouter({
+  const commandRouter = createCommandRouter({
       gateway: runGateway,
       runModes,
       activeProject: new ConfigActiveProjectStore(config),
@@ -417,6 +423,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       // enabled. `telegramBuilt.controller` resolves lazily at call time (after
       // the feature registers), so the forward reference is safe.
       pushChat: (text) => telegramBuilt.controller.push(text),
+      // S-81: a card whose run had ended was answered in the chat: the desktop closes its copy.
+      onOrphanAnswered: (project, callId, answer) => send('card:answered', { project, callId, by: 'remote', answer }),
       // S-32: a mirrored run's files go to the chat too; every upload is audited.
       pushChatFile: (file) => telegramBuilt.controller.pushFile(file),
       pushChatFiles: (files) => telegramBuilt.controller.pushFiles(files),
@@ -434,7 +442,18 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       mirrorDesktop: () => config.get().remoteControl.mirrorDesktop === true,
       // Telegram `/use <proyecto>` → the renderer switches to that project.
       onActiveProjectChange: (project) => send('remoteControl:select-project', { project }),
-    }),
+      // S-76: blocking cards of a Telegram run are drawn as inline buttons.
+      cards: {
+        send: (text, keyboard) => telegramBuilt.controller.sendCard(text, keyboard),
+        edit: (messageId, text, keyboard) => telegramBuilt.controller.editCard(messageId, text, keyboard),
+      },
+      // S-80: an expired Claude login is renewed from the chat, through the same service as the desktop dialog.
+      claudeLogin,
+  });
+  const telegramBuilt = buildTelegramControllerFeature({
+    config,
+    onMessage: commandRouter,
+    onCallback: (cb) => commandRouter.handleCallback(cb),
   });
 
   // S-56: workers of other agents for the Devia Method loop. Off by default (config);
@@ -455,7 +474,35 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       const resolved = resolveAndValidateCwd(project, workspaceRoot);
       return resolved.ok ? resolved.resolvedPath : null;
     },
+    // S-69: dual review writes its receipt on the task through the use case the UI watches.
+    reviewReceipts: sddBuilt.reviewReceipts,
   });
+  // S-70: suggests a clean cut at the kanban's natural boundaries. `sdd` reports every task that
+  // becomes done; the context comes from the persisted stats of the project's active session.
+  const checkpointGit = createGitRunner();
+  const checkpoint = buildCheckpointFeature({
+    config,
+    context: {
+      contextPercent: (project) => {
+        const record = registry.find(project);
+        if (!record?.activeSessionId) return null;
+        return contextPercentOf(sessionStore.load(project, record.activeSessionId)?.stats);
+      },
+      branchAndHead: (projectAbs) => {
+        const branch = checkpointGit.run(projectAbs, ['rev-parse', '--abbrev-ref', 'HEAD']);
+        const head = checkpointGit.run(projectAbs, ['rev-parse', 'HEAD']);
+        return {
+          ...(branch.ok && branch.stdout.length > 0 && { branch: branch.stdout }),
+          ...(head.ok && head.stdout.length > 0 && { head: head.stdout }),
+        };
+      },
+    },
+    memory: { save: (projectAbs, brief) => memoryBuilt.saveCheckpoint(projectAbs, brief) },
+    gateway: runGateway,
+  });
+  sddBuilt.bindBoardTransitionSink(checkpoint.sink);
+  // S-71: judges each tool call of every agent; the runner asks it at its single tool_use point.
+  const guards = buildGuardsFeature({ config, audit: auditLog, gateway: runGateway });
   void crossAgent.refreshAgents();
   setInterval(() => void crossAgent.refreshAgents(), 60_000).unref();
 
@@ -471,6 +518,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     }),
     cliAdapters.feature,
     crossAgent.feature,
+    checkpoint.feature,
+    guards.feature,
     promptPacksBuilt.feature,
     mcpBuilt.feature,
     queueBuilt.feature,
@@ -484,6 +533,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       launcher: cliAdapters.exports.launcher,
       queue: queueBuilt.service,
       auditLog,
+      toolGuard: guards.service,
       gitInspector: gitBuilt.exports.inspector,
       ensureSessionWorktree: gitBuilt.exports.ensureSessionWorktree,
       promptPacks: promptPacksBuilt.registry,
@@ -544,6 +594,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         finish: (project, question, text) => crossAgent.assignAgents.finish(project, question, text),
       },
       usableAgentCount: crossAgent.usableAgentCount,
+      reviewDual: crossAgent.reviewDual,
+      dualReviewMode: crossAgent.dualReviewModeOf,
       cancelWorkers: crossAgent.cancelWorkers,
       // A reset session starts over in plan mode.
       onSessionReset: (project) => runModes.reset(project),
@@ -588,6 +640,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     }),
     buildShellFeature({ config }),
     buildAutoUpdateFeature(),
+    buildClaudeLoginFeature(claudeLogin),
     buildOutboxFeature(),
     buildAttachmentsFeature(),
     buildTerminalFeature({ config }),
@@ -610,6 +663,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     // Modules: candidates for license gating later.
     gitBuilt.feature,
     buildProjectTreeFeature({ config }).feature,
+    buildFileEditorFeature({ config }).feature,
     buildComposeFeature({ config }),
     buildCloneFeature({ config }),
     buildVoiceFeature(),

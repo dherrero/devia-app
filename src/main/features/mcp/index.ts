@@ -9,6 +9,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Feature, FeatureContext } from '../../shared/feature';
+import type { AgentAuditLog } from '../security/audit-log';
 import type { SnapshotCapturer } from '../../shared/ports';
 import { McpServerRegistry } from './domain/registry';
 import { loadMcpServers } from './infrastructure/loader';
@@ -64,12 +65,14 @@ export interface McpFeatureDeps {
    *  capture the affected agent files BEFORE the mutation so the
    *  renderer can offer "Deshacer". */
   snapshot?: SnapshotCapturer;
+  /** S-72: the install audit leaves its trail here (ids only). */
+  audit?: Pick<AgentAuditLog, 'append'>;
 }
 
 export function buildMcpFeature(deps: McpFeatureDeps): McpFeatureBuilt {
   const registry = new McpServerRegistry();
   const writer = new McpSyncWriter();
-  const install = new InstallMcpUseCase(registry, writer, deps.deviaDir, deps.snapshot);
+  const install = new InstallMcpUseCase(registry, writer, deps.deviaDir, deps.snapshot, deps.audit);
   const remove = new RemoveMcpUseCase(registry, writer, deps.deviaDir, deps.snapshot);
   const probe = new ProbeMcpUseCase();
   const setExposure = new SetMcpExposureUseCase(registry, install);

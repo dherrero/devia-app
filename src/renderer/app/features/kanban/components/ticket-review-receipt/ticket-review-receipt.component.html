@@ -1,0 +1,14 @@
+<div class="review-head">
+  <span class="review-verdict" [attr.data-verdict]="receipt().verdict">
+    {{ ('sdd.dual_review_' + receipt().verdict) | translate }}
+  </span>
+  <code class="review-commit">{{ receipt().base.slice(0, 8) }}..{{ receipt().commit.slice(0, 8) }}</code>
+  <span class="review-count">{{ 'sdd.dual_review_commits' | translate:{ count: receipt().commitCount } }}</span>
+</div>
+@for (r of receipt().reviewers; track $index) {
+  <div class="review-row" [attr.data-trusted]="r.trusted">
+    <code>{{ r.agentId }}</code> · {{ r.status }}
+    @if (!r.trusted) { · {{ 'sdd.dual_review_untrusted' | translate }} }
+    @if (r.summary) { <div class="review-summary">{{ r.summary }}</div> }
+  </div>
+}

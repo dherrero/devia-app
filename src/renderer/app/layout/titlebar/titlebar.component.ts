@@ -12,6 +12,7 @@ import {
   LucideEllipsisVertical,
   LucideInfo,
   LucideMinus,
+  LucideRefreshCw,
   LucideSettings,
   LucideSlidersHorizontal,
   LucideSquare,
@@ -72,6 +73,7 @@ export class TitlebarComponent {
   readonly status = output<void>();
   readonly stopAll = output<void>();
   readonly editBases = output<void>();
+  readonly checkUpdates = output<void>();
   readonly settings = output<void>();
 
   /** Kebab menu items. Lucide-only since the desktop dropped the Material
@@ -102,6 +104,7 @@ export class TitlebarComponent {
         },
       },
       { id: 'templates', label: this.translate.instant('titlebar.edit_templates'), icon: LucideSlidersHorizontal, dividerBefore: true },
+      { id: 'check-updates', label: this.translate.instant('titlebar.check_updates'), icon: LucideRefreshCw },
       { id: 'settings',  label: this.translate.instant('titlebar.settings'),       icon: LucideSettings },
     ];
   }
@@ -114,6 +117,7 @@ export class TitlebarComponent {
       case 'zoom-reset': this.zoom.reset(); break;
       case 'zoom-in':   this.zoom.increase(); break;
       case 'templates': this.editBases.emit(); break;
+      case 'check-updates': this.checkUpdates.emit(); break;
       case 'settings':  this.settings.emit(); break;
     }
   }

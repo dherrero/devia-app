@@ -5,12 +5,14 @@ import type { ChatMessage } from '../../../../../shared/domain/chat';
 import {
   isPlanRunDecision,
   normalizePlanApproveInput,
+  parsePlanApproveAnswer,
   renderPlanApproveResult,
   type PlanApproveInput,
   type PlanApproveResult,
   type TodoItem,
   type UiToolName,
 } from '../../../../../shared/domain/ui-tools';
+import { orphanQuestionText, type OrphanCard } from '../../../../../shared/domain/orphan-card';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -25,6 +27,8 @@ import { ToastService } from '../../../core/services/toast.service';
  * The question card is NOT routed here: it keeps its S-24 `question:ask` path
  * so persisted transcripts and the existing renderer keep working untouched.
  */
+
+export type RemotePlanListener = (sessionKey: string, plan: PlanApproveInput, result: PlanApproveResult) => void;
 
 export interface PendingUiTool {
   callId: string;
@@ -86,6 +90,8 @@ export class UiToolsService {
 
   constructor() {
     this.api.onUiToolRequest((event: UiToolRequestEvent) => this.receive(event));
+    // S-77: the card was answered from Telegram; drop it without sending anything.
+    this.api.onCardAnswered((e) => this.onAnsweredInChat(e.project, e.callId, e.answer));
 
     // A session's cards belong to its run. When the run ends — finished,
     // cancelled, killed by a reset or by closing its pane — nothing can answer
@@ -95,10 +101,58 @@ export class UiToolsService {
     effect(() => {
       const running = this.appState.runningPaths();
       for (const key of wasRunning) {
-        if (!running.has(key)) this.clear(key);
+        if (running.has(key)) continue;
+        // S-75: a run killed by question_timeout leaves its unanswered cards as
+        // orphans; answering one later resumes the agent's session.
+        if (this.appState.questionTimedOut().has(key)) {
+          const orphans = this.takeForOrphaning(key);
+          if (orphans.length > 0) this.appState.orphanize(key, orphans);
+          this.appState.acknowledgeQuestionTimeout(key);
+        }
+        this.clear(key);
       }
       wasRunning = new Set(running);
     });
+  }
+
+  private readonly remotePlanListeners = new Set<RemotePlanListener>();
+
+  /** S-83: a plan was decided in the chat; the host that owns the session starts the run. */
+  onRemotePlanDecided(listener: RemotePlanListener): () => void {
+    this.remotePlanListeners.add(listener);
+    return () => this.remotePlanListeners.delete(listener);
+  }
+
+  /**
+   * The chat answered a card. A plan keeps what its desktop card would have kept
+   * (the decision in the thread, the stepper) and announces the decision so the
+   * run it asks for is queued; the agent already got the answer, so nothing is sent.
+   */
+  private onAnsweredInChat(sessionKey: string, callId: string, answer: string): void {
+    const entry = this.requestsFor(sessionKey).find((r) => r.callId === callId);
+    this.drop(sessionKey, callId);
+    if (entry?.tool !== 'plan_approve') return;
+    const plan = normalizePlanApproveInput(entry.input);
+    const result = parsePlanApproveAnswer(answer);
+    if (!plan || !result) return;
+    this.recordPlanDecision(sessionKey, plan, result);
+    for (const listener of this.remotePlanListeners) listener(sessionKey, plan, result);
+  }
+
+  /** The session's unanswered cards, as open orphans. Fire-and-forget cards have nothing to answer. */
+  takeForOrphaning(sessionKey: string): OrphanCard[] {
+    return this.requestsFor(sessionKey)
+      .filter((r) => r.expectsAnswer)
+      .map((r) => ({
+        kind: 'pending_card' as const,
+        id: `orphan-${r.callId}`,
+        callId: r.callId,
+        tool: r.tool,
+        input: r.input,
+        question: orphanQuestionText(r.tool, r.input),
+        status: 'open' as const,
+        createdAt: r.since,
+      }));
   }
 
   requestsFor(sessionKey: string): PendingUiTool[] {
@@ -133,6 +187,11 @@ export class UiToolsService {
     this.resolve(sessionKey, callId, renderPlanApproveResult(result));
     const plan = entry ? normalizePlanApproveInput(entry.input) : null;
     if (!plan) return null;
+    this.recordPlanDecision(sessionKey, plan, result);
+    return plan;
+  }
+
+  private recordPlanDecision(sessionKey: string, plan: PlanApproveInput, result: PlanApproveResult): void {
     if (isPlanRunDecision(result.decision) && plan.steps?.length) {
       this.setSteps(
         sessionKey,
@@ -150,7 +209,6 @@ export class UiToolsService {
       ...(result.comment ? { comment: result.comment } : {}),
       decidedAt: Date.now(),
     });
-    return plan;
   }
 
   /** Remove a card without answering (pane closed, session switched). */

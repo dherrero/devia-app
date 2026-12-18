@@ -1,3 +1,5 @@
+import type { CheckpointSuggestion } from '../domain/checkpoint';
+import type { GuardTriggeredEvent } from '../domain/guards';
 import type { UserFacingError } from '../domain/user-facing-error';
 import type { DeviaConfigView } from '../domain/config';
 import type { DiffFile, GitInfo } from '../domain/git';
@@ -109,6 +111,7 @@ export interface ProcessEndEvent {
    *   - 'user'             — user clicked Stop/Cancel.
    *   - 'idle'             — the launcher's 5-minute watchdog fired.
    *   - 'question_timeout' — AskUserQuestion went unanswered.
+   *   - 'guard'            — a guard rule set to stop matched a tool call (S-71).
    */
   cancelReason?: CancelReason;
 }
@@ -252,6 +255,19 @@ export interface UiToolRequestEvent {
 }
 
 /**
+ * S-77: a card that lives on the desktop AND in the chat was answered from the
+ * chat. The renderer closes its copy WITHOUT sending an answer.
+ */
+export interface CardAnsweredEvent {
+  /** Run identity (runKey ?? projectPath), like every run event. */
+  project: string;
+  callId: string;
+  by: 'remote';
+  /** What the chat answered, so the thread can record it as if it had been answered here. */
+  answer: string;
+}
+
+/**
  * Emitted by the main process after a file-editing tool result (Edit, Write,
  * MultiEdit) when a git diff can be fetched. The renderer attaches the diff to
  * the matching ToolCallRecord. (TS-CLI-10)
@@ -307,11 +323,15 @@ export interface RendererEvents {
   'agent:changed': AgentChangedEvent;
   'agents:effective-changed': EffectiveAgentChangedEvent;
   'worker:changed': WorkerChangedEvent;
+  'checkpoint:suggested': CheckpointSuggestion;
+  'guard:triggered': GuardTriggeredEvent;
+  'memory:pending-changed': { scope: 'project' | 'personal' };
   'queue:changed': QueueChangedEvent;
   'queue:dispatched': QueueDispatchedEvent;
   'terminal:data': TerminalDataEvent;
   'terminal:exit': TerminalExitEvent;
   'question:ask': QuestionAskEvent;
+  'card:answered': CardAnsweredEvent;
   'ui:tool-request': UiToolRequestEvent;
   'git:diff-snapshot': DiffSnapshotEvent;
   'agents:detected': AgentsDetectedEvent;

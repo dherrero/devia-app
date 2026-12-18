@@ -292,11 +292,48 @@ export class MemoryStore {
       ...(fields.auto !== undefined && { auto: fields.auto }),
       ...(fields.agentId !== undefined && { agentId: fields.agentId }),
       ...(fields.kind !== undefined && { kind: fields.kind }),
+      ...(fields.unreviewed === true && { unreviewed: true as const }),
     };
     doc.sessions.push(session);
     this.enforceLimits(doc);
     this.save(doc);
     return session;
+  }
+
+  /**
+   * S-74: the user's decision on agent-written summaries. Only a session that IS
+   * unreviewed can be approved or discarded; anything else is reported as missing,
+   * so a stale or forged id can never touch a reviewed record.
+   */
+  reviewSessions(
+    scope: MemoryScope,
+    projectPath: string | undefined,
+    items: Array<{ id: string; endedAt?: number }>,
+    action: 'approve' | 'discard',
+  ): { done: string[]; missing: string[] } {
+    const doc = this.loadFresh(scope, projectPath);
+    const done: string[] = [];
+    const missing: string[] = [];
+    for (const { id, endedAt } of items) {
+      const idx = doc.sessions.findIndex((s) => s.id === id && s.unreviewed === true);
+      const current = doc.sessions[idx];
+      // A decision binds to the version the user saw: an agent that rewrites the summary
+      // after it was listed bumps `endedAt`, so a stale approval or discard lands here.
+      if (idx === -1 || !current || current.endedAt !== endedAt) {
+        missing.push(id);
+        continue;
+      }
+      if (action === 'discard') {
+        doc.sessions.splice(idx, 1);
+      } else {
+        const approved = { ...current };
+        delete approved.unreviewed;
+        doc.sessions[idx] = approved;
+      }
+      done.push(id);
+    }
+    if (done.length > 0) this.save(doc);
+    return { done, missing };
   }
 
   /**
@@ -337,6 +374,10 @@ export class MemoryStore {
         // or the next run-end auto-summary would see auto:true and clobber it.
         if (input.auto === true) updated.auto = true;
         else delete updated.auto;
+        // The same for review: a changed agent summary needs the user's eye again, and a
+        // Devia-written one (no flag) is not an agent's.
+        if (input.unreviewed === true) updated.unreviewed = true;
+        else delete updated.unreviewed;
       } else if (input.auto !== undefined) {
         updated.auto = input.auto;
       }
@@ -562,6 +603,7 @@ function normaliseSession(s: Record<string, unknown>): MemorySession {
     ...(typeof s['auto'] === 'boolean' && { auto: s['auto'] }),
     ...(typeof s['agentId'] === 'string' && { agentId: s['agentId'] }),
     ...(s['kind'] === 'handoff' && { kind: 'handoff' as const }),
+    ...(s['unreviewed'] === true && { unreviewed: true as const }),
   };
 }
 

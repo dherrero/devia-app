@@ -1,4 +1,5 @@
 import type { RoleAgentMap } from '../../../shared/domain/cross-agent';
+import type { ProjectDualReview } from '../../../shared/domain/dual-review';
 
 /**
  * Per-project process bookkeeping. Owned by the `claude-runner` feature
@@ -34,6 +35,8 @@ export interface ProjectRecord {
   /** S-56: which agent runs each cross-agent worker role in this project. A role
    *  absent here runs with the effective (main) agent. */
   roleAgents?: RoleAgentMap;
+  /** S-69: dual review mode and the reviewers the user fixed. Absent = the default (sensitive, automatic). */
+  dualReview?: ProjectDualReview;
 }
 
 export interface ProjectRegistry {

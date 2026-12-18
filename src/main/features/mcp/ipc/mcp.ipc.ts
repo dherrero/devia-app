@@ -35,6 +35,7 @@ interface McpInstallIpcRequest {
   source: McpSource;
   projectPath?: string;
   enabled?: boolean;
+  acknowledged?: string[];
 }
 
 export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps): void {
@@ -46,7 +47,8 @@ export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps):
     (_e, req: McpInstallIpcRequest) => {
       try {
         const result = deps.install.execute(req);
-        if (!result.ok) {
+        // A refused install (blocked) is not logged: its args hold the very secret the audit found.
+        if (!result.ok && !result.blocked) {
           console.error('[mcp:install] failed', {
             request: sanitizeMcpInstallRequest(req),
             result,
@@ -63,6 +65,16 @@ export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps):
       }
     },
   );
+
+  // S-72: what the audit finds in a candidate, before the user installs it.
+  ctx.ipc.handle(IPC.mcpAudit, (_e, req: unknown) => {
+    if (req === null || typeof req !== 'object') return { ok: false, findings: [], error: 'Invalid request' };
+    try {
+      return deps.install.audit(req as McpInstallIpcRequest);
+    } catch {
+      return { ok: false, findings: [], error: 'No se pudo auditar el servidor' };
+    }
+  });
 
   ctx.ipc.handle(IPC.mcpRemove, (_e, id: string, projectPath?: string) => {
     const result = deps.remove.execute(id, projectPath);

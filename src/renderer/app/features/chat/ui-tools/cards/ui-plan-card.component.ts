@@ -28,6 +28,8 @@ export class UiPlanCardComponent {
   /** Stable per call, so the markdown cache does not collide across cards. */
   readonly callId = input.required<string>();
   readonly decided = output<PlanApproveResult>();
+  /** S-70: the context is heavy, so offer to run the plan in a fresh session. */
+  readonly freshOffered = input(false);
 
   protected readonly plan = computed<PlanApproveInput | null>(() => {
     const value = this.input() as PlanApproveInput | null;
@@ -39,16 +41,26 @@ export class UiPlanCardComponent {
   );
 
   protected readonly keepPlanning = signal(false);
+  protected readonly fresh = signal(false);
   protected readonly comment = signal('');
 
   /** Accept and let the agent ask before each action (apply mode). */
   protected approveAndRun(): void {
-    this.decided.emit({ decision: 'approve_and_run' });
+    this.decided.emit({ decision: 'approve_and_run', ...this.freshFlag() });
   }
 
   /** Accept and run without permission prompts (apply-yolo mode). */
   protected approveAndRunYolo(): void {
-    this.decided.emit({ decision: 'approve_and_run_yolo' });
+    this.decided.emit({ decision: 'approve_and_run_yolo', ...this.freshFlag() });
+  }
+
+  protected onFreshChange(checked: boolean): void {
+    this.fresh.set(checked);
+  }
+
+  /** Only when it is offered AND ticked: an unticked card emits exactly what it always did. */
+  private freshFlag(): { freshSession?: true } {
+    return this.freshOffered() && this.fresh() ? { freshSession: true } : {};
   }
 
   protected startKeepPlanning(): void {

@@ -6,6 +6,7 @@
     (status)="openStatus()"
     (stopAll)="stopAll()"
     (editBases)="openBasesEditor()"
+    (checkUpdates)="openUpdateDialog()"
     (settings)="openSettings()" />
   <div class="dsm-main" [style.gridTemplateColumns]="mainGridTemplate()">
     @if (!isKanbanRoute()) {

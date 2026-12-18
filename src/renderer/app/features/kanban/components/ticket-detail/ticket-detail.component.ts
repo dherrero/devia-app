@@ -12,6 +12,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ElectronApiService } from '../../../../core/services/electron-api.service';
 import { KanbanStateService } from '../../services/kanban-state.service';
+import { TicketReviewReceiptComponent } from '../ticket-review-receipt/ticket-review-receipt.component';
 import { TicketThreadComponent } from './components/ticket-thread/ticket-thread.component';
 import { TicketCommitsComponent } from './components/ticket-commits/ticket-commits.component';
 import { TicketReplyComponent } from './components/ticket-reply/ticket-reply.component';
@@ -48,7 +49,7 @@ export type TicketDetailResult =
   },
   imports: [
     ButtonComponent, IconComponent, TranslateModule,
-    TicketThreadComponent, TicketCommitsComponent, TicketReplyComponent, TicketSidePanelComponent,
+    TicketReviewReceiptComponent, TicketThreadComponent, TicketCommitsComponent, TicketReplyComponent, TicketSidePanelComponent,
   ],
   templateUrl: './ticket-detail.component.html',
   styleUrl: './ticket-detail.component.scss',

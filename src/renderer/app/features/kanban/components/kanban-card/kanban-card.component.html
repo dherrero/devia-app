@@ -24,6 +24,11 @@
       <dv-icon [icon]="LucideUsers" size="sm" />
     </span>
   }
+  @if (card().verificationStatus; as vs) {
+    <span class="dsk-badge dsk-verify" [attr.data-status]="vs" [dvTooltip]="('sdd.verification_' + vs) | translate">
+      <dv-icon [icon]="vs === 'verified' ? LucideShieldCheck : vs === 'failed' ? LucideShieldAlert : LucideShieldQuestion" size="sm" />
+    </span>
+  }
   @if (card().hasCommit) {
     <span class="dsk-badge" [dvTooltip]="'sdd.has_commit' | translate">
       <dv-icon [icon]="LucideGitCommitHorizontal" size="sm" />

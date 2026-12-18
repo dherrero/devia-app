@@ -22,6 +22,7 @@
   <div class="dsm-ui-tools" role="region" [attr.aria-label]="'ui_tools.region_aria' | translate">
     <ds-ui-plan-card [input]="plan.input"
                      [callId]="plan.callId"
+                     [freshOffered]="freshOffered()"
                      (decided)="onPlanDecided(plan, $event)" />
   </div>
 } @else if (steps().length > 0) {

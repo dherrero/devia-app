@@ -19,6 +19,7 @@
                     [paneId]="runKey() ?? ''"
                     [running]="currentRunning()"
                     [changesCount]="state.gitInfo()?.changedCount ?? 0"
+                    [editorCount]="editorCount()"
                     [unisolated]="unisolated()"
                     (viewChange)="view.set($event)" />
 
@@ -33,6 +34,12 @@
                         [hasOlder]="firstVisibleIdx() > 0"
                         [pendingQuestion]="currentPendingQuestion()"
                         [hideTodo]="hasLiveSteps()"
+                        [orphans]="currentOrphans()"
+                        [orphanProject]="sessionKey()"
+                        [orphanResumable]="orphansResumable()"
+                        (answerOrphan)="onAnswerOrphan($event.callId, $event.answer)"
+                        (planDecidedOrphan)="onOrphanPlanDecided($event.callId, $event.result)"
+                        (dismissOrphan)="onDismissOrphan($event)"
                         (loadOlder)="onLoadOlder($event)"
                         (answer)="onAnswerQuestion($event)"
                         (freeform)="onFreeform()"
@@ -61,6 +68,8 @@
                       (reviewResolved)="onReviewResolved($event)"
                       (nothingToReview)="onNothingToReview()"
                       (requestChatView)="view.set('chat')" />
+    } @else if (view() === 'editor') {
+      <ds-editor-view />
     }
 
     <!-- ── devia-ui cards (S-25) ───────────────────────────────
@@ -75,6 +84,12 @@
 
     @if (view() === 'chat') {
       <ds-auto-resume-banner [sessionKey]="sessionKey()" />
+    }
+
+    @if (view() === 'chat' && checkpointSuggestion(); as suggestion) {
+      <ds-checkpoint-banner [suggestion]="suggestion"
+                            (continueFresh)="continueFromCheckpoint()"
+                            (dismissed)="dismissCheckpoint()" />
     }
 
     <!-- ── Queue panel (per-project parking lot) ────────────── -->

@@ -17,6 +17,8 @@ import { writeRegistry } from '../infrastructure/source-of-truth';
 import { grantClaudeMcpAccess } from '../../../shared/claude-defaults';
 import { isCodeModeAgent } from '../../code-mode/domain/code-mode-agents';
 import type { SnapshotCapturer } from '../../../shared/ports';
+import { auditMcpConfig, missingAcknowledgement, type AuditFinding } from '../../../../shared/domain/install-audit';
+import type { AgentAuditLog } from '../../security/audit-log';
 
 /**
  * Add or update an MCP server in the Devia catalog and materialise
@@ -49,6 +51,8 @@ export interface InstallMcpRequest {
    * re-install keeps whatever the server already had.
    */
   exposure?: McpServerConfig['exposure'];
+  /** S-72: ids of the severe audit findings the user confirmed. Untrusted: checked against a fresh audit. */
+  acknowledged?: string[];
 }
 
 export class InstallMcpUseCase {
@@ -57,9 +61,48 @@ export class InstallMcpUseCase {
     private readonly writer: McpSyncWriter,
     private readonly deviaDir: () => string,
     private readonly snapshot?: SnapshotCapturer,
+    /** S-72: where the audit leaves its trail (ids only). */
+    private readonly auditLog?: Pick<AgentAuditLog, 'append'>,
   ) {}
 
-  execute(req: InstallMcpRequest): McpInstallResult {
+  /** S-72: what the audit finds in a candidate, without installing anything. */
+  audit(req: InstallMcpRequest): { ok: boolean; findings: AuditFinding[]; error?: string } {
+    const validated = this.validate(req);
+    if (!validated) return { ok: false, findings: [], error: 'Configuración inválida' };
+    return { ok: true, findings: this.findingsFor(validated) };
+  }
+
+  private validate(req: InstallMcpRequest): McpServerConfig | null {
+    return validateServerConfig({
+      id: req.id, name: req.name, command: req.command, args: req.args,
+      enabled: req.enabled !== false, agents: req.agents, scope: req.scope, source: req.source,
+      createdAt: Date.now(), pinned: false,
+      ...(req.env !== undefined && { env: req.env }),
+      ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
+    });
+  }
+
+  private findingsFor(cfg: McpServerConfig): AuditFinding[] {
+    return auditMcpConfig({
+      command: cfg.command, args: cfg.args,
+      ...(cfg.env !== undefined && { env: cfg.env }),
+      ...(cfg.allowedEnvKeys !== undefined && { allowedEnvKeys: cfg.allowedEnvKeys }),
+      source: cfg.source ?? 'manual',
+      ...(cfg.agents !== undefined && { agents: cfg.agents }),
+    });
+  }
+
+  private trail(tool: string, project: string): void {
+    try {
+      this.auditLog?.append({ ts: Date.now(), agentId: 'devia', project, tool });
+    } catch { /* the audit trail never breaks an install */ }
+  }
+
+  /**
+   * `opts.audited`: the caller re-applies a server that is ALREADY installed (an exposure
+   * switch) and adds no new code. Never set from IPC input.
+   */
+  execute(req: InstallMcpRequest, opts: { audited?: boolean } = {}): McpInstallResult {
     // 1. Validate the incoming shape.
     const candidate: Partial<McpServerConfig> = {
       id: req.id,
@@ -83,6 +126,25 @@ export class InstallMcpUseCase {
     }
     if (req.scope === 'project' && !req.projectPath) {
       return { ok: false, affectedFiles: [], error: 'projectPath requerido para scope=project' };
+    }
+
+    // S-72: audit BEFORE anything is snapshotted or written; fail closed.
+    try {
+      const findings = opts.audited === true ? [] : this.findingsFor(validated);
+      const missing = missingAcknowledgement(findings, req.acknowledged);
+      if (missing.length > 0) {
+        this.trail('install-audit:blocked', validated.id);
+        return {
+          ok: false, blocked: true, findings, affectedFiles: [],
+          error: 'La auditoría encontró hallazgos graves sin confirmar',
+        };
+      }
+      const severe = findings.filter((f) => f.level === 'severe');
+      for (const f of severe) this.trail(`install-audit:mcp:${f.ruleId}`, validated.id);
+      if (severe.length > 0) this.trail('install-audit:confirmed', validated.id);
+    } catch {
+      this.trail('install-audit:failed', validated.id);
+      return { ok: false, blocked: true, affectedFiles: [], error: 'No se pudo auditar el servidor; no se instala' };
     }
 
     // 2. Resolve per-agent targets + snapshot the files we'll touch.

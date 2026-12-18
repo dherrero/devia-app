@@ -126,6 +126,29 @@ describe('the Devia Method kit', () => {
     expect(missing).toEqual([]);
   });
 
+  it('tells the executing skills to verify through kanban_verify_task when the project configures it', () => {
+    for (const skill of ['executing-plans', 'subagent-driven-development']) {
+      expect(text(`skills/${skill}/SKILL.md`), skill).toContain('kanban_verify_task');
+    }
+  });
+
+  it('tells requesting-code-review when to call devia_review_dual and never to approve a lone review', () => {
+    const body = text('skills/requesting-code-review/SKILL.md');
+    expect(body).toContain('devia_review_dual');
+    expect(body).toMatch(/incomplete/);
+    expect(body).toMatch(/never approve/i);
+  });
+
+  it('keeps ONE sizing reference with the three tiers and the seven triggers, linked from the three skills that use it', () => {
+    const ref = text('skills/brainstorming/references/sizing.md');
+    for (const word of ['sensitive', 'unchanged', 'authentication', 'user input', 'database quer', 'file path', 'external API', 'cryptograph', 'secret']) {
+      expect(ref.toLowerCase(), word).toContain(word.toLowerCase());
+    }
+    for (const skill of ['brainstorming', 'writing-plans', 'requesting-code-review']) {
+      expect(text(`skills/${skill}/SKILL.md`), skill).toContain('brainstorming/references/sizing.md');
+    }
+  });
+
   it('keeps the bootstrap short: it is in the cached prompt prefix on every turn', () => {
     const body = text(`skills/${manifest?.bootstrap}/SKILL.md`);
     expect(body.length).toBeLessThan(3600);

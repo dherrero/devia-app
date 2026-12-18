@@ -51,6 +51,29 @@ describe('ChatHeaderComponent (HT-CH-02)', () => {
     expect(name.getAttribute('title')).toBe(longPath);
   });
 
+  it('shows the Editor tab with the open-files badge only when files are open', () => {
+    expect(el().querySelectorAll('[role="tab"]').length).toBe(2);
+
+    fixture.componentRef.setInput('editorCount', 3);
+    fixture.detectChanges();
+
+    expect(el().querySelectorAll('[role="tab"]').length).toBe(3);
+    const badges = Array.from(el().querySelectorAll('.dv-tabs__badge')).map((b) => b.textContent?.trim());
+    expect(badges).toContain('3');
+  });
+
+  it('clicking the Editor tab emits viewChange("editor")', () => {
+    fixture.componentRef.setInput('editorCount', 1);
+    fixture.detectChanges();
+    const emitted: ChatView[] = [];
+    fixture.componentInstance.viewChange.subscribe((v) => emitted.push(v));
+
+    const tabs = Array.from(el().querySelectorAll('[role="tab"]')) as HTMLElement[];
+    tabs[2]?.click();
+
+    expect(emitted).toEqual(['editor']);
+  });
+
   it('shows the changes count as an accent badge on the Cambios tab', () => {
     fixture.componentRef.setInput('changesCount', 7);
     fixture.detectChanges();

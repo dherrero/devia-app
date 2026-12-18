@@ -7,6 +7,8 @@ import type {
 import { ListSkillsUseCase } from './application/list-skills.use-case';
 import { InstallSkillsUseCase } from './application/install-skills.use-case';
 import { RemoveSkillUseCase } from './application/remove-skill.use-case';
+import { AuditSkillsUseCase } from './application/audit-skills.use-case';
+import type { AgentAuditLog } from '../security/audit-log';
 import { DiscoverSkillsUseCase } from './application/discover-skills.use-case';
 import { SkillReader } from './infrastructure/skill-reader';
 import { SkillCache } from './infrastructure/skill-cache';
@@ -19,6 +21,8 @@ export interface SkillsDeps {
   /** Optional — when set, install operations capture a snapshot for
    *  the "Deshacer" toast in the renderer (#270). Tests omit it. */
   snapshot?: SnapshotCapturer;
+  /** S-72: the install audit leaves its trail here (ids only). */
+  audit?: Pick<AgentAuditLog, 'append'>;
 }
 
 /**
@@ -55,17 +59,18 @@ export function buildSkillsFeature(deps: SkillsDeps): SkillsFeature {
   const reader = new SkillReader();
   const discoverer = new SkillDiscoverer();
   const cache = new SkillCache(deps.config);
-  const installer = new SkillInstaller(discoverer, cache, deps.snapshot);
+  const installer = new SkillInstaller(discoverer, cache, deps.snapshot, deps.audit);
   const list = new ListSkillsUseCase(reader, deps.config);
   const install = new InstallSkillsUseCase(installer, deps.config);
   const remove = new RemoveSkillUseCase(installer, deps.config);
   const discover = new DiscoverSkillsUseCase(discoverer);
+  const audit = new AuditSkillsUseCase(discoverer);
 
   return {
     id: 'skills',
     reader,
     register(ctx: FeatureContext) {
-      registerSkillsIpc(ctx, { list, install, remove, discover, discoverer });
+      registerSkillsIpc(ctx, { list, install, remove, discover, audit, discoverer });
     },
     onBeforeQuit() {
       discoverer.dispose();

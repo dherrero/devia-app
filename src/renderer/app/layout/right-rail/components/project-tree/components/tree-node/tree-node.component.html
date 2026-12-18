@@ -5,7 +5,7 @@
       [class.has-changes]="node().isDir && node().hasChanges"
       [attr.data-status]="node().status ?? null"
       [style.--depth]="depth()"
-      (click)="onRowClick()"
+      (click)="onRowClick($event)"
       [title]="rowTooltip()">
       @if (node().isDir) {
         <dv-icon class="caret" aria-hidden="true"
@@ -38,7 +38,8 @@
             [project]="project()"
             [depth]="depth() + 1"
             [refreshToken]="refreshToken()"
-            (fileOpen)="fileOpen.emit($event)" />
+            (fileOpen)="fileOpen.emit($event)"
+            (fileDiff)="fileDiff.emit($event)" />
         }
       }
     }

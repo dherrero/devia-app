@@ -8,7 +8,11 @@
       @if (prompt.context) {
         <details class="ds-qa-card__context">
           <summary>{{ 'question_card.context' | translate }}</summary>
-          <div class="ds-qa-card__context-body">{{ prompt.context }}</div>
+          @if (prompt.contextHtml) {
+            <div class="ds-qa-card__context-body md-content" [innerHTML]="prompt.contextHtml"></div>
+          } @else {
+            <div class="ds-qa-card__context-body ds-qa-card__context-body--plain">{{ prompt.context }}</div>
+          }
         </details>
       }
       @if (prompt.options.length) {

@@ -21,7 +21,12 @@
     <!-- -- Instalar ------------------------------------------------ -->
     @case ('install') {
       <div class="ds-skills-tab-content">
-        @if (stage() === 'form') {
+        @if (stage() === 'review') {
+          @if (reviewBlocked()) {
+            <p class="audit-blocked" role="alert">{{ 'modals.install_audit.blocked_note' | translate }}</p>
+          }
+          <ds-audit-findings [groups]="reviewGroups()" [(acknowledged)]="reviewAcknowledged" />
+        } @else if (stage() === 'form') {
           <ds-skills-install-form
             [(source)]="installSource"
             [(skillName)]="installSkillName"
@@ -55,6 +60,18 @@
   @if (active() === 'installed') {
     <dv-button variant="secondary" [disabled]="busy()" (clicked)="dialogRef?.close()">
       {{ 'modals.skills.close' | translate }}
+    </dv-button>
+  } @else if (stage() === 'review') {
+    <dv-button variant="secondary" [disabled]="installing()" (clicked)="cancelReview()">
+      {{ 'modals.install_audit.back' | translate }}
+    </dv-button>
+    <dv-button variant="primary" [disabled]="!canConfirmReview()" (clicked)="confirmReview()">
+      @if (installing()) {
+        <dv-spinner />
+        {{ 'modals.skills.installing' | translate }}
+      } @else {
+        {{ 'modals.install_audit.confirm' | translate }}
+      }
     </dv-button>
   } @else if (stage() === 'form') {
     <dv-button variant="secondary" [disabled]="busy()" (clicked)="dialogRef?.close()">

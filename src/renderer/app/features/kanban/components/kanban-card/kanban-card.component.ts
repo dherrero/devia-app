@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslateModule } from '@ngx-translate/core';
 import { IconComponent, TooltipDirective } from '@devia/ui';
 import {
-  LucideGitCommitHorizontal, LucideLink, LucideMessageSquare, LucideUsers,
+  LucideGitCommitHorizontal, LucideLink, LucideMessageSquare, LucideShieldAlert, LucideShieldCheck,
+  LucideShieldQuestion, LucideUsers,
 } from '@lucide/angular';
 
 import { cardPriority, priorityLabel } from '../../utils/kanban-filters';
@@ -30,6 +31,9 @@ export class KanbanCardComponent {
   readonly LucideMessageSquare = LucideMessageSquare;
   readonly LucideUsers = LucideUsers;
   readonly LucideGitCommitHorizontal = LucideGitCommitHorizontal;
+  readonly LucideShieldCheck = LucideShieldCheck;
+  readonly LucideShieldAlert = LucideShieldAlert;
+  readonly LucideShieldQuestion = LucideShieldQuestion;
 
   readonly card = input.required<KanbanCardView>();
   readonly showSpecTag = input(false);

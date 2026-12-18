@@ -172,6 +172,15 @@ const sendFileSchema: Record<string, unknown> = {
   required: ['path'],
 };
 
+const reviewDualSchema: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    taskId: { type: 'string', description: 'Kanban task id, e.g. T-12.' },
+    baseSha: { type: 'string', description: 'Optional start commit (hex).' },
+  },
+  required: ['taskId'],
+};
+
 const spawnAgentSchema: Record<string, unknown> = {
   type: 'object',
   properties: {
@@ -267,6 +276,13 @@ const DEFS: Record<UiToolName, Omit<UiToolDef, 'publicName' | 'kind'>> = {
       'The worker has no context of this conversation and works in its own worktree: the task on the board is its whole brief. ' +
       'Returns a report that starts with STATUS.',
     inputSchema: spawnAgentSchema,
+  },
+  review_dual: {
+    name: 'review_dual',
+    description:
+      'Have two different agents independently review your COMMITTED work on one kanban task, and WAIT. ' +
+      'Returns approved (both approve), concerns, or incomplete (not reviewed: never approve it yourself, ask the user).',
+    inputSchema: reviewDualSchema,
   },
   assign_agents: {
     name: 'assign_agents',

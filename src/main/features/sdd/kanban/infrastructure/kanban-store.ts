@@ -15,6 +15,8 @@ import type {
   KanbanTask,
   KanbanTaskView,
 } from '../../../../../shared/domain/kanban';
+import type { DualReviewReceipt } from '../../../../../shared/domain/dual-review';
+import type { VerificationReceipt, VerificationStatus } from '../../../../../shared/domain/verification';
 import { KANBAN_COLUMNS } from '../../../../../shared/domain/kanban';
 
 const DEFAULT_LIST_LIMIT = 30;
@@ -188,6 +190,7 @@ function toCardView(t: KanbanTask): KanbanCardView {
     unreadCount: t.thread.filter((m) => !m.read).length,
     subagentNames: Array.from(new Set(t.subagentLog.map((s) => s.subagentName))),
     hasCommit: !!t.closingCommit || t.linkedCommits.length > 0,
+    ...(t.verificationStatus !== undefined && { verificationStatus: t.verificationStatus }),
   };
 }
 
@@ -225,6 +228,9 @@ function toTaskView(t: KanbanTask): KanbanTaskView {
     subagentLog: t.subagentLog,
     ...(t.closingCommit !== undefined && { closingCommit: t.closingCommit }),
     linkedCommits: t.linkedCommits,
+    ...(t.verification !== undefined && { verification: t.verification }),
+    ...(t.verificationStatus !== undefined && { verificationStatus: t.verificationStatus }),
+    ...(t.reviewReceipt !== undefined && { reviewReceipt: t.reviewReceipt }),
   };
 }
 
@@ -293,11 +299,53 @@ function normaliseTask(t: Record<string, unknown>): KanbanTask {
     ...(typeof t['dueDate'] === 'string' && { dueDate: t['dueDate'] as string }),
     ...(typeof t['closingCommit'] === 'string' && { closingCommit: t['closingCommit'] as string }),
     linkedCommits: Array.isArray(t['linkedCommits']) ? (t['linkedCommits'] as unknown[]).map(String) : [],
+    ...(isReceipt(t['verification']) && { verification: t['verification'] }),
+    ...(isStatus(t['verificationStatus']) && { verificationStatus: t['verificationStatus'] }),
+    ...(isDualReceipt(t['reviewReceipt']) && { reviewReceipt: t['reviewReceipt'] }),
     thread: Array.isArray(t['thread']) ? (t['thread'] as KanbanTask['thread']) : [],
     subagentLog: Array.isArray(t['subagentLog']) ? (t['subagentLog'] as KanbanTask['subagentLog']) : [],
     createdAt: typeof t['createdAt'] === 'number' ? t['createdAt'] : Date.now(),
     updatedAt: typeof t['updatedAt'] === 'number' ? t['updatedAt'] : Date.now(),
   };
+}
+
+function isReceipt(v: unknown): v is VerificationReceipt {
+  return (
+    isObj(v) &&
+    typeof v['taskId'] === 'string' &&
+    typeof v['commit'] === 'string' &&
+    typeof v['checkedAt'] === 'string' &&
+    typeof v['passed'] === 'boolean' &&
+    Array.isArray(v['results'])
+  );
+}
+
+const REVIEW_STATUSES = ['DONE', 'DONE_WITH_CONCERNS', 'NEEDS_CONTEXT', 'BLOCKED', 'FAILED'];
+
+function isDualReceipt(v: unknown): v is DualReviewReceipt {
+  return (
+    isObj(v) &&
+    typeof v['taskId'] === 'string' &&
+    typeof v['commit'] === 'string' &&
+    typeof v['base'] === 'string' &&
+    typeof v['commitCount'] === 'number' &&
+    typeof v['checkedAt'] === 'string' &&
+    (v['verdict'] === 'approved' || v['verdict'] === 'concerns' || v['verdict'] === 'incomplete') &&
+    Array.isArray(v['reviewers']) &&
+    v['reviewers'].every(
+      (r) =>
+        isObj(r) &&
+        typeof r['agentId'] === 'string' &&
+        typeof r['status'] === 'string' &&
+        REVIEW_STATUSES.includes(r['status']) &&
+        typeof r['summary'] === 'string' &&
+        typeof r['trusted'] === 'boolean',
+    )
+  );
+}
+
+function isStatus(v: unknown): v is VerificationStatus {
+  return v === 'verified' || v === 'unverified' || v === 'failed';
 }
 
 function isObj(v: unknown): v is Record<string, unknown> {
