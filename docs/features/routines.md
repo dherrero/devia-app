@@ -18,6 +18,10 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 - Limits per run: `MAX_TURNS` (30) and `MAX_RUN_MS` (4 h); reaching either ends the run `incomplete` and does not reset the board.
 - Schedules (`src/shared/domain/routine-schedule.ts`): once, daily, weekly, every N hours, and a 5-field cron expression, in local time.
 - Persisted atomically (temp + fsync + rename) by `FsRoutineStore`; the last 50 runs per routine are kept.
+- The panel is scoped to the ACTIVE project: no project picker, the form creates for the active project and the list shows only its routines (`RoutinesStateService.projectRoutines`); switching project clears the selection and closes the form. Routines of other projects stay stored and reappear when that project is opened.
+- Active routines are counted per project (`activeCountByProject`, paused ones do not count) and shown as a number badge (`RoutinesBadgeComponent`) on the sidebar rows (pinned and list) and on the rail icon for the active project; nothing at 0.
+- A paused routine (`enabled: false`) never runs: the scheduler ignores it, it has no `nextRunAt`, and "Run now" is refused with reason `disabled` (the button is disabled and the list shows a "Paused" chip).
+- Routines follow their project: moving or renaming a project/folder rewrites `Routine.project` (`RoutineProjectLifecycle.projectMoved`), trashing it deletes its routines and runs (`projectTrashed`); both match the project and every `project/…` descendant.
 
 ## Does NOT
 
@@ -34,6 +38,9 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 - `src/main/features/routines/domain/board-cycle.ts` — cycle rules (pure)
 - `src/main/features/routines/ipc/routines.ipc.ts:createRoutinesHandlers` — validation and CRUD
 - `src/shared/domain/routine.ts` — types and limits
+- `src/main/shared/ports/routine-project-lifecycle.port.ts:RoutineProjectLifecycle` — workspace → routines notification (move/rename/trash)
+- `src/main/features/routines/application/project-lifecycle.ts:createRoutineLifecycle`
+- `src/renderer/app/features/routines/components/routines-badge/routines-badge.component.ts` — active-routine count badge (sidebar, rail)
 - `src/renderer/app/features/routines/routines-page.component.ts` — `/routines` screen (list, detail, history)
 - `src/renderer/app/features/routines/components/routine-form/routine-form.component.ts` — create / edit form with the next-runs preview and the yolo acknowledgement
 - `src/renderer/app/features/routines/services/routines-state.service.ts` — renderer state, refreshed on `routines:changed`
@@ -42,7 +49,7 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 
 ## IPC / MCP surface
 
-- `routines:list`, `routines:save`, `routines:delete`, `routines:set-enabled`, `routines:run-now`, `routines:runs`, `routines:changed`.
+- `routines:list`, `routines:save`, `routines:delete`, `routines:set-enabled`, `routines:run-now` (refusal reasons `not_found`, `disabled`, `busy`), `routines:runs`, `routines:changed`.
 
 ## Persistence
 
@@ -56,6 +63,7 @@ None.
 
 - The agent edits `kanban.json` from the MCP server process, so `SddBoardAccess` invalidates the store cache before every read.
 - A `waiting` run releases the routine: the next occurrence will fail validation until the user unblocks or resets the board, which is reported in the run note.
+- The routines feature is built before the feature array in `composition-root.ts` so the workspace can receive its `lifecycle`.
 - Features never import each other: the routines feature receives the board and the run gateway as ports from `composition-root.ts`.
 
 ## Tests
