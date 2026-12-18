@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { Feature, FeatureContext } from '../../shared/feature';
-import type { RoutineProjectLifecycle } from '../../shared/ports';
+import type { RoutineProjectLifecycle, RoutineSessions } from '../../shared/ports';
 import type { Routine, RoutineRun } from '../../../shared/domain/routine';
 import type { KanbanColumn, KanbanTask } from '../../../shared/domain/kanban';
 import type { BoardPort, CycleTask } from './domain/board-cycle';
@@ -26,6 +26,7 @@ export interface RoutinesDeps {
   deviaDir: () => string;
   board: RoutinesBoardSource;
   gateway: RoutineRunPort;
+  sessions: RoutineSessions;
   /** True when the workspace-relative project exists inside the workspace. */
   validateProject(project: string): boolean;
 }
@@ -77,7 +78,7 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
           deps.board.moveTask(project, taskId, column);
         },
       };
-      const runner = new RoutineRunner({ store, board, gateway: deps.gateway });
+      const runner = new RoutineRunner({ store, board, gateway: deps.gateway, sessions: deps.sessions });
       scheduler = new RoutineScheduler({ store, executor: runner });
       registerRoutinesIpc(
         ctx,

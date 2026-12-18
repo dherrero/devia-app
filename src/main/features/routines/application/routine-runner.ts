@@ -18,6 +18,7 @@ import {
   validateStart,
   type BoardPort,
 } from '../domain/board-cycle';
+import type { RoutineSessions } from '../../../shared/ports';
 import type { RoutineStore } from '../domain/ports';
 import type { RoutineExecutor } from './routine-scheduler';
 
@@ -44,13 +45,13 @@ export interface RoutineRunPort {
   subscribe(listener: (event: RunGatewayEvent) => void): () => void;
   /** Drops the run's registry record once it ended (else one record per run piles up in state.json). */
   release(runKey: string): void;
-  newSessionId(): string;
 }
 
 export interface RoutineRunnerDeps {
   store: RoutineStore;
   board: BoardPort;
   gateway: RoutineRunPort;
+  sessions: RoutineSessions;
   now?: () => number;
   newId?: () => string;
   setTimeoutFn?: (fn: () => void, ms: number) => unknown;
@@ -81,11 +82,11 @@ export class RoutineRunner implements RoutineExecutor {
   }
 
   start(routine: Routine, trigger: RoutineTrigger): Promise<void> {
-    const { store, board, gateway } = this.deps;
+    const { store, board, gateway, sessions } = this.deps;
     const startedAt = this.now();
     const runId = this.newId();
     const runKey = routineRunKey(routine.id, runId);
-    const sessionId = gateway.newSessionId();
+    const sessionId = sessions.newSessionId();
     const run: RoutineRun = {
       id: runId,
       routineId: routine.id,
@@ -112,6 +113,8 @@ export class RoutineRunner implements RoutineExecutor {
     }
 
     this.activeRoutines.add(routine.id);
+    // Listed (empty, tagged) from the first moment; the renderer fills it as the run streams.
+    sessions.register(routine.project, sessionId, { id: routine.id, name: routine.name, runId });
     store.saveRun(run);
 
     return new Promise<void>((resolve) => {

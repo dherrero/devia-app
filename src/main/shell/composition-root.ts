@@ -516,7 +516,13 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         registry.delete(runKey);
         stateStore.save();
       },
+    },
+    sessions: {
       newSessionId: () => sessionStore.newSessionId(),
+      register: (project, sessionId, routine) => {
+        const now = Date.now();
+        sessionStore.save(project, { id: sessionId, project, createdAt: now, updatedAt: now, messages: [], routine });
+      },
     },
     validateProject: (project) => {
       try {

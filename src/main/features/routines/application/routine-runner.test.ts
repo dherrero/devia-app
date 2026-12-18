@@ -3,6 +3,8 @@ import type { Routine, RoutineRun } from '../../../../shared/domain/routine';
 import type { RunGatewayEvent } from '../../../shared/run-gateway';
 import type { BoardPort, CycleTask } from '../domain/board-cycle';
 import type { RoutineStore } from '../domain/ports';
+import type { RoutineSessions } from '../../../shared/ports';
+import type { SessionRoutineOrigin } from '../../../../shared/domain/session';
 import { RoutineRunner, type RoutineRunPort } from './routine-runner';
 
 class MemStore implements RoutineStore {
@@ -41,10 +43,11 @@ class FakeGateway implements RoutineRunPort {
   submits: Array<{ project: string; runKey: string; sessionId: string }> = [];
   released: string[] = [];
   stops: string[] = [];
-  private seq = 0;
+  /** Order of the calls that matter: the session must be registered before the first submit. */
+  calls: string[] = [];
   private listeners: Array<(e: RunGatewayEvent) => void> = [];
-  newSessionId() { return `session-${++this.seq}`; }
   submit(project: string, text: string, opts: { runKey: string; sessionId: string }) {
+    this.calls.push('submit');
     this.submitted.push(text);
     this.submits.push({ project, runKey: opts.runKey, sessionId: opts.sessionId });
     return { queued: false };
@@ -69,6 +72,17 @@ class FakeGateway implements RoutineRunPort {
   get listenerCount() { return this.listeners.length; }
 }
 
+class FakeSessions implements RoutineSessions {
+  registered: Array<{ project: string; sessionId: string; routine: SessionRoutineOrigin }> = [];
+  private seq = 0;
+  constructor(private readonly calls: string[]) {}
+  newSessionId() { return `session-${++this.seq}`; }
+  register(project: string, sessionId: string, routine: SessionRoutineOrigin) {
+    this.calls.push('register');
+    this.registered.push({ project, sessionId, routine });
+  }
+}
+
 const routine = (over: Partial<Routine> = {}): Routine => ({
   id: 'a',
   name: 'a',
@@ -88,18 +102,20 @@ function setup(tasks: CycleTask[] = []) {
   const store = new MemStore();
   const board = new FakeBoard(tasks);
   const gateway = new FakeGateway();
+  const sessions = new FakeSessions(gateway.calls);
   let n = 0;
   let timeoutFn: (() => void) | null = null;
   const runner = new RoutineRunner({
     store,
     board,
     gateway,
+    sessions,
     now: () => 1000,
     newId: () => `run-${++n}`,
     setTimeoutFn: (fn) => { timeoutFn = fn; return 1; },
     clearTimeoutFn: () => undefined,
   });
-  return { store, board, gateway, runner, fireTimeout: () => timeoutFn?.() };
+  return { store, board, gateway, sessions, runner, fireTimeout: () => timeoutFn?.() };
 }
 
 describe('RoutineRunner — prompt action', () => {
@@ -186,6 +202,26 @@ describe('RoutineRunner — prompt action', () => {
     gateway.end({ code: 1, error: 'boom' });
     await done;
     expect(gateway.released).toEqual([key]);
+  });
+
+  it('registers the tagged session under the project BEFORE the first submit', async () => {
+    const { store, gateway, sessions, runner } = setup();
+    store.saveRoutine(routine());
+    const done = runner.start(routine(), 'schedule');
+    expect(gateway.calls).toEqual(['register', 'submit']);
+    expect(sessions.registered).toEqual([
+      { project: '/p', sessionId: 'session-1', routine: { id: 'a', name: 'a', runId: 'run-1' } },
+    ]);
+    expect(gateway.submits[0]!.sessionId).toBe('session-1');
+    gateway.end();
+    await done;
+  });
+
+  it('a start that is refused (busy, invalid board) registers no session', async () => {
+    const { store, sessions, runner } = setup([task('T-1', 'backlog'), task('T-2', 'backlog')]);
+    store.saveRoutine(kanban());
+    await runner.start(kanban(), 'schedule');
+    expect(sessions.registered).toEqual([]);
   });
 
   it('records the session id on the run', async () => {

@@ -31,7 +31,6 @@ describe('scheduler + runner + real store', () => {
     const released: string[] = [];
     // The "agent": every submitted turn finishes the next open task, then the run ends.
     const gateway: RoutineRunPort = {
-      newSessionId: () => 'session-x',
       release: (k) => { released.push(k); },
       stop: () => true,
       subscribe: (l) => { listener = l; return () => { listener = null; }; },
@@ -53,7 +52,12 @@ describe('scheduler + runner + real store', () => {
     };
     store.saveRoutine(routine);
 
-    const runner = new RoutineRunner({ store, board, gateway, now: () => NOW });
+    const registered: string[] = [];
+    const sessions = {
+      newSessionId: () => 'session-x',
+      register: (_p: string, id: string) => { registered.push(id); },
+    };
+    const runner = new RoutineRunner({ store, board, gateway, sessions, now: () => NOW });
     const scheduler = new RoutineScheduler({ store, executor: runner, now: () => NOW });
     await scheduler.tick();
     await new Promise((r) => setTimeout(r, 20));
@@ -66,6 +70,7 @@ describe('scheduler + runner + real store', () => {
     expect(saved.nextRunAt).toBe(new Date(2026, 11, 19, 8, 0).getTime());
     expect(runner.isBusy('r1')).toBe(false);
     expect(released).toHaveLength(1);
+    expect(registered).toEqual(['session-x']);
     expect(released[0]).toMatch(/^routine:r1:/);
   });
 });
