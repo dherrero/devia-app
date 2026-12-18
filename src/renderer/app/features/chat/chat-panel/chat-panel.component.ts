@@ -604,6 +604,11 @@ export class ChatPanelComponent {
     this.uiTools.requestsFor(this.sessionKey()).find((r) => r.tool === 'request_review') ?? null,
   );
 
+  /** The fixed step panel has steps for this pane: the thread's copy is hidden. */
+  readonly hasLiveSteps = computed(
+    () => (this.uiTools.executionStates()[this.sessionKey()]?.steps.length ?? 0) > 0,
+  );
+
   readonly pendingReviewPaths = computed<readonly string[]>(() => {
     const input = this.pendingReview()?.input as { paths?: string[] } | undefined;
     return Array.isArray(input?.paths) ? input.paths : [];

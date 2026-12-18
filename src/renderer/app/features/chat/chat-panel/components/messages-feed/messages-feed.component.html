@@ -18,9 +18,12 @@
       @if (msg.kind === 'handoff') {
         <ds-handoff-divider [msg]="msg" />
       } @else if (msg.kind === 'todo') {
-        <!-- S-25 F2.1b: the persisted step list. Same card as the live one
-             above the composer, so the thread and the in-flight view agree. -->
-        <ds-ui-todo-card [input]="{ items: msg.todo ?? [] }" />
+        <!-- S-25 F2.1b: the persisted step list. Only drawn when the fixed
+             panel above the composer has no steps (e.g. a reopened session),
+             so the steps are never shown twice. -->
+        @if (!hideTodo()) {
+          <ds-ui-todo-card [input]="{ items: msg.todo ?? [] }" />
+        }
       } @else if (msg.kind === 'plan') {
         <ds-plan-message [msg]="msg" />
       } @else if (isEmptyAssistant(msg)) {
