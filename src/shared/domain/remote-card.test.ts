@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildAskUserCard, buildAssignCard, buildConfirmCard, composeRemoteAnswer } from './remote-card';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, composeRemoteAnswer, isRemoteCardTool, renderOtherAnswer, PLAN_CARD_TEXT_LIMIT } from './remote-card';
 import { buildAssignQuestion } from './cross-agent';
 import { classifyUiDecision } from './ui-tools';
 
@@ -62,5 +62,55 @@ describe('composeRemoteAnswer', () => {
   it('labels each answer when several questions were asked', () => {
     const card = buildAskUserCard({ questions: [{ question: 'uno' }, { header: 'Dos', question: 'dos' }] });
     expect(composeRemoteAnswer(card, ['a', 'b'])).toBe('uno: a\nDos: b');
+  });
+});
+
+describe('buildPlanCard (S-83)', () => {
+  const plan = { title: 'Mi plan', plan: 'Hacer **X**', steps: [{ id: 'step-1', text: 'Uno' }, { id: 'step-2', text: 'Dos' }], risks: 'Ninguno' };
+
+  it('is a remote card tool', () => {
+    expect(isRemoteCardTool('plan_approve')).toBe(true);
+  });
+
+  it('shows title, plan, steps and risks in one step', () => {
+    const card = buildPlanCard(plan);
+    expect(card.tool).toBe('plan_approve');
+    expect(card.steps).toHaveLength(1);
+    const q = card.steps[0]!.question;
+    expect(q).toContain('Mi plan');
+    expect(q).toContain('Hacer **X**');
+    expect(q).toContain('1. Uno');
+    expect(q).toContain('2. Dos');
+    expect(q).toContain('Ninguno');
+  });
+
+  it('offers approve, approve yolo and keep planning with the exact agent results', () => {
+    const [step] = buildPlanCard(plan).steps;
+    expect(step!.options).toHaveLength(3);
+    expect(step!.options.map((o) => classifyUiDecision('plan_approve', o.answer))).toEqual([
+      'approved_and_run',
+      'approved_and_run_yolo',
+      'keep_planning',
+    ]);
+    expect(step!.multiSelect).toBe(false);
+  });
+
+  it('turns typed text into a keep-planning comment', () => {
+    const [step] = buildPlanCard(plan).steps;
+    expect(step!.other).toBe(true);
+    const answer = renderOtherAnswer(step!, 'añade tests');
+    expect(classifyUiDecision('plan_approve', answer)).toBe('keep_planning');
+    expect(answer).toContain('añade tests');
+  });
+
+  it('leaves typed text untouched on other cards', () => {
+    const [step] = buildAskUserCard('¿Hola?').steps;
+    expect(renderOtherAnswer(step!, 'hola')).toBe('hola');
+  });
+
+  it('cuts a very long plan to fit one chat message', () => {
+    const q = buildPlanCard({ title: 't', plan: 'x'.repeat(10000) }).steps[0]!.question;
+    expect(q.length).toBeLessThanOrEqual(PLAN_CARD_TEXT_LIMIT + 200);
+    expect(q).toContain('…');
   });
 });

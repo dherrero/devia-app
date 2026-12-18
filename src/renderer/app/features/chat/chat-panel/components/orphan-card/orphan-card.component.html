@@ -1,6 +1,12 @@
-<ds-question-card [question]="question()"
-                  (answer)="answer.emit($event)"
-                  (freeform)="freeform.emit()" />
+@if (isPlan()) {
+  <ds-ui-plan-card [input]="card().input"
+                   [callId]="card().callId"
+                   (decided)="planDecided.emit($event)" />
+} @else {
+  <ds-question-card [question]="question()"
+                    (answer)="answer.emit($event)"
+                    (freeform)="freeform.emit()" />
+}
 <div class="orphan-foot" role="note">
   <p class="orphan-notice">{{ 'orphan_card.notice' | translate }}</p>
   <button type="button" class="orphan-dismiss" (click)="dismiss.emit()">

@@ -115,6 +115,7 @@ function createMockState() {
       return true;
     }),
     dismissOrphan: vi.fn(),
+    appendPlanMessage: vi.fn(),
     hasResumableSession: vi.fn(() => true),
     storeLastPrompt: vi.fn(),
     retryLastPrompt: vi.fn().mockResolvedValue(true),
@@ -573,6 +574,52 @@ describe('ChatPanelComponent — instanceable via project input (S-13 T-149)', (
     it('onAnswerOrphan answers that card with the chosen option', async () => {
       await comp.onAnswerOrphan('q1', 'yes');
       expect(mockState.answerOrphan.mock.calls[0].slice(0, 3)).toEqual(['/ws/project-a', 'q1', 'yes']);
+    });
+
+    describe('S-81: an orphaned plan', () => {
+      const planCard = {
+        kind: 'pending_card', id: 'orphan-p1', callId: 'p1', tool: 'plan_approve',
+        input: { title: 'My plan', plan: '## Steps' }, question: 'My plan', status: 'open', createdAt: 1,
+      };
+
+      beforeEach(() => {
+        mockState._orphanCards.set(new Map([['/ws/project-a', [planCard]]]));
+        mockState.appendPlanMessage.mockClear();
+        mockState.setRunMode.mockClear();
+        fixture.detectChanges();
+      });
+
+      it('approve_and_run starts ONE apply run with the plan follow-up prompt and records the decision', async () => {
+        await comp.onOrphanPlanDecided('p1', { decision: 'approve_and_run' });
+        const sendSpy = mockApi.sendInstruction as ReturnType<typeof vi.fn>;
+        expect(sendSpy).toHaveBeenCalledOnce();
+        expect(sendSpy.mock.calls[0][1]).toContain('My plan');
+        expect(sendSpy.mock.calls[0][3]).toBe('apply');
+        expect(mockState.setRunMode).toHaveBeenCalledWith('/ws/project-a', 'apply');
+        expect(mockState.appendPlanMessage).toHaveBeenCalledWith('/ws/project-a', expect.objectContaining({ title: 'My plan', decision: 'approve_and_run' }));
+      });
+
+      it('approve_and_run_yolo runs in apply-yolo', async () => {
+        await comp.onOrphanPlanDecided('p1', { decision: 'approve_and_run_yolo' });
+        expect((mockApi.sendInstruction as ReturnType<typeof vi.fn>).mock.calls[0][3]).toBe('apply-yolo');
+      });
+
+      it('keep_planning resumes the session in the current (plan) mode with the comment', async () => {
+        await comp.onOrphanPlanDecided('p1', { decision: 'keep_planning', comment: 'add tests' });
+        const sendSpy = mockApi.sendInstruction as ReturnType<typeof vi.fn>;
+        expect(sendSpy).toHaveBeenCalledOnce();
+        expect(sendSpy.mock.calls[0][1]).toContain('add tests');
+        expect(mockState.setRunMode).not.toHaveBeenCalled();
+      });
+
+      it('a failed follow-up reopens the card instead of losing the decision', async () => {
+        (mockApi.sendInstruction as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+        mockState.answerOrphan.mockImplementationOnce(async (_k: string, _id: string, _a: string, send: (t: string, d: string) => Promise<unknown>) => {
+          try { await send('x', 'y'); return true; } catch { return false; }
+        });
+        await comp.onOrphanPlanDecided('p1', { decision: 'approve_and_run' });
+        expect(mockState.answerOrphan).toHaveBeenCalledOnce();
+      });
     });
 
     it('onDismissOrphan discards the card without sending anything', () => {

@@ -170,6 +170,8 @@ export const IPC = {
   questionAnswer:  'question:answer',
   // S-77: a card shown on the desktop AND in the chat was answered from the chat.
   cardAnswered:    'card:answered',
+  // S-81: an orphaned card (its run ended) was answered on the desktop; the chat closes its copy.
+  cardOrphanAnswered: 'card:orphan-answered',
 
   // devia-ui interface tools (S-25). One generic pair for every tool; the
   // question card keeps its own channels above for back-compat.
@@ -337,6 +339,11 @@ export const IPC = {
   updateCheck:   'update:check',
   updateInstall: 'update:install',
   updateStatus:  'update:status',
+
+  // Claude login renewal (S-80): one `claude auth login` at a time, URL out, pasted code back.
+  claudeLoginStart:  'claude-login:start',
+  claudeLoginSubmit: 'claude-login:submit',
+  claudeLoginCancel: 'claude-login:cancel',
 } as const;
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];

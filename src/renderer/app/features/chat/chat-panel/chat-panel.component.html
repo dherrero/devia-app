@@ -37,6 +37,7 @@
                         [orphanProject]="sessionKey()"
                         [orphanResumable]="orphansResumable()"
                         (answerOrphan)="onAnswerOrphan($event.callId, $event.answer)"
+                        (planDecidedOrphan)="onOrphanPlanDecided($event.callId, $event.result)"
                         (dismissOrphan)="onDismissOrphan($event)"
                         (loadOlder)="onLoadOlder($event)"
                         (answer)="onAnswerQuestion($event)"

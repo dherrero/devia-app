@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ButtonComponent } from '@devia/ui';
+import { firstValueFrom } from 'rxjs';
+import { ButtonComponent, DialogService } from '@devia/ui';
 import type { ErrorAction, UserFacingError } from '../../../../../../../shared/domain/user-facing-error';
 import { agentErrorText } from '../../../../../core/utils/agent-error-text';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 import { KeyboardShortcutsService } from '../../../../../core/layout/keyboard-shortcuts.service';
 import { ToastService } from '../../../../../core/services/toast.service';
+import { ClaudeLoginDialogComponent, type ClaudeLoginDialogResult } from '../claude-login-dialog/claude-login-dialog.component';
 
 function destinationKey(action: ErrorAction): string {
   switch (action.kind) {
@@ -39,6 +41,7 @@ export class AgentErrorCardComponent {
   private readonly api = inject(ElectronApiService);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(DialogService);
 
   readonly text = computed(() => agentErrorText(this.translate, this.error()));
   /** One button per destination: `login` and `open_settings › execution` open the
@@ -64,8 +67,14 @@ export class AgentErrorCardComponent {
       case 'open_settings':
         this.shortcuts.openSettings(action.section);
         return;
-      case 'pick_model':
       case 'login':
+        if (action.agentId === 'claude' && this.error().code === 'login_expired') {
+          await this.renewClaudeLogin();
+          return;
+        }
+        this.shortcuts.openSettings('execution');
+        return;
+      case 'pick_model':
         this.shortcuts.openSettings('execution');
         return;
       case 'retry':
@@ -78,6 +87,12 @@ export class AgentErrorCardComponent {
         await this.copy();
         return;
     }
+  }
+
+  private async renewClaudeLogin(): Promise<void> {
+    const ref = this.dialog.open<ClaudeLoginDialogResult>(ClaudeLoginDialogComponent);
+    const result = await firstValueFrom(ref.closed, { defaultValue: undefined });
+    if ((result as unknown) === 'done') this.retry.emit();
   }
 
   async copy(): Promise<void> {

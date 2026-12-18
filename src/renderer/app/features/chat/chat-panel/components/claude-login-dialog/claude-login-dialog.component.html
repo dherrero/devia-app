@@ -1,0 +1,50 @@
+<div class="cl-modal" role="dialog" aria-modal="true" aria-labelledby="cl-title">
+  <header class="cl-head">
+    <span class="cl-icon-badge" aria-hidden="true">
+      <dv-icon [icon]="LucideKeyRound" size="sm" />
+    </span>
+    <h2 class="cl-title" id="cl-title">{{ 'claude_login.title' | translate }}</h2>
+    <dv-button variant="secondary" size="sm" iconOnly [ariaLabel]="'claude_login.cancel' | translate" (clicked)="cancel()">
+      <dv-icon [icon]="LucideX" size="sm" />
+    </dv-button>
+  </header>
+
+  <section class="cl-body">
+    @switch (state()) {
+      @case ('starting') {
+        <p class="cl-hint">{{ 'claude_login.starting' | translate }}</p>
+      }
+      @case ('error') {
+        <p class="cl-error" role="alert">{{ errorKey()! | translate }}</p>
+      }
+      @default {
+        <p class="cl-hint">{{ 'claude_login.step_open' | translate }}</p>
+        <div class="cl-url-row">
+          <a class="cl-link" [href]="url()" target="_blank" rel="noopener">{{ url() }}</a>
+          <dv-button variant="secondary" size="sm" (clicked)="copyUrl()">{{ 'claude_login.copy' | translate }}</dv-button>
+        </div>
+        <p class="cl-hint">{{ 'claude_login.step_code' | translate }}</p>
+        <dv-input
+          [ngModel]="code()"
+          (ngModelChange)="onCodeChange($event)"
+          [placeholder]="'claude_login.code_placeholder' | translate"
+          [disabled]="state() === 'verifying'"
+          [spellcheck]="false"
+          autocomplete="off"
+          [ariaLabel]="'claude_login.code_label' | translate"
+          (keydown.enter)="submit()" />
+      }
+    }
+  </section>
+
+  <footer class="cl-footer">
+    <dv-button variant="ghost" size="sm" shape="pill" (clicked)="cancel()">{{ 'claude_login.cancel' | translate }}</dv-button>
+    @if (state() === 'error') {
+      <dv-button size="sm" shape="pill" (clicked)="retry()">{{ 'claude_login.try_again' | translate }}</dv-button>
+    } @else {
+      <dv-button size="sm" shape="pill" [disabled]="!canSend()" [loading]="state() === 'verifying'" (clicked)="submit()">
+        {{ 'claude_login.send' | translate }}
+      </dv-button>
+    }
+  </footer>
+</div>

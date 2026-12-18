@@ -418,6 +418,19 @@ export class TelegramClient {
   }
 
   /**
+   * Remove a message (used for a pasted login code). Best effort: Telegram refuses
+   * some deletes (old messages, no rights), so this reports false instead of throwing.
+   */
+  async deleteMessage(chatId: number | string, messageId: number): Promise<boolean> {
+    try {
+      await this.call('deleteMessage', { chat_id: chatId, message_id: messageId });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Upload one file. `as` picks the Bot API method (`sendDocument` by default).
    * The caption is truncated to `MAX_CAPTION_CHARS` and tried as Markdown
    * first, falling back to plain text on a 400 like `sendMessage`. A photo that

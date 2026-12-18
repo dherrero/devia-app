@@ -187,6 +187,38 @@ describe('TelegramClient', () => {
     await expect(client.editMessageText(5, 11, 'x', [[{ text: 'a', callback_data: 'a:0' }]])).resolves.toBeUndefined();
   });
 
+  it('deleteMessage posts chat_id and message_id and returns true', async () => {
+    const log: Call[] = [];
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch(() => ({ json: { ok: true, result: true } }), log),
+    });
+    await expect(client.deleteMessage(5, 11)).resolves.toBe(true);
+    expect(log[0]?.url.endsWith('/deleteMessage')).toBe(true);
+    expect(log[0]?.body).toEqual({ chat_id: 5, message_id: 11 });
+  });
+
+  it('deleteMessage returns false when the API refuses', async () => {
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: fakeFetch(() => ({
+        status: 400,
+        json: { ok: false, error_code: 400, description: "Bad Request: message can't be deleted" },
+      })),
+    });
+    await expect(client.deleteMessage(5, 11)).resolves.toBe(false);
+  });
+
+  it('deleteMessage returns false on a network error', async () => {
+    const client = new TelegramClient({
+      token: 't',
+      fetchImpl: async () => {
+        throw new Error('offline');
+      },
+    });
+    await expect(client.deleteMessage(5, 11)).resolves.toBe(false);
+  });
+
   it('wraps a non-JSON response in TelegramApiError', async () => {
     const client = new TelegramClient({
       token: 't',

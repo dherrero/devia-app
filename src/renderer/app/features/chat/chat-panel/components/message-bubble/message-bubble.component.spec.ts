@@ -650,6 +650,30 @@ describe('MessageBubbleComponent — pure computeds', () => {
     expect(group.hasInFlight).toBe(true);
   });
 
+  it('tool_group hasInFlight is true only for the group holding the last in-flight tool', () => {
+    const tcs = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((id) => makeTool(id, 'Bash')); // no results
+    fixture.componentRef.setInput('msg', makeAssistant({
+      streaming: true,
+      toolCalls: tcs,
+      contentBlocks: [
+        { kind: 'tool_ref', toolCallId: 'a1' },
+        { kind: 'tool_ref', toolCallId: 'a2' },
+        { kind: 'tool_ref', toolCallId: 'a3' },
+        { kind: 'text', text: 'between' },
+        { kind: 'tool_ref', toolCallId: 'b1' },
+        { kind: 'tool_ref', toolCallId: 'b2' },
+        { kind: 'tool_ref', toolCallId: 'b3' },
+      ],
+    }));
+    fixture.detectChanges();
+    const groups = expectPresent(assistantTurn().displayBlocks()).filter(
+      (b) => b.kind === 'tool_group',
+    ) as { kind: 'tool_group'; hasInFlight: boolean }[];
+    expect(groups).toHaveLength(2);
+    expect(groups[0].hasInFlight).toBe(false);
+    expect(groups[1].hasInFlight).toBe(true);
+  });
+
   it('tool_group hasInFlight is false after streaming ends even if a result is missing', () => {
     const tc1 = makeTool('t1', 'Read', 'done');
     const tc2 = makeTool('t2', 'Edit', 'done');

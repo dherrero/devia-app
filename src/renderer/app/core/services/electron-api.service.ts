@@ -204,6 +204,9 @@ export class ElectronApiService {
   // AskUserQuestion multi-turn protocol (TS-CLI-05)
   onQuestionAsk    = this.api.onQuestionAsk.bind(this.api);
   onCardAnswered   = this.api.onCardAnswered.bind(this.api);
+  cardOrphanAnswered(project: string, callId: string) {
+    return this.api.cardOrphanAnswered(project, callId);
+  }
   questionAnswer(project: string, toolUseId: string, answer: string) {
     return this.api.questionAnswer(project, toolUseId, answer);
   }
@@ -484,6 +487,11 @@ export class ElectronApiService {
   onUpdateStatus(cb: Parameters<typeof this.api.update.onStatus>[0]) {
     this.api.update.onStatus(cb);
   }
+
+  // Claude login renewal (S-80). Thin pass-through to bridge.claudeLogin.*.
+  claudeLoginStart() { return this.api.claudeLogin.start(); }
+  claudeLoginSubmit(code: string, sessionId: string) { return this.api.claudeLogin.submit(code, sessionId); }
+  claudeLoginCancel(sessionId: string) { return this.api.claudeLogin.cancel(sessionId); }
 
   // Code graph (S-44). `project` is the workspace-relative key.
   codeGraphStatus(project: string) { return this.api.codeGraphStatus(project); }
