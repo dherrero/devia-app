@@ -501,6 +501,28 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   void crossAgent.refreshAgents();
   setInterval(() => void crossAgent.refreshAgents(), 60_000).unref();
 
+  // S-86: scheduled and recurring AI runs. Drives the same runner as the chat
+  // (through the run gateway) and the kanban (through the sdd board access). Built
+  // before the array so the workspace can tell it about moved/trashed projects.
+  const routinesBuilt = buildRoutinesFeature({
+    deviaDir: () => config.deviaDir(),
+    board: sddBuilt.boardAccess,
+    gateway: {
+      resetSession: (project) => runGateway.resetSession(project),
+      submit: (project, text, opts) => runGateway.submit(project, text, opts),
+      isRunning: (project) => registry.isRunning(project),
+      stop: (project) => runGateway.stop(project),
+      subscribe: (listener) => runGateway.subscribe(listener),
+    },
+    validateProject: (project) => {
+      try {
+        return fs.existsSync(resolveInsideWorkspace(config, project).abs);
+      } catch {
+        return false;
+      }
+    },
+  });
+
   const features: Feature[] = [
     // S-25 F3.3: read-only catalog + the confirm grants the settings panel manages.
     uiToolsBuilt.feature,
@@ -509,6 +531,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       config, tech,
       projects: registry, sessions: sessionStore, pinned: pinnedStore, state: stateStore,
       sddPurger: sddBuilt.purger,
+      routines: routinesBuilt.lifecycle,
       configChanges,
     }),
     cliAdapters.feature,
@@ -662,26 +685,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildCloneFeature({ config }),
     buildVoiceFeature(),
     buildPinnedProjectsFeature({ registry, state: stateStore, tech, store: pinnedStore }),
-    // S-86: scheduled and recurring AI runs. Drives the same runner as the chat
-    // (through the run gateway) and the kanban (through the sdd board access).
-    buildRoutinesFeature({
-      deviaDir: () => config.deviaDir(),
-      board: sddBuilt.boardAccess,
-      gateway: {
-        resetSession: (project) => runGateway.resetSession(project),
-        submit: (project, text, opts) => runGateway.submit(project, text, opts),
-        isRunning: (project) => registry.isRunning(project),
-        stop: (project) => runGateway.stop(project),
-        subscribe: (listener) => runGateway.subscribe(listener),
-      },
-      validateProject: (project) => {
-        try {
-          return fs.existsSync(resolveInsideWorkspace(config, project).abs);
-        } catch {
-          return false;
-        }
-      },
-    }),
+    // S-86: scheduled and recurring AI runs (built above the array).
+    routinesBuilt.feature,
     // E-DSK-14: Telegram remote control.
     telegramBuilt.feature,
   ];

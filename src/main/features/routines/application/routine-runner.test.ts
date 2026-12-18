@@ -8,6 +8,8 @@ import { RoutineRunner, type RoutineRunPort } from './routine-runner';
 class MemStore implements RoutineStore {
   routines: Routine[] = [];
   runs: RoutineRun[] = [];
+  renameProject(): number { return 0; }
+  deleteProject(): number { return 0; }
   listRoutines() { return this.routines.map((r) => ({ ...r })); }
   saveRoutine(r: Routine) {
     const i = this.routines.findIndex((x) => x.id === r.id);

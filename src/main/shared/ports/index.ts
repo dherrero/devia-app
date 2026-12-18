@@ -12,6 +12,7 @@ export type { GitInspector } from './git-inspector.port';
 export type { SkillListReader } from './skill-list-reader.port';
 export type { SnapshotCapturer } from './snapshot-capturer.port';
 export type { SddProjectPurger } from './sdd-project-purger.port';
+export type { RoutineProjectLifecycle } from './routine-project-lifecycle.port';
 export type { ReviewReceiptSink } from './review-receipt.port';
 export type {
   ActiveContextReader,

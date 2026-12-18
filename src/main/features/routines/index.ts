@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import type { Feature, FeatureContext } from '../../shared/feature';
+import type { RoutineProjectLifecycle } from '../../shared/ports';
 import type { Routine, RoutineRun } from '../../../shared/domain/routine';
 import type { KanbanColumn, KanbanTask } from '../../../shared/domain/kanban';
 import type { BoardPort, CycleTask } from './domain/board-cycle';
@@ -7,6 +8,7 @@ import type { RoutineStore } from './domain/ports';
 import { FsRoutineStore } from './infrastructure/fs-routine-store';
 import { RoutineRunner, type RoutineRunPort } from './application/routine-runner';
 import { RoutineScheduler } from './application/routine-scheduler';
+import { createRoutineLifecycle } from './application/project-lifecycle';
 import { createRoutinesHandlers, registerRoutinesIpc } from './ipc/routines.ipc';
 
 export type { BoardPort, CycleTask } from './domain/board-cycle';
@@ -36,19 +38,33 @@ class NotifyingStore implements RoutineStore {
   deleteRoutine(id: string): void { this.inner.deleteRoutine(id); this.onChange(); }
   listRuns(id: string): RoutineRun[] { return this.inner.listRuns(id); }
   saveRun(run: RoutineRun): void { this.inner.saveRun(run); this.onChange(); }
+  renameProject(from: string, to: string): number { return this.inner.renameProject(from, to); }
+  deleteProject(rel: string): number { return this.inner.deleteProject(rel); }
 }
 
-export function buildRoutinesFeature(deps: RoutinesDeps): Feature {
-  let scheduler: RoutineScheduler | null = null;
+export interface RoutinesBuilt {
+  readonly feature: Feature;
+  /** Told by the workspace when a project moves or is trashed (consumed by workspace). */
+  readonly lifecycle: RoutineProjectLifecycle;
+}
 
-  return {
+export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
+  let scheduler: RoutineScheduler | null = null;
+  let notify: () => void = () => undefined; // bound in register(), when the window plumbing exists
+  let store: RoutineStore | null = null;
+  // Created on first use: the lifecycle can be asked before register() runs.
+  const getStore = (): RoutineStore =>
+    (store ??= new NotifyingStore(
+      new FsRoutineStore(path.join(deps.deviaDir(), 'routines.json')),
+      () => notify(),
+    ));
+  const lifecycle = createRoutineLifecycle(getStore, () => notify());
+
+  const feature: Feature = {
     id: 'routines',
     register(ctx: FeatureContext) {
-      const notify = (): void => ctx.send('routines:changed', { at: Date.now() });
-      const store = new NotifyingStore(
-        new FsRoutineStore(path.join(deps.deviaDir(), 'routines.json')),
-        notify,
-      );
+      notify = (): void => ctx.send('routines:changed', { at: Date.now() });
+      const store = getStore();
       const board: BoardPort = {
         listSpecTasks: (project, specId): CycleTask[] =>
           deps.board.specTasks(project, specId).map((t) => ({
@@ -81,4 +97,6 @@ export function buildRoutinesFeature(deps: RoutinesDeps): Feature {
       scheduler?.stop();
     },
   };
+
+  return { feature, lifecycle };
 }

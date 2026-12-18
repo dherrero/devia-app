@@ -85,4 +85,28 @@ describe('FsRoutineStore', () => {
     new FsRoutineStore(file).saveRoutine(routine('a'));
     expect(fs.readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([]);
   });
+
+  it('renameProject rewrites a project and its descendants, not look-alikes', () => {
+    const s = new FsRoutineStore(file);
+    s.saveRoutine({ ...routine('a'), project: 'work/app' });
+    s.saveRoutine({ ...routine('b'), project: 'work/app/sub' });
+    s.saveRoutine({ ...routine('c'), project: 'work/app2' });
+    expect(s.renameProject('work/app', 'moved/app')).toBe(2);
+    const by = Object.fromEntries(new FsRoutineStore(file).listRoutines().map((r) => [r.id, r.project]));
+    expect(by).toEqual({ a: 'moved/app', b: 'moved/app/sub', c: 'work/app2' });
+  });
+
+  it('deleteProject removes the routines and runs of a project and descendants only', () => {
+    const s = new FsRoutineStore(file);
+    s.saveRoutine({ ...routine('a'), project: 'work/app' });
+    s.saveRoutine({ ...routine('b'), project: 'work/app/sub' });
+    s.saveRoutine({ ...routine('c'), project: 'work/app2' });
+    s.saveRun(run('r1', 'a', 1));
+    s.saveRun(run('r2', 'c', 2));
+    expect(s.deleteProject('work/app')).toBe(2);
+    expect(s.listRoutines().map((r) => r.id)).toEqual(['c']);
+    expect(s.listRuns('a')).toEqual([]);
+    expect(s.listRuns('c')).toHaveLength(1);
+    expect(s.deleteProject('nothing')).toBe(0);
+  });
 });

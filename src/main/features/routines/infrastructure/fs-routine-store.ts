@@ -29,6 +29,11 @@ function writeAtomic(file: string, data: string): void {
   fs.renameSync(tmp, file);
 }
 
+/** `project` is `root` itself or lives under it (`root/…`); `ab` is not under `a`. */
+function isUnder(project: string, root: string): boolean {
+  return project === root || project.startsWith(root + '/');
+}
+
 /** Routines and their run history in one JSON document, flushed on every mutation. */
 export class FsRoutineStore implements RoutineStore {
   private doc: Doc;
@@ -67,6 +72,26 @@ export class FsRoutineStore implements RoutineStore {
     else this.doc.runs.push({ ...run });
     this.trim(run.routineId);
     this.flush();
+  }
+
+  renameProject(from: string, to: string): number {
+    let changed = 0;
+    this.doc.routines = this.doc.routines.map((r) => {
+      if (!isUnder(r.project, from)) return r;
+      changed++;
+      return { ...r, project: to + r.project.slice(from.length) };
+    });
+    if (changed > 0) this.flush();
+    return changed;
+  }
+
+  deleteProject(rel: string): number {
+    const gone = new Set(this.doc.routines.filter((r) => isUnder(r.project, rel)).map((r) => r.id));
+    if (gone.size === 0) return 0;
+    this.doc.routines = this.doc.routines.filter((r) => !gone.has(r.id));
+    this.doc.runs = this.doc.runs.filter((r) => !gone.has(r.routineId));
+    this.flush();
+    return gone.size;
   }
 
   private trim(routineId: string): void {
