@@ -4,6 +4,7 @@ import type { RoutineProjectLifecycle, RoutineSessions, RoutineWorktrees } from 
 import type { Routine, RoutineRun } from '../../../shared/domain/routine';
 import type { KanbanColumn, KanbanTask } from '../../../shared/domain/kanban';
 import type { BoardPort, CycleTask } from './domain/board-cycle';
+import type { RoutineGit } from './domain/git-ports';
 import type { RoutineStore } from './domain/ports';
 import { FsRoutineStore } from './infrastructure/fs-routine-store';
 import { RoutineRunner, type RoutineRunPort } from './application/routine-runner';
@@ -13,6 +14,7 @@ import { createRoutinesHandlers, registerRoutinesIpc } from './ipc/routines.ipc'
 
 export type { BoardPort, CycleTask } from './domain/board-cycle';
 export type { RoutineRunPort } from './application/routine-runner';
+export { createCliRoutineGit } from './infrastructure/cli-routine-git';
 
 /** What the routines feature needs from the kanban, expressed without importing that feature. */
 export interface RoutinesBoardSource {
@@ -28,6 +30,7 @@ export interface RoutinesDeps {
   gateway: RoutineRunPort;
   sessions: RoutineSessions;
   worktrees: RoutineWorktrees;
+  git: RoutineGit;
   /** True when the workspace-relative project exists inside the workspace. */
   validateProject(project: string): boolean;
 }
@@ -88,6 +91,7 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
         gateway: deps.gateway,
         sessions: deps.sessions,
         worktrees: deps.worktrees,
+        git: deps.git,
         events: {
           started: (e) => ctx.send('routines:run-started', e),
           ended: (e) => ctx.send('routines:run-ended', e),

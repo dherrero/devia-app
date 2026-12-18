@@ -90,6 +90,14 @@ describe('routines handlers', () => {
     expect('isolate' in off).toBe(false);
   });
 
+  it('save stores openPr only together with isolate, and rejects openPr without the worktree option', () => {
+    expect(setup().handlers.save(input({ isolate: true, openPr: true }))).toMatchObject({ isolate: true, openPr: true });
+    expect(() => setup().handlers.save(input({ openPr: true }))).toThrow(/worktree option/);
+    expect(() => setup().handlers.save(input({ isolate: false, openPr: true }))).toThrow(/worktree option/);
+    const plain = setup().handlers.save(input({ isolate: true }));
+    expect('openPr' in plain).toBe(false);
+  });
+
   it('save with a paused routine leaves no next run', () => {
     const { handlers } = setup();
     expect(handlers.save(input({ enabled: false })).nextRunAt).toBeNull();

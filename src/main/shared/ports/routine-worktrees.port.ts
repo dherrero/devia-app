@@ -1,6 +1,6 @@
 /** Where an isolated routine run lives (S-86). */
 export type PreparedWorktree =
-  | { ok: true; workdir: string; branch: string }
+  | { ok: true; workdir: string; branch: string; /** HEAD the worktree started from. */ baseSha?: string }
   | { ok: false; reason: string };
 
 export interface FinishedWorktree {

@@ -1094,7 +1094,9 @@
       "cancel": "Abbrechen",
       "save": "Speichern",
       "isolate": "In einem eigenen Git-Worktree ausführen",
-      "isolate_hint": "Empfohlen für Routinen, die Code ändern, damit sie nicht mit dir oder anderen Routinen kollidieren. Deaktiviere es für Routinen, die nur lesen oder prüfen (z. B. PRs)."
+      "isolate_hint": "Empfohlen für Routinen, die Code ändern, damit sie nicht mit dir oder anderen Routinen kollidieren. Deaktiviere es für Routinen, die nur lesen oder prüfen (z. B. PRs).",
+      "open_pr": "Beim Abschluss einen PR öffnen und das Worktree aufräumen",
+      "open_pr_hint": "Wird im Code erledigt: Commit, Push und gh pr create, danach wird das Worktree entfernt. Lehnt ein Git-Hook den Commit ab, wird die Sitzung der Routine automatisch gebeten zu prüfen, was fehlgeschlagen ist (bis zu zweimal). Benötigt die angemeldete gh-CLI und ein GitHub-Origin. Schlägt etwas fehl, bleiben Worktree und Branch erhalten."
     },
     "no_project": "Wähle ein Projekt, um seine Routinen zu sehen und anzulegen.",
     "empty_title": "Keine Routinen in diesem Projekt",
@@ -1104,6 +1106,8 @@
     "session_badge": "Sitzung der Routine {{name}}",
     "session_running": "Diese Routine läuft noch",
     "isolate_chip": "Worktree",
-    "run_branch": "Branch"
+    "run_branch": "Branch",
+    "run_pr": "Pull Request",
+    "pr_chip": "öffnet PR"
   }
 }

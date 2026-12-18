@@ -53,6 +53,10 @@ export function createRoutinesHandlers(deps: RoutinesIpcDeps): RoutinesHandlers 
         throw new Error(`The spec ${input.action.specId} does not exist in this project.`);
       }
 
+      if (input.openPr === true && input.isolate !== true) {
+        throw new Error('Opening a pull request needs the worktree option.');
+      }
+
       const existing = input.id ? find(input.id) : undefined;
       if (input.id && !existing) throw new Error(`Unknown routine: ${input.id}`);
 
@@ -69,6 +73,7 @@ export function createRoutinesHandlers(deps: RoutinesIpcDeps): RoutinesHandlers 
         ...(input.agentId ? { agentId: input.agentId } : {}),
         // Stored only when asked for: absent keeps meaning "the project checkout" for older routines.
         ...(input.isolate === true ? { isolate: true } : {}),
+        ...(input.isolate === true && input.openPr === true ? { openPr: true } : {}),
         enabled: input.enabled,
         createdAt: existing?.createdAt ?? at,
         nextRunAt,

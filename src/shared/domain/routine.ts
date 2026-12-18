@@ -27,6 +27,11 @@ export interface Routine {
    * Absent = the project checkout (what routines saved before this option did).
    */
   isolate?: boolean;
+  /**
+   * With `isolate`: when the run finishes, commit, push and open a PR in code, then remove the
+   * worktree. Never set without `isolate`.
+   */
+  openPr?: boolean;
   enabled: boolean;
   createdAt: number;
   nextRunAt: number | null;
@@ -56,6 +61,8 @@ export interface RoutineRun {
   note?: string;
   /** Branch that holds the run's work when its worktree was kept. */
   branch?: string;
+  /** The pull request the run opened (routines with `openPr`). */
+  prUrl?: string;
 }
 
 /** Identity a routine run lives under (registry record, queue, events), apart from the project's own. */
@@ -78,6 +85,8 @@ export const MAX_TURNS = 30;
 /** Wall-clock budget of one run. */
 export const MAX_RUN_MS = 4 * 3600_000;
 export const MAX_RUNS_PER_ROUTINE = 50;
+/** Automatic repair turns a failing commit/push hook may trigger before the run gives up. */
+export const MAX_REPAIR_ROUNDS = 2;
 
 /** What the renderer sends to create or edit a routine; the main process fills the rest. */
 export interface RoutineSaveInput {
@@ -88,6 +97,7 @@ export interface RoutineSaveInput {
   action: RoutineAction;
   agentId?: string;
   isolate?: boolean;
+  openPr?: boolean;
   enabled: boolean;
 }
 

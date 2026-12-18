@@ -1094,7 +1094,9 @@
       "cancel": "Cancel·la",
       "save": "Desa",
       "isolate": "Executa en el seu propi worktree de git",
-      "isolate_hint": "Recomanat per a rutines que canvien codi, perquè no col·lisionin amb tu ni amb altres rutines. Desmarca'l en les que només llegeixen o revisen (per exemple, PRs)."
+      "isolate_hint": "Recomanat per a rutines que canvien codi, perquè no col·lisionin amb tu ni amb altres rutines. Desmarca'l en les que només llegeixen o revisen (per exemple, PRs).",
+      "open_pr": "Obre un PR en acabar i neteja el worktree",
+      "open_pr_hint": "Es fa en codi: commit, push i gh pr create, i després s'elimina el worktree. Si un hook de git rebutja el commit, a la sessió de la rutina se li demana automàticament que revisi què ha fallat (fins a dues vegades). Cal el CLI gh amb sessió iniciada i un origin de GitHub. Si alguna cosa falla, el worktree i la seva branca es conserven."
     },
     "no_project": "Selecciona un projecte per veure'n i crear-ne les rutines.",
     "empty_title": "Aquest projecte no té rutines",
@@ -1104,6 +1106,8 @@
     "session_badge": "Sessió de la rutina {{name}}",
     "session_running": "Aquesta rutina encara s'està executant",
     "isolate_chip": "worktree",
-    "run_branch": "Branca"
+    "run_branch": "Branca",
+    "run_pr": "Pull request",
+    "pr_chip": "obre PR"
   }
 }

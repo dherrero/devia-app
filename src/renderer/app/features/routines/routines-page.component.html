@@ -28,6 +28,7 @@
           <span class="rp-item__meta">
             {{ scheduleSummary(r.schedule) }}
             @if (r.isolate) { · <span data-testid="rp-isolate-chip">{{ 'routines.isolate_chip' | translate }}</span> }
+            @if (r.openPr) { · <span data-testid="rp-pr-chip">{{ 'routines.pr_chip' | translate }}</span> }
           </span>
           <span class="rp-item__meta">
             {{ 'routines.next_run' | translate }}: {{ r.enabled ? formatDate(r.nextRunAt) : ('routines.paused' | translate) }}
@@ -53,6 +54,7 @@
         <p class="rp-meta">
           {{ r.project }} · {{ scheduleSummary(r.schedule) }}
           @if (r.isolate) { · <span data-testid="rp-detail-isolate">{{ 'routines.isolate_chip' | translate }}</span> }
+          @if (r.openPr) { · <span data-testid="rp-detail-pr">{{ 'routines.pr_chip' | translate }}</span> }
         </p>
         <p class="rp-meta">
           {{ 'routines.action' | translate }}:
@@ -74,6 +76,9 @@
                 <span class="rp-chip rp-chip--{{ run.status }}">{{ 'routines.status.' + run.status | translate }}</span>
                 <span>{{ formatDate(run.startedAt) }}</span>
                 <span class="rp-meta">{{ 'routines.trigger.' + run.trigger | translate }} · {{ run.turns }} {{ 'routines.turns' | translate }}</span>
+                @if (isHttpsUrl(run.prUrl)) {
+                  <a class="rp-meta rp-link" data-testid="rp-run-pr" [href]="run.prUrl" target="_blank" rel="noopener noreferrer">{{ 'routines.run_pr' | translate }}</a>
+                }
                 @if (run.branch) { <span class="rp-meta" data-testid="rp-run-branch">{{ 'routines.run_branch' | translate }}: {{ run.branch }}</span> }
                 @if (run.note) { <span class="rp-meta">{{ run.note }}</span> }
               </li>

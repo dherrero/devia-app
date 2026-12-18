@@ -39,7 +39,7 @@ export function createRoutineWorktrees(deps: RoutineWorktreesDeps): RoutineWorkt
       }
       const head = deps.git.run(ref.worktreeDir, ['rev-parse', 'HEAD']);
       if (head.ok) baseShas.set(sessionId, head.stdout);
-      return { ok: true, workdir: ref.worktreeDir, branch: ref.branch };
+      return { ok: true, workdir: ref.worktreeDir, branch: ref.branch, ...(head.ok && { baseSha: head.stdout }) };
     },
 
     finish(project, sessionId, ctx): FinishedWorktree {

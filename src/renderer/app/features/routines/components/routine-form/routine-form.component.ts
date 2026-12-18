@@ -56,6 +56,8 @@ export class RoutineFormComponent {
   readonly enabled = signal(true);
   /** Run in its own git worktree. New routines default to it; routines saved before the option keep running in the checkout. */
   readonly isolate = signal(true);
+  /** With the worktree: open a PR and remove the worktree when the run finishes (done in code). */
+  readonly openPr = signal(false);
   readonly yoloAck = signal(false);
 
   readonly specs = signal<Array<{ id: string; title: string }>>([]);
@@ -138,12 +140,14 @@ export class RoutineFormComponent {
       this.agentId.set('');
       this.enabled.set(true);
       this.isolate.set(true);
+      this.openPr.set(false);
       return;
     }
     this.name.set(r.name);
     this.agentId.set(r.agentId ?? '');
     this.enabled.set(r.enabled);
     this.isolate.set(r.isolate === true);
+    this.openPr.set(r.isolate === true && r.openPr === true);
     this.actionKind.set(r.action.kind);
     if (r.action.kind === 'prompt') this.promptText.set(r.action.text);
     else this.specId.set(r.action.specId);
@@ -154,6 +158,12 @@ export class RoutineFormComponent {
     if (s.kind === 'interval') this.everyHours.set(s.everyHours);
     if (s.kind === 'cron') this.cron.set(s.expr);
     if (s.kind === 'once') this.onceAt.set(toLocalInput(s.at));
+  }
+
+  /** Unchecking the worktree also clears "open a PR": it only makes sense inside a worktree. */
+  setIsolate(on: boolean): void {
+    this.isolate.set(on);
+    if (!on) this.openPr.set(false);
   }
 
   toggleDay(day: number): void {
@@ -194,6 +204,7 @@ export class RoutineFormComponent {
       action,
       ...(this.agentId() ? { agentId: this.agentId() } : {}),
       isolate: this.isolate(),
+      ...(this.isolate() && this.openPr() ? { openPr: true } : {}),
       enabled: this.enabled(),
     };
     try {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  MAX_REPAIR_ROUNDS,
   MAX_RUN_MS,
   MAX_TURNS,
   type Routine,
@@ -21,7 +22,9 @@ import {
   type BoardPort,
 } from '../domain/board-cycle';
 import type { RoutineSessions, RoutineWorktrees } from '../../../shared/ports';
+import type { RoutineGit } from '../domain/git-ports';
 import type { RoutineStore } from '../domain/ports';
+import { buildRepairPrompt, describeFailure, finalizeWorktree } from './worktree-finalizer';
 import type { RoutineExecutor } from './routine-scheduler';
 
 /**
@@ -62,6 +65,8 @@ export interface RoutineRunnerDeps {
   sessions: RoutineSessions;
   /** Needed only by routines with `isolate: true`; without it such a routine cannot start. */
   worktrees?: RoutineWorktrees;
+  /** Needed only by routines with `openPr`. */
+  git?: RoutineGit;
   events?: RoutineRunEvents;
   now?: () => number;
   newId?: () => string;
@@ -122,6 +127,10 @@ export class RoutineRunner implements RoutineExecutor {
     // project, or another routine, never blocks a run: each has its own identity.
     if (this.activeRoutines.has(routine.id)) return end('skipped', 'busy');
 
+    // `openPr` is only meaningful on an isolated routine, and it needs the git/gh adapter.
+    const openPr = routine.isolate === true && routine.openPr === true;
+    if (openPr && !this.deps.git) return end('failed', 'Opening a pull request is not available.');
+
     const action = routine.action;
     let first: ReturnType<typeof validateStart> | null = null;
     if (action.kind === 'kanban') {
@@ -132,14 +141,18 @@ export class RoutineRunner implements RoutineExecutor {
     // An isolated routine gets its worktree BEFORE anything else exists for the run, so a failure
     // here leaves no session, no events and no registry record behind. It never falls back to
     // the project checkout: isolation was the point.
-    let worktree: { workdir: string; branch: string } | null = null;
+    let worktree: { workdir: string; branch: string; baseSha?: string } | null = null;
     if (routine.isolate === true) {
       const prepared = this.deps.worktrees?.prepare(routine.project, sessionId) ?? {
         ok: false as const,
         reason: 'Worktrees are not available.',
       };
       if (!prepared.ok) return end('failed', prepared.reason);
-      worktree = { workdir: prepared.workdir, branch: prepared.branch };
+      worktree = {
+        workdir: prepared.workdir,
+        branch: prepared.branch,
+        ...(prepared.baseSha !== undefined && { baseSha: prepared.baseSha }),
+      };
     }
 
     this.activeRoutines.add(routine.id);
@@ -155,7 +168,8 @@ export class RoutineRunner implements RoutineExecutor {
       sessionId,
       runId,
       trigger,
-      ...(worktree && { workdir: worktree.workdir, worktreeBranch: worktree.branch }),
+      // A worktree that will be removed after the PR must not be stamped on the session.
+      ...(worktree && !openPr && { workdir: worktree.workdir, worktreeBranch: worktree.branch }),
     };
     this.liveRuns.set(runKey, started);
     this.deps.events?.started(started);
@@ -164,6 +178,10 @@ export class RoutineRunner implements RoutineExecutor {
       let unsubscribe: () => void = () => undefined;
       let timer: unknown = null;
       let closed = false;
+      /** The PR finalization already dealt with the worktree (removed it, or deliberately kept it). */
+      let worktreeHandled = false;
+      let phase: 'work' | 'repair' = 'work';
+      let repairRounds = 0;
 
       const release = (): void => {
         this.activeRoutines.delete(routine.id);
@@ -177,7 +195,7 @@ export class RoutineRunner implements RoutineExecutor {
         release();
         // After the run: an untouched worktree goes away, one with work is kept and named.
         let finalNote = note;
-        if (worktree) {
+        if (worktree && !worktreeHandled) {
           const done = this.deps.worktrees?.finish(routine.project, sessionId, { routineName: routine.name, at: startedAt });
           if (done?.kept) {
             run.branch = done.branch;
@@ -214,19 +232,71 @@ export class RoutineRunner implements RoutineExecutor {
         return !current || !current.enabled;
       };
 
+      /**
+       * The agent's work is done. A routine that opens a PR now hands over to deterministic code
+       * (commit, push, PR, cleanup); every other routine simply completes.
+       */
+      const workDone = (): void => {
+        if (!(worktree && openPr)) {
+          finish('completed');
+          return;
+        }
+        void attemptFinalize();
+      };
+      const attemptFinalize = async (): Promise<void> => {
+        const git = this.deps.git;
+        if (!git || !worktree) return;
+        const result = await finalizeWorktree(git, {
+          project: routine.project,
+          sessionId,
+          worktree: worktree.workdir,
+          branch: worktree.branch,
+          baseSha: worktree.baseSha,
+          routineName: routine.name,
+          runId,
+          runAt: startedAt,
+        });
+        if (closed) return; // stopped meanwhile (time limit, routine deleted): the worktree is left as it is
+        if (result.ok) {
+          worktreeHandled = true;
+          if (result.prUrl) run.prUrl = result.prUrl;
+          finish('completed', result.outcome === 'pr-opened' ? `PR: ${result.prUrl}` : undefined);
+          return;
+        }
+        // A commit that a hook rejected (or a hook-rejected push) gets the agent's eyes, a bounded
+        // number of times; the code retries by itself afterwards.
+        if (result.repairable && repairRounds < MAX_REPAIR_ROUNDS && !stopped()) {
+          repairRounds += 1;
+          phase = 'repair';
+          submitTurn(buildRepairPrompt(result.stage, result.output));
+          return;
+        }
+        worktreeHandled = true;
+        run.branch = worktree.branch;
+        finish('failed', `${describeFailure(result)} · Branch ${worktree.branch} kept with the run's work.`);
+      };
+
       const onEnd = (e: Extract<RunGatewayEvent, { type: 'end' }>): void => {
         if (e.error || e.code !== 0) {
           finish('failed', e.error ?? (e.code === null ? 'The run was cancelled.' : `The agent exited with code ${e.code}.`));
           return;
         }
+        if (phase === 'repair') {
+          // The repair turn is over: back to the code, which re-reads the worktree and retries.
+          phase = 'work';
+          void attemptFinalize();
+          return;
+        }
         if (action.kind === 'prompt') {
-          finish('completed');
+          workDone();
           return;
         }
         const state = boardState(board.listSpecTasks(routine.project, action.specId));
         if (state === 'finished') {
+          // The cycle resets as soon as the AGENT's work is done: what happens to the PR afterwards
+          // must never leave the board stuck for the next occurrence.
           if (routine.schedule.kind !== 'once') resetCycle(board, routine.project, action.specId);
-          finish('completed');
+          workDone();
         } else if (state === 'waiting') {
           // A task waits for the user: stop looping, leave the board and its card as they are.
           finish('waiting', 'A task is blocked waiting for an answer.');

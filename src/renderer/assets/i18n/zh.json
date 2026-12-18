@@ -1090,7 +1090,9 @@
       "cancel": "取消",
       "save": "保存",
       "isolate": "在独立的 git worktree 中运行",
-      "isolate_hint": "建议用于会修改代码的例行任务，避免与你或其他例行任务冲突。仅读取或审查（例如 PR）的任务请取消勾选。"
+      "isolate_hint": "建议用于会修改代码的例行任务，避免与你或其他例行任务冲突。仅读取或审查（例如 PR）的任务请取消勾选。",
+      "open_pr": "完成后打开 PR 并清理 worktree",
+      "open_pr_hint": "由代码完成：commit、push 和 gh pr create，然后删除 worktree。如果 git 钩子拒绝提交，会自动要求该例行任务的会话检查失败原因（最多两次）。需要已登录的 gh CLI 和 GitHub origin。任何一步失败，worktree 及其分支都会保留。"
     },
     "no_project": "选择一个项目以查看并创建其例行任务。",
     "empty_title": "此项目还没有例行任务",
@@ -1100,6 +1102,8 @@
     "session_badge": "例行任务会话：{{name}}",
     "session_running": "此例行任务仍在运行",
     "isolate_chip": "worktree",
-    "run_branch": "分支"
+    "run_branch": "分支",
+    "run_pr": "Pull Request",
+    "pr_chip": "打开 PR"
   }
 }

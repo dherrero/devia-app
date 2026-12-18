@@ -57,7 +57,7 @@ import { buildSnapshotFeature } from '../features/snapshot';
 import { buildSubAgentsFeature, SubAgentReader } from '../features/sub-agents';
 import { createHarnessCatalog } from '../features/claude-runner/infrastructure/harness-catalog';
 import { buildSddFeature } from '../features/sdd';
-import { buildRoutinesFeature } from '../features/routines';
+import { buildRoutinesFeature, createCliRoutineGit } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
@@ -537,6 +537,11 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       ensure: (ref) => gitBuilt.exports.ensureSessionWorktree(ref),
       cleanup: (project, sessionId, branch) => gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch),
       git: createGitRunner(),
+    }),
+    git: createCliRoutineGit({
+      removeWorktree: (project, sessionId, branch) => {
+        gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
+      },
     }),
     validateProject: (project) => {
       try {

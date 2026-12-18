@@ -114,6 +114,11 @@ export default class RoutinesPageComponent {
     }
   }
 
+  /** Only https links from the PR step are rendered as links. */
+  isHttpsUrl(url: string | undefined): url is string {
+    return typeof url === 'string' && url.startsWith('https://');
+  }
+
   formatDate(ms: number | null | undefined): string {
     return ms ? new Date(ms).toLocaleString() : '—';
   }

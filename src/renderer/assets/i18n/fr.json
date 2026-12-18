@@ -1094,7 +1094,9 @@
       "cancel": "Annuler",
       "save": "Enregistrer",
       "isolate": "Exécuter dans son propre worktree git",
-      "isolate_hint": "Recommandé pour les routines qui modifient du code, afin qu'elles n'entrent pas en collision avec vous ni avec d'autres routines. Décochez-le pour celles qui lisent ou relisent seulement (par exemple des PR)."
+      "isolate_hint": "Recommandé pour les routines qui modifient du code, afin qu'elles n'entrent pas en collision avec vous ni avec d'autres routines. Décochez-le pour celles qui lisent ou relisent seulement (par exemple des PR).",
+      "open_pr": "Ouvrir une PR à la fin et nettoyer le worktree",
+      "open_pr_hint": "Fait par le code : commit, push et gh pr create, puis le worktree est supprimé. Si un hook git rejette le commit, la session de la routine reçoit automatiquement la consigne de revoir ce qui a échoué (deux fois au maximum). Nécessite la CLI gh connectée et un origin GitHub. En cas d'échec, le worktree et sa branche sont conservés."
     },
     "no_project": "Sélectionnez un projet pour voir et créer ses routines.",
     "empty_title": "Aucune routine dans ce projet",
@@ -1104,6 +1106,8 @@
     "session_badge": "Session de la routine {{name}}",
     "session_running": "Cette routine est encore en cours",
     "isolate_chip": "worktree",
-    "run_branch": "Branche"
+    "run_branch": "Branche",
+    "run_pr": "Pull request",
+    "pr_chip": "ouvre une PR"
   }
 }

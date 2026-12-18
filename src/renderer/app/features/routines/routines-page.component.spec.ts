@@ -138,6 +138,24 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
     expect(q('rp-run-branch')?.textContent).toContain('devia/session-abc');
   });
 
+  it('a routine that opens PRs shows the chip; a run that opened one links to it (https only)', () => {
+    const r = { ...routine('p'), isolate: true, openPr: true };
+    projectRoutines.set([r]);
+    selected.set(r);
+    selectedId.set('p');
+    runs.set([
+      { id: 'a', routineId: 'p', trigger: 'schedule', startedAt: 2, status: 'completed', turns: 1, prUrl: 'https://github.com/o/r/pull/7' },
+      { id: 'b', routineId: 'p', trigger: 'schedule', startedAt: 1, status: 'completed', turns: 1, prUrl: 'javascript:alert(1)' },
+    ]);
+    fixture.detectChanges();
+    expect(q('rp-pr-chip')).not.toBeNull();
+    expect(q('rp-detail-pr')).not.toBeNull();
+    const links = el().querySelectorAll('[data-testid="rp-run-pr"]');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute('href')).toBe('https://github.com/o/r/pull/7');
+    expect(links[0]?.getAttribute('rel')).toContain('noopener');
+  });
+
   it('a project switch closes an open form', () => {
     fixture.componentInstance.newRoutine();
     expect(fixture.componentInstance.pane()).toBe('form');

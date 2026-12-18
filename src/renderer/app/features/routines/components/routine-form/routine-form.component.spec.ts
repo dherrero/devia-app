@@ -130,6 +130,43 @@ describe('RoutineFormComponent', () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ isolate: false }));
   });
 
+  it('the open-PR checkbox only exists while the worktree one is checked, and unchecking the worktree clears it', () => {
+    const openPrBox = (): HTMLInputElement | null => el().querySelector('[data-testid="rf-open-pr"]');
+    expect(openPrBox()).not.toBeNull();
+    expect(openPrBox()?.checked).toBe(false); // default off
+    cmp.openPr.set(true);
+    cmp.setIsolate(false);
+    fixture.detectChanges();
+    expect(openPrBox()).toBeNull();
+    expect(cmp.openPr()).toBe(false);
+    cmp.setIsolate(true);
+    fixture.detectChanges();
+    expect(openPrBox()?.checked).toBe(false); // it does not come back checked
+  });
+
+  it('saves openPr: true only together with the worktree', async () => {
+    save.mockResolvedValue({ id: 'r1' });
+    cmp.name.set('a'); cmp.promptText.set('b'); cmp.yoloAck.set(true);
+    cmp.openPr.set(true);
+    await cmp.submit();
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ isolate: true, openPr: true }));
+    cmp.setIsolate(false);
+    await cmp.submit();
+    const last = save.mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(last['isolate']).toBe(false);
+    expect('openPr' in last).toBe(false);
+  });
+
+  it('editing a routine that opens PRs restores both checkboxes', () => {
+    fixture.componentRef.setInput('routine', {
+      id: 'r3', name: 'PRs', project: 'proj-a', schedule: { kind: 'daily', time: '07:00' },
+      action: { kind: 'prompt', text: 'p' }, isolate: true, openPr: true, enabled: true, createdAt: 0, nextRunAt: 1,
+    });
+    fixture.detectChanges();
+    expect(cmp.isolate()).toBe(true);
+    expect(cmp.openPr()).toBe(true);
+  });
+
   it('a routine saved before the option existed opens with the checkbox unchecked (keeps running in the checkout)', () => {
     fixture.componentRef.setInput('routine', {
       id: 'r1', name: 'Old', project: 'proj-a', schedule: { kind: 'daily', time: '07:00' },

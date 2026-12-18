@@ -1090,7 +1090,9 @@
       "cancel": "Cancelar",
       "save": "Salvar",
       "isolate": "Executar no seu próprio worktree do git",
-      "isolate_hint": "Recomendado para rotinas que alteram código, para não colidirem com você nem com outras rotinas. Desmarque nas que só leem ou revisam (por exemplo, PRs)."
+      "isolate_hint": "Recomendado para rotinas que alteram código, para não colidirem com você nem com outras rotinas. Desmarque nas que só leem ou revisam (por exemplo, PRs).",
+      "open_pr": "Abrir um PR ao finalizar e limpar o worktree",
+      "open_pr_hint": "Feito em código: commit, push e gh pr create, e depois o worktree é removido. Se um hook do git rejeitar o commit, a sessão da rotina é instruída automaticamente a revisar o que falhou (até duas vezes). Requer o CLI gh com login feito e um origin do GitHub. Se algo falhar, o worktree e sua branch são mantidos."
     },
     "no_project": "Selecione um projeto para ver e criar suas rotinas.",
     "empty_title": "Este projeto não tem rotinas",
@@ -1100,6 +1102,8 @@
     "session_badge": "Sessão da rotina {{name}}",
     "session_running": "Esta rotina ainda está em execução",
     "isolate_chip": "worktree",
-    "run_branch": "Branch"
+    "run_branch": "Branch",
+    "run_pr": "Pull request",
+    "pr_chip": "abre PR"
   }
 }
