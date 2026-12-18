@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextRunAfter, validateSchedule } from './schedule';
+import { nextRunAfter, validateSchedule } from './routine-schedule';
 
 const at = (y: number, mo: number, d: number, h: number, mi: number): number =>
   new Date(y, mo, d, h, mi).getTime();

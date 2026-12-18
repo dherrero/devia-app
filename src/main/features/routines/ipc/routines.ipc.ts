@@ -3,7 +3,7 @@ import type { Routine, RoutineRun, RoutineSaveInput } from '../../../../shared/d
 import { IPC } from '../../../../shared/contracts/ipc-channels';
 import type { FeatureContext } from '../../../shared/feature';
 import type { RoutineStore } from '../domain/ports';
-import { nextRunAfter, validateSchedule } from '../domain/schedule';
+import { nextRunAfter, validateSchedule } from '../../../../shared/domain/routine-schedule';
 
 export interface RoutinesIpcDeps {
   store: RoutineStore;

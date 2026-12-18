@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Routine, RoutineRun, RoutineTrigger } from '../../../../shared/domain/routine';
-import { nextRunAfter } from '../domain/schedule';
+import { nextRunAfter } from '../../../../shared/domain/routine-schedule';
 import type { RoutineStore } from '../domain/ports';
 import { selectDue } from './due-selection';
 

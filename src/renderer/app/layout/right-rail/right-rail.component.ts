@@ -7,7 +7,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { IconComponent, TooltipDirective } from '@devia/ui';
 import {
   LucideLayoutDashboard, LucidePuzzle, LucideZap, LucideUsers,
-  LucideContainer, LucideFolderOpen, LucideTerminal, LucideNetwork,
+  LucideContainer, LucideFolderOpen, LucideTerminal, LucideNetwork, LucideCalendarClock,
 } from '@lucide/angular';
 import { AppStateService } from '../../core/services/app-state.service';
 import { TerminalPanelComponent } from '../../features/chat/terminal/terminal-panel.component';
@@ -49,6 +49,7 @@ import { ToastService } from '../../core/services/toast.service';
 })
 export class RightRailComponent {
   readonly LucideLayoutDashboard = LucideLayoutDashboard;
+  readonly LucideCalendarClock = LucideCalendarClock;
   readonly LucidePuzzle          = LucidePuzzle;
   readonly LucideZap             = LucideZap;
   readonly LucideUsers           = LucideUsers;
@@ -175,6 +176,11 @@ export class RightRailComponent {
 
   openGraph(): void {
     void this.router.navigateByUrl('/graph');
+  }
+
+  /** S-86: scheduled and recurring AI runs. */
+  openRoutines(): void {
+    void this.router.navigateByUrl('/routines');
   }
 
   openSkills(): void {

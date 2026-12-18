@@ -16,7 +16,7 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 - Prompt action: one turn. Kanban action: the code validates the board (`validateStart`: first task `todo`, the rest `backlog`), submits the kickoff prompt, and after every turn reads the board: open tasks → continue; a blocked task → run `waiting`; everything done → `completed`.
 - A `completed` kanban run of a recurring schedule (`kind !== 'once'`) resets the cycle in code (`resetCycle`: finished tasks back to `backlog`, the first one to `todo`).
 - Limits per run: `MAX_TURNS` (30) and `MAX_RUN_MS` (4 h); reaching either ends the run `incomplete` and does not reset the board.
-- Schedules (`src/main/features/routines/domain/schedule.ts`): once, daily, weekly, every N hours, and a 5-field cron expression, in local time.
+- Schedules (`src/shared/domain/routine-schedule.ts`): once, daily, weekly, every N hours, and a 5-field cron expression, in local time.
 - Persisted atomically (temp + fsync + rename) by `FsRoutineStore`; the last 50 runs per routine are kept.
 
 ## Does NOT

@@ -56,6 +56,14 @@ describe('app.routes', () => {
     expect(paths.indexOf('graph')).toBe(paths.indexOf('kanban') + 1);
   });
 
+  it('declares routines as a lazy non-Pro route', () => {
+    const routines = routes.find((r) => r.path === 'routines');
+    expect(routines).toBeDefined();
+    expect((routines?.data ?? {})['chunkName']).toBe('routines');
+    expect((routines?.data ?? {})['pro']).toBeUndefined();
+    expect(routines?.loadComponent).toBeTypeOf('function');
+  });
+
   it('ends with a wildcard redirect to "" so stale URLs land on chat', () => {
     const wildcard = routes.find((r) => r.path === '**');
     expect(wildcard).toBeDefined();

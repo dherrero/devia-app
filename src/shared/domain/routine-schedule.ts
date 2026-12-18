@@ -1,4 +1,4 @@
-import type { RoutineSchedule } from '../../../../shared/domain/routine';
+import type { RoutineSchedule } from './routine';
 
 export type ScheduleCheck = { ok: true } | { ok: false; reason: string };
 

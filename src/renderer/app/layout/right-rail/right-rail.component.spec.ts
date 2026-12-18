@@ -77,6 +77,13 @@ describe('RightRailComponent — code graph button (S-44 T-506)', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/graph');
   });
 
+  it('renders a routines button that navigates to /routines (S-86)', () => {
+    const button = buttons().find((b) => b.getAttribute('aria-label') === 'routines.title');
+    expect(button).toBeDefined();
+    button?.click();
+    expect(navigateByUrl).toHaveBeenCalledWith('/routines');
+  });
+
   it('keeps the Kanban button navigating to /kanban', () => {
     buttons().find((b) => b.getAttribute('aria-label') === 'sdd.kanban_title')?.click();
     expect(navigateByUrl).toHaveBeenCalledWith('/kanban');

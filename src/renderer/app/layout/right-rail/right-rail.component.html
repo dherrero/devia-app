@@ -56,6 +56,14 @@
               [attr.aria-label]="'codeGraph.title' | translate">
         <dv-icon [icon]="LucideNetwork" size="sm" />
       </button>
+      <button class="dsr-rail-btn"
+              type="button"
+              (click)="openRoutines()"
+              [dvTooltip]="'routines.title' | translate"
+              dvTooltipPosition="left"
+              [attr.aria-label]="'routines.title' | translate">
+        <dv-icon [icon]="LucideCalendarClock" size="sm" />
+      </button>
       <div class="dsr-rail-divider" aria-hidden="true"></div>
       <button class="dsr-rail-btn"
               type="button"

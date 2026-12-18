@@ -1,0 +1,129 @@
+<form class="rf" (submit)="$event.preventDefault(); submit()" data-testid="routine-form">
+  <label class="rf-field">
+    <span>{{ 'routines.form.name' | translate }}</span>
+    <input type="text" [value]="name()" (input)="name.set(valueOf($event))" data-testid="rf-name" />
+  </label>
+
+  <label class="rf-field">
+    <span>{{ 'routines.form.project' | translate }}</span>
+    <select [value]="project()" (change)="project.set(valueOf($event))" data-testid="rf-project">
+      @for (p of projects(); track p) {
+        <option [value]="p" [selected]="p === project()">{{ p }}</option>
+      }
+    </select>
+  </label>
+
+  <fieldset class="rf-group">
+    <legend>{{ 'routines.form.action' | translate }}</legend>
+    <label class="rf-inline">
+      <input type="radio" name="action" [checked]="actionKind() === 'prompt'" (change)="actionKind.set('prompt')" />
+      {{ 'routines.form.action_prompt' | translate }}
+    </label>
+    <label class="rf-inline">
+      <input type="radio" name="action" [checked]="actionKind() === 'kanban'" (change)="actionKind.set('kanban')" data-testid="rf-action-kanban" />
+      {{ 'routines.form.action_kanban' | translate }}
+    </label>
+    @if (actionKind() === 'prompt') {
+      <textarea rows="4" [value]="promptText()" (input)="promptText.set(valueOf($event))"
+                [attr.placeholder]="'routines.form.prompt_placeholder' | translate" data-testid="rf-prompt"></textarea>
+    } @else {
+      <select [value]="specId()" (change)="specId.set(valueOf($event))" data-testid="rf-spec">
+        <option value="" [selected]="specId() === ''">{{ 'routines.form.spec_pick' | translate }}</option>
+        @for (s of specs(); track s.id) {
+          <option [value]="s.id" [selected]="s.id === specId()">{{ s.id }} · {{ s.title }}</option>
+        }
+      </select>
+      <p class="rf-hint">{{ 'routines.form.kanban_hint' | translate }}</p>
+    }
+  </fieldset>
+
+  <fieldset class="rf-group">
+    <legend>{{ 'routines.form.schedule' | translate }}</legend>
+    <select [value]="scheduleKind()" (change)="scheduleKind.set($any(valueOf($event)))" data-testid="rf-schedule-kind">
+      <option value="once" [selected]="scheduleKind() === 'once'">{{ 'routines.schedule.once' | translate }}</option>
+      <option value="daily" [selected]="scheduleKind() === 'daily'">{{ 'routines.schedule.daily' | translate }}</option>
+      <option value="weekly" [selected]="scheduleKind() === 'weekly'">{{ 'routines.schedule.weekly' | translate }}</option>
+      <option value="interval" [selected]="scheduleKind() === 'interval'">{{ 'routines.schedule.interval' | translate }}</option>
+      <option value="cron" [selected]="scheduleKind() === 'cron'">{{ 'routines.schedule.cron' | translate }}</option>
+    </select>
+
+    @switch (scheduleKind()) {
+      @case ('once') {
+        <input type="datetime-local" [value]="onceAt()" (input)="onceAt.set(valueOf($event))" />
+      }
+      @case ('daily') {
+        <input type="time" [value]="time()" (input)="time.set(valueOf($event))" data-testid="rf-time" />
+      }
+      @case ('weekly') {
+        <div class="rf-days">
+          @for (d of days; track d) {
+            <label class="rf-inline">
+              <input type="checkbox" [checked]="weekDays().includes(d)" (change)="toggleDay(d)" />
+              {{ 'routines.day.' + d | translate }}
+            </label>
+          }
+        </div>
+        <input type="time" [value]="time()" (input)="time.set(valueOf($event))" />
+      }
+      @case ('interval') {
+        <label class="rf-inline">
+          {{ 'routines.form.every' | translate }}
+          <input type="number" min="1" step="1" [value]="everyHours()" (input)="everyHours.set(numberOf($event))" />
+          {{ 'routines.form.hours' | translate }}
+        </label>
+      }
+      @case ('cron') {
+        <input type="text" [value]="cron()" (input)="cron.set(valueOf($event))" placeholder="0 9 * * 1-5" data-testid="rf-cron" />
+      }
+    }
+
+    @if (scheduleError(); as why) {
+      <p class="rf-error" data-testid="rf-schedule-error">{{ 'routines.form.invalid_schedule' | translate }}: {{ why }}</p>
+    } @else if (preview().length > 0) {
+      <div class="rf-preview" data-testid="rf-preview">
+        <span>{{ 'routines.form.next_runs' | translate }}</span>
+        <ul>
+          @for (t of preview(); track $index) {
+            <li>{{ formatDate(t) }}</li>
+          }
+        </ul>
+      </div>
+    }
+  </fieldset>
+
+  <label class="rf-field">
+    <span>{{ 'routines.form.agent' | translate }}</span>
+    <select [value]="agentId()" (change)="agentId.set(valueOf($event))">
+      <option value="" [selected]="agentId() === ''">{{ 'routines.form.agent_default' | translate }}</option>
+      @for (a of agents(); track a.id) {
+        <option [value]="a.id" [selected]="a.id === agentId()">{{ a.name }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="rf-inline">
+    <input type="checkbox" [checked]="enabled()" (change)="enabled.set(checkedOf($event))" />
+    {{ 'routines.form.enabled' | translate }}
+  </label>
+
+  <div class="rf-warning" role="alert" data-testid="rf-yolo-warning">
+    <p>{{ 'routines.form.yolo_warning' | translate }}</p>
+    @if (!editing()) {
+      <label class="rf-inline">
+        <input type="checkbox" [checked]="yoloAck()" (change)="yoloAck.set(checkedOf($event))" data-testid="rf-yolo-ack" />
+        {{ 'routines.form.yolo_ack' | translate }}
+      </label>
+    }
+  </div>
+
+  @if (error(); as e) {
+    <p class="rf-error" role="alert" data-testid="rf-error">{{ e }}</p>
+  }
+
+  <div class="rf-actions">
+    <dv-button variant="ghost" (clicked)="cancelled.emit()">{{ 'routines.form.cancel' | translate }}</dv-button>
+    <dv-button [disabled]="!valid() || saving()" [loading]="saving()" (clicked)="submit()" data-testid="rf-save">
+      {{ 'routines.form.save' | translate }}
+    </dv-button>
+  </div>
+</form>
