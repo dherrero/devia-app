@@ -29,7 +29,7 @@ import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shar
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
 import { frameOrphanAnswer, isOrphanCard, shouldOrphanOnEnd, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
 import { extractSessionIdentity } from '../../../../shared/domain/session';
-import { planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
+import { normalizePlanApproveInput, parsePlanApproveAnswer, planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
   appendAgentEvent,
   isValidEventLog,
@@ -2026,6 +2026,19 @@ export class AppStateService implements OnDestroy {
       if (!orphan) return;
       this.setOrphanStatus(e.project, e.callId, 'answered');
       if (orphan.tool === 'ask_user') this.recordOrphanAnswer(e.project, e.answer);
+      // S-83: a plan decided in the chat stays in the thread like one decided here.
+      if (orphan.tool === 'plan_approve') {
+        const plan = normalizePlanApproveInput(orphan.input);
+        const result = parsePlanApproveAnswer(e.answer);
+        if (plan && result) {
+          this.appendPlanMessage(e.project, {
+            ...plan,
+            decision: result.decision,
+            ...(result.comment ? { comment: result.comment } : {}),
+            decidedAt: Date.now(),
+          });
+        }
+      }
     });
 
     // TS-CLI-10: attach diff snapshot to the matching tool call record in the

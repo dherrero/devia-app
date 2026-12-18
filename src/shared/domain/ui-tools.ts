@@ -652,6 +652,26 @@ export function renderPlanApproveResult(result: PlanApproveResult): string {
 }
 
 /**
+ * S-83: the inverse of `renderPlanApproveResult`, for a plan answered from the
+ * chat. The desktop only receives the text the agent got, and needs the decision
+ * back to do what its own card would have done (switch mode, queue the run).
+ */
+export function parsePlanApproveAnswer(answer: string): PlanApproveResult | null {
+  const decision = classifyUiDecision('plan_approve', answer);
+  const map: Record<string, PlanDecision> = {
+    approved_and_run_yolo: 'approve_and_run_yolo',
+    approved_and_run: 'approve_and_run',
+    keep_planning: 'keep_planning',
+    approved: 'approve',
+    rejected: 'reject',
+  };
+  const mapped = decision ? map[decision] : undefined;
+  if (!mapped) return null;
+  const match = /\nUser comment: ([\s\S]*)$/.exec(answer);
+  return { decision: mapped, ...(match?.[1] ? { comment: match[1] } : {}) };
+}
+
+/**
  * The instruction Devia queues for the NEXT turn when the user picks "approve
  * and run".
  *

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { buildAskUserCard, buildAssignCard, buildConfirmCard } from '../../../../shared/domain/remote-card';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard } from '../../../../shared/domain/remote-card';
 import { buildAssignQuestion, parseAssignReply } from '../../../../shared/domain/cross-agent';
 import type { InlineKeyboard } from '../infrastructure/telegram-client';
 import {
@@ -13,7 +13,7 @@ import {
 } from './card-resolver';
 
 function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; resume?: boolean | 'absent' } = {}) {
-  const resumed: Array<{ project: string; text: string }> = [];
+  const resumed: Array<{ project: string; text: string; mode?: string }> = [];
   const orphanAnswered: Array<{ project: string; callId: string; answer: string }> = [];
   const sent: Array<{ text: string; keyboard: InlineKeyboard }> = [];
   const edits: Array<{ id: number; text: string; keyboard?: InlineKeyboard }> = [];
@@ -44,8 +44,8 @@ function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; 
     },
     onOrphanAnswered: (project, callId, answer) => void orphanAnswered.push({ project, callId, answer }),
     ...(opts.resume !== 'absent' && {
-      resume: async (project: string, text: string) => {
-        resumed.push({ project, text });
+      resume: async (project: string, text: string, mode?: 'plan' | 'apply' | 'apply-yolo') => {
+        resumed.push({ project, text, ...(mode !== undefined && { mode }) });
         return opts.resume === undefined ? true : opts.resume === true;
       },
     }),
@@ -419,5 +419,50 @@ describe('card resolver — orphaned cards (S-81)', () => {
     await t.resolver.handleCallback(cb);
     expect(toasts).toEqual([INACTIVE_TEXT]);
     expect(t.resumed).toEqual([]);
+  });
+});
+
+describe('plan cards (S-83)', () => {
+  const planCard = buildPlanCard({ title: 'Mi plan', plan: 'Hacer X', steps: [{ id: 'step-1', text: 'Uno' }] });
+  const PLAN_REQ = { project: 'proj', callId: 'plan-1', tool: 'plan_approve' as const, card: planCard };
+
+  it('draws the plan with its three buttons and answers the run with the exact decision', async () => {
+    const t = setup();
+    await t.resolver.present(PLAN_REQ);
+    expect(t.sent[0]?.text).toContain('Hacer X');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
+    expect(t.answers[0]?.answer).toContain('APPROVED the plan and switched Devia to apply mode');
+  });
+
+  it('turns a typed line into a keep-planning comment', async () => {
+    // The "Otra…" tap opens the text answer.
+    const open = setup();
+    await open.resolver.present(PLAN_REQ);
+    const otherRow = open.sent[0]?.keyboard.findIndex((row) => row.some((b) => b.text.includes('Otra')));
+    expect(otherRow).toBeGreaterThanOrEqual(0);
+    await open.resolver.handleCallback(open.tap(100, open.dataOf(otherRow ?? 0)).cb);
+    await open.resolver.takeText('proj', 'añade tests');
+    expect(open.answers[0]?.answer).toContain('KEEP PLANNING');
+    expect(open.answers[0]?.answer).toContain('añade tests');
+  });
+
+  it('an orphaned plan approved from Telegram starts the execution in apply mode with the plan inlined', async () => {
+    const t = setup();
+    await t.resolver.present(PLAN_REQ);
+    await t.resolver.orphan('proj');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
+    expect(t.answers).toEqual([]);
+    expect(t.resumed).toHaveLength(1);
+    expect(t.resumed[0]?.mode).toBe('apply-yolo');
+    expect(t.resumed[0]?.text).toContain('Hacer X');
+    expect(t.resumed[0]?.text).toContain('step-1: Uno');
+  });
+
+  it('an orphaned plan sent back to planning resumes in plan mode', async () => {
+    const t = setup();
+    await t.resolver.present(PLAN_REQ);
+    await t.resolver.orphan('proj');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(2)).cb);
+    expect(t.resumed[0]?.mode).toBe('plan');
   });
 });

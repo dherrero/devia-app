@@ -18,8 +18,13 @@
  * the same card is asked as numbered text and a typed number answers it.
  */
 import { frameOrphanAnswer } from '../../../../shared/domain/orphan-card';
-import { composeRemoteAnswer, type RemoteCard, type RemoteCardStep } from '../../../../shared/domain/remote-card';
-import type { UiToolName } from '../../../../shared/domain/ui-tools';
+import { composeRemoteAnswer, renderOtherAnswer, type RemoteCard, type RemoteCardStep } from '../../../../shared/domain/remote-card';
+import {
+  buildPlanFollowUpPrompt,
+  isPlanRunDecision,
+  parsePlanApproveAnswer,
+  type UiToolName,
+} from '../../../../shared/domain/ui-tools';
 import type { InlineKeyboard } from '../infrastructure/telegram-client';
 import { decodeAction, newCallbackToken, renderStep } from './card-keyboard';
 
@@ -55,7 +60,7 @@ export interface CardResolverDeps {
    * S-81: continue the project's session with `framedAnswer` as a new instruction. False when it
    * cannot start now (the project is busy). Absent → an orphaned card is simply expired.
    */
-  resume?(project: string, framedAnswer: string): Promise<boolean>;
+  resume?(project: string, framedAnswer: string, mode?: 'plan' | 'apply' | 'apply-yolo'): Promise<boolean>;
   /** S-81: an orphaned card was answered here; the desktop closes its copy without sending anything. */
   onOrphanAnswered?(project: string, callId: string, answer: string): void;
 }
@@ -169,7 +174,16 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
       answer,
       FRAME_LABELS,
     );
-    const resumed = await (deps.resume as NonNullable<CardResolverDeps['resume']>)(p.project, framed).catch(() => false);
+    // S-83: an orphaned plan is not a question to answer but a decision to carry out. Approving
+    // starts the execution itself (the dead run cannot), keeping planning resumes in plan mode.
+    const plan = p.tool === 'plan_approve' ? parsePlanApproveAnswer(answer) : null;
+    const runIt = plan !== null && isPlanRunDecision(plan.decision) && p.card.plan !== undefined;
+    const yolo = plan?.decision === 'approve_and_run_yolo';
+    const resumed = await (deps.resume as NonNullable<CardResolverDeps['resume']>)(
+      p.project,
+      runIt && p.card.plan ? buildPlanFollowUpPrompt(p.card.plan, yolo) : framed,
+      ...(plan === null ? [] : [runIt ? (yolo ? 'apply-yolo' : 'apply') : 'plan'] as const),
+    ).catch(() => false);
     if (resumed) {
       deps.onOrphanAnswered?.(p.project, p.callId, answer);
       await settle(p, `✔ ${summary(p)}`);
@@ -352,7 +366,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
         return true;
       }
     }
-    await advance(target, typed, typed);
+    await advance(target, renderOtherAnswer(step, typed), typed);
     return true;
   };
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { StepperComponent, StepperContentDirective, type StepperStep } from '@devia/ui';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -11,6 +11,7 @@ import {
   type ConfirmInput,
   type ConfirmResult,
   type PickResult,
+  type PlanApproveInput,
   type PlanApproveResult,
 } from '../../../../../shared/domain/ui-tools';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
@@ -133,6 +134,11 @@ export class UiToolHostComponent {
   protected readonly collapsed = signal(true);
 
   constructor() {
+    // S-83: a plan decided in the chat starts the same run the card's own buttons would.
+    const stopListening = this.uiTools.onRemotePlanDecided((sessionKey, plan, result) => {
+      if (sessionKey === this.sessionKey()) this.emitPlanFollowUp(plan, result);
+    });
+    inject(DestroyRef).onDestroy(stopListening);
     // Ask main ONCE per plan whether the context is heavy enough to offer a fresh session.
     effect(() => {
       const plan = this.planRequest();
@@ -193,10 +199,13 @@ export class UiToolHostComponent {
     // and the follow-up run can only dispatch once its turn ends. The decided
     // plan lands in the thread before the follow-up's own message.
     const plan = this.uiTools.resolvePlan(this.sessionKey(), request.callId, result);
+    if (plan) this.emitPlanFollowUp(plan, result);
+  }
 
+  private emitPlanFollowUp(plan: PlanApproveInput, result: PlanApproveResult): void {
     // `keep_planning` launches nothing: the agent is still in this turn and
     // refines the plan once the tool result reaches it.
-    if (!isPlanRunDecision(result.decision) || !plan) return;
+    if (!isPlanRunDecision(result.decision)) return;
     const yolo = result.decision === 'approve_and_run_yolo';
     this.followUp.emit({
       prompt: buildPlanFollowUpPrompt(plan, yolo),

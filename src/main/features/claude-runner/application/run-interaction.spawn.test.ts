@@ -484,6 +484,23 @@ describe('RunInteraction — remote ask_user and confirm (S-76)', () => {
     expect(grantConfirmation).toHaveBeenCalledWith('/ws/proj-a', 'git push', 'claude');
   });
 
+  it('publishes a plan as a card with approve / yolo / keep planning (S-83) and still draws it on the desktop', async () => {
+    interaction = build({ mode: 'plan', advertised: ['ask_user', 'plan_approve'] });
+    interaction.attach(handle);
+    interaction.start();
+    writeUiRequest(uiDir, { callId: 'p1', tool: 'plan_approve', toolInput: { title: 'Mi plan', plan: 'Hacer X' }, expectsAnswer: true });
+    await tick();
+
+    expect(onRemoteAsk).toHaveBeenCalledWith('p1', 'plan_approve', expect.objectContaining({ tool: 'plan_approve' }), 'run-1', undefined);
+    const card = onRemoteAsk.mock.calls[0]?.[2] as { steps: Array<{ question: string; options: unknown[] }> };
+    expect(card.steps[0]?.question).toContain('Hacer X');
+    expect(card.steps[0]?.options).toHaveLength(3);
+    expect(onUiToolRequest).toHaveBeenCalledWith('p1', 'plan_approve', expect.anything(), 'run-1', true);
+
+    interaction.answer('p1', 'respuesta');
+    expect(answerOf('p1')).toBe('respuesta');
+  });
+
   it('keeps the desktop card path when the run is not remote', async () => {
     interaction = build({ isRemote: false });
     interaction.attach(handle);

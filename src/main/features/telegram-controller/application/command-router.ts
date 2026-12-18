@@ -521,14 +521,16 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     say: (project, text) => forwarders.get(project)?.say(text) ?? deps.pushChat?.(text) ?? Promise.resolve(),
     ...(deps.onOrphanAnswered !== undefined && { onOrphanAnswered: deps.onOrphanAnswered }),
     // S-81: a tap on a card whose run ended continues the session as a normal instruction of the chat.
-    resume: async (project, framedAnswer) => {
+    resume: async (project, framedAnswer, mode) => {
       if (deps.ports.isRunning(project)) return false;
       if (!forwarders.get(project)) {
         if (!deps.pushChat) return false;
         forwarders.set(project, new RunForwarder(project, deps.pushChat, now, heartbeatMs, forwarderOptions(mirrorFiles)));
       }
       try {
-        deps.gateway.submit(project, framedAnswer, { origin: 'remote', mode: modeOf(project) });
+        // S-83: approving an orphaned plan switches the chat's mode, as the desktop card would.
+        if (mode !== undefined && mode !== modeOf(project)) modes.set(project, mode, 'remote');
+        deps.gateway.submit(project, framedAnswer, { origin: 'remote', mode: mode ?? modeOf(project) });
       } catch {
         return false;
       }
