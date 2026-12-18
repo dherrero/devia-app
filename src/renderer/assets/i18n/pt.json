@@ -1094,6 +1094,8 @@
     "empty_title": "Este projeto não tem rotinas",
     "empty_cta": "Criar a primeira rotina",
     "badge_tooltip": "{{count}} rotina(s) ativa(s)",
-    "toast_started": "Executando a rotina {{routine}}, agendada para o projeto {{project}}"
+    "toast_started": "Executando a rotina {{routine}}, agendada para o projeto {{project}}",
+    "session_badge": "Sessão da rotina {{name}}",
+    "session_running": "Esta rotina ainda está em execução"
   }
 }

@@ -1094,6 +1094,8 @@
     "empty_title": "इस प्रोजेक्ट में कोई रूटीन नहीं है",
     "empty_cta": "पहला रूटीन बनाएँ",
     "badge_tooltip": "{{count}} सक्रिय रूटीन",
-    "toast_started": "रूटीन {{routine}} चल रहा है, प्रोजेक्ट {{project}} के लिए निर्धारित"
+    "toast_started": "रूटीन {{routine}} चल रहा है, प्रोजेक्ट {{project}} के लिए निर्धारित",
+    "session_badge": "रूटीन {{name}} का सत्र",
+    "session_running": "यह रूटीन अभी चल रहा है"
   }
 }

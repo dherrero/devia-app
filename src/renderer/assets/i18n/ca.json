@@ -1098,6 +1098,8 @@
     "empty_title": "Aquest projecte no té rutines",
     "empty_cta": "Crea la primera rutina",
     "badge_tooltip": "{{count}} rutina/rutines activa/actives",
-    "toast_started": "Executant la rutina {{routine}}, programada per al projecte {{project}}"
+    "toast_started": "Executant la rutina {{routine}}, programada per al projecte {{project}}",
+    "session_badge": "Sessió de la rutina {{name}}",
+    "session_running": "Aquesta rutina encara s'està executant"
   }
 }

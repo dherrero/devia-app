@@ -1677,6 +1677,8 @@
     "empty_title": "No routines in this project",
     "empty_cta": "Create the first routine",
     "badge_tooltip": "{{count}} active routine(s)",
-    "toast_started": "Running routine {{routine}}, scheduled for project {{project}}"
+    "toast_started": "Running routine {{routine}}, scheduled for project {{project}}",
+    "session_badge": "Routine session: {{name}}",
+    "session_running": "This routine is still running"
   }
 }

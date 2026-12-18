@@ -232,7 +232,7 @@
                  [class.in-split-accent]="sessionAccent(s)"
                  [class.is-blocked]="isSessionBlocked(s)"
                  (click)="openSession(s)"
-                 [title]="isSessionBlocked(s) ? ('sidebar.session_switch_blocked_running' | translate) : s.preview">
+                 [title]="sessionTitle(s)">
               <div class="preview">{{ s.preview }}</div>
               <div class="when">{{ formatDate(s.updatedAt) }}</div>
               <span class="session-delete-slot" (click)="$event.stopPropagation()">
@@ -245,7 +245,7 @@
                   <dv-icon [icon]="LucideTrash2" size="sm" />
                 </dv-button>
               </span>
-              <div class="footer">
+              <div class="footer" [class.has-routine]="!!s.routine">
                 @if (state.isSessionFocused(s)) { <span class="dot-active" [title]="'sidebar.active_indicator' | translate"></span> }
                 <span class="msgs">{{ 'sidebar.session_msgs' | translate:{ count: s.messageCount } }}</span>
                 @if (agentBadge(s); as badge) {
@@ -262,6 +262,7 @@
                   </span>
                 }
                 @if (state.isSessionFocused(s)) { <span class="active-label">{{ 'sidebar.session_active_label' | translate }}</span> }
+                <ds-routine-session-badge [routine]="s.routine" />
               </div>
             </div>
           }

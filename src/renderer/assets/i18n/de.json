@@ -1098,6 +1098,8 @@
     "empty_title": "Keine Routinen in diesem Projekt",
     "empty_cta": "Erste Routine anlegen",
     "badge_tooltip": "{{count}} aktive Routine(n)",
-    "toast_started": "Routine {{routine}} läuft, geplant für das Projekt {{project}}"
+    "toast_started": "Routine {{routine}} läuft, geplant für das Projekt {{project}}",
+    "session_badge": "Sitzung der Routine {{name}}",
+    "session_running": "Diese Routine läuft noch"
   }
 }

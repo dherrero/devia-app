@@ -1094,6 +1094,8 @@
     "empty_title": "В этом проекте нет рутин",
     "empty_cta": "Создать первую рутину",
     "badge_tooltip": "Активных рутин: {{count}}",
-    "toast_started": "Выполняется рутина {{routine}}, запланированная для проекта {{project}}"
+    "toast_started": "Выполняется рутина {{routine}}, запланированная для проекта {{project}}",
+    "session_badge": "Сессия рутины {{name}}",
+    "session_running": "Эта рутина ещё выполняется"
   }
 }

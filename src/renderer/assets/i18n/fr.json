@@ -1098,6 +1098,8 @@
     "empty_title": "Aucune routine dans ce projet",
     "empty_cta": "Créer la première routine",
     "badge_tooltip": "{{count}} routine(s) active(s)",
-    "toast_started": "Exécution de la routine {{routine}}, planifiée pour le projet {{project}}"
+    "toast_started": "Exécution de la routine {{routine}}, planifiée pour le projet {{project}}",
+    "session_badge": "Session de la routine {{name}}",
+    "session_running": "Cette routine est encore en cours"
   }
 }

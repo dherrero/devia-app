@@ -1677,6 +1677,8 @@
     "empty_title": "Este proyecto no tiene rutinas",
     "empty_cta": "Crear la primera rutina",
     "badge_tooltip": "{{count}} rutina(s) activa(s)",
-    "toast_started": "Ejecutando la rutina {{routine}}, programada para el proyecto {{project}}"
+    "toast_started": "Ejecutando la rutina {{routine}}, programada para el proyecto {{project}}",
+    "session_badge": "Sesión de la rutina {{name}}",
+    "session_running": "Esta rutina todavía se está ejecutando"
   }
 }
