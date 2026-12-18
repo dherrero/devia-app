@@ -92,6 +92,14 @@
     </select>
   </label>
 
+  <div class="rf-option">
+    <label class="rf-inline">
+      <input type="checkbox" [checked]="isolate()" (change)="isolate.set(checkedOf($event))" data-testid="rf-isolate" />
+      {{ 'routines.form.isolate' | translate }}
+    </label>
+    <p class="rf-hint">{{ 'routines.form.isolate_hint' | translate }}</p>
+  </div>
+
   <label class="rf-inline">
     <input type="checkbox" [checked]="enabled()" (change)="enabled.set(checkedOf($event))" />
     {{ 'routines.form.enabled' | translate }}

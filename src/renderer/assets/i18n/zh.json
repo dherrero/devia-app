@@ -1088,7 +1088,9 @@
       "yolo_warning": "它将以 YOLO 模式在无人看管的情况下运行：代理可以不经询问编辑文件并执行命令。仅在 Devia 打开时运行。",
       "yolo_ack": "我了解它会在 YOLO 模式下无人值守运行",
       "cancel": "取消",
-      "save": "保存"
+      "save": "保存",
+      "isolate": "在独立的 git worktree 中运行",
+      "isolate_hint": "建议用于会修改代码的例行任务，避免与你或其他例行任务冲突。仅读取或审查（例如 PR）的任务请取消勾选。"
     },
     "no_project": "选择一个项目以查看并创建其例行任务。",
     "empty_title": "此项目还没有例行任务",
@@ -1096,6 +1098,8 @@
     "badge_tooltip": "{{count}} 个启用的例行任务",
     "toast_started": "正在运行例行任务 {{routine}}（项目 {{project}} 的计划任务）",
     "session_badge": "例行任务会话：{{name}}",
-    "session_running": "此例行任务仍在运行"
+    "session_running": "此例行任务仍在运行",
+    "isolate_chip": "worktree",
+    "run_branch": "分支"
   }
 }

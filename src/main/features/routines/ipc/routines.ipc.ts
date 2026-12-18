@@ -67,6 +67,8 @@ export function createRoutinesHandlers(deps: RoutinesIpcDeps): RoutinesHandlers 
         schedule: input.schedule,
         action: input.action,
         ...(input.agentId ? { agentId: input.agentId } : {}),
+        // Stored only when asked for: absent keeps meaning "the project checkout" for older routines.
+        ...(input.isolate === true ? { isolate: true } : {}),
         enabled: input.enabled,
         createdAt: existing?.createdAt ?? at,
         nextRunAt,

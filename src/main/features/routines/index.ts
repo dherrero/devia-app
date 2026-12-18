@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { Feature, FeatureContext } from '../../shared/feature';
-import type { RoutineProjectLifecycle, RoutineSessions } from '../../shared/ports';
+import type { RoutineProjectLifecycle, RoutineSessions, RoutineWorktrees } from '../../shared/ports';
 import type { Routine, RoutineRun } from '../../../shared/domain/routine';
 import type { KanbanColumn, KanbanTask } from '../../../shared/domain/kanban';
 import type { BoardPort, CycleTask } from './domain/board-cycle';
@@ -27,6 +27,7 @@ export interface RoutinesDeps {
   board: RoutinesBoardSource;
   gateway: RoutineRunPort;
   sessions: RoutineSessions;
+  worktrees: RoutineWorktrees;
   /** True when the workspace-relative project exists inside the workspace. */
   validateProject(project: string): boolean;
 }
@@ -86,6 +87,7 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
         board,
         gateway: deps.gateway,
         sessions: deps.sessions,
+        worktrees: deps.worktrees,
         events: {
           started: (e) => ctx.send('routines:run-started', e),
           ended: (e) => ctx.send('routines:run-ended', e),

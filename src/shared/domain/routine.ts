@@ -22,6 +22,11 @@ export interface Routine {
   schedule: RoutineSchedule;
   action: RoutineAction;
   agentId?: string;
+  /**
+   * Run in its own git worktree, so routines (and the user) cannot collide on one checkout.
+   * Absent = the project checkout (what routines saved before this option did).
+   */
+  isolate?: boolean;
   enabled: boolean;
   createdAt: number;
   nextRunAt: number | null;
@@ -49,6 +54,8 @@ export interface RoutineRun {
   turns: number;
   sessionId?: string;
   note?: string;
+  /** Branch that holds the run's work when its worktree was kept. */
+  branch?: string;
 }
 
 /** Identity a routine run lives under (registry record, queue, events), apart from the project's own. */
@@ -80,6 +87,7 @@ export interface RoutineSaveInput {
   schedule: RoutineSchedule;
   action: RoutineAction;
   agentId?: string;
+  isolate?: boolean;
   enabled: boolean;
 }
 

@@ -1671,7 +1671,9 @@
       "yolo_warning": "Se ejecutará en modo YOLO sin nadie delante: el agente puede editar archivos y ejecutar comandos sin preguntar. Solo corre mientras Devia está abierto.",
       "yolo_ack": "Entiendo que se ejecuta sin supervisión en modo YOLO",
       "cancel": "Cancelar",
-      "save": "Guardar"
+      "save": "Guardar",
+      "isolate": "Ejecutar en su propio worktree de git",
+      "isolate_hint": "Recomendado para rutinas que cambian código, para que no choquen contigo ni con otras rutinas. Desmárcalo en las que solo leen o revisan (por ejemplo, PRs)."
     },
     "no_project": "Selecciona un proyecto para ver y crear sus rutinas.",
     "empty_title": "Este proyecto no tiene rutinas",
@@ -1679,6 +1681,8 @@
     "badge_tooltip": "{{count}} rutina(s) activa(s)",
     "toast_started": "Ejecutando la rutina {{routine}}, programada para el proyecto {{project}}",
     "session_badge": "Sesión de la rutina {{name}}",
-    "session_running": "Esta rutina todavía se está ejecutando"
+    "session_running": "Esta rutina todavía se está ejecutando",
+    "isolate_chip": "worktree",
+    "run_branch": "Rama"
   }
 }

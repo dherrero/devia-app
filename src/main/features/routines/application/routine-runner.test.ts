@@ -3,7 +3,7 @@ import type { Routine, RoutineRun } from '../../../../shared/domain/routine';
 import type { RunGatewayEvent } from '../../../shared/run-gateway';
 import type { BoardPort, CycleTask } from '../domain/board-cycle';
 import type { RoutineStore } from '../domain/ports';
-import type { RoutineSessions } from '../../../shared/ports';
+import type { FinishedWorktree, PreparedWorktree, RoutineSessions, RoutineWorktrees } from '../../../shared/ports';
 import type { SessionRoutineOrigin } from '../../../../shared/domain/session';
 import type { RoutineRunEndedEvent, RoutineRunStartedEvent } from '../../../../shared/domain/routine';
 import { RoutineRunner, type RoutineRunPort } from './routine-runner';
@@ -42,12 +42,14 @@ const task = (id: string, column: CycleTask['column']): CycleTask => ({ id, titl
 class FakeGateway implements RoutineRunPort {
   submitted: string[] = [];
   submits: Array<{ project: string; runKey: string; sessionId: string }> = [];
+  submitOpts: Array<Record<string, unknown>> = [];
   released: string[] = [];
   stops: string[] = [];
   /** Order of the calls that matter: the session must be registered before the first submit. */
   calls: string[] = [];
   private listeners: Array<(e: RunGatewayEvent) => void> = [];
-  submit(project: string, text: string, opts: { runKey: string; sessionId: string }) {
+  submit(project: string, text: string, opts: { runKey: string; sessionId: string; isolate?: boolean }) {
+    this.submitOpts.push({ ...opts });
     this.calls.push('submit');
     this.submitted.push(text);
     this.submits.push({ project, runKey: opts.runKey, sessionId: opts.sessionId });
@@ -84,6 +86,24 @@ class FakeSessions implements RoutineSessions {
   }
 }
 
+class FakeWorktrees implements RoutineWorktrees {
+  prepared: Array<{ project: string; sessionId: string }> = [];
+  finished: Array<{ project: string; sessionId: string; routineName: string; at: number }> = [];
+  prepareResult: PreparedWorktree = { ok: true, workdir: '/wt/s1', branch: 'devia/session-s1' };
+  finishResult: FinishedWorktree = { kept: false, branch: 'devia/session-s1', committed: false, uncommitted: false };
+  constructor(private readonly calls: string[]) {}
+  prepare(project: string, sessionId: string): PreparedWorktree {
+    this.calls.push('prepare');
+    this.prepared.push({ project, sessionId });
+    return this.prepareResult;
+  }
+  finish(project: string, sessionId: string, ctx: { routineName: string; at: number }): FinishedWorktree {
+    this.calls.push('finish');
+    this.finished.push({ project, sessionId, ...ctx });
+    return this.finishResult;
+  }
+}
+
 const routine = (over: Partial<Routine> = {}): Routine => ({
   id: 'a',
   name: 'a',
@@ -99,11 +119,12 @@ const routine = (over: Partial<Routine> = {}): Routine => ({
 const kanban = (over: Partial<Routine> = {}): Routine =>
   routine({ action: { kind: 'kanban', specId: 'S-1' }, ...over });
 
-function setup(tasks: CycleTask[] = []) {
+function setup(tasks: CycleTask[] = [], opts: { withWorktrees?: boolean } = {}) {
   const store = new MemStore();
   const board = new FakeBoard(tasks);
   const gateway = new FakeGateway();
   const sessions = new FakeSessions(gateway.calls);
+  const worktrees = new FakeWorktrees(gateway.calls);
   const startedEvents: RoutineRunStartedEvent[] = [];
   const endedEvents: RoutineRunEndedEvent[] = [];
   let n = 0;
@@ -113,6 +134,7 @@ function setup(tasks: CycleTask[] = []) {
     board,
     gateway,
     sessions,
+    ...(opts.withWorktrees && { worktrees }),
     events: {
       started: (e) => { gateway.calls.push('started'); startedEvents.push(e); },
       ended: (e) => { gateway.calls.push('ended'); endedEvents.push(e); },
@@ -122,7 +144,7 @@ function setup(tasks: CycleTask[] = []) {
     setTimeoutFn: (fn) => { timeoutFn = fn; return 1; },
     clearTimeoutFn: () => undefined,
   });
-  return { store, board, gateway, sessions, runner, startedEvents, endedEvents, fireTimeout: () => timeoutFn?.() };
+  return { store, board, gateway, sessions, worktrees, runner, startedEvents, endedEvents, fireTimeout: () => timeoutFn?.() };
 }
 
 describe('RoutineRunner — prompt action', () => {
@@ -378,5 +400,119 @@ describe('RoutineRunner — kanban action', () => {
     });
     gateway.end();
     await done;
+  });
+});
+
+describe('RoutineRunner — optional git worktree (S-86)', () => {
+  it('prepares the worktree BEFORE the session, the started event and the first submit, and runs isolated in it', async () => {
+    const { store, gateway, worktrees, runner, startedEvents } = setup([], { withWorktrees: true });
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    const done = runner.start(r, 'schedule');
+    expect(gateway.calls).toEqual(['prepare', 'register', 'started', 'submit']);
+    expect(worktrees.prepared).toEqual([{ project: '/p', sessionId: 'session-1' }]);
+    expect(startedEvents[0]).toMatchObject({ workdir: '/wt/s1', worktreeBranch: 'devia/session-s1' });
+    expect(gateway.submitOpts[0]).toMatchObject({ isolate: true, sessionId: 'session-1' });
+    gateway.end();
+    await done;
+  });
+
+  it('an untouched worktree is removed by finish and leaves no branch on the run', async () => {
+    const { store, gateway, worktrees, runner } = setup([], { withWorktrees: true });
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    const done = runner.start(r, 'schedule');
+    gateway.end();
+    await done;
+    expect(worktrees.finished).toHaveLength(1);
+    expect(worktrees.finished[0]).toMatchObject({ project: '/p', sessionId: 'session-1', routineName: 'a' });
+    expect(store.last.branch).toBeUndefined();
+    expect(store.last.note).toBeUndefined();
+  });
+
+  it('a worktree with work is kept: the run records the branch and says so', async () => {
+    const { store, gateway, worktrees, runner } = setup([], { withWorktrees: true });
+    worktrees.finishResult = { kept: true, branch: 'devia/session-s1', committed: true, uncommitted: false };
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    const done = runner.start(r, 'schedule');
+    gateway.end();
+    await done;
+    expect(store.last.status).toBe('completed');
+    expect(store.last.branch).toBe('devia/session-s1');
+    expect(store.last.note).toContain('devia/session-s1');
+  });
+
+  it('warns that uncommitted work can be lost when the snapshot commit failed', async () => {
+    const { store, gateway, worktrees, runner } = setup([], { withWorktrees: true });
+    worktrees.finishResult = { kept: true, branch: 'devia/session-s1', committed: false, uncommitted: true };
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    const done = runner.start(r, 'schedule');
+    gateway.end({ code: 1, error: 'boom' });
+    await done;
+    expect(store.last.status).toBe('failed');
+    expect(store.last.note).toMatch(/boom/);
+    expect(store.last.note).toMatch(/UNCOMMITTED/);
+  });
+
+  it('finish runs on every terminal status of an isolated run', async () => {
+    const { store, gateway, worktrees, runner } = setup([], { withWorktrees: true });
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    const done = runner.start(r, 'schedule');
+    gateway.end({ code: 1, error: 'x' });
+    await done;
+    expect(worktrees.finished).toHaveLength(1);
+  });
+
+  it('a worktree that cannot be created fails the run cleanly: no session, no events, no submit, nothing to release', async () => {
+    const { store, gateway, sessions, worktrees, runner, startedEvents, endedEvents } = setup([], { withWorktrees: true });
+    worktrees.prepareResult = { ok: false, reason: 'needs a git repository with at least one commit' };
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    await runner.start(r, 'schedule');
+    expect(store.last).toMatchObject({ status: 'failed', note: 'needs a git repository with at least one commit' });
+    expect(sessions.registered).toEqual([]);
+    expect(gateway.submitted).toEqual([]);
+    expect(gateway.released).toEqual([]);
+    expect(startedEvents).toEqual([]);
+    expect(endedEvents).toEqual([]);
+    expect(worktrees.finished).toEqual([]);
+    expect(runner.isBusy('a')).toBe(false);
+  });
+
+  it('an isolated routine without a worktrees port cannot start (it never falls back to the checkout)', async () => {
+    const { store, gateway, runner } = setup([]);
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    await runner.start(r, 'schedule');
+    expect(store.last.status).toBe('failed');
+    expect(gateway.submitted).toEqual([]);
+  });
+
+  it('a routine without isolate never touches worktrees and submits without isolation', async () => {
+    const { store, gateway, worktrees, runner, startedEvents } = setup([], { withWorktrees: true });
+    store.saveRoutine(routine());
+    const done = runner.start(routine(), 'schedule');
+    expect(worktrees.prepared).toEqual([]);
+    expect(gateway.submitOpts[0]).not.toHaveProperty('isolate');
+    expect(startedEvents[0]).not.toHaveProperty('workdir');
+    gateway.end();
+    await done;
+    expect(worktrees.finished).toEqual([]);
+  });
+
+  it('two isolated routines of one project get different sessions and worktrees', async () => {
+    const { store, gateway, worktrees, runner } = setup([], { withWorktrees: true });
+    store.saveRoutine(routine({ isolate: true }));
+    store.saveRoutine(routine({ id: 'b', isolate: true }));
+    const first = runner.start(routine({ isolate: true }), 'schedule');
+    const second = runner.start(routine({ id: 'b', isolate: true }), 'schedule');
+    expect(worktrees.prepared.map((p) => p.sessionId)).toEqual(['session-1', 'session-2']);
+    gateway.end({ project: gateway.submits[0]!.runKey });
+    gateway.end({ project: gateway.submits[1]!.runKey });
+    await Promise.all([first, second]);
+    expect(worktrees.finished.map((f) => f.sessionId).sort()).toEqual(['session-1', 'session-2']);
   });
 });

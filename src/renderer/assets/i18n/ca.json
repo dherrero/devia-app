@@ -1092,7 +1092,9 @@
       "yolo_warning": "S'executarà en mode YOLO sense ningú davant: l'agent pot editar fitxers i executar ordres sense preguntar. Només corre mentre Devia està obert.",
       "yolo_ack": "Entenc que s'executa sense supervisió en mode YOLO",
       "cancel": "Cancel·la",
-      "save": "Desa"
+      "save": "Desa",
+      "isolate": "Executa en el seu propi worktree de git",
+      "isolate_hint": "Recomanat per a rutines que canvien codi, perquè no col·lisionin amb tu ni amb altres rutines. Desmarca'l en les que només llegeixen o revisen (per exemple, PRs)."
     },
     "no_project": "Selecciona un projecte per veure'n i crear-ne les rutines.",
     "empty_title": "Aquest projecte no té rutines",
@@ -1100,6 +1102,8 @@
     "badge_tooltip": "{{count}} rutina/rutines activa/actives",
     "toast_started": "Executant la rutina {{routine}}, programada per al projecte {{project}}",
     "session_badge": "Sessió de la rutina {{name}}",
-    "session_running": "Aquesta rutina encara s'està executant"
+    "session_running": "Aquesta rutina encara s'està executant",
+    "isolate_chip": "worktree",
+    "run_branch": "Branca"
   }
 }

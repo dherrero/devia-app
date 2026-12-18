@@ -58,6 +58,7 @@ import { buildSubAgentsFeature, SubAgentReader } from '../features/sub-agents';
 import { createHarnessCatalog } from '../features/claude-runner/infrastructure/harness-catalog';
 import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature } from '../features/routines';
+import { createRoutineWorktrees } from './routine-worktrees';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -524,6 +525,19 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         sessionStore.save(project, { id: sessionId, project, createdAt: now, updatedAt: now, messages: [], routine });
       },
     },
+    worktrees: createRoutineWorktrees({
+      deviaDir: () => config.deviaDir(),
+      resolveBase: (project) => {
+        try {
+          return resolveInsideWorkspace(config, project).abs;
+        } catch {
+          return null;
+        }
+      },
+      ensure: (ref) => gitBuilt.exports.ensureSessionWorktree(ref),
+      cleanup: (project, sessionId, branch) => gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch),
+      git: createGitRunner(),
+    }),
     validateProject: (project) => {
       try {
         return fs.existsSync(resolveInsideWorkspace(config, project).abs);

@@ -14,6 +14,7 @@ export type { SnapshotCapturer } from './snapshot-capturer.port';
 export type { SddProjectPurger } from './sdd-project-purger.port';
 export type { RoutineProjectLifecycle } from './routine-project-lifecycle.port';
 export type { RoutineSessions } from './routine-sessions.port';
+export type { RoutineWorktrees, PreparedWorktree, FinishedWorktree } from './routine-worktrees.port';
 export type { ReviewReceiptSink } from './review-receipt.port';
 export type {
   ActiveContextReader,

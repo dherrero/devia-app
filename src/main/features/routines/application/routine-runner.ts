@@ -20,7 +20,7 @@ import {
   validateStart,
   type BoardPort,
 } from '../domain/board-cycle';
-import type { RoutineSessions } from '../../../shared/ports';
+import type { RoutineSessions, RoutineWorktrees } from '../../../shared/ports';
 import type { RoutineStore } from '../domain/ports';
 import type { RoutineExecutor } from './routine-scheduler';
 
@@ -60,6 +60,8 @@ export interface RoutineRunnerDeps {
   board: BoardPort;
   gateway: RoutineRunPort;
   sessions: RoutineSessions;
+  /** Needed only by routines with `isolate: true`; without it such a routine cannot start. */
+  worktrees?: RoutineWorktrees;
   events?: RoutineRunEvents;
   now?: () => number;
   newId?: () => string;
@@ -127,6 +129,19 @@ export class RoutineRunner implements RoutineExecutor {
       if (!first.ok) return end('failed', first.reason);
     }
 
+    // An isolated routine gets its worktree BEFORE anything else exists for the run, so a failure
+    // here leaves no session, no events and no registry record behind. It never falls back to
+    // the project checkout: isolation was the point.
+    let worktree: { workdir: string; branch: string } | null = null;
+    if (routine.isolate === true) {
+      const prepared = this.deps.worktrees?.prepare(routine.project, sessionId) ?? {
+        ok: false as const,
+        reason: 'Worktrees are not available.',
+      };
+      if (!prepared.ok) return end('failed', prepared.reason);
+      worktree = { workdir: prepared.workdir, branch: prepared.branch };
+    }
+
     this.activeRoutines.add(routine.id);
     // Listed (empty, tagged) from the first moment; the renderer fills it as the run streams.
     sessions.register(routine.project, sessionId, { id: routine.id, name: routine.name, runId });
@@ -140,6 +155,7 @@ export class RoutineRunner implements RoutineExecutor {
       sessionId,
       runId,
       trigger,
+      ...(worktree && { workdir: worktree.workdir, worktreeBranch: worktree.branch }),
     };
     this.liveRuns.set(runKey, started);
     this.deps.events?.started(started);
@@ -159,7 +175,19 @@ export class RoutineRunner implements RoutineExecutor {
         if (closed) return;
         closed = true;
         release();
-        void end(status, note);
+        // After the run: an untouched worktree goes away, one with work is kept and named.
+        let finalNote = note;
+        if (worktree) {
+          const done = this.deps.worktrees?.finish(routine.project, sessionId, { routineName: routine.name, at: startedAt });
+          if (done?.kept) {
+            run.branch = done.branch;
+            const extra = done.uncommitted
+              ? `Branch ${done.branch} kept with UNCOMMITTED changes: they can be lost when Devia restarts.`
+              : `Branch ${done.branch} kept with the run's work.`;
+            finalNote = finalNote ? `${finalNote} · ${extra}` : extra;
+          }
+        }
+        void end(status, finalNote);
         this.liveRuns.delete(runKey);
         this.deps.events?.ended({ runKey, routineId: routine.id, project: routine.project, sessionId, status });
         resolve();
@@ -173,6 +201,7 @@ export class RoutineRunner implements RoutineExecutor {
             origin: 'remote',
             runKey,
             sessionId,
+            ...(worktree ? { isolate: true } : {}),
             ...(routine.agentId ? { agentIdOverride: routine.agentId } : {}),
           });
           if (res.queued) finish('failed', 'The instruction was queued instead of run.');

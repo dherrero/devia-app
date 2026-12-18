@@ -81,6 +81,15 @@ describe('routines handlers', () => {
     expect(store.routines).toHaveLength(1);
   });
 
+  it('save stores isolate only when it was asked for (absent keeps meaning the project checkout)', () => {
+    const { handlers } = setup();
+    expect(handlers.save(input({ isolate: true })).isolate).toBe(true);
+    const plain = setup().handlers.save(input());
+    expect('isolate' in plain).toBe(false);
+    const off = setup().handlers.save(input({ isolate: false }));
+    expect('isolate' in off).toBe(false);
+  });
+
   it('save with a paused routine leaves no next run', () => {
     const { handlers } = setup();
     expect(handlers.save(input({ enabled: false })).nextRunAt).toBeNull();

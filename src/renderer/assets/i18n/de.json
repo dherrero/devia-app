@@ -1092,7 +1092,9 @@
       "yolo_warning": "Sie läuft im YOLO-Modus ohne Aufsicht: Der Agent kann Dateien ändern und Befehle ausführen, ohne zu fragen. Läuft nur, solange Devia geöffnet ist.",
       "yolo_ack": "Ich verstehe, dass sie unbeaufsichtigt im YOLO-Modus läuft",
       "cancel": "Abbrechen",
-      "save": "Speichern"
+      "save": "Speichern",
+      "isolate": "In einem eigenen Git-Worktree ausführen",
+      "isolate_hint": "Empfohlen für Routinen, die Code ändern, damit sie nicht mit dir oder anderen Routinen kollidieren. Deaktiviere es für Routinen, die nur lesen oder prüfen (z. B. PRs)."
     },
     "no_project": "Wähle ein Projekt, um seine Routinen zu sehen und anzulegen.",
     "empty_title": "Keine Routinen in diesem Projekt",
@@ -1100,6 +1102,8 @@
     "badge_tooltip": "{{count}} aktive Routine(n)",
     "toast_started": "Routine {{routine}} läuft, geplant für das Projekt {{project}}",
     "session_badge": "Sitzung der Routine {{name}}",
-    "session_running": "Diese Routine läuft noch"
+    "session_running": "Diese Routine läuft noch",
+    "isolate_chip": "Worktree",
+    "run_branch": "Branch"
   }
 }

@@ -85,6 +85,7 @@ describe('RoutineFormComponent', () => {
       project: 'proj-a',
       schedule: { kind: 'daily', time: '08:30' },
       action: { kind: 'prompt', text: 'do it' },
+      isolate: true,
       enabled: true,
     });
     expect(saved).toHaveBeenCalled();
@@ -107,6 +108,41 @@ describe('RoutineFormComponent', () => {
     cmp.name.set('a'); cmp.promptText.set('b'); cmp.yoloAck.set(true);
     await cmp.submit();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ project: 'proj-b' }));
+  });
+
+  it('the worktree checkbox is checked for a new routine and saves isolate: true', async () => {
+    save.mockResolvedValue({ id: 'r1' });
+    const box = el().querySelector<HTMLInputElement>('[data-testid="rf-isolate"]');
+    expect(box).not.toBeNull();
+    expect(box?.checked).toBe(true);
+    cmp.name.set('a'); cmp.promptText.set('b'); cmp.yoloAck.set(true);
+    await cmp.submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ isolate: true }));
+  });
+
+  it('unchecking it saves isolate: false (a routine that only reads or reviews)', async () => {
+    save.mockResolvedValue({ id: 'r1' });
+    const box = el().querySelector<HTMLInputElement>('[data-testid="rf-isolate"]')!;
+    box.checked = false;
+    box.dispatchEvent(new Event('change'));
+    cmp.name.set('a'); cmp.promptText.set('b'); cmp.yoloAck.set(true);
+    await cmp.submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ isolate: false }));
+  });
+
+  it('a routine saved before the option existed opens with the checkbox unchecked (keeps running in the checkout)', () => {
+    fixture.componentRef.setInput('routine', {
+      id: 'r1', name: 'Old', project: 'proj-a', schedule: { kind: 'daily', time: '07:00' },
+      action: { kind: 'prompt', text: 'p' }, enabled: true, createdAt: 0, nextRunAt: 1,
+    });
+    fixture.detectChanges();
+    expect(cmp.isolate()).toBe(false);
+    fixture.componentRef.setInput('routine', {
+      id: 'r2', name: 'New', project: 'proj-a', schedule: { kind: 'daily', time: '07:00' },
+      action: { kind: 'prompt', text: 'p' }, isolate: true, enabled: true, createdAt: 0, nextRunAt: 1,
+    });
+    fixture.detectChanges();
+    expect(cmp.isolate()).toBe(true);
   });
 
   it('editing does not ask for the yolo acknowledgement again', () => {

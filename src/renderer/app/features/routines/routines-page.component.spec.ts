@@ -21,6 +21,7 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
   const loaded = signal(true);
   const selected = signal<Routine | null>(null);
   const selectedId = signal<string | null>(null);
+  const runs = signal<unknown[]>([]);
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const q = (id: string): Element | null => el().querySelector(`[data-testid="${id}"]`);
@@ -31,6 +32,7 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
     loaded.set(true);
     selected.set(null);
     selectedId.set(null);
+    runs.set([]);
     await TestBed.configureTestingModule({
       imports: [RoutinesPageComponent, TranslateModule.forRoot()],
       providers: [
@@ -39,7 +41,7 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
           provide: RoutinesStateService,
           useValue: {
             activeProject, projectRoutines, loaded, selected,
-            selectedId, runs: signal([]),
+            selectedId, runs,
             select: vi.fn(), setEnabled: vi.fn(), runNow: vi.fn(), remove: vi.fn(),
           },
         },
@@ -114,6 +116,26 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
     fixture.detectChanges();
     expect(q('rp-toggle')).not.toBeNull();
     expect(el().querySelector('.rp-item input[type="checkbox"]')).toBeNull();
+  });
+
+  it('an isolated routine shows the worktree chip in the list and the detail; a plain one does not', () => {
+    const isolated = { ...routine('i'), isolate: true };
+    projectRoutines.set([isolated, routine('plain')]);
+    selected.set(isolated);
+    selectedId.set('i');
+    fixture.detectChanges();
+    expect(el().querySelectorAll('[data-testid="rp-isolate-chip"]')).toHaveLength(1);
+    expect(q('rp-detail-isolate')).not.toBeNull();
+  });
+
+  it('a run that kept its branch shows it in the history', () => {
+    const r = routine('a');
+    projectRoutines.set([r]);
+    selected.set(r);
+    selectedId.set('a');
+    runs.set([{ id: 'x', routineId: 'a', trigger: 'schedule', startedAt: 1, status: 'completed', turns: 1, branch: 'devia/session-abc' }]);
+    fixture.detectChanges();
+    expect(q('rp-run-branch')?.textContent).toContain('devia/session-abc');
   });
 
   it('a project switch closes an open form', () => {

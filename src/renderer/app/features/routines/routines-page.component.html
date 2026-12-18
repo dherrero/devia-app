@@ -25,7 +25,10 @@
             {{ r.name }}
             @if (!r.enabled) { <span class="rp-chip rp-chip--paused" data-testid="rp-paused-chip">{{ 'routines.paused' | translate }}</span> }
           </span>
-          <span class="rp-item__meta">{{ r.project }} · {{ scheduleSummary(r.schedule) }}</span>
+          <span class="rp-item__meta">
+            {{ scheduleSummary(r.schedule) }}
+            @if (r.isolate) { · <span data-testid="rp-isolate-chip">{{ 'routines.isolate_chip' | translate }}</span> }
+          </span>
           <span class="rp-item__meta">
             {{ 'routines.next_run' | translate }}: {{ r.enabled ? formatDate(r.nextRunAt) : ('routines.paused' | translate) }}
           </span>
@@ -47,7 +50,10 @@
       <ds-routine-form [routine]="editTarget()" [project]="project()!" (saved)="formDone()" (cancelled)="formDone()" />
     } @else if (routines.selected(); as r) {      <div class="rp-detail" data-testid="rp-detail">
         <h2>{{ r.name }}</h2>
-        <p class="rp-meta">{{ r.project }} · {{ scheduleSummary(r.schedule) }}</p>
+        <p class="rp-meta">
+          {{ r.project }} · {{ scheduleSummary(r.schedule) }}
+          @if (r.isolate) { · <span data-testid="rp-detail-isolate">{{ 'routines.isolate_chip' | translate }}</span> }
+        </p>
         <p class="rp-meta">
           {{ 'routines.action' | translate }}:
           @if (r.action.kind === 'prompt') { {{ 'routines.form.action_prompt' | translate }} } @else { {{ 'routines.form.action_kanban' | translate }} {{ r.action.specId }} }
@@ -68,6 +74,7 @@
                 <span class="rp-chip rp-chip--{{ run.status }}">{{ 'routines.status.' + run.status | translate }}</span>
                 <span>{{ formatDate(run.startedAt) }}</span>
                 <span class="rp-meta">{{ 'routines.trigger.' + run.trigger | translate }} · {{ run.turns }} {{ 'routines.turns' | translate }}</span>
+                @if (run.branch) { <span class="rp-meta" data-testid="rp-run-branch">{{ 'routines.run_branch' | translate }}: {{ run.branch }}</span> }
                 @if (run.note) { <span class="rp-meta">{{ run.note }}</span> }
               </li>
             }

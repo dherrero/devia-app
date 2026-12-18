@@ -1671,7 +1671,9 @@
       "yolo_warning": "It will run in YOLO mode with nobody watching: the agent can edit files and run commands without asking. Runs only while Devia is open.",
       "yolo_ack": "I understand it runs unattended in YOLO mode",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "isolate": "Run in its own git worktree",
+      "isolate_hint": "Recommended for routines that change code, so they cannot collide with you or with other routines. Uncheck it for routines that only read or review (for example PRs)."
     },
     "no_project": "Select a project to see and create its routines.",
     "empty_title": "No routines in this project",
@@ -1679,6 +1681,8 @@
     "badge_tooltip": "{{count}} active routine(s)",
     "toast_started": "Running routine {{routine}}, scheduled for project {{project}}",
     "session_badge": "Routine session: {{name}}",
-    "session_running": "This routine is still running"
+    "session_running": "This routine is still running",
+    "isolate_chip": "worktree",
+    "run_branch": "Branch"
   }
 }

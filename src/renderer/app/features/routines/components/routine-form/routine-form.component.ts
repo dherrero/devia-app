@@ -54,6 +54,8 @@ export class RoutineFormComponent {
   readonly onceAt = signal(toLocalInput(Date.now() + 3600_000));
   readonly agentId = signal('');
   readonly enabled = signal(true);
+  /** Run in its own git worktree. New routines default to it; routines saved before the option keep running in the checkout. */
+  readonly isolate = signal(true);
   readonly yoloAck = signal(false);
 
   readonly specs = signal<Array<{ id: string; title: string }>>([]);
@@ -135,11 +137,13 @@ export class RoutineFormComponent {
       this.specId.set('');
       this.agentId.set('');
       this.enabled.set(true);
+      this.isolate.set(true);
       return;
     }
     this.name.set(r.name);
     this.agentId.set(r.agentId ?? '');
     this.enabled.set(r.enabled);
+    this.isolate.set(r.isolate === true);
     this.actionKind.set(r.action.kind);
     if (r.action.kind === 'prompt') this.promptText.set(r.action.text);
     else this.specId.set(r.action.specId);
@@ -189,6 +193,7 @@ export class RoutineFormComponent {
       schedule: this.schedule(),
       action,
       ...(this.agentId() ? { agentId: this.agentId() } : {}),
+      isolate: this.isolate(),
       enabled: this.enabled(),
     };
     try {
