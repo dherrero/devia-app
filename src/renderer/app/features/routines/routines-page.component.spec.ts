@@ -20,6 +20,7 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
   const projectRoutines = signal<Routine[]>([]);
   const loaded = signal(true);
   const selected = signal<Routine | null>(null);
+  const selectedId = signal<string | null>(null);
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const q = (id: string): Element | null => el().querySelector(`[data-testid="${id}"]`);
@@ -29,6 +30,7 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
     projectRoutines.set([]);
     loaded.set(true);
     selected.set(null);
+    selectedId.set(null);
     await TestBed.configureTestingModule({
       imports: [RoutinesPageComponent, TranslateModule.forRoot()],
       providers: [
@@ -37,7 +39,7 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
           provide: RoutinesStateService,
           useValue: {
             activeProject, projectRoutines, loaded, selected,
-            selectedId: signal<string | null>(null), runs: signal([]),
+            selectedId, runs: signal([]),
             select: vi.fn(), setEnabled: vi.fn(), runNow: vi.fn(), remove: vi.fn(),
           },
         },
@@ -91,6 +93,27 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
     fixture.detectChanges();
     expect(q('rp-paused-chip')).toBeNull();
     expect(q('rp-run-now')?.querySelector('button')?.disabled).toBe(false);
+  });
+
+  it('the selected routine is visibly marked (class + aria-current); the others are not', () => {
+    const a = routine('a');
+    const b = routine('b');
+    projectRoutines.set([a, b]);
+    selectedId.set('b');
+    fixture.detectChanges();
+    const items = Array.from(el().querySelectorAll('.rp-item'));
+    expect(items).toHaveLength(2);
+    expect(items[0]?.classList.contains('rp-item--active')).toBe(false);
+    expect(items[1]?.classList.contains('rp-item--active')).toBe(true);
+    expect(items[0]?.querySelector('.rp-item__main')?.getAttribute('aria-current')).toBeNull();
+    expect(items[1]?.querySelector('.rp-item__main')?.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('the enabled switch is the themed dv-toggle, not a native checkbox', () => {
+    projectRoutines.set([routine('a')]);
+    fixture.detectChanges();
+    expect(q('rp-toggle')).not.toBeNull();
+    expect(el().querySelector('.rp-item input[type="checkbox"]')).toBeNull();
   });
 
   it('a project switch closes an open form', () => {

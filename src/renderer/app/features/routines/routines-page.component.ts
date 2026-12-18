@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ButtonComponent, IconComponent, TooltipDirective } from '@devia/ui';
+import { ButtonComponent, IconComponent, ToggleComponent, TooltipDirective } from '@devia/ui';
 import { LucideCalendarClock, LucideX } from '@lucide/angular';
 import type { Routine, RoutineSchedule } from '../../../../shared/domain/routine';
 import { RoutineFormComponent } from './components/routine-form/routine-form.component';
@@ -14,7 +15,7 @@ type Pane = 'detail' | 'form';
   selector: 'ds-routines-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, IconComponent, TooltipDirective, TranslateModule, RoutineFormComponent],
+  imports: [FormsModule, ButtonComponent, IconComponent, ToggleComponent, TooltipDirective, TranslateModule, RoutineFormComponent],
   templateUrl: './routines-page.component.html',
   styleUrl: './routines-page.component.scss',
 })
@@ -30,6 +31,8 @@ export default class RoutinesPageComponent {
   /** True while the form creates a new routine (no routine selected for editing). */
   readonly creating = signal(false);
   readonly notice = signal<string | null>(null);
+  /** Bumped when a toggle change is refused, so the list is rebuilt and every switch shows the stored state. */
+  readonly toggleEpoch = signal(0);
 
   /** The active project: the panel only ever shows and creates routines for it. */
   readonly project = this.routines.activeProject;
@@ -81,6 +84,7 @@ export default class RoutinesPageComponent {
     try {
       await this.routines.setEnabled(r.id, !r.enabled);
     } catch (e) {
+      this.toggleEpoch.update((n) => n + 1);
       this.notice.set((e instanceof Error ? e.message : String(e)).replace(/^.*?Error: /, ''));
     }
   }

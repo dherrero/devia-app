@@ -17,9 +17,10 @@
     @if (project()) {
       <dv-button size="sm" (clicked)="newRoutine()" data-testid="rp-new">{{ 'routines.new' | translate }}</dv-button>
     }
-    @for (r of routines.projectRoutines(); track r.id) {
+    @for (r of routines.projectRoutines(); track r.id + ':' + toggleEpoch()) {
       <div class="rp-item" [class.rp-item--active]="r.id === routines.selectedId()" [class.rp-item--off]="!r.enabled">
-        <button type="button" class="rp-item__main" (click)="select(r.id)">
+        <button type="button" class="rp-item__main" (click)="select(r.id)"
+                [attr.aria-current]="r.id === routines.selectedId() ? 'true' : null">
           <span class="rp-item__name">
             {{ r.name }}
             @if (!r.enabled) { <span class="rp-chip rp-chip--paused" data-testid="rp-paused-chip">{{ 'routines.paused' | translate }}</span> }
@@ -29,9 +30,9 @@
             {{ 'routines.next_run' | translate }}: {{ r.enabled ? formatDate(r.nextRunAt) : ('routines.paused' | translate) }}
           </span>
         </button>
-        <label class="rp-switch" [attr.aria-label]="'routines.enabled' | translate">
-          <input type="checkbox" [checked]="r.enabled" (change)="toggle(r)" />
-        </label>
+        <dv-toggle class="rp-switch" data-testid="rp-toggle"
+                   [ngModel]="r.enabled" (ngModelChange)="toggle(r)"
+                   [ariaLabel]="'routines.enabled' | translate" />
       </div>
     }
   </aside>
