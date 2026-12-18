@@ -1097,6 +1097,7 @@
     "no_project": "Wähle ein Projekt, um seine Routinen zu sehen und anzulegen.",
     "empty_title": "Keine Routinen in diesem Projekt",
     "empty_cta": "Erste Routine anlegen",
-    "badge_tooltip": "{{count}} aktive Routine(n)"
+    "badge_tooltip": "{{count}} aktive Routine(n)",
+    "toast_started": "Routine {{routine}} läuft, geplant für das Projekt {{project}}"
   }
 }

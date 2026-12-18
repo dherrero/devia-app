@@ -97,6 +97,9 @@ export interface RoutineRunStartedEvent {
   sessionId: string;
   runId: string;
   trigger: RoutineTrigger;
+  /** Set when the run executes inside its own git worktree. */
+  workdir?: string;
+  worktreeBranch?: string;
 }
 
 /** Pushed after the run reached its final status and its registry record was released. */

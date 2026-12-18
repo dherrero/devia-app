@@ -28,6 +28,7 @@ import { UpgradeToastService } from './layout/upgrade/services/upgrade-toast.ser
 import { UpdateCheckService } from './core/services/update-check.service';
 import { UpdateDialogComponent } from './layout/update-dialog/update-dialog.component';
 import { RightRailComponent } from './layout/right-rail/right-rail.component';
+import { RoutineRunsService } from './features/routines/services/routine-runs.service';
 import { KanbanStateService } from './features/kanban/services/kanban-state.service';
 import { BootstrapModalComponent } from './features/kanban/components/bootstrap-modal/bootstrap-modal.component';
 import { WorkspaceModalComponent } from './features/settings/workspace-modal/workspace-modal.component';
@@ -84,6 +85,8 @@ export class AppComponent implements OnInit {
   private readonly upgradeToast = inject(UpgradeToastService);
   private readonly i18n = inject(I18nService);
   private readonly dialog = inject(DialogService);
+  /** S-86: kept alive from the start so a routine run's chat is saved even before the panel is opened. */
+  private readonly routineRuns = inject(RoutineRunsService);
 
   private bootstrapInFlight: string | null = null;
   private engramWarnDone = false;

@@ -1097,6 +1097,7 @@
     "no_project": "اختر مشروعًا لعرض روتيناته وإنشائها.",
     "empty_title": "لا توجد روتينات في هذا المشروع",
     "empty_cta": "أنشئ أول روتين",
-    "badge_tooltip": "{{count}} روتين نشط"
+    "badge_tooltip": "{{count}} روتين نشط",
+    "toast_started": "جارٍ تشغيل الروتين {{routine}} المجدول للمشروع {{project}}"
   }
 }
