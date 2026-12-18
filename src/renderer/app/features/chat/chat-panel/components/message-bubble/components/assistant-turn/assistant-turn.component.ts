@@ -316,7 +316,9 @@ export class AssistantTurnComponent {
           if (!ref.toolCall) continue;
           const tc = ref.toolCall;
           toolCalls.push(tc);
-          if (this.msg().streaming && tc.result === undefined && !tc.isError) hasInFlight = true;
+          // Same rule as the individual cards: only the live tool spins, not
+          // earlier ones whose result was never back-filled.
+          if (this.isToolInFlight(tc)) hasInFlight = true;
           if (tc.isError) hasError = true;
           if (FILE_TOOLS.has(tc.name)) fileCount++;
           else if (CMD_TOOLS.has(tc.name)) cmdCount++;
