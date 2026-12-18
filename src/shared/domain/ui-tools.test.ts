@@ -24,6 +24,7 @@ import {
   normalizeUiToolInput,
   renderConfirmResult,
   renderPickResult,
+  parsePlanApproveAnswer,
   renderPlanApproveResult,
   renderRequestReviewResult,
   uiToolFromPublicName,
@@ -450,5 +451,24 @@ describe('devia_assign_agents (S-56 T9)', () => {
       expect(normalizeAssignAgentsInput(input).roles).toEqual(['implementer', 'reviewer']);
     }
     expect(normalizeUiToolInput('assign_agents', { roles: ['implementer'] })).toEqual({ roles: ['implementer'], reassign: false });
+  });
+});
+
+describe('parsePlanApproveAnswer (S-83)', () => {
+  it('reads back every decision a renderer produced', () => {
+    for (const decision of ['approve_and_run', 'approve_and_run_yolo', 'keep_planning', 'approve', 'reject'] as const) {
+      expect(parsePlanApproveAnswer(renderPlanApproveResult({ decision }))).toEqual({ decision });
+    }
+  });
+
+  it('recovers the comment', () => {
+    expect(parsePlanApproveAnswer(renderPlanApproveResult({ decision: 'keep_planning', comment: 'añade tests' }))).toEqual({
+      decision: 'keep_planning',
+      comment: 'añade tests',
+    });
+  });
+
+  it('returns null for text that is not a plan answer', () => {
+    expect(parsePlanApproveAnswer('A')).toBeNull();
   });
 });

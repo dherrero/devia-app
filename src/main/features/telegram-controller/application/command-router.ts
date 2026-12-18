@@ -36,6 +36,7 @@ import type { ClaudeLoginPort } from '../../../shared/ports/claude-login.port';
 import { PartialUploadError, describeError } from './telegram-controller';
 import { MAX_MEDIA_GROUP } from '../infrastructure/telegram-client';
 import { HELP_TEXT } from './commands';
+import { shouldOrphanOnEnd } from '../../../../shared/domain/orphan-card';
 import { createCardResolver, type CardTransport, type IncomingCallback } from './card-resolver';
 import { foldAssistantText } from './stream-text';
 import { checkpointLine } from './checkpoint-line';
@@ -153,6 +154,8 @@ export interface CommandRouterDeps {
   onFileOutcome?: FileOutcomeFn;
   /** Draws a run's blocking cards as inline buttons (S-76). Absent → they are asked as numbered text. */
   cards?: CardTransport;
+  /** S-81: a card whose run had ended was answered in the chat; the desktop closes its copy. */
+  onOrphanAnswered?: (project: string, callId: string, answer: string) => void;
   /** Renews an expired Claude login from the chat (S-80). Absent → the error is only reported. */
   claudeLogin?: ClaudeLoginPort;
 }
@@ -535,6 +538,23 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     ...(deps.cards !== undefined && { cards: deps.cards }),
     // A desktop run has no forwarder (S-77): its cards go to the authorised chat all the same.
     say: (project, text) => forwarders.get(project)?.say(text) ?? deps.pushChat?.(text) ?? Promise.resolve(),
+    ...(deps.onOrphanAnswered !== undefined && { onOrphanAnswered: deps.onOrphanAnswered }),
+    // S-81: a tap on a card whose run ended continues the session as a normal instruction of the chat.
+    resume: async (project, framedAnswer, mode) => {
+      if (deps.ports.isRunning(project)) return false;
+      if (!forwarders.get(project)) {
+        if (!deps.pushChat) return false;
+        forwarders.set(project, new RunForwarder(project, deps.pushChat, now, heartbeatMs, forwarderOptions(mirrorFiles)));
+      }
+      try {
+        // S-83: approving an orphaned plan switches the chat's mode, as the desktop card would.
+        if (mode !== undefined && mode !== modeOf(project)) modes.set(project, mode, 'remote');
+        deps.gateway.submit(project, framedAnswer, { origin: 'remote', mode: mode ?? modeOf(project) });
+      } catch {
+        return false;
+      }
+      return true;
+    },
   });
   const announcedWorkers = new Set<string>();
   const announcedCheckpoints = new Set<string>();
@@ -666,7 +686,12 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     }
     if (event.type === 'end') {
       pendingAsks.delete(event.project);
-      void cardResolver.expire(event.project).catch(() => { /* cosmetic */ });
+      // S-81: a run that ended on its own (timeout, idle, plain exit) leaves its cards tappable;
+      // only a stop by the user or a guard closes them. A `busy` rejection never ran: it ends nothing.
+      if (event.error !== 'busy') {
+        const closes = !shouldOrphanOnEnd(event.cancelReason);
+        void (closes ? cardResolver.expire(event.project) : cardResolver.orphan(event.project)).catch(() => { /* cosmetic */ });
+      }
     }
     const remoteRun = event.type === 'end' ? remoteRuns.get(event.project) : undefined;
     if (event.type === 'end') remoteRuns.delete(event.project);

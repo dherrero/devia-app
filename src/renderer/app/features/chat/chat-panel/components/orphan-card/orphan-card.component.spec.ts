@@ -69,6 +69,18 @@ describe('OrphanCardComponent', () => {
     expect(el.querySelectorAll('.q-options .q-opt').length).toBe(2);
   });
 
+  it('S-81: an orphaned plan draws the real plan card and emits its decision', () => {
+    render(card({ tool: 'plan_approve', question: 'My plan', input: { title: 'My plan', plan: '## Steps' } }));
+    expect(el.querySelector('ds-ui-plan-card')).not.toBeNull();
+    expect(el.querySelector('ds-question-card')).toBeNull();
+    const decisions: unknown[] = [];
+    fixture.componentInstance.planDecided.subscribe((d) => decisions.push(d));
+    (el.querySelector('ds-ui-plan-card') as HTMLElement).dispatchEvent(new Event('noop'));
+    const planCard = fixture.debugElement.query((d) => d.name === 'ds-ui-plan-card');
+    planCard.triggerEventHandler('decided', { decision: 'approve_and_run' });
+    expect(decisions).toEqual([{ decision: 'approve_and_run' }]);
+  });
+
   it('the dismiss button emits dismiss without answering', () => {
     render(card());
     let dismissed = 0;

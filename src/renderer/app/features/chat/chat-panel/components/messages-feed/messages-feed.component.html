@@ -56,6 +56,7 @@
                       [resumable]="orphanResumable()"
                       (answer)="answerOrphan.emit({ callId: orphan.callId, answer: $event })"
                       (freeform)="freeform.emit()"
+                      (planDecided)="planDecidedOrphan.emit({ callId: orphan.callId, result: $event })"
                       (dismiss)="dismissOrphan.emit(orphan.callId)" />
     }
   </div>

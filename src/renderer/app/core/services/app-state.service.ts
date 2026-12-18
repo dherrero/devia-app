@@ -27,9 +27,9 @@ import { isForeignEvent } from '../../../../shared/domain/agent';
 import { parseWorkerRunKey, type WorkerRun } from '../../../../shared/domain/cross-agent';
 import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shared/domain/chat';
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
-import { frameOrphanAnswer, isOrphanCard, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
+import { frameOrphanAnswer, isOrphanCard, shouldOrphanOnEnd, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
 import { extractSessionIdentity } from '../../../../shared/domain/session';
-import { planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
+import { normalizePlanApproveInput, parsePlanApproveAnswer, planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
   appendAgentEvent,
   isValidEventLog,
@@ -183,6 +183,8 @@ export class AppStateService implements OnDestroy {
       // A question already shows as an answered card once its answer is recorded; no extra user bubble.
       await send(framed, card.tool === 'ask_user' ? '' : answer);
       if (card.tool === 'ask_user') this.recordOrphanAnswer(key, answer);
+      // S-81: a copy of this card may be waiting in the chat too; it closes without answering.
+      void Promise.resolve(this.api.cardOrphanAnswered(key, callId)).catch(() => undefined);
       return true;
     } catch (err) {
       console.error('[answerOrphan] failed:', err);
@@ -1860,9 +1862,11 @@ export class AppStateService implements OnDestroy {
         return;
       }
       this.flushPendingTextDelta(e.project);
-      // S-75: flagged BEFORE the run stops, so UiToolsService (which reacts to the
+      // S-75/S-81: flagged BEFORE the run stops, so UiToolsService (which reacts to the
       // run stopping) already sees it and keeps its cards as orphans.
-      if (e.cancelReason === 'question_timeout') {
+      // S-81: any end but a deliberate stop; a `busy` rejection never ran, so it ends nothing.
+      const orphanOnEnd = e.error !== 'busy' && shouldOrphanOnEnd(e.cancelReason);
+      if (orphanOnEnd) {
         this._questionTimedOut.set(new Set(this._questionTimedOut()).add(e.project));
       }
       this.markRunning(e.project, false);
@@ -1950,7 +1954,7 @@ export class AppStateService implements OnDestroy {
       if (dyingQuestion) {
         // S-75: a question nobody answered in time is not lost — it stays as an
         // orphan the user can still answer, which resumes the agent's session.
-        if (e.cancelReason === 'question_timeout') {
+        if (orphanOnEnd) {
           this.orphanize(e.project, [{
             kind: 'pending_card',
             id: `orphan-${dyingQuestion.toolUseId}`,
@@ -2013,8 +2017,28 @@ export class AppStateService implements OnDestroy {
     // as if it had been given here, and send nothing: the agent already has it.
     this.api.onCardAnswered((e) => {
       const current = this.pendingQuestions().get(e.project);
-      if (current?.toolUseId !== e.callId) return;
-      this.recordQuestionAnswer(e.project, e.callId, e.answer);
+      if (current?.toolUseId === e.callId) {
+        this.recordQuestionAnswer(e.project, e.callId, e.answer);
+        return;
+      }
+      // S-81: the chat answered a card whose run had already ended: close the orphan, send nothing.
+      const orphan = this.openOrphansFor(e.project).find((c) => c.callId === e.callId);
+      if (!orphan) return;
+      this.setOrphanStatus(e.project, e.callId, 'answered');
+      if (orphan.tool === 'ask_user') this.recordOrphanAnswer(e.project, e.answer);
+      // S-83: a plan decided in the chat stays in the thread like one decided here.
+      if (orphan.tool === 'plan_approve') {
+        const plan = normalizePlanApproveInput(orphan.input);
+        const result = parsePlanApproveAnswer(e.answer);
+        if (plan && result) {
+          this.appendPlanMessage(e.project, {
+            ...plan,
+            decision: result.decision,
+            ...(result.comment ? { comment: result.comment } : {}),
+            decidedAt: Date.now(),
+          });
+        }
+      }
     });
 
     // TS-CLI-10: attach diff snapshot to the matching tool call record in the

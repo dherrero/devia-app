@@ -6,6 +6,7 @@ import type { UiToolRequestEvent } from '../../../../../shared/contracts/events'
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { renderPlanApproveResult } from '../../../../../shared/domain/ui-tools';
 import { UiToolsService } from './ui-tools.service';
 
 let emit: (e: UiToolRequestEvent) => void = () => undefined;
@@ -15,6 +16,7 @@ const upsertTodoMessage = vi.fn();
 const addMessage = vi.fn();
 const runningPaths = signal<ReadonlySet<string>>(new Set());
 const questionTimedOut = signal<ReadonlySet<string>>(new Set());
+const appendPlanMessage = vi.fn();
 const orphanize = vi.fn();
 const acknowledgeQuestionTimeout = vi.fn();
 
@@ -50,13 +52,14 @@ describe('UiToolsService (S-25)', () => {
     addMessage.mockClear();
     runningPaths.set(new Set());
     questionTimedOut.set(new Set());
+    appendPlanMessage.mockClear();
     orphanize.mockClear();
     acknowledgeQuestionTimeout.mockClear();
     TestBed.configureTestingModule({
       providers: [
         UiToolsService,
         { provide: ToastService, useValue: { show: toastShow } },
-        { provide: AppStateService, useValue: { upsertTodoMessage, addMessage, runningPaths, appendPlanMessage: vi.fn(), questionTimedOut, orphanize, acknowledgeQuestionTimeout } },
+        { provide: AppStateService, useValue: { upsertTodoMessage, addMessage, runningPaths, appendPlanMessage, questionTimedOut, orphanize, acknowledgeQuestionTimeout } },
         {
           provide: ElectronApiService,
           useValue: {
@@ -214,6 +217,28 @@ describe('UiToolsService (S-25)', () => {
 
     expect(service.requestsFor('proj-a').map((r) => r.callId)).toEqual(['b']);
     expect(sendUiToolResult).not.toHaveBeenCalled();
+  });
+
+  it('S-83: a plan approved from Telegram is recorded and announced, and sends nothing back', () => {
+    const listener = vi.fn();
+    service.onRemotePlanDecided(listener);
+    emit(request({ callId: 'p1', tool: 'plan_approve', input: { title: 'T', plan: 'cuerpo' } }));
+    answeredElsewhere({ project: 'proj-a', callId: 'p1', by: 'remote', answer: renderPlanApproveResult({ decision: 'approve_and_run_yolo' }) });
+
+    expect(service.requestsFor('proj-a')).toHaveLength(0);
+    expect(sendUiToolResult).not.toHaveBeenCalled();
+    expect(appendPlanMessage).toHaveBeenCalledWith('proj-a', expect.objectContaining({ title: 'T', decision: 'approve_and_run_yolo' }));
+    expect(listener).toHaveBeenCalledWith('proj-a', expect.objectContaining({ title: 'T' }), { decision: 'approve_and_run_yolo' });
+  });
+
+  it('S-83: keep planning from Telegram is recorded with its comment', () => {
+    const listener = vi.fn();
+    service.onRemotePlanDecided(listener);
+    emit(request({ callId: 'p1', tool: 'plan_approve', input: { title: 'T', plan: 'cuerpo' } }));
+    answeredElsewhere({ project: 'proj-a', callId: 'p1', by: 'remote', answer: renderPlanApproveResult({ decision: 'keep_planning', comment: 'más tests' }) });
+
+    expect(appendPlanMessage).toHaveBeenCalledWith('proj-a', expect.objectContaining({ decision: 'keep_planning', comment: 'más tests' }));
+    expect(listener).toHaveBeenCalledWith('proj-a', expect.anything(), { decision: 'keep_planning', comment: 'más tests' });
   });
 
   it('S-77: an answered-elsewhere event for another session or an unknown call touches nothing', () => {

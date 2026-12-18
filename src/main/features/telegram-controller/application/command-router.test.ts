@@ -1314,7 +1314,8 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
 
   async function setup(withCards: boolean) {
     const gateway = new RunGateway();
-    gateway.bindSubmit(() => ({ queued: false }));
+    const submitted: Array<{ project: string; text: string }> = [];
+    gateway.bindSubmit((project, text) => { submitted.push({ project, text }); return { queued: false }; });
     const answers: Array<{ project: string; callId: string; text: string }> = [];
     gateway.bindToolResult((project, callId, text) => answers.push({ project, callId, text }));
     const sent: Array<{ text: string; keyboard: Array<Array<{ text: string; callback_data: string }>> }> = [];
@@ -1325,6 +1326,7 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
       ports: fakePorts(),
       now: () => 0,
       heartbeatMs: 10_000_000,
+      pushChat: async () => undefined,
       ...(withCards && {
         cards: {
           send: async (text: string, keyboard: Array<Array<{ text: string; callback_data: string }>>) => {
@@ -1352,7 +1354,7 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
       const toasts: Array<string | undefined> = [];
       return { cb: { id: 'cb', messageId, data, answer: async (t?: string) => void toasts.push(t) }, toasts };
     };
-    return { gateway, router, replies, answers, sent, edits, ask, tapOf };
+    return { gateway, router, replies, answers, submitted, sent, edits, ask, tapOf };
   }
 
   it('draws an ask_user card as inline buttons and answers the run when one is tapped', async () => {
@@ -1387,11 +1389,35 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
     expect(t.answers).toEqual([{ project: PROJECT, callId: 'call-1', text: 'mi propia respuesta' }]);
   });
 
-  it('expires the card when the run ends and rejects a later tap', async () => {
+  it('S-81: keeps the card tappable when the run ends on its own, and a tap continues the session', async () => {
     const t = await setup(true);
     t.ask();
     await flush();
+    t.submitted.length = 0;
     t.gateway.publish({ type: 'end', project: PROJECT, runId: 'r1' as never, code: 0 });
+    await flush();
+    expect(t.edits.at(-1)?.text).toContain('El agente se detuvo');
+    await t.router.handleCallback(t.tapOf(77, t.sent[0]?.keyboard[1]?.[0]?.callback_data ?? '').cb);
+    await flush();
+    expect(t.answers).toEqual([]);
+    expect(t.submitted).toEqual([{ project: PROJECT, text: 'Mi respuesta a tu pregunta «¿Cuál?»: B' }]);
+  });
+
+  it('S-81: a busy rejection does not close or orphan the live card', async () => {
+    const t = await setup(true);
+    t.ask();
+    await flush();
+    t.gateway.publish({ type: 'end', project: PROJECT, code: null, error: 'busy' });
+    await flush();
+    await t.router.handleCallback(t.tapOf(77, t.sent[0]?.keyboard[1]?.[0]?.callback_data ?? '').cb);
+    expect(t.answers).toEqual([{ project: PROJECT, callId: 'call-1', text: 'B' }]);
+  });
+
+  it('expires the card when the user stops the run and rejects a later tap', async () => {
+    const t = await setup(true);
+    t.ask();
+    await flush();
+    t.gateway.publish({ type: 'end', project: PROJECT, runId: 'r1' as never, code: 1, error: 'stopped', cancelReason: 'user' } as RunEndEvent);
     await flush();
     expect(t.edits.at(-1)?.text).toContain('Caducada');
     const { cb, toasts } = t.tapOf(77, t.sent[0]?.keyboard[0]?.[0]?.callback_data ?? '');

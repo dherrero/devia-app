@@ -104,17 +104,22 @@ describe('resolveAdvertisedUiTools — remote cards as buttons (S-76)', () => {
     expect(tools).toContain('confirm');
   });
 
-  it('still withholds the cards a tap cannot answer: plan approval, diff review and file picks', () => {
+  it('offers plan_approve in plan mode only (S-83)', () => {
+    expect(resolveAdvertisedUiTools({ ...remote, mode: 'plan', canRemoteCards: true })).toContain('plan_approve');
+    expect(resolveAdvertisedUiTools({ ...remote, mode: 'plan' })).not.toContain('plan_approve');
+    expect(resolveAdvertisedUiTools({ ...remote, mode: 'apply', canRemoteCards: true })).not.toContain('plan_approve');
+  });
+
+  it('still withholds the cards a tap cannot answer: diff review and file picks', () => {
     for (const mode of ['plan', 'apply', 'apply-yolo'] as const) {
       const tools = resolveAdvertisedUiTools({ ...remote, mode, canRemoteCards: true });
-      expect(tools).not.toContain('plan_approve');
       expect(tools).not.toContain('request_review');
       expect(tools).not.toContain('pick');
     }
   });
 
   it('does not offer confirm in plan mode, and can be narrowed by the user preference', () => {
-    expect(resolveAdvertisedUiTools({ ...remote, mode: 'plan', canRemoteCards: true })).toEqual(['ask_user', 'todo', 'skill']);
+    expect(resolveAdvertisedUiTools({ ...remote, mode: 'plan', canRemoteCards: true })).toEqual(['ask_user', 'todo', 'plan_approve', 'skill']);
     expect(
       resolveAdvertisedUiTools({ ...remote, canRemoteCards: true, preferences: { ask_user: false } }),
     ).not.toContain('ask_user');

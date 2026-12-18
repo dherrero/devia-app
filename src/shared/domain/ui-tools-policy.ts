@@ -55,11 +55,12 @@ const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_
 
 /**
  * S-76: when the chat relay can draw inline buttons, a remote run also gets the
- * cards a single tap can answer. `plan_approve`, `request_review` and `pick`
- * stay withheld: each needs the desktop (switch the run mode, open the diff,
- * browse files), so a button could only pretend to answer them.
+ * cards a single tap can answer. S-83: `plan_approve` joins them (the runner
+ * switches the mode and queues the follow-up itself). `request_review` and `pick`
+ * stay withheld: each needs the desktop (open the diff, browse files), so a
+ * button could only pretend to answer them.
  */
-const REMOTE_CARD_ALLOWED: readonly UiToolName[] = ['ask_user', 'confirm'];
+const REMOTE_CARD_ALLOWED: readonly UiToolName[] = ['ask_user', 'confirm', 'plan_approve'];
 
 /**
  * A cross-agent worker (S-56) has nobody at the keyboard: nobody will click a

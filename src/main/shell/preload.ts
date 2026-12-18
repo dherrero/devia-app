@@ -183,6 +183,7 @@ const bridge: DeviaBridge = {
   // AskUserQuestion multi-turn protocol (TS-CLI-05)
   onQuestionAsk:    (cb) => { ipcRenderer.on('question:ask',      (_e, d) => cb(d)); },
   onCardAnswered:   (cb) => { ipcRenderer.on('card:answered',     (_e, d) => cb(d)); },
+  cardOrphanAnswered: (project, callId) => ipcRenderer.invoke('card:orphan-answered', project, callId),
   questionAnswer:   (project, toolUseId, answer) =>
     ipcRenderer.invoke('question:answer', project, toolUseId, answer),
 

@@ -1339,6 +1339,25 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     expect(service.pendingQuestions().has(PROJECT)).toBe(false);
   });
 
+  it('S-81: keeps the pending question as an orphan when the run ends with no cancel reason (MCP timeout)', () => {
+    fireProcessEnd!({ project: PROJECT, code: 0 });
+    expect(service.pendingQuestions().has(PROJECT)).toBe(false);
+    expect((service.orphanCards().get(PROJECT) ?? []).map((c) => c.callId)).toEqual(['q1']);
+    expect(service.questionTimedOut().has(PROJECT)).toBe(true);
+  });
+
+  it('S-81: a user stop or a guard leaves no orphan', () => {
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'stopped', cancelReason: 'user' });
+    expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
+    expect(service.questionTimedOut().has(PROJECT)).toBe(false);
+  });
+
+  it('S-81: a busy rejection ends nothing and orphans nothing', () => {
+    fireProcessEnd!({ project: PROJECT, code: null, error: 'busy' });
+    expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
+    expect(service.questionTimedOut().has(PROJECT)).toBe(false);
+  });
+
   it('keeps the pending question as an open orphan card on question_timeout', () => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
     expect(service.pendingQuestions().has(PROJECT)).toBe(false);
@@ -1347,7 +1366,7 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
     expect(cards[0]).toMatchObject({ callId: 'q1', tool: 'ask_user', question: 'Which branch?', status: 'open' });
   });
 
-  it.each(['user', 'idle', 'guard'] as const)('does not orphan the card when the run ends by %s', (reason) => {
+  it.each(['user', 'guard'] as const)('does not orphan the card when the run ends by %s', (reason) => {
     fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: reason });
     expect(service.pendingQuestions().has(PROJECT)).toBe(false);
     expect(service.orphanCards().get(PROJECT) ?? []).toHaveLength(0);
@@ -1362,10 +1381,13 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
   describe('answering an orphan', () => {
     const questionAnswer = vi.fn();
     const sendUiToolResult = vi.fn();
+    const cardOrphanAnswered = vi.fn().mockResolvedValue(undefined);
 
     beforeEach(() => {
       questionAnswer.mockReset();
       sendUiToolResult.mockReset();
+      cardOrphanAnswered.mockClear();
+      (mockApi as Record<string, unknown>)['cardOrphanAnswered'] = cardOrphanAnswered;
       (mockApi as Record<string, unknown>)['questionAnswer'] = questionAnswer;
       (mockApi as Record<string, unknown>)['sendUiToolResult'] = sendUiToolResult;
       fireProcessEnd!({ project: PROJECT, code: null, error: 'killed', cancelReason: 'question_timeout' });
@@ -1448,6 +1470,24 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
         const msg = service.chats().get(PROJECT)?.find((m) => m.id === 'a1');
         expect(msg?.toolCalls?.[0]?.result).toBeUndefined();
       });
+    });
+
+    it('S-81: answering tells main so the chat closes its copy (first answer wins)', async () => {
+      await service.answerOrphan(PROJECT, 'q1', 'main', () => Promise.resolve());
+      expect(cardOrphanAnswered).toHaveBeenCalledWith(PROJECT, 'q1');
+    });
+
+    it('S-81: a failed resume does not tell the chat the card was answered', async () => {
+      await service.answerOrphan(PROJECT, 'q1', 'main', () => Promise.reject(new Error('boom')));
+      expect(cardOrphanAnswered).not.toHaveBeenCalled();
+    });
+
+    it('S-81: an answer given in the chat closes the orphan and sends nothing', () => {
+      const send = vi.fn();
+      fireCardAnswered!({ project: PROJECT, callId: 'q1', by: 'remote', answer: 'dev' });
+      expect(service.openOrphansFor(PROJECT)).toHaveLength(0);
+      expect(send).not.toHaveBeenCalled();
+      expect(questionAnswer).not.toHaveBeenCalled();
     });
 
     it('dismissing marks the card dismissed and sends nothing', () => {

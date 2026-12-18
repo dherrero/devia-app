@@ -204,6 +204,9 @@ export class ElectronApiService {
   // AskUserQuestion multi-turn protocol (TS-CLI-05)
   onQuestionAsk    = this.api.onQuestionAsk.bind(this.api);
   onCardAnswered   = this.api.onCardAnswered.bind(this.api);
+  cardOrphanAnswered(project: string, callId: string) {
+    return this.api.cardOrphanAnswered(project, callId);
+  }
   questionAnswer(project: string, toolUseId: string, answer: string) {
     return this.api.questionAnswer(project, toolUseId, answer);
   }

@@ -505,6 +505,8 @@ export interface DeviaBridge {
   questionAnswer(project: string, toolUseId: string, answer: string): Promise<void>;
   /** S-77: the chat answered a card the desktop was also showing. */
   onCardAnswered(cb: (e: CardAnsweredEvent) => void): void;
+  /** S-81: the desktop answered an orphaned card (its run had ended); tells the chat to close its copy. */
+  cardOrphanAnswered(project: string, callId: string): Promise<void>;
 
   // devia-ui interface tools (S-25)
   onUiToolRequest(cb: (e: UiToolRequestEvent) => void): void;
