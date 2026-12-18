@@ -36,6 +36,7 @@ const routine = (over: Partial<Routine> = {}): Routine => ({
 });
 
 function setup(busy = new Set<string>()) {
+  const intervalCallbacks: Array<() => void> = [];
   const store = new MemStore();
   const started: Array<[string, string]> = [];
   const executor: RoutineExecutor = {
@@ -49,10 +50,10 @@ function setup(busy = new Set<string>()) {
     executor,
     now: () => NOW,
     newId: () => `id-${++n}`,
-    setIntervalFn: (() => ({ unref: () => undefined })) as unknown as typeof setInterval,
+    setIntervalFn: ((cb: () => void) => { intervalCallbacks.push(cb); return { unref: () => undefined }; }) as unknown as typeof setInterval,
     clearIntervalFn: clearFn as unknown as typeof clearInterval,
   });
-  return { store, executor, started, scheduler, clearFn };
+  return { store, executor, started, scheduler, clearFn, intervalCallbacks };
 }
 
 describe('RoutineScheduler', () => {
@@ -166,5 +167,50 @@ describe('RoutineScheduler', () => {
     scheduler.start();
     scheduler.stop();
     expect(clearFn).toHaveBeenCalledTimes(1);
+  });
+
+  describe('waits for the renderer (a routine chat is built and saved there)', () => {
+    it('start() alone launches nothing: no startup recovery and the minute timer does nothing', async () => {
+      const { store, started, scheduler, intervalCallbacks } = setup();
+      store.routines.push(routine());
+      scheduler.start();
+      intervalCallbacks[0]!();
+      await Promise.resolve();
+      expect(started).toEqual([]);
+    });
+
+    it('markRendererReady() runs the startup recovery once and then the timer launches runs', async () => {
+      const { store, started, scheduler, intervalCallbacks } = setup();
+      store.routines.push(routine({ nextRunAt: NOW - 3600_000 }));
+      scheduler.start();
+      scheduler.markRendererReady();
+      await Promise.resolve();
+      expect(started).toEqual([['a', 'catchup']]);
+      scheduler.markRendererReady(); // idempotent
+      await Promise.resolve();
+      expect(started).toHaveLength(1);
+      store.routines.push(routine({ id: 'b' }));
+      intervalCallbacks[0]!();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(started.map(([id]) => id)).toContain('b');
+    });
+
+    it('a renderer that was ready BEFORE start() gets the recovery as soon as start() runs', async () => {
+      const { store, started, scheduler } = setup();
+      store.routines.push(routine({ nextRunAt: NOW - 1000 }));
+      scheduler.markRendererReady();
+      expect(started).toEqual([]);
+      scheduler.start();
+      await Promise.resolve();
+      expect(started).toEqual([['a', 'catchup']]);
+    });
+
+    it('runNow does not wait for the renderer', async () => {
+      const { store, started, scheduler } = setup();
+      store.routines.push(routine({ nextRunAt: NOW + 5000 }));
+      expect(await scheduler.runNow('a')).toEqual({ ok: true });
+      expect(started).toEqual([['a', 'manual']]);
+    });
   });
 });

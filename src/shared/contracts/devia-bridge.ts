@@ -99,7 +99,9 @@ import type {
   SkillsRunResult,
 } from '../domain/skill';
 import type { ProjectTreeResult } from '../domain/project-tree';
-import type { Routine, RoutineRun, RoutineSaveInput, RoutinesChangedEvent } from '../domain/routine';
+import type {
+  Routine, RoutineRun, RoutineRunEndedEvent, RoutineRunStartedEvent, RoutineSaveInput, RoutinesChangedEvent,
+} from '../domain/routine';
 import type { FileReadResult, FileWriteResult } from '../domain/file-editor';
 import type {
   SkillRegistrySnapshot,
@@ -774,6 +776,10 @@ export interface DeviaBridge {
     /** Newest first. */
     runs(id: string): Promise<RoutineRun[]>;
     onChanged(cb: (e: RoutinesChangedEvent) => void): void;
+    /** Runs alive right now (a reloaded renderer re-registers them). */
+    activeRuns(): Promise<RoutineRunStartedEvent[]>;
+    onRunStarted(cb: (e: RoutineRunStartedEvent) => void): void;
+    onRunEnded(cb: (e: RoutineRunEndedEvent) => void): void;
   };
 
   /** Dual review (S-69): the per-project mode and fixed reviewers. */

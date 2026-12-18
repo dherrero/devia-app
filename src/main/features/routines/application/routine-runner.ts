@@ -4,6 +4,8 @@ import {
   MAX_TURNS,
   type Routine,
   type RoutineRun,
+  type RoutineRunEndedEvent,
+  type RoutineRunStartedEvent,
   type RoutineRunStatus,
   type RoutineTrigger,
   routineRunKey,
@@ -47,11 +49,18 @@ export interface RoutineRunPort {
   release(runKey: string): void;
 }
 
+/** Tells the renderer when a run begins and ends (it builds and saves the run's chat). */
+export interface RoutineRunEvents {
+  started(e: RoutineRunStartedEvent): void;
+  ended(e: RoutineRunEndedEvent): void;
+}
+
 export interface RoutineRunnerDeps {
   store: RoutineStore;
   board: BoardPort;
   gateway: RoutineRunPort;
   sessions: RoutineSessions;
+  events?: RoutineRunEvents;
   now?: () => number;
   newId?: () => string;
   setTimeoutFn?: (fn: () => void, ms: number) => unknown;
@@ -65,6 +74,7 @@ export interface RoutineRunnerDeps {
  */
 export class RoutineRunner implements RoutineExecutor {
   private readonly activeRoutines = new Set<string>();
+  private readonly liveRuns = new Map<string, RoutineRunStartedEvent>();
   private readonly now: () => number;
   private readonly newId: () => string;
   private readonly setTimeoutFn: (fn: () => void, ms: number) => unknown;
@@ -79,6 +89,11 @@ export class RoutineRunner implements RoutineExecutor {
 
   isBusy(routineId: string): boolean {
     return this.activeRoutines.has(routineId);
+  }
+
+  /** Runs alive right now, for a renderer that (re)loaded after they started. */
+  activeRuns(): RoutineRunStartedEvent[] {
+    return [...this.liveRuns.values()];
   }
 
   start(routine: Routine, trigger: RoutineTrigger): Promise<void> {
@@ -116,6 +131,18 @@ export class RoutineRunner implements RoutineExecutor {
     // Listed (empty, tagged) from the first moment; the renderer fills it as the run streams.
     sessions.register(routine.project, sessionId, { id: routine.id, name: routine.name, runId });
     store.saveRun(run);
+    // BEFORE the first submit: the renderer must be listening before the first stream line.
+    const started: RoutineRunStartedEvent = {
+      runKey,
+      routineId: routine.id,
+      routineName: routine.name,
+      project: routine.project,
+      sessionId,
+      runId,
+      trigger,
+    };
+    this.liveRuns.set(runKey, started);
+    this.deps.events?.started(started);
 
     return new Promise<void>((resolve) => {
       let unsubscribe: () => void = () => undefined;
@@ -133,6 +160,8 @@ export class RoutineRunner implements RoutineExecutor {
         closed = true;
         release();
         void end(status, note);
+        this.liveRuns.delete(runKey);
+        this.deps.events?.ended({ runKey, routineId: routine.id, project: routine.project, sessionId, status });
         resolve();
       };
       const submitTurn = (text: string): void => {

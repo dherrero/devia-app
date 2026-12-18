@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Routine, RoutineRun, RoutineSaveInput } from '../../../../shared/domain/routine';
+import type { Routine, RoutineRun, RoutineRunStartedEvent, RoutineSaveInput } from '../../../../shared/domain/routine';
 import { IPC } from '../../../../shared/contracts/ipc-channels';
 import type { FeatureContext } from '../../../shared/feature';
 import type { RoutineStore } from '../domain/ports';
@@ -11,6 +11,10 @@ export interface RoutinesIpcDeps {
   /** True when the workspace-relative project exists inside the workspace. */
   validateProject(project: string): boolean;
   specExists(project: string, specId: string): boolean;
+  /** The renderer asked for the routines: it is up and listening, so scheduled runs may start. */
+  onRendererContact?: () => void;
+  /** Runs alive right now. */
+  activeRuns?: () => RoutineRunStartedEvent[];
   now?: () => number;
   newId?: () => string;
 }
@@ -22,6 +26,7 @@ export interface RoutinesHandlers {
   setEnabled(id: string, enabled: boolean): Routine | null;
   runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }>;
   runs(id: string): RoutineRun[];
+  activeRuns(): RoutineRunStartedEvent[];
 }
 
 /** Handlers are plain functions so they are testable without Electron; they throw readable errors. */
@@ -31,7 +36,10 @@ export function createRoutinesHandlers(deps: RoutinesIpcDeps): RoutinesHandlers 
   const find = (id: string): Routine | undefined => deps.store.listRoutines().find((r) => r.id === id);
 
   return {
-    list: () => deps.store.listRoutines(),
+    list: () => {
+      deps.onRendererContact?.();
+      return deps.store.listRoutines();
+    },
 
     save(input) {
       const name = input.name?.trim() ?? '';
@@ -87,6 +95,8 @@ export function createRoutinesHandlers(deps: RoutinesIpcDeps): RoutinesHandlers 
     runNow: (id) => deps.scheduler.runNow(id),
 
     runs: (id) => deps.store.listRuns(id),
+
+    activeRuns: () => deps.activeRuns?.() ?? [],
   };
 }
 
@@ -99,4 +109,5 @@ export function registerRoutinesIpc(ctx: FeatureContext, handlers: RoutinesHandl
   );
   ctx.ipc.handle(IPC.routinesRunNow, (_e, id: string) => handlers.runNow(id));
   ctx.ipc.handle(IPC.routinesRuns, (_e, id: string) => handlers.runs(id));
+  ctx.ipc.handle(IPC.routinesActiveRuns, () => handlers.activeRuns());
 }

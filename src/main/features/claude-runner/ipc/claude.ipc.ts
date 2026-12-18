@@ -4,6 +4,7 @@ import { Notification, powerMonitor } from 'electron';
 import type { FeatureContext } from '../../../shared/feature';
 import { AutoResumeScheduler } from '../application/auto-resume-scheduler';
 import { IPC } from '../../../../shared/contracts/ipc-channels';
+import { parseRoutineRunKey } from '../../../../shared/domain/routine';
 import type { RunInstructionUseCase, RunInstructionHandlers } from '../application/run-instruction.use-case';
 import type { RunFile, RunGateway } from '../../../shared/run-gateway';
 import type { StopProjectUseCase } from '../application/stop-project.use-case';
@@ -310,7 +311,8 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         ...(cancelReason !== undefined && { cancelReason }),
         ...(userError !== undefined && { userError }),
       });
-      notifyIfBackground(projectName, error);
+      // S-86: a routine run is silent; its only notice is the in-app toast at its start.
+      if (parseRoutineRunKey(identity) === null) notifyIfBackground(projectName, error);
       // Drain this session's own queue (keyed by identity, T-143). For the
       // primary/single pane identity === projectName, unchanged.
       // Parked items would only hit the same limit: they wait for the resume.

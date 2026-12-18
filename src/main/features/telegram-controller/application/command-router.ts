@@ -17,6 +17,7 @@ import type { UserFacingError } from '../../../../shared/domain/user-facing-erro
 import type { ConfigRepository } from '../../../shared/ports';
 import type { RunId } from '../../../../shared/domain/agent';
 import { reconcileMode } from '../../../../shared/domain/auto-mode';
+import { parseRoutineRunKey } from '../../../../shared/domain/routine';
 import type { RunEndEvent, RunGateway, RunGatewayEvent } from '../../../shared/run-gateway';
 import type { AttachmentPayload } from '../../../../shared/domain/attachment';
 import type { GitInfo, GitSyncResult } from '../../../../shared/domain/git';
@@ -524,6 +525,8 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const GUARD_ANNOUNCE_MAX = 3;
 
   deps.gateway.subscribe((event) => {
+    // S-86: a routine run is silent by design. It never reaches the chat: no mirror, no cards, no lines.
+    if (parseRoutineRunKey(event.project) !== null) return;
     // S-56 T12: the controller asked which agent runs each role. The run's chat shows it as text.
     if (event.type === 'ask') {
       const owner = forwarders.get(event.project);

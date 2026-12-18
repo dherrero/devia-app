@@ -326,6 +326,9 @@ export class ElectronApiService {
   routinesRunNow(id: string) { return this.api.routines.runNow(id); }
   routinesRuns(id: string) { return this.api.routines.runs(id); }
   onRoutinesChanged(cb: Parameters<typeof this.api.routines.onChanged>[0]) { this.api.routines.onChanged(cb); }
+  routinesActiveRuns() { return this.api.routines.activeRuns(); }
+  onRoutineRunStarted(cb: Parameters<typeof this.api.routines.onRunStarted>[0]) { this.api.routines.onRunStarted(cb); }
+  onRoutineRunEnded(cb: Parameters<typeof this.api.routines.onRunEnded>[0]) { this.api.routines.onRunEnded(cb); }
 
   getDualReview(projectPath: string) { return this.api.dualReview.get(projectPath); }
   setDualReview(projectPath: string, value: Parameters<typeof this.api.dualReview.set>[1]) { return this.api.dualReview.set(projectPath, value); }

@@ -87,3 +87,23 @@ export interface RoutineSaveInput {
 export interface RoutinesChangedEvent {
   at: number;
 }
+
+/** Pushed to the renderer when a routine run begins, BEFORE its first stream line. */
+export interface RoutineRunStartedEvent {
+  runKey: string;
+  routineId: string;
+  routineName: string;
+  project: string;
+  sessionId: string;
+  runId: string;
+  trigger: RoutineTrigger;
+}
+
+/** Pushed after the run reached its final status and its registry record was released. */
+export interface RoutineRunEndedEvent {
+  runKey: string;
+  routineId: string;
+  project: string;
+  sessionId: string;
+  status: RoutineRunStatus;
+}

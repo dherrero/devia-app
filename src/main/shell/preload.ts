@@ -301,6 +301,9 @@ const bridge: DeviaBridge = {
     runNow:     (id)                => ipcRenderer.invoke('routines:run-now', id),
     runs:       (id)                => ipcRenderer.invoke('routines:runs', id),
     onChanged:  (cb)                => { ipcRenderer.on('routines:changed', (_e, d) => cb(d)); },
+    activeRuns: ()                  => ipcRenderer.invoke('routines:active-runs'),
+    onRunStarted: (cb)              => { ipcRenderer.on('routines:run-started', (_e, d) => cb(d)); },
+    onRunEnded:   (cb)              => { ipcRenderer.on('routines:run-ended', (_e, d) => cb(d)); },
   },
 
   // Dual review setting per project (S-69).

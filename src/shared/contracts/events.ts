@@ -341,6 +341,8 @@ export interface RendererEvents {
   'kanban:changed': KanbanChangedPayload;
   'kanban:agent-wake': KanbanAgentWakePayload;
   'routines:changed': RoutinesChangedPayload;
+  'routines:run-started': RoutineRunStartedPayload;
+  'routines:run-ended': RoutineRunEndedPayload;
   'sdd:notification': SddNotificationPayload;
   'remoteControl:status': RemoteControlStatus;
   'remoteControl:select-project': RemoteSelectProjectEvent;
@@ -364,4 +366,6 @@ export type SubAgentsChangedPayload = import('../domain/sub-agents').SubAgentLis
 export type KanbanChangedPayload = import('../domain/kanban').KanbanChangedEvent;
 export type KanbanAgentWakePayload = import('../domain/kanban').KanbanAgentWakeEvent;
 export type RoutinesChangedPayload = import('../domain/routine').RoutinesChangedEvent;
+export type RoutineRunStartedPayload = import('../domain/routine').RoutineRunStartedEvent;
+export type RoutineRunEndedPayload = import('../domain/routine').RoutineRunEndedEvent;
 export type SddNotificationPayload = import('../domain/sdd').SddNotificationEvent;

@@ -43,6 +43,9 @@ class NotifyingStore implements RoutineStore {
   deleteProject(rel: string): number { return this.inner.deleteProject(rel); }
 }
 
+/** How long after launch the scheduler stops waiting for the renderer's first contact. */
+export const RENDERER_READY_FALLBACK_MS = 20_000;
+
 export interface RoutinesBuilt {
   readonly feature: Feature;
   /** Told by the workspace when a project moves or is trashed (consumed by workspace). */
@@ -78,8 +81,18 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
           deps.board.moveTask(project, taskId, column);
         },
       };
-      const runner = new RoutineRunner({ store, board, gateway: deps.gateway, sessions: deps.sessions });
+      const runner = new RoutineRunner({
+        store,
+        board,
+        gateway: deps.gateway,
+        sessions: deps.sessions,
+        events: {
+          started: (e) => ctx.send('routines:run-started', e),
+          ended: (e) => ctx.send('routines:run-ended', e),
+        },
+      });
       scheduler = new RoutineScheduler({ store, executor: runner });
+      const sched = scheduler;
       registerRoutinesIpc(
         ctx,
         createRoutinesHandlers({
@@ -87,12 +100,17 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
           scheduler,
           validateProject: deps.validateProject,
           specExists: (project, specId) => deps.board.specs(project).some((s) => s.id === specId),
+          onRendererContact: () => sched.markRendererReady(),
+          activeRuns: () => runner.activeRuns(),
         }),
       );
     },
     /** Starts ticking once the window exists, so recovered runs can show their session. */
     onReady() {
       scheduler?.start();
+      // The clock waits for the renderer's first contact; if it never comes, start anyway.
+      const fallback = setTimeout(() => scheduler?.markRendererReady(), RENDERER_READY_FALLBACK_MS);
+      fallback.unref();
     },
     onBeforeQuit() {
       scheduler?.stop();

@@ -46,6 +46,32 @@ function setup() {
   return { store, scheduler, handlers };
 }
 
+describe('routines handlers — renderer contact and active runs (S-86)', () => {
+  it('the first list call tells the scheduler the renderer is up', () => {
+    const onRendererContact = vi.fn();
+    const handlers = createRoutinesHandlers({
+      store: new MemStore(), scheduler: { runNow: vi.fn() } as never,
+      validateProject: () => true, specExists: () => true, onRendererContact,
+    });
+    handlers.list();
+    expect(onRendererContact).toHaveBeenCalledTimes(1);
+  });
+
+  it('activeRuns returns what the runner reports, or nothing when not wired', () => {
+    const live = [{ runKey: 'routine:a:b', routineId: 'a', routineName: 'n', project: 'p', sessionId: 's', runId: 'b', trigger: 'manual' as const }];
+    const wired = createRoutinesHandlers({
+      store: new MemStore(), scheduler: { runNow: vi.fn() } as never,
+      validateProject: () => true, specExists: () => true, activeRuns: () => live,
+    });
+    expect(wired.activeRuns()).toEqual(live);
+    const bare = createRoutinesHandlers({
+      store: new MemStore(), scheduler: { runNow: vi.fn() } as never,
+      validateProject: () => true, specExists: () => true,
+    });
+    expect(bare.activeRuns()).toEqual([]);
+  });
+});
+
 describe('routines handlers', () => {
   it('save computes nextRunAt and persists', () => {
     const { store, handlers } = setup();

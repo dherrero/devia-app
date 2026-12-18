@@ -24,6 +24,12 @@ export interface RoutineSchedulerDeps {
 export class RoutineScheduler {
   private timer: ReturnType<typeof setInterval> | null = null;
   private ticking = false;
+  /**
+   * A routine's chat is built and saved by the renderer, so nothing is launched by the
+   * clock until the renderer is listening (`markRendererReady`). `runNow` is a user
+   * action and does not wait.
+   */
+  private ready = false;
   private readonly now: () => number;
   private readonly newId: () => string;
   private readonly setIntervalFn: typeof setInterval;
@@ -36,14 +42,26 @@ export class RoutineScheduler {
     this.clearIntervalFn = deps.clearIntervalFn ?? clearInterval;
   }
 
-  /** Marks runs the previous process left open as interrupted, recovers, then ticks every minute. */
+  /**
+   * Marks runs the previous process left open as interrupted and starts the minute timer.
+   * The recovery tick and the periodic ticks wait for `markRendererReady`.
+   */
   start(): void {
     if (this.timer) return;
     this.interruptLeftovers();
-    void this.tick({ startup: true });
-    this.timer = this.setIntervalFn(() => void this.tick(), TICK_MS);
+    this.timer = this.setIntervalFn(() => {
+      if (this.ready) void this.tick();
+    }, TICK_MS);
     // Never keep the app alive just for the scheduler.
     (this.timer as { unref?: () => void }).unref?.();
+    if (this.ready) void this.tick({ startup: true });
+  }
+
+  /** The renderer is listening: run the startup recovery now (once) and let the clock launch runs. */
+  markRendererReady(): void {
+    if (this.ready) return;
+    this.ready = true;
+    if (this.timer) void this.tick({ startup: true });
   }
 
   stop(): void {

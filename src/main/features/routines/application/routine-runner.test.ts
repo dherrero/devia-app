@@ -5,6 +5,7 @@ import type { BoardPort, CycleTask } from '../domain/board-cycle';
 import type { RoutineStore } from '../domain/ports';
 import type { RoutineSessions } from '../../../shared/ports';
 import type { SessionRoutineOrigin } from '../../../../shared/domain/session';
+import type { RoutineRunEndedEvent, RoutineRunStartedEvent } from '../../../../shared/domain/routine';
 import { RoutineRunner, type RoutineRunPort } from './routine-runner';
 
 class MemStore implements RoutineStore {
@@ -53,7 +54,7 @@ class FakeGateway implements RoutineRunPort {
     return { queued: false };
   }
   stop(runKey: string) { this.stops.push(runKey); return true; }
-  release(runKey: string) { this.released.push(runKey); }
+  release(runKey: string) { this.calls.push('release'); this.released.push(runKey); }
   subscribe(l: (e: RunGatewayEvent) => void) {
     this.listeners.push(l);
     return () => { this.listeners = this.listeners.filter((x) => x !== l); };
@@ -103,6 +104,8 @@ function setup(tasks: CycleTask[] = []) {
   const board = new FakeBoard(tasks);
   const gateway = new FakeGateway();
   const sessions = new FakeSessions(gateway.calls);
+  const startedEvents: RoutineRunStartedEvent[] = [];
+  const endedEvents: RoutineRunEndedEvent[] = [];
   let n = 0;
   let timeoutFn: (() => void) | null = null;
   const runner = new RoutineRunner({
@@ -110,12 +113,16 @@ function setup(tasks: CycleTask[] = []) {
     board,
     gateway,
     sessions,
+    events: {
+      started: (e) => { gateway.calls.push('started'); startedEvents.push(e); },
+      ended: (e) => { gateway.calls.push('ended'); endedEvents.push(e); },
+    },
     now: () => 1000,
     newId: () => `run-${++n}`,
     setTimeoutFn: (fn) => { timeoutFn = fn; return 1; },
     clearTimeoutFn: () => undefined,
   });
-  return { store, board, gateway, sessions, runner, fireTimeout: () => timeoutFn?.() };
+  return { store, board, gateway, sessions, runner, startedEvents, endedEvents, fireTimeout: () => timeoutFn?.() };
 }
 
 describe('RoutineRunner — prompt action', () => {
@@ -208,13 +215,41 @@ describe('RoutineRunner — prompt action', () => {
     const { store, gateway, sessions, runner } = setup();
     store.saveRoutine(routine());
     const done = runner.start(routine(), 'schedule');
-    expect(gateway.calls).toEqual(['register', 'submit']);
+    expect(gateway.calls).toEqual(['register', 'started', 'submit']);
     expect(sessions.registered).toEqual([
       { project: '/p', sessionId: 'session-1', routine: { id: 'a', name: 'a', runId: 'run-1' } },
     ]);
     expect(gateway.submits[0]!.sessionId).toBe('session-1');
     gateway.end();
     await done;
+  });
+
+  it('emits started once (before submit, with the session and key) and ended once (after release, with the final status)', async () => {
+    const { store, gateway, runner, startedEvents, endedEvents } = setup();
+    store.saveRoutine(routine());
+    const done = runner.start(routine(), 'manual');
+    expect(startedEvents).toEqual([
+      {
+        runKey: gateway.lastKey, routineId: 'a', routineName: 'a', project: '/p',
+        sessionId: 'session-1', runId: 'run-1', trigger: 'manual',
+      },
+    ]);
+    expect(runner.activeRuns()).toEqual(startedEvents);
+    gateway.end({ code: 1, error: 'boom' });
+    await done;
+    expect(endedEvents).toEqual([
+      { runKey: startedEvents[0]!.runKey, routineId: 'a', project: '/p', sessionId: 'session-1', status: 'failed' },
+    ]);
+    expect(gateway.calls).toEqual(['register', 'started', 'submit', 'release', 'ended']);
+    expect(runner.activeRuns()).toEqual([]);
+  });
+
+  it('a refused start emits no events', async () => {
+    const { store, runner, startedEvents, endedEvents } = setup([task('T-1', 'backlog'), task('T-2', 'backlog')]);
+    store.saveRoutine(kanban());
+    await runner.start(kanban(), 'schedule');
+    expect(startedEvents).toEqual([]);
+    expect(endedEvents).toEqual([]);
   });
 
   it('a start that is refused (busy, invalid board) registers no session', async () => {
