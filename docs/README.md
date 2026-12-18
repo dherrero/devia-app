@@ -86,6 +86,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/status.md](features/status.md) | Process/state telemetry for the status bar |
 | [features/security.md](features/security.md) | Audit log, env slicing, SSRF/boundary guards, secrets |
 | [features/auto-update.md](features/auto-update.md) | electron-updater wiring |
+| [features/claude-login.md](features/claude-login.md) | Renew an expired Claude Code subscription login (URL + pasted code) |
 
 ### Architecture and reference
 

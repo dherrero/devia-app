@@ -1473,6 +1473,29 @@
       "exported": "Exportado"
     }
   },
+  "claude_login": {
+    "title": "Renueva tu sesión de Claude",
+    "starting": "Iniciando el acceso…",
+    "step_open": "1. Abre este enlace en cualquier dispositivo e inicia sesión en Claude.",
+    "step_code": "2. Pega el código que te muestra la página.",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "code_label": "Código de acceso",
+    "code_placeholder": "Pega aquí el código",
+    "send": "Iniciar sesión",
+    "cancel": "Cancelar",
+    "try_again": "Reintentar",
+    "errors": {
+      "busy": "Ya hay un inicio de sesión en curso. Termínalo o cancélalo antes.",
+      "not_installed": "Claude Code no está instalado en este equipo.",
+      "no_url": "Claude no dio el enlace a tiempo. Inténtalo de nuevo.",
+      "spawn_failed": "No se pudo iniciar el acceso. Inténtalo de nuevo.",
+      "rejected": "El código no se aceptó. Empieza un acceso nuevo e inténtalo otra vez.",
+      "timeout": "El acceso tardó demasiado y se canceló. Inténtalo de nuevo.",
+      "process_exited": "El acceso terminó antes de completarse. Inténtalo de nuevo.",
+      "no_session": "No hay ningún acceso en curso. Inténtalo de nuevo."
+    }
+  },
   "agent_error": {
     "details": "Detalles técnicos",
     "copied": "Detalles copiados",
@@ -1494,6 +1517,10 @@
     "auth_required": {
       "title": "El agente no tiene la sesión iniciada",
       "cause": "Inicia sesión en el CLI del agente o define su clave de API en Ajustes › Ejecución."
+    },
+    "login_expired": {
+      "title": "Tu sesión de Claude ha caducado",
+      "cause": "El inicio de sesión de tu suscripción llegó a su límite y no se puede renovar solo. Inicia sesión de nuevo para continuar."
     },
     "image_too_large": {
       "title": "Una imagen es demasiado grande",

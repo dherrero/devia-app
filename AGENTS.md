@@ -104,6 +104,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `auto-update` | electron-updater wiring | [auto-update](docs/features/auto-update.md) |
 | `code-graph` | S-44: own code graph, `devia-code-graph` server, `/graph` view | [code-graph](docs/features/code-graph.md) |
 | `code-mode` | S-50: sandboxed scripts over the user's MCP servers | [code-mode](docs/features/code-mode.md) |
+| `claude-login` | S-80: renew an expired Claude Code subscription login from the app or Telegram (`claude auth login`: URL out, pasted code back, one at a time) | [claude-login](docs/features/claude-login.md) |
 | `telegram-controller` | Telegram remote control, UI-tool policy for remote runs, `ask_user`/`confirm`/`assign_agents` cards as inline buttons (S-76), file relay | [telegram-controller](docs/features/telegram-controller.md) |
 
 Cross-cutting capabilities: [run-modes](docs/features/run-modes.md), [auto-continue](docs/features/auto-continue.md), [session-stats](docs/features/session-stats.md), [session-handoff](docs/features/session-handoff.md), [split-view](docs/features/split-view.md), [chat-ui](docs/features/chat-ui.md), [settings](docs/features/settings.md).

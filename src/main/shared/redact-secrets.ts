@@ -8,6 +8,7 @@ const NAME = '(?:key|token|secret|password|passwd|credential)';
 const NOT_VERDICT = '(?!(?:OK|ISSUE)\\b)';
 const REDACTIONS: ReadonlyArray<[RegExp, string]> = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, '[redacted private key]'],
+  [/https:\/\/(?:claude\.com\/cai|claude\.ai)\/oauth\/authorize\?\S+/g, '[oauth-url]'],
   [/\b(Authorization|Proxy-Authorization|Cookie|Set-Cookie)\s*:[^\n]*/gi, '$1: [redacted]'],
   [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, '$1 [redacted]'],
   [/(\b[a-z][a-z0-9+.-]*:\/\/)([^\s/:@]+):([^\s/@]+)@/gi, '$1$2:[redacted]@'],
