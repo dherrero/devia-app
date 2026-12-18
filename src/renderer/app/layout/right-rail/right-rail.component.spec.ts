@@ -84,6 +84,11 @@ describe('RightRailComponent — code graph button (S-44 T-506)', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/routines');
   });
 
+  it('hosts the active-routines badge inside the routines button', () => {
+    const button = buttons().find((b) => b.getAttribute('aria-label') === 'routines.title');
+    expect(button?.querySelector('ds-routines-badge')).not.toBeNull();
+  });
+
   it('keeps the Kanban button navigating to /kanban', () => {
     buttons().find((b) => b.getAttribute('aria-label') === 'sdd.kanban_title')?.click();
     expect(navigateByUrl).toHaveBeenCalledWith('/kanban');

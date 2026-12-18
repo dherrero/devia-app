@@ -1095,6 +1095,7 @@
     },
     "no_project": "Sélectionnez un projet pour voir et créer ses routines.",
     "empty_title": "Aucune routine dans ce projet",
-    "empty_cta": "Créer la première routine"
+    "empty_cta": "Créer la première routine",
+    "badge_tooltip": "{{count}} routine(s) active(s)"
   }
 }

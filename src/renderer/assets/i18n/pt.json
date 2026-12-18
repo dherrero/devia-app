@@ -1091,6 +1091,7 @@
     },
     "no_project": "Selecione um projeto para ver e criar suas rotinas.",
     "empty_title": "Este projeto não tem rotinas",
-    "empty_cta": "Criar a primeira rotina"
+    "empty_cta": "Criar a primeira rotina",
+    "badge_tooltip": "{{count}} rotina(s) ativa(s)"
   }
 }

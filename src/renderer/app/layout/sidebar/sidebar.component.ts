@@ -47,6 +47,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AppStateService } from '../../core/services/app-state.service';
 import { ElectronApiService } from '../../core/services/electron-api.service';
+import { RoutinesBadgeComponent } from '../../features/routines/components/routines-badge/routines-badge.component';
 import { KanbanStateService } from '../../features/kanban/services/kanban-state.service';
 import { ToastService } from '../../core/services/toast.service';
 import { NewFolderModalComponent } from '../../features/projects/new-folder-modal/new-folder-modal.component';
@@ -94,6 +95,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    RoutinesBadgeComponent,
     ButtonComponent,
     IconComponent,
     MenuComponent,

@@ -27,6 +27,17 @@ export class RoutinesStateService {
       .sort((a, b) => a.name.localeCompare(b.name));
   });
 
+  /** project -> number of ACTIVE (enabled) routines; paused ones do not count. Drives the badges. */
+  readonly activeCountByProject = computed<ReadonlyMap<string, number>>(() => {
+    const counts = new Map<string, number>();
+    for (const r of this.routines()) {
+      if (r.enabled) counts.set(r.project, (counts.get(r.project) ?? 0) + 1);
+    }
+    return counts;
+  });
+
+  readonly activeCountForActive = computed(() => this.activeCountByProject().get(this.activeProject() ?? '') ?? 0);
+
   /** Looked up only inside the active project's routines. */
   readonly selected = computed(() => this.projectRoutines().find((r) => r.id === this.selectedId()) ?? null);
 

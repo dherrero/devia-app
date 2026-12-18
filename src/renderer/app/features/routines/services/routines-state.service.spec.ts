@@ -98,4 +98,20 @@ describe('RoutinesStateService', () => {
     await service.select('a');
     expect(service.selected()).toBeNull();
   });
+
+  it('activeCountByProject counts only enabled routines per project and follows changes', async () => {
+    const paused = { ...routine('p1'), enabled: false };
+    const { service, selectedProject, fire, setList } = setup([
+      routine('a1'), routine('a2'), paused, routine('b1', 'other'),
+    ]);
+    await vi.waitFor(() => expect(service.routines()).toHaveLength(4));
+    expect(service.activeCountByProject().get('p')).toBe(2);
+    expect(service.activeCountByProject().get('other')).toBe(1);
+    expect(service.activeCountForActive()).toBe(2);
+    selectedProject.set('other');
+    expect(service.activeCountForActive()).toBe(1);
+    setList([routine('a1'), { ...routine('a2'), enabled: false }, paused, routine('b1', 'other')]);
+    fire();
+    await vi.waitFor(() => expect(service.activeCountByProject().get('p')).toBe(1));
+  });
 });

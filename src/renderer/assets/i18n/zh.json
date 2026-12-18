@@ -1091,6 +1091,7 @@
     },
     "no_project": "选择一个项目以查看并创建其例行任务。",
     "empty_title": "此项目还没有例行任务",
-    "empty_cta": "创建第一个例行任务"
+    "empty_cta": "创建第一个例行任务",
+    "badge_tooltip": "{{count}} 个启用的例行任务"
   }
 }

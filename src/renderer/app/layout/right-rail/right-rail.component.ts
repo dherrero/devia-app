@@ -9,6 +9,7 @@ import {
   LucideLayoutDashboard, LucidePuzzle, LucideZap, LucideUsers,
   LucideContainer, LucideFolderOpen, LucideTerminal, LucideNetwork, LucideCalendarClock,
 } from '@lucide/angular';
+import { RoutinesBadgeComponent } from '../../features/routines/components/routines-badge/routines-badge.component';
 import { AppStateService } from '../../core/services/app-state.service';
 import { TerminalPanelComponent } from '../../features/chat/terminal/terminal-panel.component';
 import { ProjectTreeComponent } from './components/project-tree/project-tree.component';
@@ -39,7 +40,7 @@ import { ToastService } from '../../core/services/toast.service';
   imports: [
     TooltipDirective, IconComponent, TranslateModule,
     TerminalPanelComponent, ProjectTreeComponent, DockerPanelComponent,
-    NotificationCenterComponent,
+    NotificationCenterComponent, RoutinesBadgeComponent,
   ],
   host: {
     '[style.--dsr-panel-width.px]': 'rail.widthPx()',

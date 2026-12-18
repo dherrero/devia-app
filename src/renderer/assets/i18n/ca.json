@@ -1095,6 +1095,7 @@
     },
     "no_project": "Selecciona un projecte per veure'n i crear-ne les rutines.",
     "empty_title": "Aquest projecte no té rutines",
-    "empty_cta": "Crea la primera rutina"
+    "empty_cta": "Crea la primera rutina",
+    "badge_tooltip": "{{count}} rutina/rutines activa/actives"
   }
 }
