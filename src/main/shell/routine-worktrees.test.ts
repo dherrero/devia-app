@@ -51,7 +51,7 @@ describe('createRoutineWorktrees.prepare', () => {
   it('creates the worktree for the session under the base checkout and returns where it lives', () => {
     const { git } = scriptedGit({ 'rev-parse': ok('abc123') });
     const { wt, ref, ensure } = setup(git);
-    expect(wt.prepare('proj', SID)).toEqual({ ok: true, workdir: ref.worktreeDir, branch: ref.branch });
+    expect(wt.prepare('proj', SID)).toEqual({ ok: true, workdir: ref.worktreeDir, branch: ref.branch, baseSha: 'abc123' });
     expect(ensure).toHaveBeenCalledWith(expect.objectContaining({ baseProject: BASE, sessionId: SID }));
   });
 
