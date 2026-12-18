@@ -109,9 +109,10 @@ function nextCron(expr: string, after: number): number | null {
 }
 
 function atLocalTime(base: Date, time: string): number {
-  const m = TIME_RE.exec(time)!;
+  // `time` was validated as HH:mm; the parts are read by position.
+  const [h, mi] = time.split(':').map(Number);
   const d = new Date(base);
-  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  d.setHours(h ?? 0, mi ?? 0, 0, 0);
   return d.getTime();
 }
 

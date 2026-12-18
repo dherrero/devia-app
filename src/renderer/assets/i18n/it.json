@@ -1011,5 +1011,84 @@
     "cancel": "Annulla",
     "accept": "OK",
     "ok": "OK"
+  },
+  "routines": {
+    "title": "Routine",
+    "back": "Torna alla chat",
+    "new": "Nuova routine",
+    "empty": "Nessuna routine per ora. Creane una perché Devia avvii lavoro di IA con un orario.",
+    "next_run": "Prossima esecuzione",
+    "paused": "In pausa",
+    "enabled": "Attiva",
+    "action": "Azione",
+    "run_now": "Esegui ora",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "history": "Cronologia",
+    "no_runs": "Questa routine non è ancora stata eseguita.",
+    "turns": "turni",
+    "select_hint": "Seleziona una routine o creane una nuova.",
+    "run_refused": {
+      "busy": "Questa routine è già in esecuzione.",
+      "not_found": "La routine non esiste più."
+    },
+    "status": {
+      "running": "In corso",
+      "waiting": "Ti aspetta",
+      "completed": "Completata",
+      "incomplete": "Incompleta",
+      "failed": "Fallita",
+      "skipped": "Saltata",
+      "interrupted": "Interrotta"
+    },
+    "trigger": {
+      "schedule": "Pianificata",
+      "catchup": "Recuperata all'avvio",
+      "manual": "Manuale"
+    },
+    "day": {
+      "0": "Dom",
+      "1": "Lun",
+      "2": "Mar",
+      "3": "Mer",
+      "4": "Gio",
+      "5": "Ven",
+      "6": "Sab"
+    },
+    "schedule": {
+      "once": "Una volta",
+      "daily": "Ogni giorno",
+      "weekly": "Settimanale",
+      "interval": "Ogni N ore",
+      "cron": "Espressione cron"
+    },
+    "summary": {
+      "once": "Una volta il {{at}}",
+      "daily": "Ogni giorno alle {{time}}",
+      "weekly": "{{days}} alle {{time}}",
+      "interval": "Ogni {{hours}} h"
+    },
+    "form": {
+      "name": "Nome",
+      "project": "Progetto",
+      "action": "Azione",
+      "action_prompt": "Prompt libero",
+      "action_kanban": "Ciclo di uno spec kanban",
+      "prompt_placeholder": "Cosa deve fare l'agente?",
+      "spec_pick": "Scegli uno spec",
+      "kanban_hint": "Serve uno spec con la prima attività in Da fare e il resto nel Backlog. Al termine, una routine ricorrente riporta le attività concluse nel Backlog e la prima in Da fare.",
+      "schedule": "Orario",
+      "invalid_schedule": "Orario non valido",
+      "next_runs": "Prossime esecuzioni",
+      "every": "Ogni",
+      "hours": "ore",
+      "agent": "Agente",
+      "agent_default": "Agente predefinito",
+      "enabled": "Attiva",
+      "yolo_warning": "Verrà eseguita in modalità YOLO senza nessuno davanti: l'agente può modificare file ed eseguire comandi senza chiedere. Funziona solo mentre Devia è aperto.",
+      "yolo_ack": "Capisco che viene eseguita senza supervisione in modalità YOLO",
+      "cancel": "Annulla",
+      "save": "Salva"
+    }
   }
 }

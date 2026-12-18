@@ -1,6 +1,6 @@
 # Routines
 
-Status: partial
+Status: implemented
 Verified: 33c94c7955096a54036f52980fc960488ea91fa4
 
 ## Purpose
@@ -34,6 +34,10 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 - `src/main/features/routines/domain/board-cycle.ts` — cycle rules (pure)
 - `src/main/features/routines/ipc/routines.ipc.ts:createRoutinesHandlers` — validation and CRUD
 - `src/shared/domain/routine.ts` — types and limits
+- `src/renderer/app/features/routines/routines-page.component.ts` — `/routines` screen (list, detail, history)
+- `src/renderer/app/features/routines/components/routine-form/routine-form.component.ts` — create / edit form with the next-runs preview and the yolo acknowledgement
+- `src/renderer/app/features/routines/services/routines-state.service.ts` — renderer state, refreshed on `routines:changed`
+- `src/renderer/app/layout/right-rail/right-rail.component.ts:openRoutines` — the rail button
 - `src/main/features/sdd/index.ts:SddBoardAccess` — fresh board reads and moves for routines
 
 ## IPC / MCP surface
@@ -56,7 +60,7 @@ None.
 
 ## Tests
 
-`src/main/features/routines/**/*.test.ts`.
+`src/main/features/routines/**/*.test.ts`, `src/shared/domain/routine-schedule.test.ts`, `src/renderer/app/features/routines/**/*.spec.ts`.
 
 ## Related
 

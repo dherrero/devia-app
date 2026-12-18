@@ -1015,5 +1015,84 @@
     "cancel": "Annuler",
     "accept": "OK",
     "ok": "OK"
+  },
+  "routines": {
+    "title": "Routines",
+    "back": "Retour au chat",
+    "new": "Nouvelle routine",
+    "empty": "Aucune routine pour l'instant. Créez-en une pour que Devia lance du travail d'IA selon un horaire.",
+    "next_run": "Prochaine exécution",
+    "paused": "En pause",
+    "enabled": "Active",
+    "action": "Action",
+    "run_now": "Exécuter maintenant",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "history": "Historique",
+    "no_runs": "Cette routine ne s'est pas encore exécutée.",
+    "turns": "tours",
+    "select_hint": "Sélectionnez une routine ou créez-en une.",
+    "run_refused": {
+      "busy": "Cette routine est déjà en cours.",
+      "not_found": "La routine n'existe plus."
+    },
+    "status": {
+      "running": "En cours",
+      "waiting": "Vous attend",
+      "completed": "Terminée",
+      "incomplete": "Incomplète",
+      "failed": "Échouée",
+      "skipped": "Ignorée",
+      "interrupted": "Interrompue"
+    },
+    "trigger": {
+      "schedule": "Planifiée",
+      "catchup": "Rattrapée au démarrage",
+      "manual": "Manuelle"
+    },
+    "day": {
+      "0": "Dim",
+      "1": "Lun",
+      "2": "Mar",
+      "3": "Mer",
+      "4": "Jeu",
+      "5": "Ven",
+      "6": "Sam"
+    },
+    "schedule": {
+      "once": "Une fois",
+      "daily": "Chaque jour",
+      "weekly": "Hebdomadaire",
+      "interval": "Toutes les N heures",
+      "cron": "Expression cron"
+    },
+    "summary": {
+      "once": "Une fois le {{at}}",
+      "daily": "Chaque jour à {{time}}",
+      "weekly": "{{days}} à {{time}}",
+      "interval": "Toutes les {{hours}} h"
+    },
+    "form": {
+      "name": "Nom",
+      "project": "Projet",
+      "action": "Action",
+      "action_prompt": "Prompt libre",
+      "action_kanban": "Cycle d'un spec kanban",
+      "prompt_placeholder": "Que doit faire l'agent ?",
+      "spec_pick": "Choisir un spec",
+      "kanban_hint": "Nécessite un spec dont la première tâche est dans À faire et le reste dans Backlog. À la fin, une routine récurrente remet les tâches terminées dans le Backlog et la première dans À faire.",
+      "schedule": "Horaire",
+      "invalid_schedule": "Horaire invalide",
+      "next_runs": "Prochaines exécutions",
+      "every": "Toutes les",
+      "hours": "heures",
+      "agent": "Agent",
+      "agent_default": "Agent par défaut",
+      "enabled": "Active",
+      "yolo_warning": "Elle s'exécutera en mode YOLO sans personne devant : l'agent peut modifier des fichiers et lancer des commandes sans demander. Ne tourne que lorsque Devia est ouvert.",
+      "yolo_ack": "Je comprends qu'elle s'exécute sans supervision en mode YOLO",
+      "cancel": "Annuler",
+      "save": "Enregistrer"
+    }
   }
 }

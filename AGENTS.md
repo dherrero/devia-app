@@ -103,6 +103,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `context-recovery` | Re-inject memory after the agent compacted itself | [context-recovery](docs/features/context-recovery.md) |
 | `auto-update` | electron-updater wiring | [auto-update](docs/features/auto-update.md) |
 | `code-graph` | S-44: own code graph, `devia-code-graph` server, `/graph` view | [code-graph](docs/features/code-graph.md) |
+| `routines` | S-86: scheduled / recurring AI runs (prompt or kanban-spec cycle), `/routines` view | [routines](docs/features/routines.md) |
 | `code-mode` | S-50: sandboxed scripts over the user's MCP servers | [code-mode](docs/features/code-mode.md) |
 | `telegram-controller` | Telegram remote control, UI-tool policy for remote runs, `ask_user`/`confirm`/`assign_agents` cards as inline buttons (S-76), file relay | [telegram-controller](docs/features/telegram-controller.md) |
 
@@ -296,6 +297,7 @@ npm run audit:runtime  # npm audit gate for packaged dependencies
 - **Devia Method (S-39)** (own development method, state on the kanban, no plan files). [starter-kits](docs/features/starter-kits.md), [docs/devia-method/](docs/devia-method/00-audit.md).
 - **Kanban / SDD.** [sdd](docs/features/sdd.md). **Memory + engram import.** [memory](docs/features/memory.md). **Cross-agent handoff.** [session-handoff](docs/features/session-handoff.md). **Session import.** [session-import](docs/features/session-import.md).
 - **Code Graph (S-44).** [code-graph](docs/features/code-graph.md). Every engine file adapted from codegraph carries an attribution line kept in sync with `NOTICE` by `tools/notice-code-graph.test.ts`; bump `EXTRACTION_VERSION` whenever an extractor changes what it stores.
+- **Routines (S-86).** [routines](docs/features/routines.md). They only run while the app is open (one catch-up run within 6 h at startup). Runs are always yolo with a fresh session and go through `RunGateway`, so they are unattended: `origin: 'remote'` auto-answers questions. The kanban cycle is code (`board-cycle.ts`); never let the model reset the board. The agent edits `kanban.json` from the MCP process, so read the board only through `SddBoardAccess` (it drops the cache first). `routine-schedule.ts` is shared with the renderer (form preview): keep it pure.
 - **Code Mode (S-50).** [code-mode](docs/features/code-mode.md). Devia's own four MCP servers are never put behind a script; packaging needs the bundled TypeScript libs (`scripts/copy-assets.cjs`).
 - **Security guards (implemented, do not revert).** The full list with code locations is [architecture/security-guards](docs/architecture/security-guards.md). `devia_send_file` is an exfiltration channel: never relax its layered defences; the secret denylist is a code constant, never a setting.
 

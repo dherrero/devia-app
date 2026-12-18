@@ -25,7 +25,8 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Parallel multi-agent orchestration (coordinator spawning supervised workers) | not implemented | [sdd](features/sdd.md) | searched `src` for `spawn_agent`: none (S-26 blocked); only Claude's native sub-agents are shown in chat |
 | Sub-agent cards in the chat | partial | [agents](features/agents.md) | Claude only |
 | Instruction queue (per project/session, reorder, pause) | implemented | [queue](features/queue.md) | |
-| Scheduled / triggered automations (cron, webhooks, PR events) | not implemented | [auto-continue](features/auto-continue.md) | searched `src` for cron, schedule libraries, webhook: none beyond auto-resume |
+| Scheduled / recurring AI runs (daily, weekly, every N hours, cron; prompt or kanban-spec cycle) | implemented | [routines](features/routines.md) | only while the app is open |
+| Event-triggered automations (webhooks, PR events) | not implemented | [routines](features/routines.md) | searched `src` for webhook and PR-event triggers: none |
 
 ## Sessions and workspace
 

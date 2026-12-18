@@ -1015,5 +1015,84 @@
     "cancel": "Abbrechen",
     "accept": "OK",
     "ok": "OK"
+  },
+  "routines": {
+    "title": "Routinen",
+    "back": "Zurück zum Chat",
+    "new": "Neue Routine",
+    "empty": "Noch keine Routinen. Lege eine an, damit Devia KI-Arbeit nach Zeitplan startet.",
+    "next_run": "Nächster Lauf",
+    "paused": "Pausiert",
+    "enabled": "Aktiv",
+    "action": "Aktion",
+    "run_now": "Jetzt ausführen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "history": "Verlauf",
+    "no_runs": "Diese Routine ist noch nicht gelaufen.",
+    "turns": "Züge",
+    "select_hint": "Wähle eine Routine oder lege eine neue an.",
+    "run_refused": {
+      "busy": "Diese Routine läuft bereits.",
+      "not_found": "Die Routine existiert nicht mehr."
+    },
+    "status": {
+      "running": "Läuft",
+      "waiting": "Wartet auf dich",
+      "completed": "Abgeschlossen",
+      "incomplete": "Unvollständig",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Übersprungen",
+      "interrupted": "Unterbrochen"
+    },
+    "trigger": {
+      "schedule": "Zeitplan",
+      "catchup": "Beim Start nachgeholt",
+      "manual": "Manuell"
+    },
+    "day": {
+      "0": "So",
+      "1": "Mo",
+      "2": "Di",
+      "3": "Mi",
+      "4": "Do",
+      "5": "Fr",
+      "6": "Sa"
+    },
+    "schedule": {
+      "once": "Einmalig",
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
+      "interval": "Alle N Stunden",
+      "cron": "Cron-Ausdruck"
+    },
+    "summary": {
+      "once": "Einmalig am {{at}}",
+      "daily": "Täglich um {{time}}",
+      "weekly": "{{days}} um {{time}}",
+      "interval": "Alle {{hours}} Std."
+    },
+    "form": {
+      "name": "Name",
+      "project": "Projekt",
+      "action": "Aktion",
+      "action_prompt": "Freier Prompt",
+      "action_kanban": "Kanban-Spec-Zyklus",
+      "prompt_placeholder": "Was soll der Agent tun?",
+      "spec_pick": "Spec wählen",
+      "kanban_hint": "Braucht einen Spec, dessen erste Aufgabe in To do liegt und der Rest im Backlog. Nach dem Lauf schiebt eine wiederkehrende Routine erledigte Aufgaben zurück ins Backlog und die erste nach To do.",
+      "schedule": "Zeitplan",
+      "invalid_schedule": "Ungültiger Zeitplan",
+      "next_runs": "Nächste Läufe",
+      "every": "Alle",
+      "hours": "Stunden",
+      "agent": "Agent",
+      "agent_default": "Standard-Agent",
+      "enabled": "Aktiv",
+      "yolo_warning": "Sie läuft im YOLO-Modus ohne Aufsicht: Der Agent kann Dateien ändern und Befehle ausführen, ohne zu fragen. Läuft nur, solange Devia geöffnet ist.",
+      "yolo_ack": "Ich verstehe, dass sie unbeaufsichtigt im YOLO-Modus läuft",
+      "cancel": "Abbrechen",
+      "save": "Speichern"
+    }
   }
 }

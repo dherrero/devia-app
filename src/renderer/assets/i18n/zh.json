@@ -1011,5 +1011,84 @@
     "cancel": "取消",
     "accept": "确定",
     "ok": "确定"
+  },
+  "routines": {
+    "title": "例行任务",
+    "back": "返回聊天",
+    "new": "新建例行任务",
+    "empty": "还没有例行任务。创建一个，让 Devia 按计划运行 AI 工作。",
+    "next_run": "下次运行",
+    "paused": "已暂停",
+    "enabled": "已启用",
+    "action": "操作",
+    "run_now": "立即运行",
+    "edit": "编辑",
+    "delete": "删除",
+    "history": "历史",
+    "no_runs": "此例行任务尚未运行。",
+    "turns": "轮",
+    "select_hint": "选择一个例行任务或新建一个。",
+    "run_refused": {
+      "busy": "此例行任务正在运行。",
+      "not_found": "该例行任务已不存在。"
+    },
+    "status": {
+      "running": "运行中",
+      "waiting": "等待你",
+      "completed": "已完成",
+      "incomplete": "未完成",
+      "failed": "失败",
+      "skipped": "已跳过",
+      "interrupted": "已中断"
+    },
+    "trigger": {
+      "schedule": "按计划",
+      "catchup": "启动时补跑",
+      "manual": "手动"
+    },
+    "day": {
+      "0": "周日",
+      "1": "周一",
+      "2": "周二",
+      "3": "周三",
+      "4": "周四",
+      "5": "周五",
+      "6": "周六"
+    },
+    "schedule": {
+      "once": "仅一次",
+      "daily": "每天",
+      "weekly": "每周",
+      "interval": "每 N 小时",
+      "cron": "Cron 表达式"
+    },
+    "summary": {
+      "once": "{{at}} 运行一次",
+      "daily": "每天 {{time}}",
+      "weekly": "{{days}} {{time}}",
+      "interval": "每 {{hours}} 小时"
+    },
+    "form": {
+      "name": "名称",
+      "project": "项目",
+      "action": "操作",
+      "action_prompt": "自由提示词",
+      "action_kanban": "看板 spec 循环",
+      "prompt_placeholder": "代理应该做什么？",
+      "spec_pick": "选择 spec",
+      "kanban_hint": "需要一个 spec：第一个任务在“待办”，其余在 Backlog。运行结束后，循环型例行任务会把已完成的任务移回 Backlog，并把第一个任务放回“待办”。",
+      "schedule": "计划",
+      "invalid_schedule": "计划无效",
+      "next_runs": "接下来的运行",
+      "every": "每",
+      "hours": "小时",
+      "agent": "代理",
+      "agent_default": "默认代理",
+      "enabled": "已启用",
+      "yolo_warning": "它将以 YOLO 模式在无人看管的情况下运行：代理可以不经询问编辑文件并执行命令。仅在 Devia 打开时运行。",
+      "yolo_ack": "我了解它会在 YOLO 模式下无人值守运行",
+      "cancel": "取消",
+      "save": "保存"
+    }
   }
 }

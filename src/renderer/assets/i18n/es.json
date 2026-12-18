@@ -1594,5 +1594,84 @@
     "cancel": "Cancelar",
     "accept": "Aceptar",
     "ok": "Aceptar"
+  },
+  "routines": {
+    "title": "Rutinas",
+    "back": "Volver al chat",
+    "new": "Nueva rutina",
+    "empty": "Aún no hay rutinas. Crea una para que Devia lance trabajo de IA con un horario.",
+    "next_run": "Próxima ejecución",
+    "paused": "En pausa",
+    "enabled": "Activa",
+    "action": "Acción",
+    "run_now": "Ejecutar ahora",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "history": "Historial",
+    "no_runs": "Esta rutina todavía no se ha ejecutado.",
+    "turns": "turnos",
+    "select_hint": "Selecciona una rutina o crea una nueva.",
+    "run_refused": {
+      "busy": "Esta rutina ya se está ejecutando.",
+      "not_found": "La rutina ya no existe."
+    },
+    "status": {
+      "running": "En curso",
+      "waiting": "Esperándote",
+      "completed": "Completada",
+      "incomplete": "Incompleta",
+      "failed": "Fallida",
+      "skipped": "Omitida",
+      "interrupted": "Interrumpida"
+    },
+    "trigger": {
+      "schedule": "Programada",
+      "catchup": "Recuperada al abrir",
+      "manual": "Manual"
+    },
+    "day": {
+      "0": "Dom",
+      "1": "Lun",
+      "2": "Mar",
+      "3": "Mié",
+      "4": "Jue",
+      "5": "Vie",
+      "6": "Sáb"
+    },
+    "schedule": {
+      "once": "Una vez",
+      "daily": "Cada día",
+      "weekly": "Semanal",
+      "interval": "Cada N horas",
+      "cron": "Expresión cron"
+    },
+    "summary": {
+      "once": "Una vez el {{at}}",
+      "daily": "Cada día a las {{time}}",
+      "weekly": "{{days}} a las {{time}}",
+      "interval": "Cada {{hours}} h"
+    },
+    "form": {
+      "name": "Nombre",
+      "project": "Proyecto",
+      "action": "Acción",
+      "action_prompt": "Prompt libre",
+      "action_kanban": "Ciclo de un spec del kanban",
+      "prompt_placeholder": "¿Qué debe hacer el agente?",
+      "spec_pick": "Elige un spec",
+      "kanban_hint": "Necesita un spec con la primera tarea en Por hacer y el resto en Backlog. Al terminar, una rutina recurrente devuelve las tareas hechas al Backlog y deja la primera en Por hacer.",
+      "schedule": "Horario",
+      "invalid_schedule": "Horario no válido",
+      "next_runs": "Próximas ejecuciones",
+      "every": "Cada",
+      "hours": "horas",
+      "agent": "Agente",
+      "agent_default": "Agente por defecto",
+      "enabled": "Activa",
+      "yolo_warning": "Se ejecutará en modo YOLO sin nadie delante: el agente puede editar archivos y ejecutar comandos sin preguntar. Solo corre mientras Devia está abierto.",
+      "yolo_ack": "Entiendo que se ejecuta sin supervisión en modo YOLO",
+      "cancel": "Cancelar",
+      "save": "Guardar"
+    }
   }
 }

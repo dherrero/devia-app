@@ -47,7 +47,7 @@ function setup(busy = new Set<string>()) {
     executor,
     now: () => NOW,
     newId: () => `id-${++n}`,
-    setIntervalFn: (() => ({ unref() {} })) as unknown as typeof setInterval,
+    setIntervalFn: (() => ({ unref: () => undefined })) as unknown as typeof setInterval,
     clearIntervalFn: clearFn as unknown as typeof clearInterval,
   });
   return { store, executor, started, scheduler, clearFn };

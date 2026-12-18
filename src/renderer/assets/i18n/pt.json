@@ -1011,5 +1011,84 @@
     "cancel": "Cancelar",
     "accept": "OK",
     "ok": "OK"
+  },
+  "routines": {
+    "title": "Rotinas",
+    "back": "Voltar ao chat",
+    "new": "Nova rotina",
+    "empty": "Ainda não há rotinas. Crie uma para o Devia executar trabalho de IA com um horário.",
+    "next_run": "Próxima execução",
+    "paused": "Em pausa",
+    "enabled": "Ativa",
+    "action": "Ação",
+    "run_now": "Executar agora",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "history": "Histórico",
+    "no_runs": "Esta rotina ainda não foi executada.",
+    "turns": "turnos",
+    "select_hint": "Selecione uma rotina ou crie uma nova.",
+    "run_refused": {
+      "busy": "Esta rotina já está em execução.",
+      "not_found": "A rotina não existe mais."
+    },
+    "status": {
+      "running": "Em execução",
+      "waiting": "Aguardando você",
+      "completed": "Concluída",
+      "incomplete": "Incompleta",
+      "failed": "Falhou",
+      "skipped": "Ignorada",
+      "interrupted": "Interrompida"
+    },
+    "trigger": {
+      "schedule": "Agendada",
+      "catchup": "Recuperada ao abrir",
+      "manual": "Manual"
+    },
+    "day": {
+      "0": "Dom",
+      "1": "Seg",
+      "2": "Ter",
+      "3": "Qua",
+      "4": "Qui",
+      "5": "Sex",
+      "6": "Sáb"
+    },
+    "schedule": {
+      "once": "Uma vez",
+      "daily": "Todos os dias",
+      "weekly": "Semanal",
+      "interval": "A cada N horas",
+      "cron": "Expressão cron"
+    },
+    "summary": {
+      "once": "Uma vez em {{at}}",
+      "daily": "Todos os dias às {{time}}",
+      "weekly": "{{days}} às {{time}}",
+      "interval": "A cada {{hours}} h"
+    },
+    "form": {
+      "name": "Nome",
+      "project": "Projeto",
+      "action": "Ação",
+      "action_prompt": "Prompt livre",
+      "action_kanban": "Ciclo de um spec do kanban",
+      "prompt_placeholder": "O que o agente deve fazer?",
+      "spec_pick": "Escolha um spec",
+      "kanban_hint": "Precisa de um spec com a primeira tarefa em A fazer e o resto no Backlog. Ao terminar, uma rotina recorrente devolve as tarefas concluídas ao Backlog e deixa a primeira em A fazer.",
+      "schedule": "Horário",
+      "invalid_schedule": "Horário inválido",
+      "next_runs": "Próximas execuções",
+      "every": "A cada",
+      "hours": "horas",
+      "agent": "Agente",
+      "agent_default": "Agente padrão",
+      "enabled": "Ativa",
+      "yolo_warning": "Ela será executada no modo YOLO sem ninguém por perto: o agente pode editar arquivos e executar comandos sem perguntar. Só roda enquanto o Devia estiver aberto.",
+      "yolo_ack": "Entendo que ela roda sem supervisão no modo YOLO",
+      "cancel": "Cancelar",
+      "save": "Salvar"
+    }
   }
 }

@@ -1015,5 +1015,84 @@
     "cancel": "Cancel·la",
     "accept": "Accepta",
     "ok": "Accepta"
+  },
+  "routines": {
+    "title": "Rutines",
+    "back": "Torna al xat",
+    "new": "Nova rutina",
+    "empty": "Encara no hi ha rutines. Crea'n una perquè Devia llanci feina d'IA amb un horari.",
+    "next_run": "Propera execució",
+    "paused": "En pausa",
+    "enabled": "Activa",
+    "action": "Acció",
+    "run_now": "Executa ara",
+    "edit": "Edita",
+    "delete": "Elimina",
+    "history": "Historial",
+    "no_runs": "Aquesta rutina encara no s'ha executat.",
+    "turns": "torns",
+    "select_hint": "Selecciona una rutina o crea'n una de nova.",
+    "run_refused": {
+      "busy": "Aquesta rutina ja s'està executant.",
+      "not_found": "La rutina ja no existeix."
+    },
+    "status": {
+      "running": "En curs",
+      "waiting": "Esperant-te",
+      "completed": "Completada",
+      "incomplete": "Incompleta",
+      "failed": "Fallida",
+      "skipped": "Omesa",
+      "interrupted": "Interrompuda"
+    },
+    "trigger": {
+      "schedule": "Programada",
+      "catchup": "Recuperada en obrir",
+      "manual": "Manual"
+    },
+    "day": {
+      "0": "Dg",
+      "1": "Dl",
+      "2": "Dt",
+      "3": "Dc",
+      "4": "Dj",
+      "5": "Dv",
+      "6": "Ds"
+    },
+    "schedule": {
+      "once": "Una vegada",
+      "daily": "Cada dia",
+      "weekly": "Setmanal",
+      "interval": "Cada N hores",
+      "cron": "Expressió cron"
+    },
+    "summary": {
+      "once": "Una vegada el {{at}}",
+      "daily": "Cada dia a les {{time}}",
+      "weekly": "{{days}} a les {{time}}",
+      "interval": "Cada {{hours}} h"
+    },
+    "form": {
+      "name": "Nom",
+      "project": "Projecte",
+      "action": "Acció",
+      "action_prompt": "Prompt lliure",
+      "action_kanban": "Cicle d'un spec del kanban",
+      "prompt_placeholder": "Què ha de fer l'agent?",
+      "spec_pick": "Tria un spec",
+      "kanban_hint": "Necessita un spec amb la primera tasca a Per fer i la resta a Backlog. En acabar, una rutina recurrent torna les tasques fetes al Backlog i deixa la primera a Per fer.",
+      "schedule": "Horari",
+      "invalid_schedule": "Horari no vàlid",
+      "next_runs": "Properes execucions",
+      "every": "Cada",
+      "hours": "hores",
+      "agent": "Agent",
+      "agent_default": "Agent per defecte",
+      "enabled": "Activa",
+      "yolo_warning": "S'executarà en mode YOLO sense ningú davant: l'agent pot editar fitxers i executar ordres sense preguntar. Només corre mentre Devia està obert.",
+      "yolo_ack": "Entenc que s'executa sense supervisió en mode YOLO",
+      "cancel": "Cancel·la",
+      "save": "Desa"
+    }
   }
 }
