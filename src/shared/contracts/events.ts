@@ -340,6 +340,7 @@ export interface RendererEvents {
   'subAgents:changed': SubAgentsChangedPayload;
   'kanban:changed': KanbanChangedPayload;
   'kanban:agent-wake': KanbanAgentWakePayload;
+  'routines:changed': RoutinesChangedPayload;
   'sdd:notification': SddNotificationPayload;
   'remoteControl:status': RemoteControlStatus;
   'remoteControl:select-project': RemoteSelectProjectEvent;
@@ -362,4 +363,5 @@ export type McpListChangedPayload = import('../domain/mcp').McpListChangedEvent;
 export type SubAgentsChangedPayload = import('../domain/sub-agents').SubAgentListChangedEvent;
 export type KanbanChangedPayload = import('../domain/kanban').KanbanChangedEvent;
 export type KanbanAgentWakePayload = import('../domain/kanban').KanbanAgentWakeEvent;
+export type RoutinesChangedPayload = import('../domain/routine').RoutinesChangedEvent;
 export type SddNotificationPayload = import('../domain/sdd').SddNotificationEvent;

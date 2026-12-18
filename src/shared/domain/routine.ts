@@ -58,3 +58,19 @@ export const MAX_TURNS = 30;
 /** Wall-clock budget of one run. */
 export const MAX_RUN_MS = 4 * 3600_000;
 export const MAX_RUNS_PER_ROUTINE = 50;
+
+/** What the renderer sends to create or edit a routine; the main process fills the rest. */
+export interface RoutineSaveInput {
+  id?: string;
+  name: string;
+  project: string;
+  schedule: RoutineSchedule;
+  action: RoutineAction;
+  agentId?: string;
+  enabled: boolean;
+}
+
+/** Pushed to the renderer after any routine or run change. */
+export interface RoutinesChangedEvent {
+  at: number;
+}

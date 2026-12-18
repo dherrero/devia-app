@@ -254,6 +254,14 @@ export const IPC = {
   kanbanMarkRead:        'kanban:mark-read',
   kanbanChanged:         'kanban:changed',
   kanbanAgentWake:       'kanban:agent-wake',
+  // Routines (S-86).
+  routinesList:          'routines:list',
+  routinesSave:          'routines:save',
+  routinesDelete:        'routines:delete',
+  routinesSetEnabled:    'routines:set-enabled',
+  routinesRunNow:        'routines:run-now',
+  routinesRuns:          'routines:runs',
+  routinesChanged:       'routines:changed',
   // Notification center (T7).
   sddNotificationsGet:   'sdd:notifications:get',
   sddNotificationsClear: 'sdd:notifications:clear',

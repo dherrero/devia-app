@@ -1,0 +1,63 @@
+# Routines
+
+Status: partial
+Verified: 33c94c7955096a54036f52980fc960488ea91fa4
+
+## Purpose
+
+Lets the user schedule AI work that Devia launches by itself: a free prompt, or a cycle over a reusable kanban spec. Triggered by a scheduler in the main process while the app is open.
+
+## Does
+
+- `RoutineScheduler` (`src/main/features/routines/application/routine-scheduler.ts`) ticks every 60 s, picks the due routines with `selectDue`, advances `nextRunAt` first (a missed backlog never fires as a burst) and hands each to the executor.
+- At startup it marks runs left `running`/`waiting` by the previous process as `interrupted`, then recovers at most ONE run per routine, and only if it came due less than `CATCHUP_GRACE_MS` (6 h) ago; older ones are recorded as `skipped` (note `late`).
+- A routine whose previous run is still alive is recorded as `skipped` (note `busy`); so is a run whose project is already running a turn (note `project-busy`).
+- `RoutineRunner` (`src/main/features/routines/application/routine-runner.ts`) resets the project session, then submits through `RunGateway` with mode `apply-yolo`, origin `remote` (so an unanswered question is auto-answered instead of hanging) and the routine's agent as `agentIdOverride`.
+- Prompt action: one turn. Kanban action: the code validates the board (`validateStart`: first task `todo`, the rest `backlog`), submits the kickoff prompt, and after every turn reads the board: open tasks → continue; a blocked task → run `waiting`; everything done → `completed`.
+- A `completed` kanban run of a recurring schedule (`kind !== 'once'`) resets the cycle in code (`resetCycle`: finished tasks back to `backlog`, the first one to `todo`).
+- Limits per run: `MAX_TURNS` (30) and `MAX_RUN_MS` (4 h); reaching either ends the run `incomplete` and does not reset the board.
+- Schedules (`src/main/features/routines/domain/schedule.ts`): once, daily, weekly, every N hours, and a 5-field cron expression, in local time.
+- Persisted atomically (temp + fsync + rename) by `FsRoutineStore`; the last 50 runs per routine are kept.
+
+## Does NOT
+
+- Does NOT run while the app is closed or the machine is asleep; it only recovers at the next start (within the grace).
+- Does NOT reuse sessions: every run starts a fresh one.
+- Does NOT ask for permissions: runs are always yolo, unattended.
+- Does NOT react to events (PR opened, webhook).
+
+## Entry points
+
+- `src/main/features/routines/index.ts:buildRoutinesFeature` — wiring, store decorator that pushes `routines:changed`
+- `src/main/features/routines/application/routine-scheduler.ts:RoutineScheduler`
+- `src/main/features/routines/application/routine-runner.ts:RoutineRunner`
+- `src/main/features/routines/domain/board-cycle.ts` — cycle rules (pure)
+- `src/main/features/routines/ipc/routines.ipc.ts:createRoutinesHandlers` — validation and CRUD
+- `src/shared/domain/routine.ts` — types and limits
+- `src/main/features/sdd/index.ts:SddBoardAccess` — fresh board reads and moves for routines
+
+## IPC / MCP surface
+
+- `routines:list`, `routines:save`, `routines:delete`, `routines:set-enabled`, `routines:run-now`, `routines:runs`, `routines:changed`.
+
+## Persistence
+
+`~/.devia-app/routines.json` (routines and run history).
+
+## Config
+
+None.
+
+## Gotchas
+
+- The agent edits `kanban.json` from the MCP server process, so `SddBoardAccess` invalidates the store cache before every read.
+- A `waiting` run releases the routine: the next occurrence will fail validation until the user unblocks or resets the board, which is reported in the run note.
+- Features never import each other: the routines feature receives the board and the run gateway as ports from `composition-root.ts`.
+
+## Tests
+
+`src/main/features/routines/**/*.test.ts`.
+
+## Related
+
+[sdd.md](sdd.md), [claude-runner.md](claude-runner.md), [auto-continue.md](auto-continue.md), [run-modes.md](run-modes.md)

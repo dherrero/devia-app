@@ -292,6 +292,17 @@ const bridge: DeviaBridge = {
     notifyOs:             (title, body)    => ipcRenderer.invoke('sdd:notify-os', title, body),
   },
 
+  // Routines (S-86): scheduled and recurring AI runs.
+  routines: {
+    list:       ()                  => ipcRenderer.invoke('routines:list'),
+    save:       (input)             => ipcRenderer.invoke('routines:save', input),
+    remove:     (id)                => ipcRenderer.invoke('routines:delete', id),
+    setEnabled: (id, enabled)       => ipcRenderer.invoke('routines:set-enabled', id, enabled),
+    runNow:     (id)                => ipcRenderer.invoke('routines:run-now', id),
+    runs:       (id)                => ipcRenderer.invoke('routines:runs', id),
+    onChanged:  (cb)                => { ipcRenderer.on('routines:changed', (_e, d) => cb(d)); },
+  },
+
   // Dual review setting per project (S-69).
   dualReview: {
     get: (projectPath) => ipcRenderer.invoke('cross-agent:dual-review:get', projectPath),

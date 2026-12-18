@@ -57,6 +57,7 @@ import { buildSnapshotFeature } from '../features/snapshot';
 import { buildSubAgentsFeature, SubAgentReader } from '../features/sub-agents';
 import { createHarnessCatalog } from '../features/claude-runner/infrastructure/harness-catalog';
 import { buildSddFeature } from '../features/sdd';
+import { buildRoutinesFeature } from '../features/routines';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -661,6 +662,26 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildCloneFeature({ config }),
     buildVoiceFeature(),
     buildPinnedProjectsFeature({ registry, state: stateStore, tech, store: pinnedStore }),
+    // S-86: scheduled and recurring AI runs. Drives the same runner as the chat
+    // (through the run gateway) and the kanban (through the sdd board access).
+    buildRoutinesFeature({
+      deviaDir: () => config.deviaDir(),
+      board: sddBuilt.boardAccess,
+      gateway: {
+        resetSession: (project) => runGateway.resetSession(project),
+        submit: (project, text, opts) => runGateway.submit(project, text, opts),
+        isRunning: (project) => registry.isRunning(project),
+        stop: (project) => runGateway.stop(project),
+        subscribe: (listener) => runGateway.subscribe(listener),
+      },
+      validateProject: (project) => {
+        try {
+          return fs.existsSync(resolveInsideWorkspace(config, project).abs);
+        } catch {
+          return false;
+        }
+      },
+    }),
     // E-DSK-14: Telegram remote control.
     telegramBuilt.feature,
   ];
