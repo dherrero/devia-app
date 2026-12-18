@@ -1653,7 +1653,6 @@
     },
     "form": {
       "name": "Name",
-      "project": "Project",
       "action": "Action",
       "action_prompt": "Free prompt",
       "action_kanban": "Kanban spec cycle",
@@ -1672,6 +1671,9 @@
       "yolo_ack": "I understand it runs unattended in YOLO mode",
       "cancel": "Cancel",
       "save": "Save"
-    }
+    },
+    "no_project": "Select a project to see and create its routines.",
+    "empty_title": "No routines in this project",
+    "empty_cta": "Create the first routine"
   }
 }

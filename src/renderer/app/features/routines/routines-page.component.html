@@ -2,6 +2,9 @@
   <div class="rp-title">
     <dv-icon [icon]="LucideCalendarClock" size="sm" />
     <span>{{ 'routines.title' | translate }}</span>
+    @if (project(); as p) {
+      <span class="rp-project" data-testid="rp-project">{{ p }}</span>
+    }
   </div>
   <dv-button iconOnly variant="ghost" size="sm" data-testid="rp-back" (clicked)="back()"
              [dvTooltip]="'routines.back' | translate" [ariaLabel]="'routines.back' | translate">
@@ -11,11 +14,10 @@
 
 <div class="rp-body">
   <aside class="rp-list" data-testid="rp-list">
-    <dv-button size="sm" (clicked)="newRoutine()" data-testid="rp-new">{{ 'routines.new' | translate }}</dv-button>
-    @if (routines.loaded() && routines.routines().length === 0) {
-      <p class="rp-empty" data-testid="rp-empty">{{ 'routines.empty' | translate }}</p>
+    @if (project()) {
+      <dv-button size="sm" (clicked)="newRoutine()" data-testid="rp-new">{{ 'routines.new' | translate }}</dv-button>
     }
-    @for (r of routines.routines(); track r.id) {
+    @for (r of routines.projectRoutines(); track r.id) {
       <div class="rp-item" [class.rp-item--active]="r.id === routines.selectedId()" [class.rp-item--off]="!r.enabled">
         <button type="button" class="rp-item__main" (click)="select(r.id)">
           <span class="rp-item__name">{{ r.name }}</span>
@@ -35,10 +37,11 @@
     @if (notice(); as n) {
       <p class="rp-notice" role="alert" data-testid="rp-notice">{{ n }}</p>
     }
-    @if (pane() === 'form') {
-      <ds-routine-form [routine]="editTarget()" [projects]="projects()" (saved)="formDone()" (cancelled)="formDone()" />
-    } @else if (routines.selected(); as r) {
-      <div class="rp-detail" data-testid="rp-detail">
+    @if (!project()) {
+      <p class="rp-empty" data-testid="rp-no-project">{{ 'routines.no_project' | translate }}</p>
+    } @else if (pane() === 'form') {
+      <ds-routine-form [routine]="editTarget()" [project]="project()!" (saved)="formDone()" (cancelled)="formDone()" />
+    } @else if (routines.selected(); as r) {      <div class="rp-detail" data-testid="rp-detail">
         <h2>{{ r.name }}</h2>
         <p class="rp-meta">{{ r.project }} · {{ scheduleSummary(r.schedule) }}</p>
         <p class="rp-meta">
@@ -66,6 +69,12 @@
             }
           </ul>
         }
+      </div>
+    } @else if (routines.loaded() && routines.projectRoutines().length === 0) {
+      <div class="rp-empty-state" data-testid="rp-empty">
+        <h2>{{ 'routines.empty_title' | translate }}</h2>
+        <p>{{ 'routines.empty' | translate }}</p>
+        <dv-button size="sm" (clicked)="newRoutine()" data-testid="rp-empty-new">{{ 'routines.empty_cta' | translate }}</dv-button>
       </div>
     } @else {
       <p class="rp-empty">{{ 'routines.select_hint' | translate }}</p>

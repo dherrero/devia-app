@@ -1070,7 +1070,6 @@
     },
     "form": {
       "name": "名称",
-      "project": "项目",
       "action": "操作",
       "action_prompt": "自由提示词",
       "action_kanban": "看板 spec 循环",
@@ -1089,6 +1088,9 @@
       "yolo_ack": "我了解它会在 YOLO 模式下无人值守运行",
       "cancel": "取消",
       "save": "保存"
-    }
+    },
+    "no_project": "选择一个项目以查看并创建其例行任务。",
+    "empty_title": "此项目还没有例行任务",
+    "empty_cta": "创建第一个例行任务"
   }
 }

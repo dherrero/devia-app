@@ -1074,7 +1074,6 @@
     },
     "form": {
       "name": "Name",
-      "project": "Projekt",
       "action": "Aktion",
       "action_prompt": "Freier Prompt",
       "action_kanban": "Kanban-Spec-Zyklus",
@@ -1093,6 +1092,9 @@
       "yolo_ack": "Ich verstehe, dass sie unbeaufsichtigt im YOLO-Modus läuft",
       "cancel": "Abbrechen",
       "save": "Speichern"
-    }
+    },
+    "no_project": "Wähle ein Projekt, um seine Routinen zu sehen und anzulegen.",
+    "empty_title": "Keine Routinen in diesem Projekt",
+    "empty_cta": "Erste Routine anlegen"
   }
 }

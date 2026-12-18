@@ -1,11 +1,13 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import type { Routine, RoutineRun, RoutineSaveInput } from '../../../../../shared/domain/routine';
+import { AppStateService } from '../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 
 /** Renderer view of the routines owned by the main process (S-86). */
 @Injectable({ providedIn: 'root' })
 export class RoutinesStateService {
   private readonly api = inject(ElectronApiService);
+  private readonly appState = inject(AppStateService);
 
   readonly routines = signal<Routine[]>([]);
   readonly selectedId = signal<string | null>(null);
@@ -13,11 +15,32 @@ export class RoutinesStateService {
   readonly runs = signal<RoutineRun[]>([]);
   readonly loaded = signal(false);
 
-  readonly selected = computed(() => this.routines().find((r) => r.id === this.selectedId()) ?? null);
+  /** The panel always refers to the active project (workspace-relative path). */
+  readonly activeProject = computed(() => this.appState.selectedProject());
+
+  /** Routines of the active project only, by name. Other projects' routines stay stored, just not shown. */
+  readonly projectRoutines = computed(() => {
+    const project = this.activeProject();
+    if (!project) return [];
+    return this.routines()
+      .filter((r) => r.project === project)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  /** Looked up only inside the active project's routines. */
+  readonly selected = computed(() => this.projectRoutines().find((r) => r.id === this.selectedId()) ?? null);
 
   constructor() {
     this.api.onRoutinesChanged(() => void this.refresh());
     void this.refresh();
+
+    // Switching project drops the selection: nothing from another project stays on screen.
+    effect(() => {
+      this.activeProject();
+      untracked(() => {
+        if (this.selectedId() !== null) void this.select(null);
+      });
+    });
   }
 
   async refresh(): Promise<void> {

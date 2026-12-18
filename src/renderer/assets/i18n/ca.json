@@ -1074,7 +1074,6 @@
     },
     "form": {
       "name": "Nom",
-      "project": "Projecte",
       "action": "Acció",
       "action_prompt": "Prompt lliure",
       "action_kanban": "Cicle d'un spec del kanban",
@@ -1093,6 +1092,9 @@
       "yolo_ack": "Entenc que s'executa sense supervisió en mode YOLO",
       "cancel": "Cancel·la",
       "save": "Desa"
-    }
+    },
+    "no_project": "Selecciona un projecte per veure'n i crear-ne les rutines.",
+    "empty_title": "Aquest projecte no té rutines",
+    "empty_cta": "Crea la primera rutina"
   }
 }

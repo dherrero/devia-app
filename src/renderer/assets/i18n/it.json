@@ -1070,7 +1070,6 @@
     },
     "form": {
       "name": "Nome",
-      "project": "Progetto",
       "action": "Azione",
       "action_prompt": "Prompt libero",
       "action_kanban": "Ciclo di uno spec kanban",
@@ -1089,6 +1088,9 @@
       "yolo_ack": "Capisco che viene eseguita senza supervisione in modalità YOLO",
       "cancel": "Annulla",
       "save": "Salva"
-    }
+    },
+    "no_project": "Seleziona un progetto per vedere e creare le sue routine.",
+    "empty_title": "Nessuna routine in questo progetto",
+    "empty_cta": "Crea la prima routine"
   }
 }

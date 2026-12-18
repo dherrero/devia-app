@@ -42,3 +42,7 @@
 .rp-chip--failed, .rp-chip--interrupted { color: var(--dv-err, #dc2626); }
 .rp-chip--incomplete, .rp-chip--waiting, .rp-chip--skipped { color: var(--dv-warn, #d97706); }
 .rp-chip--running { color: var(--dv-acc); }
+.rp-project { color: var(--dv-muted); font-weight: 400; font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-empty-state { max-width: 28rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.rp-empty-state h2 { margin: 0; font-size: 1.0625rem; }
+.rp-empty-state p { margin: 0 0 0.25rem; color: var(--dv-muted); font-size: 0.875rem; }

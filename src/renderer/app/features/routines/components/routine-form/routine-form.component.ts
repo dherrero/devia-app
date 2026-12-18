@@ -35,15 +35,14 @@ export class RoutineFormComponent {
 
   /** The routine being edited; null creates a new one. */
   readonly routine = input<Routine | null>(null);
-  /** Workspace-relative project paths the user can pick. */
-  readonly projects = input<string[]>([]);
+  /** The active project: a routine always belongs to it (no project picker). */
+  readonly project = input.required<string>();
   readonly saved = output<void>();
   readonly cancelled = output<void>();
 
   readonly days = [0, 1, 2, 3, 4, 5, 6];
 
   readonly name = signal('');
-  readonly project = signal('');
   readonly actionKind = signal<ActionKind>('prompt');
   readonly promptText = signal('');
   readonly specId = signal('');
@@ -131,7 +130,6 @@ export class RoutineFormComponent {
     this.yoloAck.set(false);
     if (!r) {
       this.name.set('');
-      this.project.set(this.projects()[0] ?? '');
       this.actionKind.set('prompt');
       this.promptText.set('');
       this.specId.set('');
@@ -140,7 +138,6 @@ export class RoutineFormComponent {
       return;
     }
     this.name.set(r.name);
-    this.project.set(r.project);
     this.agentId.set(r.agentId ?? '');
     this.enabled.set(r.enabled);
     this.actionKind.set(r.action.kind);

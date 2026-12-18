@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ButtonComponent, IconComponent, TooltipDirective } from '@devia/ui';
 import { LucideCalendarClock, LucideX } from '@lucide/angular';
 import type { Routine, RoutineSchedule } from '../../../../shared/domain/routine';
-import { AppStateService } from '../../core/services/app-state.service';
 import { RoutineFormComponent } from './components/routine-form/routine-form.component';
 import { RoutinesStateService } from './services/routines-state.service';
 
@@ -21,7 +20,6 @@ type Pane = 'detail' | 'form';
 })
 export default class RoutinesPageComponent {
   private readonly router = inject(Router);
-  private readonly appState = inject(AppStateService);
   private readonly translate = inject(TranslateService);
   readonly routines = inject(RoutinesStateService);
 
@@ -33,13 +31,20 @@ export default class RoutinesPageComponent {
   readonly creating = signal(false);
   readonly notice = signal<string | null>(null);
 
-  readonly projects = computed(() => {
-    const set = new Set<string>(this.appState.projects().map((p) => p.path));
-    const selected = this.appState.selectedProject();
-    if (selected) set.add(selected);
-    for (const r of this.routines.routines()) set.add(r.project);
-    return [...set];
-  });
+  /** The active project: the panel only ever shows and creates routines for it. */
+  readonly project = this.routines.activeProject;
+
+  constructor() {
+    // A project switch closes whatever was open: nothing of the previous project stays on screen.
+    effect(() => {
+      this.project();
+      untracked(() => {
+        this.pane.set('detail');
+        this.creating.set(false);
+        this.notice.set(null);
+      });
+    });
+  }
 
   readonly editTarget = computed(() => (this.creating() ? null : this.routines.selected()));
 

@@ -1,13 +1,15 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { Routine, RoutineRun } from '../../../../../shared/domain/routine';
+import { AppStateService } from '../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { RoutinesStateService } from './routines-state.service';
 
-const routine = (id: string): Routine => ({
+const routine = (id: string, project = 'p'): Routine => ({
   id,
   name: id,
-  project: 'p',
+  project,
   schedule: { kind: 'daily', time: '08:00' },
   action: { kind: 'prompt', text: 'x' },
   enabled: true,
@@ -32,9 +34,15 @@ function setup(initial: Routine[] = [routine('a')]) {
     routinesRuns: vi.fn(async () => runs),
     onRoutinesChanged: vi.fn((cb: () => void) => { changed = cb; }),
   };
-  TestBed.configureTestingModule({ providers: [{ provide: ElectronApiService, useValue: api }] });
+  const selectedProject = signal<string | null>('p');
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ElectronApiService, useValue: api },
+      { provide: AppStateService, useValue: { selectedProject } },
+    ],
+  });
   const service = TestBed.inject(RoutinesStateService);
-  return { service, api, fire: () => changed(), setList: (l: Routine[]) => { list = l; } };
+  return { service, api, selectedProject, fire: () => changed(), setList: (l: Routine[]) => { list = l; } };
 }
 
 describe('RoutinesStateService', () => {
@@ -69,5 +77,25 @@ describe('RoutinesStateService', () => {
     expect(service.selectedId()).toBe(saved.id);
     await service.remove(saved.id);
     expect(service.selectedId()).toBeNull();
+  });
+
+  it('projectRoutines only holds the active project routines, sorted by name', async () => {
+    const { service, selectedProject } = setup([routine('b'), routine('a'), routine('x', 'other')]);
+    await vi.waitFor(() => expect(service.routines()).toHaveLength(3));
+    expect(service.projectRoutines().map((r) => r.id)).toEqual(['a', 'b']);
+    selectedProject.set('other');
+    expect(service.projectRoutines().map((r) => r.id)).toEqual(['x']);
+    selectedProject.set(null);
+    expect(service.projectRoutines()).toEqual([]);
+  });
+
+  it('switching project clears the selection; a routine of another project is never selected', async () => {
+    const { service, selectedProject } = setup([routine('a'), routine('x', 'other')]);
+    await service.select('a');
+    expect(service.selected()?.id).toBe('a');
+    selectedProject.set('other');
+    await vi.waitFor(() => expect(service.selectedId()).toBeNull());
+    await service.select('a');
+    expect(service.selected()).toBeNull();
   });
 });

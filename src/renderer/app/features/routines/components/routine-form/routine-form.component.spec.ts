@@ -34,7 +34,7 @@ describe('RoutineFormComponent', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(RoutineFormComponent);
     cmp = fixture.componentInstance;
-    fixture.componentRef.setInput('projects', ['proj-a', 'proj-b']);
+    fixture.componentRef.setInput('project', 'proj-a');
     fixture.detectChanges();
   });
 
@@ -66,7 +66,7 @@ describe('RoutineFormComponent', () => {
   });
 
   it('the kanban action lists only active specs of the chosen project', async () => {
-    cmp.project.set('proj-b');
+    fixture.componentRef.setInput('project', 'proj-b');
     cmp.actionKind.set('kanban');
     fixture.detectChanges();
     await vi.waitFor(() => expect(cmp.specs()).toEqual([{ id: 'S-1', title: 'Weekly review' }]));
@@ -98,6 +98,15 @@ describe('RoutineFormComponent', () => {
     await cmp.submit();
     expect(cmp.error()).toBe('Unknown project: x');
     expect(saved).not.toHaveBeenCalled();
+  });
+
+  it('has no project selector and saves for the project input', async () => {
+    expect(el().querySelector('[data-testid="rf-project"]')).toBeNull();
+    save.mockResolvedValue({ id: 'r1' });
+    fixture.componentRef.setInput('project', 'proj-b');
+    cmp.name.set('a'); cmp.promptText.set('b'); cmp.yoloAck.set(true);
+    await cmp.submit();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ project: 'proj-b' }));
   });
 
   it('editing does not ask for the yolo acknowledgement again', () => {

@@ -4,15 +4,6 @@
     <input type="text" [value]="name()" (input)="name.set(valueOf($event))" data-testid="rf-name" />
   </label>
 
-  <label class="rf-field">
-    <span>{{ 'routines.form.project' | translate }}</span>
-    <select [value]="project()" (change)="project.set(valueOf($event))" data-testid="rf-project">
-      @for (p of projects(); track p) {
-        <option [value]="p" [selected]="p === project()">{{ p }}</option>
-      }
-    </select>
-  </label>
-
   <fieldset class="rf-group">
     <legend>{{ 'routines.form.action' | translate }}</legend>
     <label class="rf-inline">
