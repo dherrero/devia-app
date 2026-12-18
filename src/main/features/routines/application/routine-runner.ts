@@ -6,6 +6,7 @@ import {
   type RoutineRun,
   type RoutineRunStatus,
   type RoutineTrigger,
+  routineRunKey,
 } from '../../../../shared/domain/routine';
 import type { SendInstructionResult } from '../../../../shared/domain/queue';
 import type { RunGatewayEvent } from '../../../shared/run-gateway';
@@ -20,17 +21,30 @@ import {
 import type { RoutineStore } from '../domain/ports';
 import type { RoutineExecutor } from './routine-scheduler';
 
-/** The slice of RunGateway (+ ProjectRegistry) a routine run needs. */
+/**
+ * The slice of RunGateway (+ registry and session store) a routine run needs.
+ * Every run lives under its OWN identity (`runKey`) and a fresh `sessionId`, so
+ * it never reads, resets or waits for the project's own session.
+ */
 export interface RoutineRunPort {
-  resetSession(project: string): boolean;
   submit(
     project: string,
     text: string,
-    opts: { mode: 'apply-yolo'; origin: 'remote'; agentIdOverride?: string },
+    opts: {
+      mode: 'apply-yolo';
+      origin: 'remote';
+      runKey: string;
+      sessionId: string;
+      isolate?: boolean;
+      agentIdOverride?: string;
+    },
   ): SendInstructionResult;
-  isRunning(project: string): boolean;
-  stop(project: string): boolean;
+  /** Stops only this run. */
+  stop(runKey: string): boolean;
   subscribe(listener: (event: RunGatewayEvent) => void): () => void;
+  /** Drops the run's registry record once it ended (else one record per run piles up in state.json). */
+  release(runKey: string): void;
+  newSessionId(): string;
 }
 
 export interface RoutineRunnerDeps {
@@ -50,7 +64,6 @@ export interface RoutineRunnerDeps {
  */
 export class RoutineRunner implements RoutineExecutor {
   private readonly activeRoutines = new Set<string>();
-  private readonly activeProjects = new Set<string>();
   private readonly now: () => number;
   private readonly newId: () => string;
   private readonly setTimeoutFn: (fn: () => void, ms: number) => unknown;
@@ -70,26 +83,26 @@ export class RoutineRunner implements RoutineExecutor {
   start(routine: Routine, trigger: RoutineTrigger): Promise<void> {
     const { store, board, gateway } = this.deps;
     const startedAt = this.now();
+    const runId = this.newId();
+    const runKey = routineRunKey(routine.id, runId);
+    const sessionId = gateway.newSessionId();
     const run: RoutineRun = {
-      id: this.newId(),
+      id: runId,
       routineId: routine.id,
       trigger,
       startedAt,
       status: 'running',
       turns: 0,
+      sessionId,
     };
     const end = (status: RoutineRunStatus, note?: string): Promise<void> => {
       store.saveRun({ ...run, status, endedAt: this.now(), ...(note ? { note } : {}) });
       return Promise.resolve();
     };
 
-    if (
-      this.activeRoutines.has(routine.id) ||
-      this.activeProjects.has(routine.project) ||
-      gateway.isRunning(routine.project)
-    ) {
-      return end('skipped', 'project-busy');
-    }
+    // The only refusal: this very routine is still running. The user working in the
+    // project, or another routine, never blocks a run: each has its own identity.
+    if (this.activeRoutines.has(routine.id)) return end('skipped', 'busy');
 
     const action = routine.action;
     let first: ReturnType<typeof validateStart> | null = null;
@@ -99,8 +112,6 @@ export class RoutineRunner implements RoutineExecutor {
     }
 
     this.activeRoutines.add(routine.id);
-    this.activeProjects.add(routine.project);
-    gateway.resetSession(routine.project);
     store.saveRun(run);
 
     return new Promise<void>((resolve) => {
@@ -110,9 +121,9 @@ export class RoutineRunner implements RoutineExecutor {
 
       const release = (): void => {
         this.activeRoutines.delete(routine.id);
-        this.activeProjects.delete(routine.project);
         unsubscribe();
         if (timer !== null) this.clearTimeoutFn(timer);
+        gateway.release(runKey);
       };
       const finish = (status: RoutineRunStatus, note?: string): void => {
         if (closed) return;
@@ -128,9 +139,11 @@ export class RoutineRunner implements RoutineExecutor {
           const res = gateway.submit(routine.project, text, {
             mode: 'apply-yolo',
             origin: 'remote',
+            runKey,
+            sessionId,
             ...(routine.agentId ? { agentIdOverride: routine.agentId } : {}),
           });
-          if (res.queued) finish('failed', 'The project was busy; the instruction was queued instead of run.');
+          if (res.queued) finish('failed', 'The instruction was queued instead of run.');
         } catch (error) {
           finish('failed', error instanceof Error ? error.message : String(error));
         }
@@ -159,10 +172,10 @@ export class RoutineRunner implements RoutineExecutor {
         } else if (stopped()) {
           finish('incomplete', 'The routine was paused or deleted during the run.');
         } else if (run.turns >= MAX_TURNS) {
-          gateway.stop(routine.project);
+          gateway.stop(runKey);
           finish('incomplete', `Turn limit reached (${MAX_TURNS}).`);
         } else if (this.now() - startedAt >= MAX_RUN_MS) {
-          gateway.stop(routine.project);
+          gateway.stop(runKey);
           finish('incomplete', 'Time limit reached.');
         } else {
           submitTurn(CONTINUE_PROMPT);
@@ -170,10 +183,10 @@ export class RoutineRunner implements RoutineExecutor {
       };
 
       unsubscribe = gateway.subscribe((event) => {
-        if (event.type === 'end' && event.project === routine.project) onEnd(event);
+        if (event.type === 'end' && event.project === runKey) onEnd(event);
       });
       timer = this.setTimeoutFn(() => {
-        gateway.stop(routine.project);
+        gateway.stop(runKey);
         finish('incomplete', 'Time limit reached.');
       }, MAX_RUN_MS);
 

@@ -38,22 +38,29 @@ const task = (id: string, column: CycleTask['column']): CycleTask => ({ id, titl
 
 class FakeGateway implements RoutineRunPort {
   submitted: string[] = [];
-  resets = 0;
-  stops = 0;
-  running = false;
+  submits: Array<{ project: string; runKey: string; sessionId: string }> = [];
+  released: string[] = [];
+  stops: string[] = [];
+  private seq = 0;
   private listeners: Array<(e: RunGatewayEvent) => void> = [];
-  resetSession() { this.resets++; return true; }
-  submit(_p: string, text: string) { this.submitted.push(text); return { queued: false }; }
-  isRunning() { return this.running; }
-  stop() { this.stops++; return true; }
+  newSessionId() { return `session-${++this.seq}`; }
+  submit(project: string, text: string, opts: { runKey: string; sessionId: string }) {
+    this.submitted.push(text);
+    this.submits.push({ project, runKey: opts.runKey, sessionId: opts.sessionId });
+    return { queued: false };
+  }
+  stop(runKey: string) { this.stops.push(runKey); return true; }
+  release(runKey: string) { this.released.push(runKey); }
   subscribe(l: (e: RunGatewayEvent) => void) {
     this.listeners.push(l);
     return () => { this.listeners = this.listeners.filter((x) => x !== l); };
   }
+  /** The identity the most recent run was submitted under (events carry it as `project`). */
+  get lastKey(): string { return this.submits[this.submits.length - 1]!.runKey; }
   end(over: { code?: number | null; error?: string; project?: string } = {}) {
     const event: RunGatewayEvent = {
       type: 'end',
-      project: over.project ?? '/p',
+      project: over.project ?? this.lastKey,
       code: over.code === undefined ? 0 : over.code,
       ...(over.error ? { error: over.error } : {}),
     };
@@ -100,8 +107,8 @@ describe('RoutineRunner — prompt action', () => {
     const { store, gateway, runner } = setup();
     store.saveRoutine(routine());
     const done = runner.start(routine(), 'schedule');
-    expect(gateway.resets).toBe(1);
     expect(gateway.submitted).toEqual(['do it']);
+    expect(gateway.submits[0]).toMatchObject({ project: '/p', runKey: expect.stringMatching(/^routine:a:/), sessionId: 'session-1' });
     expect(runner.isBusy('a')).toBe(true);
     gateway.end();
     await done;
@@ -120,43 +127,84 @@ describe('RoutineRunner — prompt action', () => {
     expect(store.last).toMatchObject({ status: 'failed', note: 'rate limited' });
   });
 
-  it('ignores end events of other projects', async () => {
+  it('ignores end events of the project path and of other runs: only its own key ends it', async () => {
     const { store, gateway, runner } = setup();
     store.saveRoutine(routine());
     const done = runner.start(routine(), 'schedule');
-    gateway.end({ project: '/other' });
+    gateway.end({ project: '/p' });
+    gateway.end({ project: 'routine:a:someone-else' });
     expect(runner.isBusy('a')).toBe(true);
     gateway.end();
     await done;
   });
 
-  it('project already running -> skipped, nothing submitted', async () => {
+  it('starts even when the user is working in the same project: nothing about the project gates it', async () => {
     const { store, gateway, runner } = setup();
-    gateway.running = true;
-    await runner.start(routine(), 'schedule');
-    expect(gateway.submitted).toEqual([]);
-    expect(gateway.resets).toBe(0);
-    expect(store.last).toMatchObject({ status: 'skipped', note: 'project-busy' });
+    store.saveRoutine(routine());
+    const done = runner.start(routine(), 'schedule');
+    expect(gateway.submitted).toEqual(['do it']);
+    expect(gateway.submits[0]!.runKey).not.toBe('/p');
+    gateway.end();
+    await done;
+    expect(store.last.status).toBe('completed');
   });
 
-  it('two routines of one project: the second is skipped while the first runs', async () => {
+  it('two routines of one project run at the same time, each under its own key and session', async () => {
+    const { store, gateway, runner } = setup();
+    store.saveRoutine(routine());
+    store.saveRoutine(routine({ id: 'b' }));
+    const first = runner.start(routine(), 'schedule');
+    const second = runner.start(routine({ id: 'b' }), 'schedule');
+    expect(gateway.submits).toHaveLength(2);
+    expect(gateway.submits[0]!.runKey).not.toBe(gateway.submits[1]!.runKey);
+    expect(gateway.submits[0]!.sessionId).not.toBe(gateway.submits[1]!.sessionId);
+    gateway.end({ project: gateway.submits[0]!.runKey });
+    await first;
+    expect(runner.isBusy('a')).toBe(false);
+    expect(runner.isBusy('b')).toBe(true);
+    gateway.end({ project: gateway.submits[1]!.runKey });
+    await second;
+    expect(store.runs.filter((r) => r.status === 'completed')).toHaveLength(2);
+  });
+
+  it('the same routine already running is skipped (busy)', async () => {
     const { store, gateway, runner } = setup();
     store.saveRoutine(routine());
     const first = runner.start(routine(), 'schedule');
-    await runner.start(routine({ id: 'b' }), 'schedule');
-    expect(store.runs.find((r) => r.routineId === 'b')?.status).toBe('skipped');
+    await runner.start(routine(), 'schedule');
+    expect(store.runs.find((r) => r.status === 'skipped')).toMatchObject({ note: 'busy' });
     expect(gateway.submitted).toHaveLength(1);
     gateway.end();
     await first;
+  });
+
+  it('releases the run registry record once, on every way a run can end', async () => {
+    const { store, gateway, runner } = setup();
+    store.saveRoutine(routine());
+    const done = runner.start(routine(), 'schedule');
+    const key = gateway.lastKey;
+    gateway.end({ code: 1, error: 'boom' });
+    await done;
+    expect(gateway.released).toEqual([key]);
+  });
+
+  it('records the session id on the run', async () => {
+    const { store, gateway, runner } = setup();
+    store.saveRoutine(routine());
+    const done = runner.start(routine(), 'schedule');
+    gateway.end();
+    await done;
+    expect(store.last.sessionId).toBe('session-1');
   });
 
   it('the run time limit stops the project and ends incomplete', async () => {
     const { store, gateway, runner, fireTimeout } = setup();
     store.saveRoutine(routine());
     const done = runner.start(routine(), 'schedule');
+    const key = gateway.lastKey;
     fireTimeout();
     await done;
-    expect(gateway.stops).toBe(1);
+    expect(gateway.stops).toEqual([key]);
     expect(store.last.status).toBe('incomplete');
   });
 });
@@ -200,7 +248,6 @@ describe('RoutineRunner — kanban action', () => {
     const { store, board, gateway, runner } = setup([task('T-1', 'backlog'), task('T-2', 'backlog')]);
     await runner.start(kanban(), 'schedule');
     expect(gateway.submitted).toEqual([]);
-    expect(gateway.resets).toBe(0);
     expect(store.last.status).toBe('failed');
     expect(store.last.note).toMatch(/T-1/);
     expect(board.columns()).toEqual(['backlog', 'backlog']);
@@ -230,7 +277,7 @@ describe('RoutineRunner — kanban action', () => {
     await done;
     expect(store.last.status).toBe('incomplete');
     expect(store.last.turns).toBe(30);
-    expect(gateway.stops).toBeGreaterThan(0);
+    expect(gateway.stops).toHaveLength(1);
     expect(board.columns()).toEqual(['todo', 'backlog']);
   });
 
@@ -254,6 +301,8 @@ describe('RoutineRunner — kanban action', () => {
     expect(submit).toHaveBeenCalledWith('/p', 'do it', {
       mode: 'apply-yolo',
       origin: 'remote',
+      runKey: gateway.lastKey,
+      sessionId: 'session-1',
       agentIdOverride: 'codex',
     });
     gateway.end();

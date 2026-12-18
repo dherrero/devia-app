@@ -51,6 +51,19 @@ export interface RoutineRun {
   note?: string;
 }
 
+/** Identity a routine run lives under (registry record, queue, events), apart from the project's own. */
+export function routineRunKey(routineId: string, runId: string): string {
+  return `routine:${routineId}:${runId}`;
+}
+
+const ROUTINE_RUN_KEY = /^routine:([^:]+):([^:]+)$/;
+
+/** The routine and run a key belongs to, or null when it is not a routine run key. */
+export function parseRoutineRunKey(key: string): { routineId: string; runId: string } | null {
+  const m = ROUTINE_RUN_KEY.exec(key);
+  return m ? { routineId: m[1] as string, runId: m[2] as string } : null;
+}
+
 /** A missed run is recovered at startup only when it came due this recently. */
 export const CATCHUP_GRACE_MS = 6 * 3600_000;
 /** Turns one run may take before it ends as `incomplete`. */

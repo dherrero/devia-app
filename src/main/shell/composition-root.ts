@@ -508,11 +508,15 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     deviaDir: () => config.deviaDir(),
     board: sddBuilt.boardAccess,
     gateway: {
-      resetSession: (project) => runGateway.resetSession(project),
       submit: (project, text, opts) => runGateway.submit(project, text, opts),
-      isRunning: (project) => registry.isRunning(project),
-      stop: (project) => runGateway.stop(project),
+      stop: (runKey) => runGateway.stop(runKey),
       subscribe: (listener) => runGateway.subscribe(listener),
+      // A routine run keeps a registry record under its own key while it lives; drop it at the end.
+      release: (runKey) => {
+        registry.delete(runKey);
+        stateStore.save();
+      },
+      newSessionId: () => sessionStore.newSessionId(),
     },
     validateProject: (project) => {
       try {

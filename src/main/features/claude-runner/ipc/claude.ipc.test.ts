@@ -338,6 +338,25 @@ describe('claude.ipc — gateway submit with its own run identity (S-56)', () =>
     t.ipc.dispose();
   });
 
+  it('a remote run with its own key puts the user bubble on that key, not on the base project (S-86)', () => {
+    const t = setup();
+    const runKey = 'routine:r1:run1';
+    t.gateway.submit('proj-a', 'do the thing', { mode: 'apply-yolo', origin: 'remote', runKey, sessionId: 's1' });
+    const handlers = t.captured[0] as RunInstructionHandlers;
+    handlers.onProcessStart({ runId: RUN_ID, agentId: 'claude' });
+    expect(t.send).toHaveBeenCalledWith('queue:dispatched', expect.objectContaining({ projectName: runKey, text: 'do the thing' }));
+    expect(t.send).not.toHaveBeenCalledWith('queue:dispatched', expect.objectContaining({ projectName: 'proj-a' }));
+    t.ipc.dispose();
+  });
+
+  it('a plain remote submit still puts the bubble on the project', () => {
+    const t = setup();
+    t.gateway.submit('proj-a', 'hello', { mode: 'apply', origin: 'remote' });
+    (t.captured[0] as RunInstructionHandlers).onProcessStart({ runId: RUN_ID, agentId: 'claude' });
+    expect(t.send).toHaveBeenCalledWith('queue:dispatched', expect.objectContaining({ projectName: 'proj-a' }));
+    t.ipc.dispose();
+  });
+
   it('a plain submit keeps the old behaviour: no run key, no isolation, no override', () => {
     const t = setup();
     t.gateway.submit('proj-a', 'hello', { mode: 'apply', origin: 'remote' });

@@ -479,8 +479,10 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         projectName,
         {
           ...(origin === 'remote' && {
+            // The bubble goes to the run's own identity, never to the base project:
+            // a run with its own key (a routine) must not write into the user's chat.
             onStart: () => ctx.send('queue:dispatched', {
-              projectName,
+              projectName: identity,
               text: instruction,
               ...(displayText !== undefined && { displayText }),
             }),

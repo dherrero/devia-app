@@ -28,18 +28,19 @@ describe('scheduler + runner + real store', () => {
     };
     let listener: ((e: RunGatewayEvent) => void) | null = null;
     const submitted: string[] = [];
+    const released: string[] = [];
     // The "agent": every submitted turn finishes the next open task, then the run ends.
     const gateway: RoutineRunPort = {
-      resetSession: () => true,
-      isRunning: () => false,
+      newSessionId: () => 'session-x',
+      release: (k) => { released.push(k); },
       stop: () => true,
       subscribe: (l) => { listener = l; return () => { listener = null; }; },
-      submit: (_p, text) => {
+      submit: (_p, text, opts) => {
         submitted.push(text);
         queueMicrotask(() => {
           const open = tasks.find((t) => t.column !== 'done');
           if (open) open.column = 'done';
-          listener?.({ type: 'end', project: 'proj', code: 0 });
+          listener?.({ type: 'end', project: opts.runKey, code: 0 });
         });
         return { queued: false };
       },
@@ -64,5 +65,7 @@ describe('scheduler + runner + real store', () => {
     const saved = store.listRoutines()[0]!;
     expect(saved.nextRunAt).toBe(new Date(2026, 11, 19, 8, 0).getTime());
     expect(runner.isBusy('r1')).toBe(false);
+    expect(released).toHaveLength(1);
+    expect(released[0]).toMatch(/^routine:r1:/);
   });
 });
