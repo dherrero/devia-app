@@ -1034,7 +1034,8 @@
     "select_hint": "Wähle eine Routine oder lege eine neue an.",
     "run_refused": {
       "busy": "Diese Routine läuft bereits.",
-      "not_found": "Die Routine existiert nicht mehr."
+      "not_found": "Die Routine existiert nicht mehr.",
+      "disabled": "Diese Routine ist pausiert. Aktiviere sie zuerst."
     },
     "status": {
       "running": "Läuft",

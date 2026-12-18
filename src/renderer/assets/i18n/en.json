@@ -1613,7 +1613,8 @@
     "select_hint": "Select a routine or create a new one.",
     "run_refused": {
       "busy": "This routine is already running.",
-      "not_found": "The routine no longer exists."
+      "not_found": "The routine no longer exists.",
+      "disabled": "This routine is paused. Activate it first."
     },
     "status": {
       "running": "Running",

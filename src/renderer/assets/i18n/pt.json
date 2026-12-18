@@ -1030,7 +1030,8 @@
     "select_hint": "Selecione uma rotina ou crie uma nova.",
     "run_refused": {
       "busy": "Esta rotina já está em execução.",
-      "not_found": "A rotina não existe mais."
+      "not_found": "A rotina não existe mais.",
+      "disabled": "Esta rotina está em pausa. Ative-a primeiro."
     },
     "status": {
       "running": "Em execução",

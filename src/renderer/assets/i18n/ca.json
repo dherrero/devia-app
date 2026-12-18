@@ -1034,7 +1034,8 @@
     "select_hint": "Selecciona una rutina o crea'n una de nova.",
     "run_refused": {
       "busy": "Aquesta rutina ja s'està executant.",
-      "not_found": "La rutina ja no existeix."
+      "not_found": "La rutina ja no existeix.",
+      "disabled": "Aquesta rutina està en pausa. Activa-la primer."
     },
     "status": {
       "running": "En curs",

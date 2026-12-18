@@ -73,6 +73,26 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
     expect(q('rp-empty')).toBeNull();
   });
 
+  it('a paused routine shows the Paused chip and cannot be run on demand', () => {
+    const paused = { ...routine('p'), enabled: false };
+    projectRoutines.set([paused]);
+    selected.set(paused);
+    fixture.detectChanges();
+    expect(q('rp-paused-chip')).not.toBeNull();
+    const runNow = q('rp-run-now');
+    expect(runNow).not.toBeNull();
+    expect(runNow?.querySelector('button')?.disabled).toBe(true);
+  });
+
+  it('an active routine has no chip and Run now is enabled', () => {
+    const active = routine('a');
+    projectRoutines.set([active]);
+    selected.set(active);
+    fixture.detectChanges();
+    expect(q('rp-paused-chip')).toBeNull();
+    expect(q('rp-run-now')?.querySelector('button')?.disabled).toBe(false);
+  });
+
   it('a project switch closes an open form', () => {
     fixture.componentInstance.newRoutine();
     expect(fixture.componentInstance.pane()).toBe('form');

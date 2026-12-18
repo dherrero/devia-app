@@ -7,7 +7,7 @@ import { nextRunAfter, validateSchedule } from '../../../../shared/domain/routin
 
 export interface RoutinesIpcDeps {
   store: RoutineStore;
-  scheduler: { runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' }> };
+  scheduler: { runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }> };
   /** True when the workspace-relative project exists inside the workspace. */
   validateProject(project: string): boolean;
   specExists(project: string, specId: string): boolean;
@@ -20,7 +20,7 @@ export interface RoutinesHandlers {
   save(input: RoutineSaveInput): Routine;
   remove(id: string): boolean;
   setEnabled(id: string, enabled: boolean): Routine | null;
-  runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' }>;
+  runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }>;
   runs(id: string): RoutineRun[];
 }
 

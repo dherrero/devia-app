@@ -75,9 +75,11 @@ export class RoutineScheduler {
     }
   }
 
-  async runNow(routineId: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' }> {
+  async runNow(routineId: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }> {
     const routine = this.deps.store.listRoutines().find((r) => r.id === routineId);
     if (!routine) return { ok: false, reason: 'not_found' };
+    // A paused routine does nothing, not even on demand: re-activate it first.
+    if (!routine.enabled) return { ok: false, reason: 'disabled' };
     if (this.deps.executor.isBusy(routineId)) return { ok: false, reason: 'busy' };
     this.launch(routine, 'manual');
     return { ok: true };

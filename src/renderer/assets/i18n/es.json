@@ -1613,7 +1613,8 @@
     "select_hint": "Selecciona una rutina o crea una nueva.",
     "run_refused": {
       "busy": "Esta rutina ya se está ejecutando.",
-      "not_found": "La rutina ya no existe."
+      "not_found": "La rutina ya no existe.",
+      "disabled": "Esta rutina está en pausa. Actívala primero."
     },
     "status": {
       "running": "En curso",

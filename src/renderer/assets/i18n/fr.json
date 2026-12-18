@@ -1034,7 +1034,8 @@
     "select_hint": "Sélectionnez une routine ou créez-en une.",
     "run_refused": {
       "busy": "Cette routine est déjà en cours.",
-      "not_found": "La routine n'existe plus."
+      "not_found": "La routine n'existe plus.",
+      "disabled": "Cette routine est en pause. Activez-la d'abord."
     },
     "status": {
       "running": "En cours",

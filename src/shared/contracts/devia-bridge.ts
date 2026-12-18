@@ -770,7 +770,7 @@ export interface DeviaBridge {
     save(input: RoutineSaveInput): Promise<Routine>;
     remove(id: string): Promise<boolean>;
     setEnabled(id: string, enabled: boolean): Promise<Routine | null>;
-    runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' }>;
+    runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }>;
     /** Newest first. */
     runs(id: string): Promise<RoutineRun[]>;
     onChanged(cb: (e: RoutinesChangedEvent) => void): void;

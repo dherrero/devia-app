@@ -87,7 +87,7 @@ export class RoutinesStateService {
     await this.refresh();
   }
 
-  runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' }> {
+  runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }> {
     return this.api.routinesRunNow(id);
   }
 

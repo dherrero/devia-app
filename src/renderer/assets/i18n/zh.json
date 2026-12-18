@@ -1030,7 +1030,8 @@
     "select_hint": "选择一个例行任务或新建一个。",
     "run_refused": {
       "busy": "此例行任务正在运行。",
-      "not_found": "该例行任务已不存在。"
+      "not_found": "该例行任务已不存在。",
+      "disabled": "此例行任务已暂停，请先启用。"
     },
     "status": {
       "running": "运行中",

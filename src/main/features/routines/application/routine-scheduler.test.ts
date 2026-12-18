@@ -126,6 +126,22 @@ describe('RoutineScheduler', () => {
     expect(store.routines[0]!.nextRunAt).toBe(NOW + 5000);
   });
 
+  it('runNow on a paused routine is refused, starts nothing and leaves nextRunAt alone', async () => {
+    const { store, started, scheduler } = setup();
+    store.routines.push(routine({ enabled: false, nextRunAt: null }));
+    expect(await scheduler.runNow('a')).toEqual({ ok: false, reason: 'disabled' });
+    expect(started).toEqual([]);
+    expect(store.routines[0]!.nextRunAt).toBeNull();
+  });
+
+  it('a paused routine with a stale past nextRunAt is not recovered at startup', async () => {
+    const { store, started, scheduler } = setup();
+    store.routines.push(routine({ enabled: false, nextRunAt: NOW - 1000 }));
+    await scheduler.tick({ startup: true });
+    expect(started).toEqual([]);
+    expect(store.runs).toEqual([]);
+  });
+
   it('runNow: unknown id -> not_found; known -> manual start', async () => {
     const { store, started, scheduler } = setup();
     expect(await scheduler.runNow('zzz')).toEqual({ ok: false, reason: 'not_found' });
