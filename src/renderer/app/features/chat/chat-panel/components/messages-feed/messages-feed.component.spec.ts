@@ -241,6 +241,30 @@ describe('MessagesFeedComponent (HT-CH-03)', () => {
     });
   });
 
+  describe('persisted step list (S-89)', () => {
+    const todoMsg = (): ChatMessage =>
+      ({
+        id: 'todo-1',
+        role: 'system',
+        kind: 'todo',
+        text: '0/1 · paso',
+        todo: [{ id: 's1', text: 'paso', status: 'pending' }],
+      }) as ChatMessage;
+
+    it('draws the step card when the fixed panel has no steps (reopened session)', () => {
+      fixture.componentRef.setInput('messages', [todoMsg()]);
+      fixture.detectChanges();
+      expect(el().querySelector('ds-ui-todo-card')).not.toBeNull();
+    });
+
+    it('hides the step card while the fixed panel shows the steps', () => {
+      fixture.componentRef.setInput('messages', [todoMsg()]);
+      fixture.componentRef.setInput('hideTodo', true);
+      fixture.detectChanges();
+      expect(el().querySelector('ds-ui-todo-card')).toBeNull();
+    });
+  });
+
   it('T-683: does not draw an empty finished assistant message, but keeps one with text', () => {
     fixture.componentRef.setInput('messages', [
       makeMessage({ id: 'u', role: 'user', text: 'hola' }),

@@ -33,6 +33,7 @@
                         [workerMessages]="currentWorkerMessages()"
                         [hasOlder]="firstVisibleIdx() > 0"
                         [pendingQuestion]="currentPendingQuestion()"
+                        [hideTodo]="hasLiveSteps()"
                         [orphans]="currentOrphans()"
                         [orphanProject]="sessionKey()"
                         [orphanResumable]="orphansResumable()"

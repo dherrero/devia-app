@@ -68,6 +68,9 @@ export class MessagesFeedComponent implements OnDestroy {
   /** Pending AskUserQuestion for the active project — rendered as the last
    *  bubble in the feed so the question sits inside the conversation. */
   readonly pendingQuestion = input<QuestionAskEvent | null>(null);
+  /** The fixed step panel above the composer already shows the agent's steps:
+   *  the persisted step list is not drawn in the thread a second time. */
+  readonly hideTodo = input(false);
   /** S-75: cards whose agent was stopped by question_timeout; they sit at the end of the feed like the live question. */
   readonly orphans = input<readonly OrphanCard[]>([]);
   readonly orphanProject = input('');
