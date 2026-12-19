@@ -32,6 +32,8 @@ export interface Routine {
    * worktree. Never set without `isolate`.
    */
   openPr?: boolean;
+  /** S-96: set by the main process when an agent created the routine; absent = created by the user. */
+  createdBy?: 'agent';
   enabled: boolean;
   createdAt: number;
   nextRunAt: number | null;
