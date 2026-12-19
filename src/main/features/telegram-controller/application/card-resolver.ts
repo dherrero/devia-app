@@ -17,8 +17,14 @@
  * When the transport cannot draw buttons (not connected, or the send failed)
  * the same card is asked as numbered text and a typed number answers it.
  */
-import { composeRemoteAnswer, type RemoteCard, type RemoteCardStep } from '../../../../shared/domain/remote-card';
-import type { UiToolName } from '../../../../shared/domain/ui-tools';
+import { frameOrphanAnswer } from '../../../../shared/domain/orphan-card';
+import { composeRemoteAnswer, renderOtherAnswer, type RemoteCard, type RemoteCardStep } from '../../../../shared/domain/remote-card';
+import {
+  buildPlanFollowUpPrompt,
+  isPlanRunDecision,
+  parsePlanApproveAnswer,
+  type UiToolName,
+} from '../../../../shared/domain/ui-tools';
 import type { InlineKeyboard } from '../infrastructure/telegram-client';
 import { decodeAction, newCallbackToken, renderStep } from './card-keyboard';
 
@@ -50,10 +56,23 @@ export interface CardResolverDeps {
   cards?: CardTransport;
   /** Plain-text message to the chat that owns `project` (the fallback and the prompts). */
   say(project: string, text: string): Promise<void>;
+  /**
+   * S-81: continue the project's session with `framedAnswer` as a new instruction. False when it
+   * cannot start now (the project is busy). Absent → an orphaned card is simply expired.
+   */
+  resume?(project: string, framedAnswer: string, mode?: 'plan' | 'apply' | 'apply-yolo'): Promise<boolean>;
+  /** S-81: an orphaned card was answered here; the desktop closes its copy without sending anything. */
+  onOrphanAnswered?(project: string, callId: string, answer: string): void;
 }
 
 export const INACTIVE_TEXT = 'Esta pregunta ya no está activa';
 export const EXPIRED_SUFFIX = '⌛ Caducada';
+export const ORPHAN_NOTE = '⏸ El agente se detuvo. Tu respuesta continuará la sesión.';
+export const RESUME_BUSY_TEXT = 'El agente sigue ocupado: vuelve a pulsar tu respuesta cuando termine.';
+const FRAME_LABELS = {
+  prefix: 'Mi respuesta a tu pregunta',
+  confirmNote: 'El agente volverá a pedir esta acción desde un turno nuevo.',
+};
 export const ANSWERED_ON_DESKTOP_SUFFIX = '✔ Respondida en Devia';
 const NEED_SELECTION_TEXT = 'Marca al menos una opción';
 const TYPE_ANSWER_TEXT = '✏️ Escribe tu respuesta en el chat.';
@@ -62,7 +81,10 @@ interface PendingCard {
   token: string;
   project: string;
   callId: string;
+  tool: UiToolName;
   card: RemoteCard;
+  /** S-81: the run ended unanswered; a tap resumes the session instead of answering the run. */
+  orphaned: boolean;
   step: number;
   answers: string[];
   labels: string[];
@@ -82,6 +104,8 @@ export interface CardResolver {
   takeText(project: string, text: string): Promise<boolean>;
   /** The run ended or was stopped: its cards can no longer be answered. */
   expire(project: string): Promise<void>;
+  /** S-81: the run ended without being stopped by the user: keep its cards tappable, a tap resumes the session. */
+  orphan(project: string): Promise<void>;
   /** S-77: the desktop answered a card that was also here; close it without answering the run. */
   settleAnswered(project: string, callId: string): Promise<void>;
 }
@@ -121,6 +145,10 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     // Removed first: nothing below may let a second tap answer the same call.
     pending.delete(p.token);
     const answer = composeRemoteAnswer(p.card, p.answers);
+    if (p.orphaned && deps.resume) {
+      await resumeOrphan(p, answer);
+      return;
+    }
     const delivered = deps.gateway.answerTool(p.project, p.callId, answer);
     if (!delivered) {
       await deps.say(p.project, 'No pude entregar tu respuesta: el agente ya no está esperando.');
@@ -128,6 +156,48 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
       return;
     }
     await settle(p, `✔ ${summary(p)}`);
+  };
+
+  /** The agent is gone: the answer goes out as a new instruction on the same session. */
+  const resumeOrphan = async (p: PendingCard, answer: string): Promise<void> => {
+    const framed = frameOrphanAnswer(
+      {
+        kind: 'pending_card',
+        id: `orphan-${p.callId}`,
+        callId: p.callId,
+        tool: p.tool,
+        input: null,
+        question: p.card.steps.map((s) => s.question).join(' / '),
+        status: 'open',
+        createdAt: Date.now(),
+      },
+      answer,
+      FRAME_LABELS,
+    );
+    // S-83: an orphaned plan is not a question to answer but a decision to carry out. Approving
+    // starts the execution itself (the dead run cannot), keeping planning resumes in plan mode.
+    const plan = p.tool === 'plan_approve' ? parsePlanApproveAnswer(answer) : null;
+    const runIt = plan !== null && isPlanRunDecision(plan.decision) && p.card.plan !== undefined;
+    const yolo = plan?.decision === 'approve_and_run_yolo';
+    const resumed = await (deps.resume as NonNullable<CardResolverDeps['resume']>)(
+      p.project,
+      runIt && p.card.plan ? buildPlanFollowUpPrompt(p.card.plan, yolo) : framed,
+      ...(plan === null ? [] : [runIt ? (yolo ? 'apply-yolo' : 'apply') : 'plan'] as const),
+    ).catch(() => false);
+    if (resumed) {
+      deps.onOrphanAnswered?.(p.project, p.callId, answer);
+      await settle(p, `✔ ${summary(p)}`);
+      return;
+    }
+    // Nothing was sent: the card comes back untouched so the user can tap again.
+    p.step = 0;
+    p.answers = [];
+    p.labels = [];
+    p.selected = new Set();
+    p.awaitingText = false;
+    pending.set(p.token, p);
+    await deps.say(p.project, RESUME_BUSY_TEXT);
+    await ask(p).catch(() => undefined);
   };
 
   /** Record one step's answer and either ask the next step or finish. */
@@ -183,7 +253,9 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
       token: newCallbackToken(),
       project: request.project,
       callId: request.callId,
+      tool: request.tool,
       card: request.card,
+      orphaned: false,
       step: 0,
       answers: [],
       labels: [],
@@ -294,7 +366,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
         return true;
       }
     }
-    await advance(target, typed, typed);
+    await advance(target, renderOtherAnswer(step, typed), typed);
     return true;
   };
 
@@ -315,5 +387,21 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     await settle(p, ANSWERED_ON_DESKTOP_SUFFIX);
   };
 
-  return { present, handleCallback, takeText, expire, settleAnswered };
+  const orphan = async (project: string): Promise<void> => {
+    if (!deps.resume) return expire(project);
+    const mine = [...pending.values()].filter((p) => p.project === project && !p.orphaned);
+    for (const p of mine) p.orphaned = true;
+    await Promise.all(
+      mine.map(async (p) => {
+        if (p.messageId !== undefined && deps.cards && !p.textMode) {
+          const rendered = renderStep(p.token, p.card, p.step, p.selected);
+          await deps.cards.edit(p.messageId, `${rendered.text}\n\n${ORPHAN_NOTE}`, rendered.keyboard).catch(() => undefined);
+          return;
+        }
+        await deps.say(p.project, ORPHAN_NOTE).catch(() => undefined);
+      }),
+    );
+  };
+
+  return { present, handleCallback, takeText, expire, orphan, settleAnswered };
 }

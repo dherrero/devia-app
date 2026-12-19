@@ -32,3 +32,25 @@ describe('ListSessionsUseCase message count (T-676)', () => {
     expect(meta?.messageCount).toBe(0);
   });
 });
+
+describe('ListSessionsUseCase routine sessions (S-86)', () => {
+  it('exposes the routine marker and never marks it active when the registry points elsewhere', () => {
+    const sessions = {
+      list: () => [
+        { id: 'mine', createdAt: 1, updatedAt: 5, messages: [{ role: 'user', text: 'hi' }] },
+        {
+          id: 'r-1', createdAt: 2, updatedAt: 6, messages: [],
+          routine: { id: 'routine-1', name: 'Nightly', runId: 'run-9' },
+        },
+      ],
+    } as unknown as SessionStore;
+    const registry = { find: () => ({ activeSessionId: 'mine' }) } as unknown as ProjectRegistry;
+    const list = new ListSessionsUseCase({ registry, sessions }).execute('/p');
+    const routineMeta = list.find((m) => m.id === 'r-1');
+    expect(routineMeta?.routine).toEqual({ id: 'routine-1', name: 'Nightly' });
+    expect(routineMeta?.isActive).toBe(false);
+    expect(list.find((m) => m.id === 'mine')?.routine).toBeUndefined();
+    expect(list.find((m) => m.id === 'mine')?.isActive).toBe(true);
+  });
+});
+

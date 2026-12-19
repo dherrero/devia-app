@@ -1,0 +1,99 @@
+<header class="rp-header">
+  <div class="rp-title">
+    <dv-icon [icon]="LucideCalendarClock" size="sm" />
+    <span>{{ 'routines.title' | translate }}</span>
+    @if (project(); as p) {
+      <span class="rp-project" data-testid="rp-project">{{ p }}</span>
+    }
+  </div>
+  <dv-button iconOnly variant="ghost" size="sm" data-testid="rp-back" (clicked)="back()"
+             [dvTooltip]="'routines.back' | translate" [ariaLabel]="'routines.back' | translate">
+    <dv-icon [icon]="LucideX" size="sm" />
+  </dv-button>
+</header>
+
+<div class="rp-body">
+  <aside class="rp-list" data-testid="rp-list">
+    @if (project()) {
+      <dv-button size="sm" (clicked)="newRoutine()" data-testid="rp-new">{{ 'routines.new' | translate }}</dv-button>
+    }
+    @for (r of routines.projectRoutines(); track r.id + ':' + toggleEpoch()) {
+      <div class="rp-item" [class.rp-item--active]="r.id === routines.selectedId()" [class.rp-item--off]="!r.enabled">
+        <button type="button" class="rp-item__main" (click)="select(r.id)"
+                [attr.aria-current]="r.id === routines.selectedId() ? 'true' : null">
+          <span class="rp-item__name">
+            {{ r.name }}
+            @if (!r.enabled) { <span class="rp-chip rp-chip--paused" data-testid="rp-paused-chip">{{ 'routines.paused' | translate }}</span> }
+          </span>
+          <span class="rp-item__meta">
+            {{ scheduleSummary(r.schedule) }}
+            @if (r.isolate) { · <span data-testid="rp-isolate-chip">{{ 'routines.isolate_chip' | translate }}</span> }
+            @if (r.openPr) { · <span data-testid="rp-pr-chip">{{ 'routines.pr_chip' | translate }}</span> }
+          </span>
+          <span class="rp-item__meta">
+            {{ 'routines.next_run' | translate }}: {{ r.enabled ? formatDate(r.nextRunAt) : ('routines.paused' | translate) }}
+          </span>
+        </button>
+        <dv-toggle class="rp-switch" data-testid="rp-toggle"
+                   [ngModel]="r.enabled" (ngModelChange)="toggle(r)"
+                   [ariaLabel]="'routines.enabled' | translate" />
+      </div>
+    }
+  </aside>
+
+  <section class="rp-main">
+    @if (notice(); as n) {
+      <p class="rp-notice" role="alert" data-testid="rp-notice">{{ n }}</p>
+    }
+    @if (!project()) {
+      <p class="rp-empty" data-testid="rp-no-project">{{ 'routines.no_project' | translate }}</p>
+    } @else if (pane() === 'form') {
+      <ds-routine-form [routine]="editTarget()" [project]="project()!" (saved)="formDone()" (cancelled)="formDone()" />
+    } @else if (routines.selected(); as r) {      <div class="rp-detail" data-testid="rp-detail">
+        <h2>{{ r.name }}</h2>
+        <p class="rp-meta">
+          {{ r.project }} · {{ scheduleSummary(r.schedule) }}
+          @if (r.isolate) { · <span data-testid="rp-detail-isolate">{{ 'routines.isolate_chip' | translate }}</span> }
+          @if (r.openPr) { · <span data-testid="rp-detail-pr">{{ 'routines.pr_chip' | translate }}</span> }
+        </p>
+        <p class="rp-meta">
+          {{ 'routines.action' | translate }}:
+          @if (r.action.kind === 'prompt') { {{ 'routines.form.action_prompt' | translate }} } @else { {{ 'routines.form.action_kanban' | translate }} {{ r.action.specId }} }
+        </p>
+        <div class="rp-actions">
+          <dv-button size="sm" [disabled]="!r.enabled" (clicked)="runNow(r)" data-testid="rp-run-now">{{ 'routines.run_now' | translate }}</dv-button>
+          <dv-button size="sm" variant="ghost" (clicked)="edit()">{{ 'routines.edit' | translate }}</dv-button>
+          <dv-button size="sm" variant="ghost" (clicked)="remove(r)" data-testid="rp-delete">{{ 'routines.delete' | translate }}</dv-button>
+        </div>
+
+        <h3>{{ 'routines.history' | translate }}</h3>
+        @if (routines.runs().length === 0) {
+          <p class="rp-empty">{{ 'routines.no_runs' | translate }}</p>
+        } @else {
+          <ul class="rp-runs" data-testid="rp-runs">
+            @for (run of routines.runs(); track run.id) {
+              <li class="rp-run">
+                <span class="rp-chip rp-chip--{{ run.status }}">{{ 'routines.status.' + run.status | translate }}</span>
+                <span>{{ formatDate(run.startedAt) }}</span>
+                <span class="rp-meta">{{ 'routines.trigger.' + run.trigger | translate }} · {{ run.turns }} {{ 'routines.turns' | translate }}</span>
+                @if (isHttpsUrl(run.prUrl)) {
+                  <a class="rp-meta rp-link" data-testid="rp-run-pr" [href]="run.prUrl" target="_blank" rel="noopener noreferrer">{{ 'routines.run_pr' | translate }}</a>
+                }
+                @if (run.branch) { <span class="rp-meta" data-testid="rp-run-branch">{{ 'routines.run_branch' | translate }}: {{ run.branch }}</span> }
+                @if (run.note) { <span class="rp-meta">{{ run.note }}</span> }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    } @else if (routines.loaded() && routines.projectRoutines().length === 0) {
+      <div class="rp-empty-state" data-testid="rp-empty">
+        <h2>{{ 'routines.empty_title' | translate }}</h2>
+        <p>{{ 'routines.empty' | translate }}</p>
+        <dv-button size="sm" (clicked)="newRoutine()" data-testid="rp-empty-new">{{ 'routines.empty_cta' | translate }}</dv-button>
+      </div>
+    } @else {
+      <p class="rp-empty">{{ 'routines.select_hint' | translate }}</p>
+    }
+  </section>
+</div>

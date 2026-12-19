@@ -44,6 +44,7 @@ import {
 } from '../features/pinned-projects';
 import { buildShellFeature } from '../features/shell';
 import { buildAutoUpdateFeature } from '../features/auto-update';
+import { buildClaudeLoginFeature, createClaudeLoginService } from '../features/claude-login';
 import { buildQueueFeature } from '../features/queue';
 import { buildTerminalFeature } from '../features/terminal';
 import { buildSkillsFeature } from '../features/skills';
@@ -57,6 +58,8 @@ import { buildSnapshotFeature } from '../features/snapshot';
 import { buildSubAgentsFeature, SubAgentReader } from '../features/sub-agents';
 import { createHarnessCatalog } from '../features/claude-runner/infrastructure/harness-catalog';
 import { buildSddFeature } from '../features/sdd';
+import { buildRoutinesFeature, createCliRoutineGit } from '../features/routines';
+import { createRoutineWorktrees } from './routine-worktrees';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -143,6 +146,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const runGateway   = new RunGateway();                  // E-DSK-14 (runner ↔ remote)
   const configChanges = new ConfigChangeBus();            // saved-config changes: workspace publishes, claude-runner reacts (S-45)
   const runModes     = new RunModeStore();                // run mode per session, shared app ↔ Telegram
+  const claudeLogin  = createClaudeLoginService();         // one login at a time, shared by the app and Telegram
 
   // Run mode sync. The desktop pushes its changes in; changes that originate in
   // main (Telegram, a session reset) are pushed to the renderer. A desktop
@@ -421,6 +425,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       // enabled. `telegramBuilt.controller` resolves lazily at call time (after
       // the feature registers), so the forward reference is safe.
       pushChat: (text) => telegramBuilt.controller.push(text),
+      // S-81: a card whose run had ended was answered in the chat: the desktop closes its copy.
+      onOrphanAnswered: (project, callId, answer) => send('card:answered', { project, callId, by: 'remote', answer }),
       // S-32: a mirrored run's files go to the chat too; every upload is audited.
       pushChatFile: (file) => telegramBuilt.controller.pushFile(file),
       pushChatFiles: (files) => telegramBuilt.controller.pushFiles(files),
@@ -443,6 +449,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         send: (text, keyboard) => telegramBuilt.controller.sendCard(text, keyboard),
         edit: (messageId, text, keyboard) => telegramBuilt.controller.editCard(messageId, text, keyboard),
       },
+      // S-80: an expired Claude login is renewed from the chat, through the same service as the desktop dialog.
+      claudeLogin,
   });
   const telegramBuilt = buildTelegramControllerFeature({
     config,
@@ -500,6 +508,56 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   void crossAgent.refreshAgents();
   setInterval(() => void crossAgent.refreshAgents(), 60_000).unref();
 
+  // S-86: scheduled and recurring AI runs. Drives the same runner as the chat
+  // (through the run gateway) and the kanban (through the sdd board access). Built
+  // before the array so the workspace can tell it about moved/trashed projects.
+  const routinesBuilt = buildRoutinesFeature({
+    deviaDir: () => config.deviaDir(),
+    board: sddBuilt.boardAccess,
+    gateway: {
+      submit: (project, text, opts) => runGateway.submit(project, text, opts),
+      stop: (runKey) => runGateway.stop(runKey),
+      subscribe: (listener) => runGateway.subscribe(listener),
+      // A routine run keeps a registry record under its own key while it lives; drop it at the end.
+      release: (runKey) => {
+        registry.delete(runKey);
+        stateStore.save();
+      },
+    },
+    sessions: {
+      newSessionId: () => sessionStore.newSessionId(),
+      register: (project, sessionId, routine) => {
+        const now = Date.now();
+        sessionStore.save(project, { id: sessionId, project, createdAt: now, updatedAt: now, messages: [], routine });
+      },
+    },
+    worktrees: createRoutineWorktrees({
+      deviaDir: () => config.deviaDir(),
+      resolveBase: (project) => {
+        try {
+          return resolveInsideWorkspace(config, project).abs;
+        } catch {
+          return null;
+        }
+      },
+      ensure: (ref) => gitBuilt.exports.ensureSessionWorktree(ref),
+      cleanup: (project, sessionId, branch) => gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch),
+      git: createGitRunner(),
+    }),
+    git: createCliRoutineGit({
+      removeWorktree: (project, sessionId, branch) => {
+        gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
+      },
+    }),
+    validateProject: (project) => {
+      try {
+        return fs.existsSync(resolveInsideWorkspace(config, project).abs);
+      } catch {
+        return false;
+      }
+    },
+  });
+
   const features: Feature[] = [
     // S-25 F3.3: read-only catalog + the confirm grants the settings panel manages.
     uiToolsBuilt.feature,
@@ -508,6 +566,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       config, tech,
       projects: registry, sessions: sessionStore, pinned: pinnedStore, state: stateStore,
       sddPurger: sddBuilt.purger,
+      routines: routinesBuilt.lifecycle,
       configChanges,
     }),
     cliAdapters.feature,
@@ -634,6 +693,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     }),
     buildShellFeature({ config }),
     buildAutoUpdateFeature(),
+    buildClaudeLoginFeature(claudeLogin),
     buildOutboxFeature(),
     buildAttachmentsFeature(),
     buildTerminalFeature({ config }),
@@ -661,6 +721,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildCloneFeature({ config }),
     buildVoiceFeature(),
     buildPinnedProjectsFeature({ registry, state: stateStore, tech, store: pinnedStore }),
+    // S-86: scheduled and recurring AI runs (built above the array).
+    routinesBuilt.feature,
     // E-DSK-14: Telegram remote control.
     telegramBuilt.feature,
   ];

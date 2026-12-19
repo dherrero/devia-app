@@ -31,7 +31,14 @@ import { CheckpointStateService } from '../checkpoint/checkpoint-state.service';
 import { buildFreshSessionPrompt } from '../../../../../shared/domain/checkpoint';
 import { UiToolHostComponent, type UiFollowUpRun } from '../ui-tools/ui-tool-host.component';
 import { UiToolsService } from '../ui-tools/ui-tools.service';
-import { renderRequestReviewResult } from '../../../../../shared/domain/ui-tools';
+import {
+  buildPlanFollowUpPrompt,
+  isPlanRunDecision,
+  normalizePlanApproveInput,
+  renderPlanApproveResult,
+  renderRequestReviewResult,
+  type PlanApproveResult,
+} from '../../../../../shared/domain/ui-tools';
 import {
   MAX_ATTACHMENTS_TOTAL_BYTES,
   MAX_ATTACHMENT_BYTES,
@@ -136,6 +143,24 @@ export class ChatPanelComponent {
    *  so the restore chain can reattach the worktree after a restart. */
   readonly workdir = input<string | null>(null);
   readonly worktreeBranch = input<string | null>(null);
+
+  /** S-90: the directory this pane's agent actually edits — its worktree when it
+   *  has one, else the base project. Diff, review comments and the changes
+   *  counter all key by it, so a split pane never shows the original checkout. */
+  readonly gitDir = computed(() => this.workdir() ?? this.effectiveProject());
+
+  /** git info of THIS pane's directory when it is not the focused one (the
+   *  shared `state.gitInfo` only follows the focused pane's workdir). */
+  private readonly ownGitInfo = signal<{ dir: string; changedCount: number } | null>(null);
+
+  /** Uncommitted-changes count for the header badge. */
+  readonly changesCount = computed(() => {
+    const dir = this.gitDir();
+    if (!dir) return 0;
+    if (dir === this.state.workdir()) return this.state.gitInfo()?.changedCount ?? 0;
+    const own = this.ownGitInfo();
+    return own && own.dir === dir ? own.changedCount : 0;
+  });
   private readonly translate = inject(TranslateService);
   private readonly checkpoints = inject(CheckpointStateService);
   private readonly injector = inject(Injector);
@@ -183,6 +208,20 @@ export class ChatPanelComponent {
   );
 
   constructor() {
+    // S-90: an unfocused pane has no watcher feeding `state.gitInfo`, so read its
+    // own directory — again whenever its run ends (the agent just edited files)
+    // or focus moves.
+    effect(() => {
+      const dir = this.gitDir();
+      this.currentRunning();
+      if (!dir || dir === this.state.workdir()) return;
+      void this.api.getGitInfo(dir)
+        .then((info) => {
+          if (this.gitDir() === dir) this.ownGitInfo.set({ dir, changedCount: info?.changedCount ?? 0 });
+        })
+        .catch(() => undefined);
+    });
+
     effect(() => {
       this.sessionKey();
       this.view.set('chat');
@@ -493,6 +532,43 @@ export class ChatPanelComponent {
     }
   }
 
+  /**
+   * S-81: a plan whose agent is gone is decided with the same decisions as a live
+   * one. Run decisions start the apply run on the resumed session (what the host's
+   * follow-up does); keep-planning resumes it in plan mode with the comment.
+   */
+  async onOrphanPlanDecided(callId: string, result: PlanApproveResult): Promise<void> {
+    const key = this.sessionKey();
+    const card = this.currentOrphans().find((c) => c.callId === callId);
+    const plan = card ? normalizePlanApproveInput(card.input) : null;
+    if (!key || !card || !plan) return;
+    this.scroll.reengageFollow();
+    const run = isPlanRunDecision(result.decision);
+    const yolo = result.decision === 'approve_and_run_yolo';
+    const sent = await this.state.answerOrphan(key, callId, renderPlanApproveResult(result), async (framed) => {
+      this.state.appendPlanMessage(key, {
+        ...plan,
+        decision: result.decision,
+        ...(result.comment ? { comment: result.comment } : {}),
+        decidedAt: Date.now(),
+      });
+      if (run) {
+        const started = await this.runFollowUp({
+          prompt: buildPlanFollowUpPrompt(plan, yolo),
+          displayText: `Ejecuta el plan aprobado${yolo ? ' (sin preguntar)' : ''}: ${plan.title}`,
+          mode: yolo ? 'apply-yolo' : 'apply',
+          ...(result.freshSession === true && { freshSession: true }),
+        });
+        if (!started) throw new Error('plan follow-up failed');
+        return;
+      }
+      await this.resumeWith(framed, result.comment ?? '');
+    });
+    if (!sent && this.state.isRunning(key)) {
+      this.toast.show(this.translate.instant('orphan_card.busy'), { kind: 'info' });
+    }
+  }
+
   onDismissOrphan(callId: string): void {
     const key = this.sessionKey();
     if (key) this.state.dismissOrphan(key, callId);
@@ -690,6 +766,11 @@ export class ChatPanelComponent {
     this.uiTools.requestsFor(this.sessionKey()).find((r) => r.tool === 'request_review') ?? null,
   );
 
+  /** The fixed step panel has steps for this pane: the thread's copy is hidden. */
+  readonly hasLiveSteps = computed(
+    () => (this.uiTools.executionStates()[this.sessionKey()]?.steps.length ?? 0) > 0,
+  );
+
   readonly pendingReviewPaths = computed<readonly string[]>(() => {
     const input = this.pendingReview()?.input as { paths?: string[] } | undefined;
     return Array.isArray(input?.paths) ? input.paths : [];
@@ -735,10 +816,10 @@ export class ChatPanelComponent {
    * the agent is still busy, which means `submitInstruction` parks this in the
    * queue and the runner dispatches it the moment the current turn ends.
    */
-  async runFollowUp(followUp: UiFollowUpRun): Promise<void> {
+  async runFollowUp(followUp: UiFollowUpRun): Promise<boolean> {
     const base = this.effectiveProject();
     const key = this.sessionKey();
-    if (!base || !key) return;
+    if (!base || !key) return false;
 
     // S-70: the plan travels inlined in the prompt, so the run can start in a fresh session.
     if (followUp.freshSession) await this.resetSession();
@@ -758,9 +839,11 @@ export class ChatPanelComponent {
             }
           : undefined,
       );
+      return true;
     } catch (err) {
       console.error('[chat] plan follow-up failed:', err);
       this.toast.show(this.translate.instant('ui_tools.plan.follow_up_failed'), { kind: 'error' });
+      return false;
     }
   }
 

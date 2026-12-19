@@ -22,6 +22,7 @@ import { UiTodoCardComponent } from '../../../ui-tools/cards/ui-todo-card.compon
 import { isEmptyAssistantMessage } from '../../../../../core/utils/empty-assistant-message';
 import { QuestionCardComponent } from '../question-card/question-card.component';
 import { OrphanCardComponent } from '../orphan-card/orphan-card.component';
+import type { PlanApproveResult } from '../../../../../../../shared/domain/ui-tools';
 import type { OrphanCard } from '../../../../../../../shared/domain/orphan-card';
 import { isAskUserTool } from '../../../../../../../shared/domain/question-ask';
 import { ChatScrollService } from '../../services/chat-scroll.service';
@@ -67,6 +68,9 @@ export class MessagesFeedComponent implements OnDestroy {
   /** Pending AskUserQuestion for the active project — rendered as the last
    *  bubble in the feed so the question sits inside the conversation. */
   readonly pendingQuestion = input<QuestionAskEvent | null>(null);
+  /** The fixed step panel above the composer already shows the agent's steps:
+   *  the persisted step list is not drawn in the thread a second time. */
+  readonly hideTodo = input(false);
   /** S-75: cards whose agent was stopped by question_timeout; they sit at the end of the feed like the live question. */
   readonly orphans = input<readonly OrphanCard[]>([]);
   readonly orphanProject = input('');
@@ -94,6 +98,7 @@ export class MessagesFeedComponent implements OnDestroy {
   readonly answer = output<string>();
   readonly freeform = output<void>();
   readonly answerOrphan = output<{ callId: string; answer: string }>();
+  readonly planDecidedOrphan = output<{ callId: string; result: PlanApproveResult }>();
   readonly dismissOrphan = output<string>();
 
   protected readonly LucideMessageSquare = LucideMessageSquare;

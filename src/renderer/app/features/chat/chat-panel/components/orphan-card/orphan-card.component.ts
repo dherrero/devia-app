@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { orphanToQuestionEvent, type OrphanCard } from '../../../../../../../shared/domain/orphan-card';
+import type { PlanApproveResult } from '../../../../../../../shared/domain/ui-tools';
+import { UiPlanCardComponent } from '../../../ui-tools/cards/ui-plan-card.component';
 import { QuestionCardComponent } from '../question-card/question-card.component';
 
 /**
@@ -13,7 +15,7 @@ import { QuestionCardComponent } from '../question-card/question-card.component'
   selector: 'ds-orphan-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [QuestionCardComponent, TranslateModule],
+  imports: [QuestionCardComponent, UiPlanCardComponent, TranslateModule],
   templateUrl: './orphan-card.component.html',
   styleUrl: './orphan-card.component.scss',
 })
@@ -30,6 +32,8 @@ export class OrphanCardComponent {
   readonly answer = output<string>();
   /** The user wants to type the answer in the composer. */
   readonly freeform = output<void>();
+  /** S-81: the user decided the orphaned plan (the same decisions as the live plan card). */
+  readonly planDecided = output<PlanApproveResult>();
   /** Discard the card without telling the agent. */
   readonly dismiss = output<void>();
 
@@ -40,6 +44,8 @@ export class OrphanCardComponent {
       planHint: this.translate.instant('orphan_card.plan_hint') as string,
     }),
   );
+
+  protected readonly isPlan = computed(() => this.card().tool === 'plan_approve');
 
   protected readonly isConfirm = computed(() => this.card().tool === 'confirm');
 }

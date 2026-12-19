@@ -28,6 +28,7 @@ const cases: Case[] = [
   // ── Claude ────────────────────────────────────────────────────────────
   { cli: 'claude', input: 'Error: not logged in. Run `claude login`.', expected: 'auth_required', hint: 'claude login' },
   { cli: 'claude', input: 'anthropic 401 invalid_api_key', expected: 'auth_required' },
+  { cli: 'claude', input: 'Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again', expected: 'auth_required', hint: 'claude auth login' },
   { cli: 'claude', input: 'anthropic 529 overloaded_error', expected: 'retry' },
   { cli: 'claude', input: 'messages.0.content.0.image.source.base64: image exceeds 5 MB maximum', expected: 'compress_context', hint: 'Shrink' },
   { cli: 'claude', input: 'prompt is too long: 220000 tokens exceed maximum 200000', expected: 'compress_context' },

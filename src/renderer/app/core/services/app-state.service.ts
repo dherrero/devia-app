@@ -25,11 +25,12 @@ import type { RunId } from '../../../../shared/domain/agent';
 import type { EffectiveAgent, SetContextAgentResult } from '../../../../shared/domain/effective-agent';
 import { isForeignEvent } from '../../../../shared/domain/agent';
 import { parseWorkerRunKey, type WorkerRun } from '../../../../shared/domain/cross-agent';
+import { parseRoutineRunKey } from '../../../../shared/domain/routine';
 import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shared/domain/chat';
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
-import { frameOrphanAnswer, isOrphanCard, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
+import { frameOrphanAnswer, isOrphanCard, shouldOrphanOnEnd, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
 import { extractSessionIdentity } from '../../../../shared/domain/session';
-import { planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
+import { normalizePlanApproveInput, parsePlanApproveAnswer, planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
   appendAgentEvent,
   isValidEventLog,
@@ -183,6 +184,8 @@ export class AppStateService implements OnDestroy {
       // A question already shows as an answered card once its answer is recorded; no extra user bubble.
       await send(framed, card.tool === 'ask_user' ? '' : answer);
       if (card.tool === 'ask_user') this.recordOrphanAnswer(key, answer);
+      // S-81: a copy of this card may be waiting in the chat too; it closes without answering.
+      void Promise.resolve(this.api.cardOrphanAnswered(key, callId)).catch(() => undefined);
       return true;
     } catch (err) {
       console.error('[answerOrphan] failed:', err);
@@ -1295,6 +1298,48 @@ export class AppStateService implements OnDestroy {
     this.sessionPersistence.delete(sessionKey);
   }
 
+  /**
+   * S-86: a routine run lives under its own key (never a pane, never the project's session).
+   * Its history persists under (base project, its own session id) exactly like a split
+   * pane's, so it appears in the project's session list without becoming the active one.
+   */
+  registerBackgroundSession(
+    key: SessionKey,
+    baseProject: string,
+    sessionId: string,
+    workdir?: string,
+    worktreeBranch?: string,
+  ): void {
+    this.registerSessionPersistence(key, baseProject, sessionId, workdir, worktreeBranch);
+  }
+
+  /**
+   * The routine run ended: write the final snapshot NOW (no debounce), stop redirecting and
+   * free everything held in memory for the key. Resolves when the save finished.
+   */
+  async finalizeBackgroundSession(key: SessionKey): Promise<void> {
+    this.flushPendingTextDelta(key);
+    try {
+      if (this.sessionPersistence.has(key)) await this.flushSave(key);
+    } catch (err) {
+      console.error('[routines] final save of a background session failed:', err);
+    } finally {
+      this.sessionPersistence.delete(key);
+      const t = this.saveTimers.get(key);
+      if (t) { clearTimeout(t); this.saveTimers.delete(key); }
+      const chats = new Map(this.chats());
+      chats.delete(key);
+      this.chats.set(chats);
+      const stats = new Map(this.sessionStats());
+      stats.delete(key);
+      this.sessionStats.set(stats);
+      const streams = new Map(this.assistantStreams());
+      streams.delete(key);
+      this.assistantStreams.set(streams);
+      this.recentlyEnded.delete(key);
+    }
+  }
+
   /** Persist a session snapshot to the right on-disk location: under its base
    *  project (additional pane, T-156) or under its own key (primary/single). */
   private persistChat(sessionKey: SessionKey, messages: unknown[], stats: SessionStats): Promise<true> {
@@ -1804,7 +1849,8 @@ export class AppStateService implements OnDestroy {
 
     this.api.onProcessStart((e: ProcessStartEvent) => {
       // A cross-agent worker is not a project: it must not light up the "running" state of one.
-      if (parseWorkerRunKey(e.project) === null) this.markRunning(e.project, true);
+      // A routine run is a background session: it must not light up its project either (S-86).
+      if (parseWorkerRunKey(e.project) === null && parseRoutineRunKey(e.project) === null) this.markRunning(e.project, true);
       this.acknowledgeQuestionTimeout(e.project);
       // REV-TS-CLI-05-02: clear any stale pendingQuestion from a previous run
       // before starting a new one so the question card never shows stale state.
@@ -1860,12 +1906,15 @@ export class AppStateService implements OnDestroy {
         return;
       }
       this.flushPendingTextDelta(e.project);
-      // S-75: flagged BEFORE the run stops, so UiToolsService (which reacts to the
+      // S-75/S-81: flagged BEFORE the run stops, so UiToolsService (which reacts to the
       // run stopping) already sees it and keeps its cards as orphans.
-      if (e.cancelReason === 'question_timeout') {
+      // S-81: any end but a deliberate stop; a `busy` rejection never ran, so it ends nothing.
+      const orphanOnEnd = e.error !== 'busy' && shouldOrphanOnEnd(e.cancelReason);
+      if (orphanOnEnd) {
         this._questionTimedOut.set(new Set(this._questionTimedOut()).add(e.project));
       }
-      this.markRunning(e.project, false);
+      const isRoutineRun = parseRoutineRunKey(e.project) !== null;
+      if (!isRoutineRun) this.markRunning(e.project, false);
       const streams = new Map(this.assistantStreams());
       const stream = streams.get(e.project);
       if (stream) {
@@ -1950,7 +1999,7 @@ export class AppStateService implements OnDestroy {
       if (dyingQuestion) {
         // S-75: a question nobody answered in time is not lost — it stays as an
         // orphan the user can still answer, which resumes the agent's session.
-        if (e.cancelReason === 'question_timeout') {
+        if (orphanOnEnd) {
           this.orphanize(e.project, [{
             kind: 'pending_card',
             id: `orphan-${dyingQuestion.toolUseId}`,
@@ -1971,7 +2020,8 @@ export class AppStateService implements OnDestroy {
       // Stops short of being noisy: nothing fires when you're already on the
       // project (you'll see the response land) or for stopped/busy states.
       // Clicking the toast jumps straight to that project's chat.
-      if (stream && e.project !== this.selectedProject()
+      // A routine run is silent: its only notice is the toast at its start (S-86).
+      if (stream && !isRoutineRun && e.project !== this.selectedProject()
           && e.error !== 'busy' && e.error !== 'stopped') {
         // T-689: a split pane runs under a synthetic key (a UUID); name its base project instead.
         const base = this.sessionPersistence.get(e.project)?.baseProject ?? e.project;
@@ -2013,8 +2063,28 @@ export class AppStateService implements OnDestroy {
     // as if it had been given here, and send nothing: the agent already has it.
     this.api.onCardAnswered((e) => {
       const current = this.pendingQuestions().get(e.project);
-      if (current?.toolUseId !== e.callId) return;
-      this.recordQuestionAnswer(e.project, e.callId, e.answer);
+      if (current?.toolUseId === e.callId) {
+        this.recordQuestionAnswer(e.project, e.callId, e.answer);
+        return;
+      }
+      // S-81: the chat answered a card whose run had already ended: close the orphan, send nothing.
+      const orphan = this.openOrphansFor(e.project).find((c) => c.callId === e.callId);
+      if (!orphan) return;
+      this.setOrphanStatus(e.project, e.callId, 'answered');
+      if (orphan.tool === 'ask_user') this.recordOrphanAnswer(e.project, e.answer);
+      // S-83: a plan decided in the chat stays in the thread like one decided here.
+      if (orphan.tool === 'plan_approve') {
+        const plan = normalizePlanApproveInput(orphan.input);
+        const result = parsePlanApproveAnswer(e.answer);
+        if (plan && result) {
+          this.appendPlanMessage(e.project, {
+            ...plan,
+            decision: result.decision,
+            ...(result.comment ? { comment: result.comment } : {}),
+            decidedAt: Date.now(),
+          });
+        }
+      }
     });
 
     // TS-CLI-10: attach diff snapshot to the matching tool call record in the

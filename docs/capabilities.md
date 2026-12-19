@@ -25,7 +25,8 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Parallel multi-agent orchestration (coordinator spawning supervised workers) | not implemented | [sdd](features/sdd.md) | searched `src` for `spawn_agent`: none (S-26 blocked); only Claude's native sub-agents are shown in chat |
 | Sub-agent cards in the chat | partial | [agents](features/agents.md) | Claude only |
 | Instruction queue (per project/session, reorder, pause) | implemented | [queue](features/queue.md) | |
-| Scheduled / triggered automations (cron, webhooks, PR events) | not implemented | [auto-continue](features/auto-continue.md) | searched `src` for cron, schedule libraries, webhook: none beyond auto-resume |
+| Scheduled / recurring AI runs (daily, weekly, every N hours, cron; prompt or kanban-spec cycle) | implemented | [routines](features/routines.md) | only while the app is open |
+| Event-triggered automations (webhooks, PR events) | not implemented | [routines](features/routines.md) | searched `src` for webhook and PR-event triggers: none |
 
 ## Sessions and workspace
 
@@ -92,6 +93,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Remote runtime: SSH hosts, headless server, cloud VMs | not implemented | [process-and-ipc](architecture/process-and-ipc.md) | searched `src` for ssh clients and a server mode: none; everything runs on the local machine |
 | Agent hibernation / background idle management | not implemented | [claude-runner](features/claude-runner.md) | not applicable: runs are headless per turn, no persistent PTY per agent |
 | Auto-update of installed builds | implemented | [auto-update](features/auto-update.md) | not on unpackaged builds or Linux `.deb` |
+| Renew an expired Claude Code login (URL + code) | implemented | [claude-login](features/claude-login.md) | Claude subscription only; code-over-pipe against the real CLI is UNVERIFIED (manual probe) |
 | Audit log of tool calls | implemented | [security](features/security.md) | stored in Electron userData |
 | Default-deny environment for agent processes, SSRF guard | not implemented | [security](features/security.md) | the primitives exist (`env-slicer`, `ssrf-validator`) but are not wired |
 | Platforms | implemented | [build-and-distribution](architecture/build-and-distribution.md) | macOS, Windows (nsis x64), Linux (AppImage, deb x64) |

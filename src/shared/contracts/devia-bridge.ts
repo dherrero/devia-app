@@ -19,6 +19,7 @@ import type {
 import type { NewFromBaseResult } from '../domain/base';
 import type { RemoteControlStatus, TelegramTestResult } from '../domain/remote-control';
 import type { UpdateStatus } from '../domain/update';
+import type { ClaudeLoginStartResult, ClaudeLoginSubmitResult } from '../domain/claude-login';
 import type {
   CodeGraphStatus,
   GraphExpandOptions,
@@ -99,6 +100,9 @@ import type {
   SkillsRunResult,
 } from '../domain/skill';
 import type { ProjectTreeResult } from '../domain/project-tree';
+import type {
+  Routine, RoutineRun, RoutineRunEndedEvent, RoutineRunStartedEvent, RoutineSaveInput, RoutinesChangedEvent,
+} from '../domain/routine';
 import type { FileReadResult, FileWriteResult } from '../domain/file-editor';
 import type {
   SkillRegistrySnapshot,
@@ -504,6 +508,8 @@ export interface DeviaBridge {
   questionAnswer(project: string, toolUseId: string, answer: string): Promise<void>;
   /** S-77: the chat answered a card the desktop was also showing. */
   onCardAnswered(cb: (e: CardAnsweredEvent) => void): void;
+  /** S-81: the desktop answered an orphaned card (its run had ended); tells the chat to close its copy. */
+  cardOrphanAnswered(project: string, callId: string): Promise<void>;
 
   // devia-ui interface tools (S-25)
   onUiToolRequest(cb: (e: UiToolRequestEvent) => void): void;
@@ -762,6 +768,23 @@ export interface DeviaBridge {
     notifyOs(title: string, body: string): Promise<void>;
   };
 
+  /** Routines (S-86): scheduled and recurring AI runs, driven by a scheduler in main. */
+  readonly routines: {
+    list(): Promise<Routine[]>;
+    /** Rejects with a readable message when the input is invalid. */
+    save(input: RoutineSaveInput): Promise<Routine>;
+    remove(id: string): Promise<boolean>;
+    setEnabled(id: string, enabled: boolean): Promise<Routine | null>;
+    runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }>;
+    /** Newest first. */
+    runs(id: string): Promise<RoutineRun[]>;
+    onChanged(cb: (e: RoutinesChangedEvent) => void): void;
+    /** Runs alive right now (a reloaded renderer re-registers them). */
+    activeRuns(): Promise<RoutineRunStartedEvent[]>;
+    onRunStarted(cb: (e: RoutineRunStartedEvent) => void): void;
+    onRunEnded(cb: (e: RoutineRunEndedEvent) => void): void;
+  };
+
   /** Dual review (S-69): the per-project mode and fixed reviewers. */
   readonly dualReview: {
     get(projectPath: string): Promise<ProjectDualReview>;
@@ -900,5 +923,15 @@ export interface DeviaBridge {
     install(): Promise<void>;
     /** Subscribe to update lifecycle status changes. */
     onStatus(cb: (s: UpdateStatus) => void): void;
+  };
+
+  /**
+   * Renew the Claude Code subscription login (S-80). `start` returns the URL to open on any
+   * device; `submit` takes the code the page shows. One login at a time.
+   */
+  readonly claudeLogin: {
+    start(): Promise<ClaudeLoginStartResult>;
+    submit(code: string, sessionId: string): Promise<ClaudeLoginSubmitResult>;
+    cancel(sessionId: string): Promise<void>;
   };
 }

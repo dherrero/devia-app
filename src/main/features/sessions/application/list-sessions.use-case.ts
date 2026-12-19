@@ -25,6 +25,7 @@ export class ListSessionsUseCase {
       isActive: s.id === activeId,
       ...(s.stats && { stats: summarizeSessionStats(s.stats) }),
       ...(s.agentId !== undefined && { agentId: s.agentId }),
+      ...(s.routine !== undefined && { routine: { id: s.routine.id, name: s.routine.name } }),
     }));
   }
 }

@@ -18,7 +18,7 @@
                     [view]="view()"
                     [paneId]="runKey() ?? ''"
                     [running]="currentRunning()"
-                    [changesCount]="state.gitInfo()?.changedCount ?? 0"
+                    [changesCount]="changesCount()"
                     [editorCount]="editorCount()"
                     [unisolated]="unisolated()"
                     (viewChange)="view.set($event)" />
@@ -33,10 +33,12 @@
                         [workerMessages]="currentWorkerMessages()"
                         [hasOlder]="firstVisibleIdx() > 0"
                         [pendingQuestion]="currentPendingQuestion()"
+                        [hideTodo]="hasLiveSteps()"
                         [orphans]="currentOrphans()"
                         [orphanProject]="sessionKey()"
                         [orphanResumable]="orphansResumable()"
                         (answerOrphan)="onAnswerOrphan($event.callId, $event.answer)"
+                        (planDecidedOrphan)="onOrphanPlanDecided($event.callId, $event.result)"
                         (dismissOrphan)="onDismissOrphan($event)"
                         (loadOlder)="onLoadOlder($event)"
                         (answer)="onAnswerQuestion($event)"
@@ -59,7 +61,7 @@
         </span>
       }
     } @else if (view() === 'changes') {
-      <ds-diff-viewer [project]="effectiveProject()!"
+      <ds-diff-viewer [project]="gitDir()!"
                       [commentable]="true"
                       [toolMode]="!!pendingReview()"
                       [limitToPaths]="pendingReviewPaths()"

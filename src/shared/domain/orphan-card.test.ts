@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameOrphanAnswer, isOrphanCard, openOrphanCards, orphanQuestionText, orphanToQuestionEvent, type OrphanCard } from './orphan-card';
+import { frameOrphanAnswer, isOrphanCard, openOrphanCards, orphanQuestionText, orphanToQuestionEvent, shouldOrphanOnEnd, type OrphanCard } from './orphan-card';
 
 const labels = { prefix: 'Answer to your question', confirmNote: 'The action is requested again.' };
 
@@ -27,6 +27,14 @@ describe('orphan-card', () => {
     expect(isOrphanCard(rest)).toBe(false);
     expect(isOrphanCard(null)).toBe(false);
     expect(isOrphanCard({ kind: 'pending_card', callId: 'x', status: 'weird' })).toBe(false);
+  });
+
+  it('shouldOrphanOnEnd keeps cards for every end except a user stop or a guard', () => {
+    expect(shouldOrphanOnEnd(undefined)).toBe(true);
+    expect(shouldOrphanOnEnd('question_timeout')).toBe(true);
+    expect(shouldOrphanOnEnd('idle')).toBe(true);
+    expect(shouldOrphanOnEnd('user')).toBe(false);
+    expect(shouldOrphanOnEnd('guard')).toBe(false);
   });
 
   it('openOrphanCards ignores answered and dismissed cards and other messages', () => {

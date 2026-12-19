@@ -4,6 +4,7 @@ import { Notification, powerMonitor } from 'electron';
 import type { FeatureContext } from '../../../shared/feature';
 import { AutoResumeScheduler } from '../application/auto-resume-scheduler';
 import { IPC } from '../../../../shared/contracts/ipc-channels';
+import { parseRoutineRunKey } from '../../../../shared/domain/routine';
 import type { RunInstructionUseCase, RunInstructionHandlers } from '../application/run-instruction.use-case';
 import type { RunFile, RunGateway } from '../../../shared/run-gateway';
 import type { StopProjectUseCase } from '../application/stop-project.use-case';
@@ -310,7 +311,8 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         ...(cancelReason !== undefined && { cancelReason }),
         ...(userError !== undefined && { userError }),
       });
-      notifyIfBackground(projectName, error);
+      // S-86: a routine run is silent; its only notice is the in-app toast at its start.
+      if (parseRoutineRunKey(identity) === null) notifyIfBackground(projectName, error);
       // Drain this session's own queue (keyed by identity, T-143). For the
       // primary/single pane identity === projectName, unchanged.
       // Parked items would only hit the same limit: they wait for the resume.
@@ -479,8 +481,10 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         projectName,
         {
           ...(origin === 'remote' && {
+            // The bubble goes to the run's own identity, never to the base project:
+            // a run with its own key (a routine) must not write into the user's chat.
             onStart: () => ctx.send('queue:dispatched', {
-              projectName,
+              projectName: identity,
               text: instruction,
               ...(displayText !== undefined && { displayText }),
             }),
@@ -636,6 +640,12 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
       deps.registry.writeToolResult(projectName, callId, safe);
     },
   );
+
+  // S-81: an orphaned card was answered on the desktop. Its run is gone, so nothing is
+  // delivered to an agent: the chat only learns it can close its copy (first answer wins).
+  ctx.ipc.handle(IPC.cardOrphanAnswered, (_e, projectName: string, callId: string): void => {
+    deps.runGateway?.publish({ type: 'answered', project: String(projectName), callId: String(callId), by: 'desktop' });
+  });
 
   // AskUserQuestion multi-turn protocol (TS-CLI-05): the renderer sends the
   // user's answer here; we route it to the running process's stdin.

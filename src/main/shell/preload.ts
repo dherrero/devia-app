@@ -183,6 +183,7 @@ const bridge: DeviaBridge = {
   // AskUserQuestion multi-turn protocol (TS-CLI-05)
   onQuestionAsk:    (cb) => { ipcRenderer.on('question:ask',      (_e, d) => cb(d)); },
   onCardAnswered:   (cb) => { ipcRenderer.on('card:answered',     (_e, d) => cb(d)); },
+  cardOrphanAnswered: (project, callId) => ipcRenderer.invoke('card:orphan-answered', project, callId),
   questionAnswer:   (project, toolUseId, answer) =>
     ipcRenderer.invoke('question:answer', project, toolUseId, answer),
 
@@ -292,6 +293,20 @@ const bridge: DeviaBridge = {
     notifyOs:             (title, body)    => ipcRenderer.invoke('sdd:notify-os', title, body),
   },
 
+  // Routines (S-86): scheduled and recurring AI runs.
+  routines: {
+    list:       ()                  => ipcRenderer.invoke('routines:list'),
+    save:       (input)             => ipcRenderer.invoke('routines:save', input),
+    remove:     (id)                => ipcRenderer.invoke('routines:delete', id),
+    setEnabled: (id, enabled)       => ipcRenderer.invoke('routines:set-enabled', id, enabled),
+    runNow:     (id)                => ipcRenderer.invoke('routines:run-now', id),
+    runs:       (id)                => ipcRenderer.invoke('routines:runs', id),
+    onChanged:  (cb)                => { ipcRenderer.on('routines:changed', (_e, d) => cb(d)); },
+    activeRuns: ()                  => ipcRenderer.invoke('routines:active-runs'),
+    onRunStarted: (cb)              => { ipcRenderer.on('routines:run-started', (_e, d) => cb(d)); },
+    onRunEnded:   (cb)              => { ipcRenderer.on('routines:run-ended', (_e, d) => cb(d)); },
+  },
+
   // Dual review setting per project (S-69).
   dualReview: {
     get: (projectPath) => ipcRenderer.invoke('cross-agent:dual-review:get', projectPath),
@@ -377,6 +392,12 @@ const bridge: DeviaBridge = {
     check:    ()   => ipcRenderer.invoke('update:check'),
     install:  ()   => ipcRenderer.invoke('update:install'),
     onStatus: (cb) => { ipcRenderer.on('update:status', (_e, d) => cb(d)); },
+  },
+
+  claudeLogin: {
+    start:  ()     => ipcRenderer.invoke('claude-login:start'),
+    submit: (code, sessionId) => ipcRenderer.invoke('claude-login:submit', code, sessionId),
+    cancel: (sessionId)       => ipcRenderer.invoke('claude-login:cancel', sessionId),
   },
 };
 
