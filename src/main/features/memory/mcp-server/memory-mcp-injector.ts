@@ -14,22 +14,7 @@ import type { McpServerConfig } from '../../../../shared/domain/mcp';
  */
 const SERVER_ID = 'devia-memory';
 export class MemoryMcpInjector {
-  /**
-   * `requireApproval` is read on every call (S-73) and a reader that throws means
-   * ON: the server is only told `0` when the setting says so.
-   */
-  constructor(
-    private readonly deviaDir: () => string,
-    private readonly requireApproval: () => boolean = () => true,
-  ) {}
-
-  private approvalFlag(): '0' | '1' {
-    try {
-      return this.requireApproval() === false ? '0' : '1';
-    } catch {
-      return '1';
-    }
-  }
+  constructor(private readonly deviaDir: () => string) {}
 
   /** Absolute path to the compiled stdio server (dist/main/...). */
   private serverEntry(): string {
@@ -46,7 +31,7 @@ export class MemoryMcpInjector {
       name: 'Devia Memory',
       description: 'Devia internal persistent memory for this project (devia-native).',
       command: process.execPath,
-      args: [this.serverEntry(), '--devia-dir', this.deviaDir(), '--project', projectAbs, '--require-approval', this.approvalFlag()],
+      args: [this.serverEntry(), '--devia-dir', this.deviaDir(), '--project', projectAbs],
       env: {
         ELECTRON_RUN_AS_NODE: '1',
         ...(agentId !== undefined && { DEVIA_ACTIVE_AGENT_ID: agentId }),

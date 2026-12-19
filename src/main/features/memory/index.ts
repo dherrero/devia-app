@@ -1,7 +1,3 @@
-import type { AgentAuditLog } from '../security/audit-log';
-import { MemoryApprovalUseCase } from './application/memory-approval.use-case';
-import { PendingStore } from './infrastructure/pending-store';
-import { PendingWatcher } from './infrastructure/pending-watcher';
 import * as fs from 'node:fs';
 
 import type { Feature, FeatureContext } from '../../shared/feature';
@@ -11,6 +7,7 @@ import type { MemoryRecall } from '../../../shared/domain/memory';
 
 import { MemoryStore } from './infrastructure/memory-store';
 import { migrateWorktreeMemoryStores } from './infrastructure/worktree-memory-migration';
+import { migratePendingMemory } from './infrastructure/pending-migration';
 import { scanProjectMcpForMemory } from './infrastructure/external-memory-catalog';
 import { MemoryUseCase } from './application/memory.use-case';
 import { DetectEngramUseCase, makeSpawnSyncRunner } from './application/detect-engram.use-case';
@@ -28,8 +25,6 @@ import { registerMemoryIpc } from './ipc/memory.ipc';
  */
 export interface MemoryDeps {
   config: ConfigRepository;
-  /** S-73: where approvals and rejections leave their trail (counts only). Optional. */
-  audit?: Pick<AgentAuditLog, 'append'>;
 }
 
 export interface MemoryFeatureBuilt {
@@ -81,17 +76,11 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
   const deviaDir = (): string => deps.config.deviaDir();
   const store = new MemoryStore(deviaDir);
   const useCase = new MemoryUseCase(store);
-  const injector = new MemoryMcpInjector(deviaDir, () => deps.config.get().memory.requireApproval !== false);
-  const pending = new PendingStore(deviaDir);
-  const approval = new MemoryApprovalUseCase(pending, useCase, store, deps.audit);
-  let watcher: PendingWatcher | undefined;
+  const injector = new MemoryMcpInjector(deviaDir);
   const detect = new DetectEngramUseCase(makeSpawnSyncRunner(), (p) => fs.existsSync(p));
 
   const feature: Feature = {
     id: 'memory',
-    onBeforeQuit() {
-      watcher?.stop();
-    },
     register(ctx: FeatureContext) {
       // Fold session-worktree-keyed orphan stores back into their base
       // project's memory.json (one-shot per orphan; merged files are renamed
@@ -110,10 +99,16 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
           err instanceof Error ? err.message : String(err),
         );
       }
-      registerMemoryIpc(ctx, { config: deps.config, store, useCase, detect, approval });
-      // The MCP server writes the pending files from another process: look for changes.
-      watcher = new PendingWatcher(deviaDir, (change) => ctx.send('memory:pending-changed', change));
-      watcher.start();
+      // S-95: the approval gate is gone; promote what it still held (once, never throws).
+      try {
+        const done = migratePendingMemory(deviaDir(), useCase);
+        if (done.promoted > 0 || done.sessionsCleared > 0) {
+          console.log(`[devia:memory] approval gate retired: ${done.promoted} pending proposal(s) saved, ${done.sessionsCleared} summary flag(s) cleared`);
+        }
+      } catch (err: unknown) {
+        console.warn('[devia:memory] pending migration failed:', err instanceof Error ? err.message : String(err));
+      }
+      registerMemoryIpc(ctx, { config: deps.config, store, useCase, detect });
     },
   };
 

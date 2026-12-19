@@ -296,10 +296,6 @@ export const IPC = {
   memorySetPinned:       'memory:set-pinned',
   memoryForget:          'memory:forget',
   memoryClear:           'memory:clear',
-  memoryPendingList:     'memory:pending-list',
-  memoryPendingApprove:  'memory:pending-approve',
-  memoryPendingReject:   'memory:pending-reject',
-  memorySessionReview:   'memory:session-review',
 
   // Code graph (S-44). `progress` and `statusChanged` are events main→renderer;
   // `update` runs an incremental sync and falls back to a full index.
