@@ -21,7 +21,8 @@ export interface RoutinesIpcDeps {
 
 export interface RoutinesHandlers {
   list(): Routine[];
-  save(input: RoutineSaveInput): Routine;
+  /** `opts.createdBy` is only ever passed by the main-process agent service, never by the renderer IPC. */
+  save(input: RoutineSaveInput, opts?: { createdBy?: 'agent' }): Routine;
   remove(id: string): boolean;
   setEnabled(id: string, enabled: boolean): Routine | null;
   runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }>;
@@ -41,7 +42,7 @@ export function createRoutinesHandlers(deps: RoutinesIpcDeps): RoutinesHandlers 
       return deps.store.listRoutines();
     },
 
-    save(input) {
+    save(input, opts) {
       const name = input.name?.trim() ?? '';
       if (!name) throw new Error('The routine needs a name.');
       if (!deps.validateProject(input.project)) throw new Error(`Unknown project: ${input.project}`);
@@ -74,6 +75,8 @@ export function createRoutinesHandlers(deps: RoutinesIpcDeps): RoutinesHandlers 
         // Stored only when asked for: absent keeps meaning "the project checkout" for older routines.
         ...(input.isolate === true ? { isolate: true } : {}),
         ...(input.isolate === true && input.openPr === true ? { openPr: true } : {}),
+        // An existing routine keeps its origin; only the agent service can stamp a new one.
+        ...((existing ? existing.createdBy : opts?.createdBy) === 'agent' ? { createdBy: 'agent' as const } : {}),
         enabled: input.enabled,
         createdAt: existing?.createdAt ?? at,
         nextRunAt,
