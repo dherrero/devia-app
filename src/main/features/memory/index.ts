@@ -11,6 +11,7 @@ import type { MemoryRecall } from '../../../shared/domain/memory';
 
 import { MemoryStore } from './infrastructure/memory-store';
 import { migrateWorktreeMemoryStores } from './infrastructure/worktree-memory-migration';
+import { migratePendingMemory } from './infrastructure/pending-migration';
 import { scanProjectMcpForMemory } from './infrastructure/external-memory-catalog';
 import { MemoryUseCase } from './application/memory.use-case';
 import { DetectEngramUseCase, makeSpawnSyncRunner } from './application/detect-engram.use-case';
@@ -109,6 +110,15 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
           '[devia:memory] worktree memory migration failed:',
           err instanceof Error ? err.message : String(err),
         );
+      }
+      // S-95: the approval gate is gone; promote what it still held (once, never throws).
+      try {
+        const done = migratePendingMemory(deviaDir(), useCase);
+        if (done.promoted > 0 || done.sessionsCleared > 0) {
+          console.log(`[devia:memory] approval gate retired: ${done.promoted} pending proposal(s) saved, ${done.sessionsCleared} summary flag(s) cleared`);
+        }
+      } catch (err: unknown) {
+        console.warn('[devia:memory] pending migration failed:', err instanceof Error ? err.message : String(err));
       }
       registerMemoryIpc(ctx, { config: deps.config, store, useCase, detect, approval });
       // The MCP server writes the pending files from another process: look for changes.
