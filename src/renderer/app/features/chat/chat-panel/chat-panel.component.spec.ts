@@ -75,6 +75,7 @@ function createMockState() {
   const _assistantStreams = signal<Map<string, ChatMessage>>(new Map());
   const _pendingQuestions = signal<Map<string, unknown>>(new Map());
   const _gitInfo = signal<unknown | null>(null);
+  const _workdir = signal<string | null>('/ws/project-a');
   const _focusedDiffFile = signal<string | null>(null);
   const _composerInjection = signal<string | null>(null);
   const _runMode = signal<'plan' | 'apply' | 'apply-yolo'>('apply');
@@ -93,6 +94,9 @@ function createMockState() {
     workerMessagesFor: () => [],
     pendingQuestions: _pendingQuestions.asReadonly(),
     gitInfo: _gitInfo.asReadonly(),
+    _gitInfo,
+    _workdir,
+    workdir: _workdir.asReadonly(),
     config: signal<{ workspaceRoot?: string } | null>(null),
     focusedDiffFile: _focusedDiffFile.asReadonly(),
     composerInjection: _composerInjection,
@@ -104,6 +108,9 @@ function createMockState() {
     autoResumes: signal(new Map<string, number>()),
 
     isRunning: (_p: string) => false,
+    reconcileReviewComments: vi.fn(() => 0),
+    getReviewComments: vi.fn(() => []),
+    reviewCommentCount: vi.fn(() => 0),
     addMessage: vi.fn(),
     answerQuestion: vi.fn(),
     // S-75 — orphaned cards
@@ -153,6 +160,8 @@ const mockApi: Partial<ElectronApiService> = {
   setConfig: vi.fn().mockResolvedValue({}),
   // S-25: the panel mounts `ds-ui-tool-host`, which injects UiToolsService and
   // subscribes on construction.
+  getGitInfo: vi.fn().mockResolvedValue(null),
+  getGitDiff: vi.fn().mockResolvedValue({ hasChanges: false, files: [] }),
   onCardAnswered: vi.fn(),
   onUiToolRequest: vi.fn(),
   sendUiToolResult: vi.fn().mockResolvedValue(undefined),
@@ -507,6 +516,58 @@ describe('ChatPanelComponent — instanceable via project input (S-13 T-149)', (
     mockState._selectedProject.set('/ws/project-a');
     fixture.detectChanges();
     expect(comp.effectiveProject()).toBe('/ws/project-a');
+  });
+
+  it('S-90: gitDir is the pane worktree when workdir is bound, the base project otherwise', () => {
+    fixture.componentRef.setInput('project', '/ws/project-a');
+    fixture.detectChanges();
+    expect(comp.gitDir()).toBe('/ws/project-a');
+
+    fixture.componentRef.setInput('workdir', '/wt/proj-a/s2');
+    fixture.detectChanges();
+    expect(comp.gitDir()).toBe('/wt/proj-a/s2');
+  });
+
+  it('S-90: the changes view diffs the pane worktree, not the base checkout', () => {
+    const wt = '/wt/proj-a/s2';
+    fixture.componentRef.setInput('project', '/ws/project-a');
+    fixture.componentRef.setInput('runKey', wt);
+    fixture.componentRef.setInput('isolate', true);
+    fixture.componentRef.setInput('workdir', wt);
+    fixture.detectChanges();
+    comp.view.set('changes');
+    fixture.detectChanges();
+
+    const viewer = fixture.debugElement.query((d) => d.name === 'ds-diff-viewer');
+    expect((viewer.componentInstance as { project: () => string }).project()).toBe(wt);
+    expect(mockApi.getGitDiff).toHaveBeenCalledWith(wt);
+  });
+
+  it('S-90: the header counter reads the pane worktree git, not the focused pane git', async () => {
+    const wt = '/wt/proj-a/s2';
+    // The focused pane is the primary one; its gitInfo says 7 changes.
+    mockState._workdir.set('/ws/project-a');
+    mockState._gitInfo.set({ changedCount: 7 });
+    (mockApi.getGitInfo as ReturnType<typeof vi.fn>).mockResolvedValue({ changedCount: 2 });
+
+    fixture.componentRef.setInput('project', '/ws/project-a');
+    fixture.componentRef.setInput('runKey', wt);
+    fixture.componentRef.setInput('isolate', true);
+    fixture.componentRef.setInput('workdir', wt);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(mockApi.getGitInfo).toHaveBeenCalledWith(wt);
+    expect(comp.changesCount()).toBe(2);
+  });
+
+  it('S-90: the focused pane counter keeps following the shared gitInfo', () => {
+    mockState._workdir.set('/ws/project-a');
+    mockState._gitInfo.set({ changedCount: 7 });
+    fixture.componentRef.setInput('project', '/ws/project-a');
+    fixture.detectChanges();
+    expect(comp.changesCount()).toBe(7);
   });
 
   it('an additional pane (runKey set) keys its live state by runKey, not the base project', () => {

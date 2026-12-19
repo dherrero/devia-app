@@ -18,7 +18,7 @@
                     [view]="view()"
                     [paneId]="runKey() ?? ''"
                     [running]="currentRunning()"
-                    [changesCount]="state.gitInfo()?.changedCount ?? 0"
+                    [changesCount]="changesCount()"
                     [editorCount]="editorCount()"
                     [unisolated]="unisolated()"
                     (viewChange)="view.set($event)" />
@@ -61,7 +61,7 @@
         </span>
       }
     } @else if (view() === 'changes') {
-      <ds-diff-viewer [project]="effectiveProject()!"
+      <ds-diff-viewer [project]="gitDir()!"
                       [commentable]="true"
                       [toolMode]="!!pendingReview()"
                       [limitToPaths]="pendingReviewPaths()"
