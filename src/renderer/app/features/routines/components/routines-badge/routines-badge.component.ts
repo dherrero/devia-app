@@ -5,7 +5,8 @@ import { RoutinesStateService } from '../../services/routines-state.service';
 /**
  * Number of ACTIVE routines of a project (S-86); renders nothing at 0.
  * `project` null means the active project. `corner` pins it to the top-right
- * of a positioned parent (the rail icon); otherwise it sits inline (sidebar rows).
+ * of a positioned parent (the rail icon, its only place: the left sidebar rows
+ * do not show it); otherwise it sits inline.
  */
 @Component({
   selector: 'ds-routines-badge',
