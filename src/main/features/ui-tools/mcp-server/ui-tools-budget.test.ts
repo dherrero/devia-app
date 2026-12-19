@@ -38,9 +38,10 @@ const CAPS = {
    * chars, its schema is kept bare). Raised to 6100 for `spawn_agent` (S-56, ~450
    * chars): opt-in, so no default run grows. Raised to 6600 for
    * `assign_agents` (S-56 T9, ~450 chars), also opt-in. Raised to 7100 for
-   * `review_dual` (S-69, ~470 chars: measured 7064), opt-in as well.
+   * `review_dual` (S-69, ~470 chars: measured 7064), opt-in as well. Raised to 7900 for
+   * `routines` (S-96, ~740 chars: measured 7804), opt-in as well.
    */
-  all: 7_100,
+  all: 7_900,
   /**
    * S-56: `spawn_agent` is opt-in (feature on AND 2+ usable agents), so a plain
    * apply run never pays for it. With it, an apply run must still fit this cap.
@@ -53,6 +54,8 @@ const CAPS = {
   applyWithDual: 5_200,
   /** S-56 T9: plan mode with `assign_agents` (opt-in) still fits its own cap. */
   planWithAssign: 3_900,
+  /** S-96: `routines` is opt-in (the runner turns it on), so a plain apply run never pays for it. */
+  applyWithRoutines: 5_700,
 } as const;
 
 function payloadSize(names: readonly (typeof UI_TOOL_NAMES)[number][]): number {
@@ -60,6 +63,12 @@ function payloadSize(names: readonly (typeof UI_TOOL_NAMES)[number][]): number {
 }
 
 describe('advertised tool-schema budget', () => {
+  it('apply with routines (opt-in) fits its own cap', () => {
+    const tools = resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true, canManageRoutines: true });
+    expect(tools).toContain('routines');
+    expect(payloadSize(tools)).toBeLessThanOrEqual(CAPS.applyWithRoutines);
+  });
+
   it.each([
     ['plan', CAPS.plan],
     ['apply', CAPS.apply],

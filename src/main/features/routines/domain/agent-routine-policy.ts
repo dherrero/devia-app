@@ -25,7 +25,7 @@ export function checkCanWrite(runKey: string | undefined): PolicyResult {
 }
 
 export function checkAgentInput(
-  input: { schedule: RoutineSchedule; openPr?: boolean },
+  input: { schedule: RoutineSchedule; openPr?: boolean | undefined },
   now: number,
 ): PolicyResult {
   if (input.openPr === true) {

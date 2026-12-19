@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { isServerHandledUiTool } from '../../../../shared/domain/ui-tools';
 import { UI_TOOL_REGISTRY } from './tool-registry';
 
 describe('ask_user tool description', () => {
@@ -68,5 +69,27 @@ describe('assign_agents tool definition (S-56 T9)', () => {
 
   it('says it asks the user once and that the answer is saved for the project', () => {
     expect(def.description).toMatch(/saved for this project/i);
+  });
+});
+
+describe('routines tool definition (S-96)', () => {
+  const def = UI_TOOL_REGISTRY.routines;
+
+  it('is blocking, served by the main process and named devia_routines', () => {
+    expect(def.publicName).toBe('devia_routines');
+    expect(def.kind).toBe('blocking');
+    expect(isServerHandledUiTool('routines')).toBe(true);
+  });
+
+  it('requires an op and offers every operation', () => {
+    const schema = def.inputSchema as { required: string[]; properties: { op: { enum: string[] } } };
+    expect(schema.required).toEqual(['op']);
+    expect(schema.properties.op.enum).toEqual(['list', 'create', 'update', 'set_enabled', 'delete', 'runs']);
+  });
+
+  it('has no project or openPr parameter: the agent cannot choose either', () => {
+    const props = Object.keys((def.inputSchema as { properties: object }).properties);
+    expect(props).not.toContain('project');
+    expect(props).not.toContain('openPr');
   });
 });

@@ -198,6 +198,24 @@ const assignAgentsSchema: Record<string, unknown> = {
   },
 };
 
+const routinesSchema: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    op: { type: 'string', enum: ['list', 'create', 'update', 'set_enabled', 'delete', 'runs'] },
+    id: { type: 'string' },
+    name: { type: 'string' },
+    schedule: {
+      type: 'object',
+      description: 'kind: once{at ms}|daily{time HH:mm}|weekly{days 0-6,time}|interval{everyHours}|cron{expr}',
+    },
+    action: { type: 'object', description: 'kind: prompt{text}|kanban{specId}' },
+    agentId: { type: 'string' },
+    isolate: { type: 'boolean' },
+    enabled: { type: 'boolean' },
+  },
+  required: ['op'],
+};
+
 const DEFS: Record<UiToolName, Omit<UiToolDef, 'publicName' | 'kind'>> = {
   ask_user: {
     name: 'ask_user',
@@ -291,6 +309,13 @@ const DEFS: Record<UiToolName, Omit<UiToolDef, 'publicName' | 'kind'>> = {
       'Call it once, before devia_plan_approve, with the roles your plan uses. ' +
       'The answer is saved for this project, so it asks only about what is not answered yet.',
     inputSchema: assignAgentsSchema,
+  },
+  routines: {
+    name: 'routines',
+    description:
+      'Manage this project\'s scheduled routines (unattended, yolo). Create only when the user asked for recurring work. ' +
+      'You can change only the ones you created (max 10, runs >= 1h apart, no pull requests).',
+    inputSchema: routinesSchema,
   },
 };
 
