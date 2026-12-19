@@ -47,6 +47,7 @@ function createMockState() {
     pendingQuestions: signal(new Map()),
     queue: signal(new Map()),
     gitInfo: signal(null),
+    workdir: signal<string | null>('/ws/proj-a'),
     config: signal<{ workspaceRoot?: string } | null>(null),
     runningPaths: signal(new Set<string>()),
     autoResumes: signal(new Map<string, number>()),
@@ -105,6 +106,7 @@ const mockApi = {
   listQueue: vi.fn().mockResolvedValue({ items: [], paused: false }),
   setConfig: vi.fn().mockResolvedValue({}),
   getGitDiff: vi.fn().mockResolvedValue({ hasChanges: false, files: [] }),
+  getGitInfo: vi.fn().mockResolvedValue(null),
   onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => {
     emitUiTool = cb;
   },

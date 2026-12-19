@@ -124,6 +124,24 @@ export class ChatPanelComponent {
    *  so the restore chain can reattach the worktree after a restart. */
   readonly workdir = input<string | null>(null);
   readonly worktreeBranch = input<string | null>(null);
+
+  /** S-90: the directory this pane's agent actually edits — its worktree when it
+   *  has one, else the base project. Diff, review comments and the changes
+   *  counter all key by it, so a split pane never shows the original checkout. */
+  readonly gitDir = computed(() => this.workdir() ?? this.effectiveProject());
+
+  /** git info of THIS pane's directory when it is not the focused one (the
+   *  shared `state.gitInfo` only follows the focused pane's workdir). */
+  private readonly ownGitInfo = signal<{ dir: string; changedCount: number } | null>(null);
+
+  /** Uncommitted-changes count for the header badge. */
+  readonly changesCount = computed(() => {
+    const dir = this.gitDir();
+    if (!dir) return 0;
+    if (dir === this.state.workdir()) return this.state.gitInfo()?.changedCount ?? 0;
+    const own = this.ownGitInfo();
+    return own && own.dir === dir ? own.changedCount : 0;
+  });
   private readonly translate = inject(TranslateService);
   private readonly injector = inject(Injector);
   private readonly draftStore = inject(ComposerDraftStore);
@@ -170,6 +188,20 @@ export class ChatPanelComponent {
   );
 
   constructor() {
+    // S-90: an unfocused pane has no watcher feeding `state.gitInfo`, so read its
+    // own directory — again whenever its run ends (the agent just edited files)
+    // or focus moves.
+    effect(() => {
+      const dir = this.gitDir();
+      this.currentRunning();
+      if (!dir || dir === this.state.workdir()) return;
+      void this.api.getGitInfo(dir)
+        .then((info) => {
+          if (this.gitDir() === dir) this.ownGitInfo.set({ dir, changedCount: info?.changedCount ?? 0 });
+        })
+        .catch(() => undefined);
+    });
+
     effect(() => {
       this.sessionKey();
       this.view.set('chat');
