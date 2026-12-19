@@ -37,14 +37,20 @@ const CAPS = {
    * Measured at S-32: 4982 chars without `send_file`, 5420 with it (+438
    * chars, its schema is kept bare). Raised to 6100 for `spawn_agent` (S-56, ~450
    * chars): opt-in, so no default run grows. Raised to 6600 for
-   * `assign_agents` (S-56 T9, ~450 chars), also opt-in.
+   * `assign_agents` (S-56 T9, ~450 chars), also opt-in. Raised to 7100 for
+   * `review_dual` (S-69, ~470 chars: measured 7064), opt-in as well.
    */
-  all: 6_600,
+  all: 7_100,
   /**
    * S-56: `spawn_agent` is opt-in (feature on AND 2+ usable agents), so a plain
    * apply run never pays for it. With it, an apply run must still fit this cap.
    */
   applyWithSpawn: 5_300,
+  /**
+   * S-69: `review_dual` is opt-in (feature on, project mode not `off`, 2+ usable agents),
+   * so a plain apply run never pays for it. With it, an apply run must still fit this cap.
+   */
+  applyWithDual: 5_200,
   /** S-56 T9: plan mode with `assign_agents` (opt-in) still fits its own cap. */
   planWithAssign: 3_900,
 } as const;
@@ -83,6 +89,15 @@ describe('advertised tool-schema budget', () => {
     const withSpawn = resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true, canSpawnAgents: true });
     expect(withSpawn).toContain('spawn_agent');
     expect(payloadSize(withSpawn)).toBeLessThanOrEqual(CAPS.applyWithSpawn);
+    expect(plain).toBeLessThanOrEqual(CAPS.apply);
+  });
+
+  it('apply with review_dual (S-69) fits its own cap, and a run without it is unchanged', () => {
+    const plain = payloadSize(resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true }));
+    const withDual = resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true, canDualReview: true });
+    expect(withDual).toContain('review_dual');
+    expect(payloadSize(withDual)).toBeLessThanOrEqual(CAPS.applyWithDual);
+    expect(payloadSize(withDual) - plain).toBeLessThanOrEqual(500);
     expect(plain).toBeLessThanOrEqual(CAPS.apply);
   });
 

@@ -156,6 +156,57 @@ describe('MessagesFeedComponent (HT-CH-03)', () => {
     expect(avatars[1]?.getAttribute('data-state')).toBe('asking');
   });
 
+  describe('pending question avatar (S-75)', () => {
+    const question = { project: '/ws/p', toolUseId: 'q1', question: 'Which?' };
+
+    it('does not draw a second Devia avatar for an in-flight bubble that holds only the question', () => {
+      fixture.componentRef.setInput('stream', makeMessage({
+        id: 'stream', role: 'assistant', text: '', streaming: true, toolCalls: [makeQuestionTool('q1')],
+      }));
+      fixture.componentRef.setInput('pendingQuestion', question);
+      fixture.detectChanges();
+      expect(el().querySelectorAll('dv-chat-avatar')).toHaveLength(1);
+      expect(el().querySelectorAll('ds-message-bubble')).toHaveLength(0);
+    });
+
+    it('keeps the in-flight bubble when it has text of its own', () => {
+      fixture.componentRef.setInput('stream', makeMessage({
+        id: 'stream', role: 'assistant', text: 'Voy a preguntarte algo', streaming: true, toolCalls: [makeQuestionTool('q1')],
+      }));
+      fixture.componentRef.setInput('pendingQuestion', question);
+      fixture.detectChanges();
+      expect(el().querySelectorAll('ds-message-bubble')).toHaveLength(1);
+    });
+  });
+
+  describe('orphaned cards (S-75)', () => {
+    const orphan = {
+      kind: 'pending_card', id: 'orphan-q1', callId: 'q1', tool: 'ask_user',
+      input: { questions: [{ question: 'Which?', options: [{ label: 'main' }, { label: 'dev' }] }] },
+      question: 'Which?', status: 'open', createdAt: 1,
+    };
+
+    it('draws them inside the feed, after the thread', () => {
+      fixture.componentRef.setInput('messages', [makeMessage({ id: 'a', role: 'assistant', text: 'hola' })]);
+      fixture.componentRef.setInput('orphans', [orphan]);
+      fixture.componentRef.setInput('orphanProject', '/ws/p');
+      fixture.detectChanges();
+      const inner = el().querySelector('.ds-messages-feed__inner') as HTMLElement;
+      expect(inner.querySelector('ds-orphan-card')).not.toBeNull();
+      expect(inner.lastElementChild?.tagName.toLowerCase()).toBe('ds-orphan-card');
+    });
+
+    it('forwards the answer with the card it belongs to', () => {
+      const spy = vi.fn();
+      fixture.componentInstance.answerOrphan.subscribe(spy);
+      fixture.componentRef.setInput('orphans', [orphan]);
+      fixture.componentRef.setInput('orphanProject', '/ws/p');
+      fixture.detectChanges();
+      (el().querySelectorAll('.q-options .q-opt')[1] as HTMLButtonElement).click();
+      expect(spy).toHaveBeenCalledWith({ callId: 'q1', answer: 'dev' });
+    });
+  });
+
   describe('cross-agent workers (S-56 T11)', () => {
     const workerMsg = (id: string): ChatMessage =>
       ({
@@ -187,6 +238,30 @@ describe('MessagesFeedComponent (HT-CH-03)', () => {
       fixture.componentRef.setInput('workerMessages', []);
       fixture.detectChanges();
       expect(el().querySelector('.worker-head')).toBeNull();
+    });
+  });
+
+  describe('persisted step list (S-89)', () => {
+    const todoMsg = (): ChatMessage =>
+      ({
+        id: 'todo-1',
+        role: 'system',
+        kind: 'todo',
+        text: '0/1 · paso',
+        todo: [{ id: 's1', text: 'paso', status: 'pending' }],
+      }) as ChatMessage;
+
+    it('draws the step card when the fixed panel has no steps (reopened session)', () => {
+      fixture.componentRef.setInput('messages', [todoMsg()]);
+      fixture.detectChanges();
+      expect(el().querySelector('ds-ui-todo-card')).not.toBeNull();
+    });
+
+    it('hides the step card while the fixed panel shows the steps', () => {
+      fixture.componentRef.setInput('messages', [todoMsg()]);
+      fixture.componentRef.setInput('hideTodo', true);
+      fixture.detectChanges();
+      expect(el().querySelector('ds-ui-todo-card')).toBeNull();
     });
   });
 

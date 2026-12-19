@@ -11,6 +11,7 @@ In-app update of installed builds through electron-updater.
 
 - `buildAutoUpdateFeature()` (`src/main/features/auto-update/index.ts`) wraps `autoUpdater` (`autoDownload` + `autoInstallOnAppQuit`); it is a no-op unless `app.isPackaged`. It checks 10 s after ready and every 6 h, maps updater events to `UpdateStatus` (`src/shared/domain/update.ts`) and pushes `update:status`.
 - Renderer (`AppComponent` + `ElectronApiService.onUpdateStatus`): a passive "downloading" toast on `available`, a "restart to install" action toast on `downloaded` (`update:install` → `quitAndInstall`).
+- Manual check: the titlebar kebab has "Check for updates…" (`AppComponent.openUpdateDialog` → `UpdateDialogComponent`). `UpdateCheckService` (`src/renderer/app/core/services/update-check.service.ts`) is the single subscriber to `update:status`; the dialog shows checking / up to date / downloading / new version (Accept installs, Cancel leaves it for the install-on-quit) / error / "not available in development". `update:check` returns `{ packaged }` so dev builds do not wait for events; a silent check times out to an error after 30 s.
 - Updates come from the public repo `dherrero/devia` Releases (`build.publish`, one `github` provider); the updater is injectable (`buildAutoUpdateFeature({ updater, isPackaged })`) for tests.
 
 ## Does NOT
@@ -23,6 +24,7 @@ In-app update of installed builds through electron-updater.
 
 - `src/main/features/auto-update/index.ts:buildAutoUpdateFeature`
 - `src/shared/domain/update.ts` — status type
+- `src/renderer/app/core/services/update-check.service.ts`, `src/renderer/app/layout/update-dialog/`
 - `package.json` — `build.publish`
 
 ## IPC / MCP surface

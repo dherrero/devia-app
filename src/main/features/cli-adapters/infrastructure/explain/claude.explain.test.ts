@@ -60,6 +60,19 @@ describe('Claude explainer — usage limit', () => {
 });
 
 describe('Claude explainer — other failures', () => {
+  it('expired subscription login → login_expired with a login action', () => {
+    const raw = 'Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs';
+    const out = explainError('claude', err(raw, 'auth_required'), ctx());
+    expect(out.code).toBe('login_expired');
+    expect(out.actions).toContainEqual({ kind: 'login', agentId: 'claude' });
+    expect(out.details).toBe(raw);
+  });
+
+  it('a Telegram run still gets login_expired so the chat can start the login', () => {
+    const raw = 'Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again';
+    expect(explainError('claude', err(raw, 'auth_required'), ctx({ origin: 'remote' })).code).toBe('login_expired');
+  });
+
   it('not logged in → login action', () => {
     const out = explainError('claude', err('Not logged in · Please run /login', 'auth_required'), ctx());
     expect(out.code).toBe('auth_required');

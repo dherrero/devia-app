@@ -17,6 +17,7 @@ Discover, install, list and remove agent skills (`SKILL.md` folders) from GitHub
 
 ## Does NOT
 
+- Install audit (S-72, [install-audit.md](install-audit.md)): every picked skill is scanned BEFORE it is cached or linked; serious findings need an acknowledgement or the install is refused in main (`skills:audit`, `acknowledged` on `skills:install`).
 - Does NOT support deepseek (no documented skills support): install/remove are no-ops there; kimi, hermes and pi are not in `SKILL_AGENT_MAP`.
 - Does NOT need `npx` or network after the first clone of a source.
 - Does NOT version skills or update them automatically.

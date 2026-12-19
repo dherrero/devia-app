@@ -278,3 +278,86 @@ describe('KanbanUseCase — thread + unread', () => {
     expect(card?.hasCommit).toBe(true);
   });
 });
+
+describe('KanbanUseCase — verification receipts (S-68)', () => {
+  let fx: ReturnType<typeof setup>;
+  beforeEach(() => { fx = setup(); });
+  afterEach(() => fx.cleanup());
+
+  const receipt = (taskId: string, commit: string, passed: boolean) => ({
+    taskId,
+    commit,
+    checkedAt: '2026-11-30T00:00:00.000Z',
+    passed,
+    results: [],
+  });
+
+  it('recordVerification stores the receipt and a language-neutral thread event; the latest receipt wins', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 'x', '');
+    fx.uc.recordVerification(fx.project, t.id, receipt(t.id, 'aaaaaaaaaaaa', false));
+    fx.uc.recordVerification(fx.project, t.id, receipt(t.id, 'bbbbbbbbbbbb', true));
+    const v = fx.store.taskView(fx.project, t.id);
+    expect(v?.verification?.commit).toBe('bbbbbbbbbbbb');
+    const events = v?.thread.filter((m) => m.body.startsWith('sdd.event.verif')) ?? [];
+    expect(events.map((m) => m.body)).toEqual(['sdd.event.verification_failed', 'sdd.event.verified']);
+    expect(events[1]?.systemParams).toEqual({ commit: 'bbbbbbbb', passed: 'true' });
+  });
+
+  it('recordVerification on an unknown task returns null', () => {
+    expect(fx.uc.recordVerification(fx.project, 'T-99', receipt('T-99', 'c', true))).toBeNull();
+  });
+
+  it('closeTask stores the verification status only when one is given', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const a = fx.uc.createTask(fx.project, s.id, 'a', '');
+    const b = fx.uc.createTask(fx.project, s.id, 'b', '');
+    fx.uc.closeTask(fx.project, a.id, 'abc', 'unverified');
+    fx.uc.closeTask(fx.project, b.id);
+    expect(fx.store.taskView(fx.project, a.id)?.verificationStatus).toBe('unverified');
+    expect(fx.store.taskView(fx.project, b.id)?.verificationStatus).toBeUndefined();
+  });
+
+  it('the card view exposes the status for the badge', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 'x', '');
+    fx.uc.closeTask(fx.project, t.id, undefined, 'failed');
+    const card = fx.store.boardView(fx.project).tasks.find((c) => c.id === t.id);
+    expect(card?.verificationStatus).toBe('failed');
+  });
+});
+
+describe('KanbanUseCase — dual review receipt (S-69)', () => {
+  let fx: ReturnType<typeof setup>;
+  beforeEach(() => { fx = setup(); });
+  afterEach(() => fx.cleanup());
+
+  const receipt = (verdict: 'approved' | 'concerns' | 'incomplete') => ({
+    taskId: 'T-1',
+    commit: 'abcdef0123456789',
+    base: '0123456789abcdef',
+    commitCount: 2,
+    checkedAt: '2026-11-30T00:00:00.000Z',
+    verdict,
+    reviewers: [
+      { agentId: 'codex', status: 'DONE' as const, summary: 'ok', trusted: true },
+      { agentId: 'gemini', status: 'DONE' as const, summary: 'ok', trusted: true },
+    ],
+  });
+
+  it('recordDualReview stores the receipt and a language-neutral event; the latest wins', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 'x', '');
+    fx.uc.recordDualReview(fx.project, t.id, receipt('incomplete'));
+    fx.uc.recordDualReview(fx.project, t.id, receipt('approved'));
+    const v = fx.store.taskView(fx.project, t.id);
+    expect(v?.reviewReceipt?.verdict).toBe('approved');
+    const events = v?.thread.filter((m) => m.body === 'sdd.event.dual_review') ?? [];
+    expect(events).toHaveLength(2);
+    expect(events[1]?.systemParams).toEqual({ verdict: 'approved', commit: 'abcdef01' });
+  });
+
+  it('returns null for an unknown task', () => {
+    expect(fx.uc.recordDualReview(fx.project, 'T-99', receipt('approved'))).toBeNull();
+  });
+});

@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
+const osNotifications = vi.hoisted(() => ({ supported: false, shown: [] as string[] }));
+
 vi.mock('electron', () => ({
   Notification: class {
+    constructor(private readonly options: { body: string }) {}
     static isSupported(): boolean {
-      return false;
+      return osNotifications.supported;
     }
     on(): void { /* unused */ }
-    show(): void { /* unused */ }
+    show(): void { osNotifications.shown.push(this.options.body); }
   },
   powerMonitor: { on: vi.fn(), removeListener: vi.fn() },
 }));
@@ -311,6 +314,31 @@ describe('claude.ipc — run end on the gateway', () => {
   });
 });
 
+describe('claude.ipc — OS notification when a run ends in the background', () => {
+  const finish = (project: string, runKey?: string): void => {
+    const t = setup();
+    const handlers = t.start(project, runKey);
+    handlers.onProcessEnd({ runId: RUN_ID, code: 0 });
+    t.ipc.dispose();
+  };
+
+  it('notifies for a normal project run', () => {
+    osNotifications.supported = true;
+    osNotifications.shown.length = 0;
+    finish('proj-a');
+    expect(osNotifications.shown).toHaveLength(1);
+    osNotifications.supported = false;
+  });
+
+  it('stays silent for a routine run (S-86): the in-app toast at its start is its only notice', () => {
+    osNotifications.supported = true;
+    osNotifications.shown.length = 0;
+    finish('proj-a', 'routine:r1:run1');
+    expect(osNotifications.shown).toEqual([]);
+    osNotifications.supported = false;
+  });
+});
+
 describe('claude.ipc — gateway submit with its own run identity (S-56)', () => {
   it('starts the run under the given run key, session, isolation and agent', () => {
     const t = setup();
@@ -338,6 +366,25 @@ describe('claude.ipc — gateway submit with its own run identity (S-56)', () =>
     t.ipc.dispose();
   });
 
+  it('a remote run with its own key puts the user bubble on that key, not on the base project (S-86)', () => {
+    const t = setup();
+    const runKey = 'routine:r1:run1';
+    t.gateway.submit('proj-a', 'do the thing', { mode: 'apply-yolo', origin: 'remote', runKey, sessionId: 's1' });
+    const handlers = t.captured[0] as RunInstructionHandlers;
+    handlers.onProcessStart({ runId: RUN_ID, agentId: 'claude' });
+    expect(t.send).toHaveBeenCalledWith('queue:dispatched', expect.objectContaining({ projectName: runKey, text: 'do the thing' }));
+    expect(t.send).not.toHaveBeenCalledWith('queue:dispatched', expect.objectContaining({ projectName: 'proj-a' }));
+    t.ipc.dispose();
+  });
+
+  it('a plain remote submit still puts the bubble on the project', () => {
+    const t = setup();
+    t.gateway.submit('proj-a', 'hello', { mode: 'apply', origin: 'remote' });
+    (t.captured[0] as RunInstructionHandlers).onProcessStart({ runId: RUN_ID, agentId: 'claude' });
+    expect(t.send).toHaveBeenCalledWith('queue:dispatched', expect.objectContaining({ projectName: 'proj-a' }));
+    t.ipc.dispose();
+  });
+
   it('a plain submit keeps the old behaviour: no run key, no isolation, no override', () => {
     const t = setup();
     t.gateway.submit('proj-a', 'hello', { mode: 'apply', origin: 'remote' });
@@ -356,15 +403,44 @@ describe('claude.ipc — remote assignment question (S-56 T12)', () => {
   it('publishes the question on the gateway under the run identity, for the relay to ask as text', () => {
     const t = setup();
     const handlers = t.start('proj-a');
-    handlers.onRemoteAssign?.('call-1', { question: QUESTION, mainAgentId: 'claude' }, RUN_ID);
+    const card = { tool: 'assign_agents' as const, steps: [] };
+    handlers.onRemoteAsk?.('call-1', 'assign_agents', card, RUN_ID, { question: QUESTION, mainAgentId: 'claude' });
     expect(t.events).toContainEqual({
       type: 'ask',
       project: 'proj-a',
       runId: RUN_ID,
       callId: 'call-1',
-      question: QUESTION,
-      mainAgentId: 'claude',
+      tool: 'assign_agents',
+      card,
+      assign: { question: QUESTION, mainAgentId: 'claude' },
     });
+    t.ipc.dispose();
+  });
+
+  it('publishes an ask_user card without an assign payload (S-76)', () => {
+    const t = setup();
+    const handlers = t.start('proj-a');
+    const card = { tool: 'ask_user' as const, steps: [] };
+    handlers.onRemoteAsk?.('call-2', 'ask_user', card, RUN_ID);
+    expect(t.events).toContainEqual({ type: 'ask', project: 'proj-a', runId: RUN_ID, callId: 'call-2', tool: 'ask_user', card });
+    t.ipc.dispose();
+  });
+
+  it('S-77: a card answered from the chat is published as answered and the renderer is told to close its copy', () => {
+    const t = setup();
+    const handlers = t.start('proj-a');
+    handlers.onCardAnswered?.('call-3', RUN_ID, 'remote', 'Opción B');
+    expect(t.events).toContainEqual({ type: 'answered', project: 'proj-a', runId: RUN_ID, callId: 'call-3', by: 'remote' });
+    expect(t.send).toHaveBeenCalledWith('card:answered', { project: 'proj-a', callId: 'call-3', by: 'remote', answer: 'Opción B' });
+    t.ipc.dispose();
+  });
+
+  it('S-77: a card answered on the desktop is published for the chat but the renderer is not told', () => {
+    const t = setup();
+    const handlers = t.start('proj-a');
+    handlers.onCardAnswered?.('call-4', RUN_ID, 'desktop', 'x');
+    expect(t.events).toContainEqual({ type: 'answered', project: 'proj-a', runId: RUN_ID, callId: 'call-4', by: 'desktop' });
+    expect(t.send).not.toHaveBeenCalledWith('card:answered', expect.anything());
     t.ipc.dispose();
   });
 
@@ -372,7 +448,7 @@ describe('claude.ipc — remote assignment question (S-56 T12)', () => {
     const t = setup();
     t.start('proj-a');
     expect(t.gateway.answerTool('proj-a', 'call-1', '1. b\0')).toBe(true);
-    expect(t.writeToolResult).toHaveBeenCalledWith('proj-a', 'call-1', '1. b');
+    expect(t.writeToolResult).toHaveBeenCalledWith('proj-a', 'call-1', '1. b', 'remote');
     t.ipc.dispose();
   });
 });

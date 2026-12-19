@@ -6,6 +6,7 @@ import type { UiToolRequestEvent } from '../../../../../shared/contracts/events'
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { renderPlanApproveResult } from '../../../../../shared/domain/ui-tools';
 import { UiToolsService } from './ui-tools.service';
 
 let emit: (e: UiToolRequestEvent) => void = () => undefined;
@@ -14,6 +15,10 @@ const toastShow = vi.fn();
 const upsertTodoMessage = vi.fn();
 const addMessage = vi.fn();
 const runningPaths = signal<ReadonlySet<string>>(new Set());
+const questionTimedOut = signal<ReadonlySet<string>>(new Set());
+const appendPlanMessage = vi.fn();
+const orphanize = vi.fn();
+const acknowledgeQuestionTimeout = vi.fn();
 
 function request(over: Partial<UiToolRequestEvent> = {}): UiToolRequestEvent {
   return {
@@ -38,6 +43,7 @@ const PLAN_INPUT = {
 
 describe('UiToolsService (S-25)', () => {
   let service: UiToolsService;
+  let answeredElsewhere: (e: { project: string; callId: string; by: 'remote'; answer: string }) => void = () => undefined;
 
   beforeEach(() => {
     sendUiToolResult.mockClear();
@@ -45,14 +51,21 @@ describe('UiToolsService (S-25)', () => {
     upsertTodoMessage.mockClear();
     addMessage.mockClear();
     runningPaths.set(new Set());
+    questionTimedOut.set(new Set());
+    appendPlanMessage.mockClear();
+    orphanize.mockClear();
+    acknowledgeQuestionTimeout.mockClear();
     TestBed.configureTestingModule({
       providers: [
         UiToolsService,
         { provide: ToastService, useValue: { show: toastShow } },
-        { provide: AppStateService, useValue: { upsertTodoMessage, addMessage, runningPaths, appendPlanMessage: vi.fn() } },
+        { provide: AppStateService, useValue: { upsertTodoMessage, addMessage, runningPaths, appendPlanMessage, questionTimedOut, orphanize, acknowledgeQuestionTimeout } },
         {
           provide: ElectronApiService,
           useValue: {
+            onCardAnswered: (cb: (e: { project: string; callId: string; by: 'remote'; answer: string }) => void) => {
+              answeredElsewhere = cb;
+            },
             onUiToolRequest: (cb: (e: UiToolRequestEvent) => void) => {
               emit = cb;
             },
@@ -108,6 +121,54 @@ describe('UiToolsService (S-25)', () => {
     expect(upsertTodoMessage).toHaveBeenCalledOnce();
   });
 
+  // S-75
+  describe('when the run ends by question_timeout', () => {
+    it('hands the unanswered cards to AppState as open orphans instead of dropping them', () => {
+      runningPaths.set(new Set(['proj-a']));
+      TestBed.tick();
+      emit(request({ callId: 'k1', tool: 'confirm', input: { action: 'rm -rf dist' } }));
+      emit(request({ callId: 'k2', tool: 'pick', input: { kind: 'file' } }));
+
+      questionTimedOut.set(new Set(['proj-a']));
+      runningPaths.set(new Set());
+      TestBed.tick();
+
+      expect(orphanize).toHaveBeenCalledOnce();
+      const [key, cards] = orphanize.mock.calls[0];
+      expect(key).toBe('proj-a');
+      expect(cards.map((c: { callId: string; tool: string; status: string }) => [c.callId, c.tool, c.status])).toEqual([
+        ['k1', 'confirm', 'open'],
+        ['k2', 'pick', 'open'],
+      ]);
+      expect(service.requestsFor('proj-a')).toHaveLength(0);
+      expect(acknowledgeQuestionTimeout).toHaveBeenCalledWith('proj-a');
+    });
+
+    it('does not orphan fire-and-forget cards', () => {
+      runningPaths.set(new Set(['proj-a']));
+      TestBed.tick();
+      emit(request({ callId: 'n1', tool: 'review_dual', expectsAnswer: false, input: {} }));
+
+      questionTimedOut.set(new Set(['proj-a']));
+      runningPaths.set(new Set());
+      TestBed.tick();
+
+      expect(orphanize).not.toHaveBeenCalled();
+    });
+
+    it('still drops every card when the run ends for any other reason', () => {
+      runningPaths.set(new Set(['proj-a']));
+      TestBed.tick();
+      emit(request({ callId: 'k1' }));
+
+      runningPaths.set(new Set());
+      TestBed.tick();
+
+      expect(orphanize).not.toHaveBeenCalled();
+      expect(service.requestsFor('proj-a')).toHaveLength(0);
+    });
+  });
+
   it('accepts a reused callId in a new run once the old one was cleared', () => {
     emit(request({ callId: 'a' }));
     service.resolve('proj-a', 'a', 'yes');
@@ -147,6 +208,45 @@ describe('UiToolsService (S-25)', () => {
 
     expect(sendUiToolResult).not.toHaveBeenCalled();
     expect(service.requestsFor('proj-a')).toHaveLength(0);
+  });
+
+  it('S-77: a card answered from Telegram is dropped and sends nothing back', () => {
+    emit(request({ callId: 'a' }));
+    emit(request({ callId: 'b', tool: 'pick' }));
+    answeredElsewhere({ project: 'proj-a', callId: 'a', by: 'remote', answer: 'yes' });
+
+    expect(service.requestsFor('proj-a').map((r) => r.callId)).toEqual(['b']);
+    expect(sendUiToolResult).not.toHaveBeenCalled();
+  });
+
+  it('S-83: a plan approved from Telegram is recorded and announced, and sends nothing back', () => {
+    const listener = vi.fn();
+    service.onRemotePlanDecided(listener);
+    emit(request({ callId: 'p1', tool: 'plan_approve', input: { title: 'T', plan: 'cuerpo' } }));
+    answeredElsewhere({ project: 'proj-a', callId: 'p1', by: 'remote', answer: renderPlanApproveResult({ decision: 'approve_and_run_yolo' }) });
+
+    expect(service.requestsFor('proj-a')).toHaveLength(0);
+    expect(sendUiToolResult).not.toHaveBeenCalled();
+    expect(appendPlanMessage).toHaveBeenCalledWith('proj-a', expect.objectContaining({ title: 'T', decision: 'approve_and_run_yolo' }));
+    expect(listener).toHaveBeenCalledWith('proj-a', expect.objectContaining({ title: 'T' }), { decision: 'approve_and_run_yolo' });
+  });
+
+  it('S-83: keep planning from Telegram is recorded with its comment', () => {
+    const listener = vi.fn();
+    service.onRemotePlanDecided(listener);
+    emit(request({ callId: 'p1', tool: 'plan_approve', input: { title: 'T', plan: 'cuerpo' } }));
+    answeredElsewhere({ project: 'proj-a', callId: 'p1', by: 'remote', answer: renderPlanApproveResult({ decision: 'keep_planning', comment: 'más tests' }) });
+
+    expect(appendPlanMessage).toHaveBeenCalledWith('proj-a', expect.objectContaining({ decision: 'keep_planning', comment: 'más tests' }));
+    expect(listener).toHaveBeenCalledWith('proj-a', expect.anything(), { decision: 'keep_planning', comment: 'más tests' });
+  });
+
+  it('S-77: an answered-elsewhere event for another session or an unknown call touches nothing', () => {
+    emit(request({ callId: 'a' }));
+    answeredElsewhere({ project: 'proj-b', callId: 'a', by: 'remote', answer: 'yes' });
+    answeredElsewhere({ project: 'proj-a', callId: 'ghost', by: 'remote', answer: 'yes' });
+
+    expect(service.requestsFor('proj-a').map((r) => r.callId)).toEqual(['a']);
   });
 
   it('resolving an unknown callId sends nothing', () => {

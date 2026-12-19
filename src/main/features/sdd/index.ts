@@ -2,14 +2,18 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import type { Feature, FeatureContext } from '../../shared/feature';
-import type { ConfigRepository, SddProjectPurger } from '../../shared/ports';
+import type { BoardTransitionSink, ConfigRepository, ReviewReceiptSink, SddProjectPurger } from '../../shared/ports';
 import type { McpServerConfig } from '../../../shared/domain/mcp';
+import type { KanbanColumn, KanbanTask } from '../../../shared/domain/kanban';
+import { resolveInsideWorkspace } from '../../shared/workspace-paths';
 import { KanbanStore } from './kanban/infrastructure/kanban-store';
+import type { KanbanUseCase } from './kanban/application/kanban.use-case';
 import { BootstrapDetector } from './bootstrap/bootstrap';
 import { NotificationStore } from './notifications/notification-store';
 import { KanbanMcpInjector } from './mcp-server/kanban-mcp-injector';
 import type { KanbanWatcher } from './watch/kanban-watcher';
 import { registerSddIpc } from './ipc/sdd.ipc';
+import { registerVerificationIpc } from './ipc/verification.ipc';
 
 /**
  * Devia-native SDD feature (E-DSK-12).
@@ -38,9 +42,24 @@ export interface SddFeatureBuilt {
   readonly feature: Feature;
   /** Purges a project's SDD cache on trash (consumed by workspace). */
   readonly purger: SddProjectPurger;
+  /** Records a dual-review receipt on a task (S-69), through the use case the UI watches. */
+  readonly reviewReceipts: ReviewReceiptSink;
+  /** Binds the checkpoint feature (S-70): it is told whenever a task becomes done. */
+  readonly bindBoardTransitionSink: (sink: BoardTransitionSink) => void;
   /** Builds the bundled devia-kanban MCP server config for a project, so
    *  the Claude runner can deliver it via `--mcp-config` (T5). */
   readonly kanbanMcpServer: (projectAbs: string) => McpServerConfig;
+  /** S-86: board reads/moves for routines, by workspace-relative project, always fresh from disk. */
+  readonly boardAccess: SddBoardAccess;
+}
+
+export interface SddBoardAccess {
+  /** Active (non archived) specs of a project. */
+  specs(project: string): Array<{ id: string; title: string }>;
+  /** Tasks of one spec in creation order. */
+  specTasks(project: string, specId: string): KanbanTask[];
+  /** Move through the use case so the board UI refreshes. False when the task is unknown. */
+  moveTask(project: string, taskId: string, column: KanbanColumn): boolean;
 }
 
 export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
@@ -50,6 +69,8 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
   const notifications = new NotificationStore(deviaDir);
   const injector = new KanbanMcpInjector(deviaDir);
   const watcherRef: { current: KanbanWatcher | null } = { current: null };
+  const useCaseRef: { current: KanbanUseCase | null } = { current: null };
+  const checkpointSinkRef: { current: BoardTransitionSink | null } = { current: null };
 
   // Remove the per-project board + bootstrap marker so recreating a
   // project at the same path is treated as first contact again. The
@@ -66,6 +87,44 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
     },
   };
 
+  // The agent edits kanban.json from the MCP server process, so drop the cached
+  // copy before every read: a routine decides what to do from what is on disk.
+  const absOf = (project: string): string | null => {
+    try {
+      return resolveInsideWorkspace(deps.config, project).abs;
+    } catch {
+      return null;
+    }
+  };
+  const taskSeq = (t: KanbanTask): number => Number(t.id.replace(/^\D+/, '')) || 0;
+  const boardAccess: SddBoardAccess = {
+    specs: (project) => {
+      const abs = absOf(project);
+      if (!abs) return [];
+      store.invalidate(abs);
+      return store
+        .load(abs)
+        .specs.filter((s) => s.archivedAt === undefined)
+        .map((s) => ({ id: s.id, title: s.title }));
+    },
+    specTasks: (project, specId) => {
+      const abs = absOf(project);
+      if (!abs) return [];
+      store.invalidate(abs);
+      return store
+        .load(abs)
+        .tasks.filter((t) => t.specId === specId)
+        .sort((a, b) => taskSeq(a) - taskSeq(b));
+    },
+    moveTask: (project, taskId, column) => {
+      const abs = absOf(project);
+      const useCase = useCaseRef.current;
+      if (!abs || !useCase) return false;
+      store.invalidate(abs);
+      return useCase.moveTask(abs, taskId, column) !== null;
+    },
+  };
+
   const feature: Feature = {
     id: 'sdd',
     register(ctx: FeatureContext) {
@@ -75,7 +134,10 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
         detector,
         notifications,
         watcherRef,
+        useCaseRef,
+        checkpointSinkRef,
       });
+      registerVerificationIpc(ctx, deps.config);
     },
     onBeforeQuit() {
       watcherRef.current?.unwatch();
@@ -85,7 +147,19 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
   return {
     feature,
     purger,
+    bindBoardTransitionSink: (sink) => {
+      checkpointSinkRef.current = sink;
+    },
+    reviewReceipts: {
+      record: (projectAbs, taskId, receipt) => {
+        const useCase = useCaseRef.current;
+        if (!useCase) return false;
+        store.invalidate(projectAbs);
+        return useCase.recordDualReview(projectAbs, taskId, receipt) !== null;
+      },
+    },
     kanbanMcpServer: (projectAbs: string): McpServerConfig => injector.serverConfig(projectAbs),
+    boardAccess,
   };
 }
 

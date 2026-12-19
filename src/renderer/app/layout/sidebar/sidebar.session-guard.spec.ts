@@ -16,6 +16,7 @@ import { ElectronApiService } from '../../core/services/electron-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DialogService } from '@devia/ui';
 import { KanbanStateService } from '../../features/kanban/services/kanban-state.service';
+import { RoutineRunsService } from '../../features/routines/services/routine-runs.service';
 import type { SessionMeta } from '../../../types/devia';
 
 function makeSession(over: Partial<SessionMeta> = {}): SessionMeta {
@@ -46,6 +47,7 @@ describe('SidebarComponent — session switch/delete guards (S-2 F0.3)', () => {
     canSwitchSession: (id: string) => { ok: true } | { ok: false; reason: 'destination-running' };
   };
   let toast: { show: ReturnType<typeof vi.fn> };
+  let liveRoutineSessions: ReturnType<typeof signal<ReadonlySet<string>>>;
 
   beforeEach(async () => {
     const selectedProject = signal<string | null>('/ws/proj');
@@ -75,6 +77,7 @@ describe('SidebarComponent — session switch/delete guards (S-2 F0.3)', () => {
       },
     };
     toast = { show: vi.fn() };
+    liveRoutineSessions = signal<ReadonlySet<string>>(new Set());
 
     await TestBed.configureTestingModule({
       imports: [SidebarComponent, TranslateModule.forRoot()],
@@ -84,6 +87,7 @@ describe('SidebarComponent — session switch/delete guards (S-2 F0.3)', () => {
         { provide: ToastService, useValue: toast },
         { provide: DialogService, useValue: { confirm: vi.fn() } },
         { provide: KanbanStateService, useValue: {} },
+        { provide: RoutineRunsService, useValue: { liveSessionIds: liveRoutineSessions } },
         { provide: Dialog, useValue: {} },
       ],
     })
@@ -226,3 +230,79 @@ describe('SidebarComponent — session switch/delete guards (S-2 F0.3)', () => {
     });
   });
 });
+
+describe('SidebarComponent — routine sessions (S-86)', () => {
+  // Reuses the harness above through a fresh describe so the guard tests stay untouched.
+  let component: SidebarComponent;
+  let state: { switchSession: ReturnType<typeof vi.fn>; [k: string]: unknown };
+  let toast: { show: ReturnType<typeof vi.fn> };
+  let live: ReturnType<typeof signal<ReadonlySet<string>>>;
+
+  beforeEach(async () => {
+    state = {
+      selectedProject: signal<string | null>('/ws/proj'),
+      focusedSessionKey: signal<string | null>(null),
+      config: signal({ agentId: 'claude' }),
+      effectiveAgentId: signal('claude'),
+      splitActive: signal(false),
+      isSessionMounted: vi.fn(() => false),
+      isSessionFocused: vi.fn(() => false),
+      requestPaneFocus: vi.fn(),
+      requestSessionAdopt: vi.fn(),
+      switchSession: vi.fn(),
+      deleteSession: vi.fn(),
+      isRunning: () => false,
+      canSwitchSession: () => ({ ok: true }),
+    };
+    toast = { show: vi.fn() };
+    live = signal<ReadonlySet<string>>(new Set());
+    await TestBed.configureTestingModule({
+      imports: [SidebarComponent, TranslateModule.forRoot()],
+      providers: [
+        { provide: AppStateService, useValue: state },
+        { provide: ElectronApiService, useValue: {} },
+        { provide: ToastService, useValue: toast },
+        { provide: DialogService, useValue: { confirm: vi.fn() } },
+        { provide: KanbanStateService, useValue: {} },
+        { provide: RoutineRunsService, useValue: { liveSessionIds: live } },
+        { provide: Dialog, useValue: {} },
+      ],
+    })
+      .overrideComponent(SidebarComponent, { set: { template: '', imports: [] } })
+      .compileComponents();
+    component = TestBed.createComponent(SidebarComponent).componentInstance;
+  });
+
+  const routineSession = (over: Partial<SessionMeta> = {}): SessionMeta =>
+    makeSession({ id: 'rs-1', routine: { id: 'r1', name: 'Nightly' }, ...over });
+
+  it('a routine session whose run is still alive cannot be opened: warning toast, no switch, blocked card', () => {
+    live.set(new Set(['rs-1']));
+    const session = routineSession();
+    expect(component.isSessionBlocked(session)).toBe(true);
+    component.openSession(session);
+    expect(state.switchSession).not.toHaveBeenCalled();
+    expect(toast.show).toHaveBeenCalledWith(expect.any(String), { kind: 'warning' });
+  });
+
+  it('once the run ended it opens like any other session', () => {
+    const session = routineSession();
+    expect(component.isSessionBlocked(session)).toBe(false);
+    component.openSession(session);
+    expect(state.switchSession).toHaveBeenCalledWith('/ws/proj', 'rs-1');
+    expect(toast.show).not.toHaveBeenCalled();
+  });
+
+  it('an ordinary session is never treated as a live routine session', () => {
+    live.set(new Set(['sess-1']));
+    expect(component.isRoutineRunning(makeSession())).toBe(false);
+    expect(component.isSessionBlocked(makeSession())).toBe(false);
+  });
+
+  it('the tooltip says why a live routine session cannot be opened, otherwise shows the preview', () => {
+    live.set(new Set(['rs-1']));
+    expect(component.sessionTitle(routineSession())).toBe('routines.session_running');
+    expect(component.sessionTitle(makeSession({ preview: 'hola' }))).toBe('hola');
+  });
+});
+

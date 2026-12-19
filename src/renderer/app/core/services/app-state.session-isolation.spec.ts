@@ -37,6 +37,7 @@ const mockApi: Partial<ElectronApiService> = {
   onTerminalData: noop as never,
   onTerminalExit: noop as never,
   onQuestionAsk: noop as never,
+  onCardAnswered: noop as never,
   onDiffSnapshot: noop as never,
   onAgentsDetected: noop as never,
   onSkillRegistryChanged: noop as never,

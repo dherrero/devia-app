@@ -18,6 +18,8 @@ import { ModalShellComponent, type ModalNavSection } from '../../shared/componen
 import { SkillsInstalledTabComponent } from './components/skills-installed-tab/skills-installed-tab.component';
 import { SkillsInstallFormComponent } from './components/skills-install-form/skills-install-form.component';
 import { SkillsPickStageComponent } from './components/skills-pick-stage/skills-pick-stage.component';
+import { AuditFindingsComponent, type AuditGroup } from '../../shared/components/audit-findings/audit-findings.component';
+import { needsConfirmation } from '../../../../shared/domain/install-audit';
 import type {
   DiscoveredSkill, InstalledSkill, SkillAgent, SkillScope,
 } from '../../../types/devia';
@@ -37,7 +39,7 @@ interface SkillsModalData {
  *              clone. Confirm installs the selected ones; cancel/close
  *              frees the temp dir.
  */
-type InstallStage = 'form' | 'pick';
+type InstallStage = 'form' | 'pick' | 'review';
 
 @Component({
   selector: 'ds-skills-modal',
@@ -46,7 +48,7 @@ type InstallStage = 'form' | 'pick';
   imports: [
     ButtonComponent, SpinnerComponent,
     TranslateModule, ModalShellComponent,
-    SkillsInstalledTabComponent, SkillsInstallFormComponent, SkillsPickStageComponent,
+    SkillsInstalledTabComponent, SkillsInstallFormComponent, SkillsPickStageComponent, AuditFindingsComponent,
   ],
   templateUrl: './skills-modal.component.html',
   styleUrl: './skills-modal.component.scss',
@@ -90,6 +92,17 @@ export class SkillsModalComponent implements OnDestroy {
   // -- Discovery state -------------------------------------------------
   readonly discoveredSkills = signal<DiscoveredSkill[]>([]);
   readonly selectedDiscovered = signal<Set<string>>(new Set<string>());
+
+  /** S-72: what the audit found, shown before anything is installed. */
+  readonly reviewGroups = signal<AuditGroup[]>([]);
+  readonly reviewAcknowledged = signal<ReadonlySet<string>>(new Set<string>());
+  /** True when main refused the install itself (a race with the pre-audit). */
+  readonly reviewBlocked = signal(false);
+  private reviewNames: string[] = [];
+  readonly canConfirmReview = computed(() => {
+    const ack = this.reviewAcknowledged();
+    return !this.installing() && this.reviewGroups().every((g) => needsConfirmation(g.findings).every((f) => ack.has(f.id)));
+  });
   readonly committedSource = signal('');
   private discoveryId: string | null = null;
 
@@ -202,7 +215,7 @@ export class SkillsModalComponent implements OnDestroy {
     } else {
       // User specified a single skill explicitly — install it directly
       // without the picker.
-      await this.runInstall([this.installSkillName().trim()]);
+      await this.startInstall([this.installSkillName().trim()]);
     }
   }
 
@@ -231,7 +244,7 @@ export class SkillsModalComponent implements OnDestroy {
     }
   }
 
-  private async runInstall(skillNames: string[]) {
+  private async runInstall(skillNames: string[], acknowledged?: string[]) {
     this.installing.set(true);
     this.errorMessage.set(null);
     this.log.set([]);
@@ -243,11 +256,13 @@ export class SkillsModalComponent implements OnDestroy {
         agents: this.selectedAgents(),
         scope: this.installScope(),
         ...(this.discoveryId ? { discoveryId: this.discoveryId } : {}),
+        ...(acknowledged !== undefined ? { acknowledged } : {}),
       });
       this.log.set(result.output);
       // The runner releases the temp dir as part of install (success or
       // failure) so we clear our handle either way.
-      this.discoveryId = null;
+      // A refused install keeps the clone on main's side so the confirmation reuses it.
+      if (!result.blocked) this.discoveryId = null;
 
       if (result.ok) {
         // #270: when the installer captured a snapshot we wire it into
@@ -266,6 +281,8 @@ export class SkillsModalComponent implements OnDestroy {
         );
         this.resetInstallForm();
         await this.refresh();
+      } else if (result.blocked && result.findings && result.findings.length > 0) {
+        this.showReview(skillNames, [{ label: skillNames.join(', '), findings: result.findings }], true);
       } else {
         this.errorMessage.set(result.error ?? this.translate.instant('modals.skills.install_error'));
       }
@@ -279,7 +296,51 @@ export class SkillsModalComponent implements OnDestroy {
   installSelected() {
     if (!this.canInstallSelection()) return;
     const names = Array.from(this.selectedDiscovered());
-    void this.runInstall(names);
+    void this.startInstall(names);
+  }
+
+  /**
+   * S-72: with a discovery in hand the skills are audited first; anything the
+   * scanner flags is shown and the install waits for the user. Main audits again
+   * at install time and refuses unacknowledged serious findings on its own.
+   */
+  private async startInstall(names: string[]): Promise<void> {
+    if (this.discoveryId) {
+      this.installing.set(true);
+      this.errorMessage.set(null);
+      try {
+        const audit = await this.api.auditSkills({ discoveryId: this.discoveryId, skills: names });
+        if (audit.ok && audit.skills.some((s) => s.findings.some((f) => f.level !== 'info'))) {
+          this.showReview(names, audit.skills.map((s) => ({ label: s.name, findings: s.findings })), false);
+          return;
+        }
+      } catch {
+        /* the install below audits again in main and decides */
+      } finally {
+        this.installing.set(false);
+      }
+    }
+    await this.runInstall(names);
+  }
+
+  private showReview(names: string[], groups: AuditGroup[], blocked: boolean): void {
+    this.reviewNames = names;
+    this.reviewGroups.set(groups);
+    this.reviewAcknowledged.set(new Set<string>());
+    this.reviewBlocked.set(blocked);
+    this.stage.set('review');
+  }
+
+  confirmReview(): void {
+    if (!this.canConfirmReview()) return;
+    void this.runInstall(this.reviewNames, Array.from(this.reviewAcknowledged()));
+  }
+
+  cancelReview(): void {
+    if (this.installing()) return;
+    this.reviewGroups.set([]);
+    this.reviewAcknowledged.set(new Set<string>());
+    this.stage.set(this.discoveryId ? 'pick' : 'form');
   }
 
   backToForm() {

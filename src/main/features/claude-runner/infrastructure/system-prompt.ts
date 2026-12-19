@@ -24,11 +24,13 @@ export interface SystemPromptOptions {
    */
   advertised?: readonly UiToolName[];
   projectPath?: string;
+  /** A Telegram run: `ask_user` is announced as buttons, never with the desktop mandate (S-76). */
+  remote?: boolean;
 }
 
 export function buildSystemPrompt(tech: ProjectTech, opts: SystemPromptOptions = {}): string {
   const extra = TECH_SYSTEM_PROMPTS[tech] ?? '';
-  const uiToolsLine = buildUiToolsHint(opts.advertised ?? []);
+  const uiToolsLine = buildUiToolsHint(opts.advertised ?? [], { remote: opts.remote === true });
   const base = [
     DEVIA_INTRO,
     ...(uiToolsLine ? [uiToolsLine] : []),

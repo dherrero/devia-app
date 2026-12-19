@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { IPC } from '../../../shared/contracts/ipc-channels';
 import type { Feature, FeatureContext } from '../../shared/feature';
 import { normalizeCrossAgentConfig } from '../../../shared/domain/cross-agent-config';
 import { isRoleSplit, type RoleAgentMap, type WorkerRole, type WorkerRun } from '../../../shared/domain/cross-agent';
-import type { ConfigRepository, ProjectRegistry, StateStore } from '../../shared/ports';
+import type { ConfigRepository, ProjectRegistry, ReviewReceiptSink, StateStore } from '../../shared/ports';
 import type { EffectiveAgentResolver } from '../../shared/effective-agent-resolver';
 import type { RunGateway } from '../../shared/run-gateway';
 import { createRunCompletion } from '../../shared/run-completion';
@@ -11,6 +11,12 @@ import type { WorktreeRef } from '../git/domain/worktree-ref';
 import type { EnsureWorktreeResult } from '../git/infrastructure/cli-git-worktree-manager';
 import { AssignAgentsUseCase } from './application/assign-agents.use-case';
 import { SetRoleAgentsUseCase } from './application/set-role-agents.use-case';
+import { SetDualReviewUseCase } from './application/set-dual-review.use-case';
+import { DEFAULT_DUAL_REVIEW, sanitizeDualReview, type DualReviewMode } from '../../../shared/domain/dual-review';
+import { treeIdentity as defaultTreeIdentity } from '../../shared/tree-identity';
+import { inspectWorktree } from './application/inspect-worktree';
+import { mergeBaseWithDefault } from './application/review-base';
+import { ReviewDualUseCase, type ReviewDualRequest } from './application/review-dual.use-case';
 import { integrateWorker } from './application/integrate-worker';
 import {
   listAvailableAgents,
@@ -38,6 +44,10 @@ export interface CrossAgentBuildDeps {
   ensureWorktree: (ref: WorktreeRef, baseRef: string) => EnsureWorktreeResult;
   /** Absolute checkout of a workspace project, or null when it is outside the workspace. */
   projectDir: (project: string, workspaceRoot: string) => string | null;
+  /** Where `devia_review_dual` records its receipt on the kanban task (S-69). */
+  reviewReceipts: ReviewReceiptSink;
+  /** HEAD or `<HEAD>+<tree>`; injectable for tests. Defaults to the real git identity. */
+  treeIdentity?: (cwd: string) => string | undefined;
 }
 
 export interface CrossAgentBuilt {
@@ -46,6 +56,10 @@ export interface CrossAgentBuilt {
   /** Usable agents as of the last scan: execute() needs a synchronous answer. */
   usableAgentCount: () => number;
   refreshAgents: () => Promise<void>;
+  /** `devia_review_dual`: two independent reviewers; returns the text the controller reads. */
+  reviewDual: (call: ReviewDualRequest) => Promise<string>;
+  /** The project's dual-review mode (default `sensitive`). */
+  dualReviewModeOf: (project: string) => DualReviewMode;
   /** Cancels every worker the controller started; returns how many. */
   cancelWorkers: (parentKey: string) => number;
   registry: WorkerRegistry;
@@ -103,11 +117,57 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
     ensureWorktree: deps.ensureWorktree,
     newId: () => randomUUID(),
     integrate: (input) => integrateWorker({ git: deps.git }, input),
-    inspect: (cwd) => ({
-      head: headOf(cwd),
-      dirty: deps.git.run(cwd, ['status', '--porcelain']).stdout.length > 0,
-    }),
+    inspect: (cwd) => inspectWorktree(deps.git, cwd),
     roleIsSplit: (project, role) => isRoleSplit(deps.registry.find(project)?.roleAgents, role),
+  });
+
+  const reviewDualUseCase = new ReviewDualUseCase({
+    config: cfg,
+    registry,
+    completion: createRunCompletion(deps.gateway),
+    submit: (project, text, opts) => deps.gateway.submit(project, text, opts),
+    stop: deps.stopRun,
+    deviaDir: () => deps.config.deviaDir(),
+    projectDir: (project) => deps.projectDir(project, deps.config.get().workspaceRoot),
+    headOf,
+    ensureWorktree: deps.ensureWorktree,
+    removeWorktree: (ref) => {
+      // Best effort, base checkout first: a failed cleanup must never hide a verdict.
+      deps.git.run(ref.baseProject, ['worktree', 'remove', '--force', ref.worktreeDir]);
+      deps.git.run(ref.baseProject, ['branch', '-D', ref.branch]);
+    },
+    newId: () => randomUUID(),
+    inspect: (cwd) => inspectWorktree(deps.git, cwd),
+    usableAgents: () => listAvailableAgents(deps),
+    settings: (project) => {
+      const record = deps.registry.find(project);
+      const reviewer = record?.roleAgents?.reviewer;
+      return {
+        dualReview: sanitizeDualReview(record?.dualReview),
+        ...(reviewer !== undefined && { roleReviewer: reviewer }),
+      };
+    },
+    identity: deps.treeIdentity ?? defaultTreeIdentity,
+    baseFor: (cwd) => mergeBaseWithDefault(deps.git, cwd),
+    isAncestor: (cwd, ancestor, descendant) => deps.git.run(cwd, ['merge-base', '--is-ancestor', ancestor, descendant]).ok,
+    commitCount: (cwd, base, head) => {
+      const out = deps.git.run(cwd, ['rev-list', '--count', `${base}..${head}`]);
+      const n = Number.parseInt(out.stdout, 10);
+      return out.ok && Number.isFinite(n) ? n : null;
+    },
+    guard: (cwd) => {
+      // HEAD, the working tree and every ref except the throwaway reviewer branches.
+      const head = deps.git.run(cwd, ['rev-parse', 'HEAD']).stdout;
+      const status = deps.git.run(cwd, ['status', '--porcelain']).stdout;
+      const refs = deps.git
+        .run(cwd, ['for-each-ref', '--format=%(refname) %(objectname)'])
+        .stdout.split('\n')
+        .filter((line) => !line.startsWith('refs/heads/devia/session-'))
+        .join('\n');
+      return createHash('sha256').update(`${head}\n${status}\n${refs}`).digest('hex');
+    },
+    sink: deps.reviewReceipts,
+    now: () => new Date().toISOString(),
   });
 
   const assignAgents = new AssignAgentsUseCase({
@@ -129,6 +189,17 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
         typeof parentKey === 'string' ? registry.cancelParent(parentKey) : 0);
       ctx.ipc.handle(IPC.workerList, (_e, parentKey: unknown) =>
         typeof parentKey === 'string' ? registry.list(parentKey) : []);
+      ctx.ipc.handle(IPC.crossAgentDualReviewGet, (_e, project: unknown) =>
+        typeof project === 'string' && project.length > 0
+          ? sanitizeDualReview(deps.registry.find(project)?.dualReview)
+          : { ...DEFAULT_DUAL_REVIEW });
+      ctx.ipc.handle(IPC.crossAgentDualReviewSet, (_e, project: unknown, value: unknown) => {
+        const res = new SetDualReviewUseCase({ agents: deps.agents, projects: deps.registry, state: deps.state }).execute(
+          typeof project === 'string' ? project : '',
+          value as never,
+        );
+        return res.accepted ? { ok: true } : { ok: false, error: res.reason };
+      });
     },
     onBeforeQuit(): void {
       announce = null;
@@ -137,6 +208,8 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
 
   return {
     spawnWorker: async (call) => (await useCase.execute(call)).rendered,
+    reviewDual: async (call) => (await reviewDualUseCase.execute(call)).rendered,
+    dualReviewModeOf: (project) => sanitizeDualReview(deps.registry.find(project)?.dualReview).mode,
     usableAgentCount: () => usable,
     refreshAgents,
     cancelWorkers: (parentKey) => registry.cancelParent(parentKey),

@@ -105,7 +105,16 @@ function normalizeQuestionObject(obj: Record<string, unknown>, index: number): Q
   };
 }
 
-function normalizeQuestionOptions(value: unknown): QuestionOption[] | undefined {
+function normalizeQuestionOptions(raw: unknown): QuestionOption[] | undefined {
+  // Models that stringify `questions` stringify `options` too (S-66).
+  let value = raw;
+  for (let depth = 0; depth < 2 && typeof value === 'string'; depth += 1) {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
   if (!Array.isArray(value) || value.length === 0) return undefined;
   const options: QuestionOption[] = [];
   for (const entry of value) {

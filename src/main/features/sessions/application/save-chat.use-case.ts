@@ -66,6 +66,7 @@ export class SaveChatUseCase {
       // checkout by definition) but a previously persisted one must survive.
       ...(existing?.workdir !== undefined && { workdir: existing.workdir }),
       ...(existing?.worktreeBranch !== undefined && { worktreeBranch: existing.worktreeBranch }),
+      ...(existing?.routine !== undefined && { routine: existing.routine }),
       ...resolveRunMode(runMode, existing),
       ...this.preferredAgent(projectPath, record.activeSessionId, existing),
     });
@@ -115,6 +116,8 @@ export class SaveChatUseCase {
       ...resolveIdentity(messages, existing),
       ...(resolvedWorkdir !== undefined && { workdir: resolvedWorkdir }),
       ...(resolvedBranch !== undefined && { worktreeBranch: resolvedBranch }),
+      // S-86: the routine marker is written when the run starts; a save from the renderer never erases it.
+      ...(existing?.routine !== undefined && { routine: existing.routine }),
       ...resolveRunMode(runMode, existing),
       ...this.preferredAgent(baseProject, sessionId, existing),
     });

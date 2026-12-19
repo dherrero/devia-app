@@ -1,5 +1,7 @@
 import type { DetectedAgentView } from '../../../../../../types/devia';
 import { normalizeCrossAgentConfig, type CrossAgentConfig } from '../../../../../../../shared/domain/cross-agent-config';
+import { normalizeCheckpointSettings, type CheckpointSettings } from '../../../../../../../shared/domain/checkpoint';
+import { normalizeGuardSettings, type GuardAction, type GuardSettings } from '../../../../../../../shared/domain/guards';
 
 export interface AgentPanelState {
   expandedAgentId: string | null;
@@ -71,6 +73,50 @@ export function patchCrossAgent(current: CrossAgentConfig, patch: CrossAgentPatc
     if (Number.isFinite(n) && Math.floor(n) >= 1) next[key] = n;
   }
   return normalizeCrossAgentConfig(next);
+}
+
+export interface CheckpointPatch {
+  enabled?: boolean;
+  thresholdPercent?: number | string;
+}
+
+/**
+ * Apply one edit of the checkpoint block (S-70). A value that is not a number (a
+ * half-typed field) keeps the current one instead of resetting to the default;
+ * a number is rounded and clamped by the shared normalizer.
+ */
+export function patchCheckpoint(current: CheckpointSettings, patch: CheckpointPatch): CheckpointSettings {
+  const next: Record<string, unknown> = { ...current };
+  if (typeof patch.enabled === 'boolean') next['enabled'] = patch.enabled;
+  if ('thresholdPercent' in patch) {
+    const raw = patch.thresholdPercent;
+    const n = typeof raw === 'string' && raw.trim() === '' ? Number.NaN : Number(raw);
+    if (Number.isFinite(n)) next['thresholdPercent'] = n;
+  }
+  return normalizeCheckpointSettings(next);
+}
+
+export interface GuardsPatch {
+  enabled?: boolean;
+  rule?: { id: string; enabled?: boolean; action?: GuardAction };
+}
+
+/**
+ * Apply one edit of the guards block (S-71): the master switch or one rule.
+ * An unknown rule id or an action that is not warn|stop is ignored.
+ */
+export function patchGuards(current: GuardSettings, patch: GuardsPatch): GuardSettings {
+  const next: GuardSettings = { enabled: current.enabled, rules: { ...current.rules } };
+  if (typeof patch.enabled === 'boolean') next.enabled = patch.enabled;
+  const r = patch.rule;
+  const existing = r ? next.rules[r.id] : undefined;
+  if (r && existing) {
+    next.rules[r.id] = {
+      enabled: typeof r.enabled === 'boolean' ? r.enabled : existing.enabled,
+      action: r.action === 'warn' || r.action === 'stop' ? r.action : existing.action,
+    };
+  }
+  return normalizeGuardSettings(next);
 }
 
 /** What the "Test" button found: the binary runs (`--version`) is NOT the same as "ready to use" (T-690). */

@@ -35,7 +35,7 @@ export interface UiToolDeps {
   uiDir: string;
   timeoutMs: number;
   /**
-   * Timeout of tools the main process serves itself (`spawn_agent`): they wait
+   * Timeout of tools the main process serves itself (`spawn_agent`, `review_dual`): they wait
    * for a worker, not for a person, so the 5-minute card timeout does not fit.
    */
   serverHandledTimeoutMs?: number;
@@ -61,6 +61,9 @@ export const UI_TIMEOUT_RESULT = (publicName: string): string =>
   publicName === 'devia_spawn_agent'
     ? 'The worker did not report before the timeout. ' +
       'Do not call devia_spawn_agent again for this task right away: read the task and the git log to see what it left, then decide.'
+    : publicName === 'devia_review_dual'
+    ? 'The reviewers did not report before the timeout, so this work is NOT reviewed. ' +
+      'Do not treat it as approved and do not call devia_review_dual again right away: tell the user and ask how to proceed.'
     : `No answer was received from the user before the timeout. ` +
   `Do not call ${publicName} again for this decision. ` +
   `Either proceed with the most reasonable default and state the assumption you made, ` +

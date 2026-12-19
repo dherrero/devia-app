@@ -35,6 +35,25 @@
         <div class="body-text">{{ t.body || 'Sin descripción.' }}</div>
       </section>
 
+      @if (t.reviewReceipt; as rr) {
+        <section>
+          <div class="section-lbl">{{ 'sdd.dual_review_title' | translate }}</div>
+          <div class="body-text"><ds-ticket-review-receipt [receipt]="rr" /></div>
+        </section>
+      }
+
+      @if (t.verification; as v) {
+        <section>
+          <div class="section-lbl">{{ 'sdd.verification_title' | translate }} · {{ v.commit.slice(0, 8) }}</div>
+          <div class="body-text">
+            @for (r of v.results; track r.id) {
+              <div><code>{{ r.id }}</code> · {{ r.timedOut ? ('sdd.verification_timeout' | translate) : ('sdd.verification_exit' | translate) + ' ' + (r.exitCode ?? '—') }} · {{ r.outputDigest.slice(0, 12) }}</div>
+              @if (r.tail) { <pre class="receipt-tail">{{ r.tail }}</pre> }
+            }
+          </div>
+        </section>
+      }
+
       @if (hasThread(t)) {
         <ds-ticket-thread [task]="t" />
       }

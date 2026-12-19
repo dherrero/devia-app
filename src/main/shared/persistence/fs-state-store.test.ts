@@ -134,3 +134,55 @@ describe('FsStateStore — roleAgents (S-56)', () => {
     expect(registry.getOrCreate('proj-a').roleAgents).toEqual({ implementer: 'pi' });
   });
 });
+
+describe('FsStateStore — dualReview (S-69)', () => {
+  let dir: string;
+
+  const build = (registry: InMemoryProjectRegistry) =>
+    new FsStateStore({
+      config: { deviaDir: () => dir, get: () => ({ workspaceRoot: dir }) } as never,
+      registry,
+      pinned: { list: () => [], set: () => undefined } as never,
+      sessions: { isValidSessionId: () => false } as never,
+    });
+  const stateFile = () => path.join(dir, 'state.json');
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-state-dr-'));
+    fs.mkdirSync(path.join(dir, 'proj-a'));
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('writes the setting and restores it after a reload', () => {
+    const first = new InMemoryProjectRegistry();
+    first.getOrCreate('proj-a').dualReview = { mode: 'always', reviewers: ['codex', 'gemini'] };
+    build(first).save();
+    expect(JSON.parse(fs.readFileSync(stateFile(), 'utf8')).projects['proj-a'].dualReview).toEqual({
+      mode: 'always',
+      reviewers: ['codex', 'gemini'],
+    });
+    const second = new InMemoryProjectRegistry();
+    build(second).load();
+    expect(second.getOrCreate('proj-a').dualReview).toEqual({ mode: 'always', reviewers: ['codex', 'gemini'] });
+  });
+
+  it('omits the key when the project is on the default', () => {
+    const registry = new InMemoryProjectRegistry();
+    registry.getOrCreate('proj-a').dualReview = { mode: 'sensitive' };
+    registry.getOrCreate('proj-b');
+    build(registry).save();
+    const projects = JSON.parse(fs.readFileSync(stateFile(), 'utf8')).projects;
+    expect('dualReview' in projects['proj-a']).toBe(false);
+    expect('dualReview' in projects['proj-b']).toBe(false);
+  });
+
+  it('falls back to the default for a hand-edited garbage value', () => {
+    fs.writeFileSync(
+      stateFile(),
+      JSON.stringify({ pinnedProjects: [], projects: { 'proj-a': { newSession: false, activeSessionId: null, dualReview: { mode: 'sometimes' } } } }),
+    );
+    const registry = new InMemoryProjectRegistry();
+    build(registry).load();
+    expect(registry.getOrCreate('proj-a').dualReview).toEqual({ mode: 'sensitive' });
+  });
+});

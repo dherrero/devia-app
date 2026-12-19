@@ -110,5 +110,8 @@
   margin-top: 0.25rem;
   max-height: 20rem;
   overflow-y: auto;
-  white-space: pre-wrap;
 }
+.ds-qa-card__context-body--plain { white-space: pre-wrap; }
+.ds-qa-card__context-body ::ng-deep > :first-child { margin-top: 0; }
+.ds-qa-card__context-body ::ng-deep > :last-child { margin-bottom: 0; }
+.ds-qa-card__context-body ::ng-deep pre { overflow-x: auto; }

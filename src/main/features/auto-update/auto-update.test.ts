@@ -102,6 +102,24 @@ describe('auto-update feature', () => {
     expect(updater.quitAndInstall).toHaveBeenCalledTimes(1);
   });
 
+  it('check IPC reports packaged:true and runs the updater when packaged', async () => {
+    const { updater } = makeUpdater();
+    const { ctx, handlers } = makeCtx();
+    buildAutoUpdateFeature({ updater, isPackaged: true }).register(ctx);
+
+    await expect(handlers.get('update:check')!()).resolves.toEqual({ packaged: true });
+    expect(updater.checkForUpdates).toHaveBeenCalledTimes(1);
+  });
+
+  it('check IPC reports packaged:false and never runs the updater in dev', async () => {
+    const { updater } = makeUpdater();
+    const { ctx, handlers } = makeCtx();
+    buildAutoUpdateFeature({ updater, isPackaged: false }).register(ctx);
+
+    await expect(handlers.get('update:check')!()).resolves.toEqual({ packaged: false });
+    expect(updater.checkForUpdates).not.toHaveBeenCalled();
+  });
+
   it('clears timers on quit', () => {
     const { updater } = makeUpdater();
     const { ctx } = makeCtx();

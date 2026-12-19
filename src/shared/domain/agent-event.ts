@@ -41,8 +41,9 @@ export type ErrorClassification =
  *   user             — the user clicked Stop / Cancel.
  *   idle             — the launcher's 5-minute inactivity watchdog fired.
  *   question_timeout — an AskUserQuestion went unanswered past its timeout.
+ *   guard            — a guard rule configured to stop matched a tool call (S-71).
  */
-export type CancelReason = 'user' | 'idle' | 'question_timeout';
+export type CancelReason = 'user' | 'idle' | 'question_timeout' | 'guard';
 
 /** Lifecycle of a sub-agent the agent delegated to (Claude `Agent`/`Task` tool). */
 export type SubagentStatus = 'running' | 'completed' | 'failed' | 'stopped';

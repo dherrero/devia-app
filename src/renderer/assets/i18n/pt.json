@@ -72,6 +72,7 @@
     "zoom_out": "Diminuir zoom",
     "zoom_reset": "Repor zoom",
     "zoom_in": "Aumentar zoom",
+    "check_updates": "Procurar atualizações…",
     "settings": "Definições"
   },
   "mode": {
@@ -132,7 +133,8 @@
     "outbox": {
       "for_telegram": "Para o Telegram",
       "for_telegram_hint": "O Devia envia-o para o chat do Telegram ao terminar a resposta"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Tentar de novo",
@@ -165,7 +167,20 @@
     "context": "Details",
     "answered": "Pergunta respondida",
     "freeform": "Escrever resposta",
+    "default_approve": "Aprovar",
+    "default_keep_planning": "Continuar planejando",
     "unrecorded": "Resposta não registrada"
+  },
+  "orphan_card": {
+    "notice": "O turno foi interrompido. Responda quando quiser para continuar a sessão.",
+    "dismiss": "Descartar",
+    "no_resume_warning": "Esta sessão não pode ser retomada, por isso a sua resposta iniciará uma nova conversa sem o contexto anterior.",
+    "confirm_reask": "O agente voltará a pedir esta ação num novo turno.",
+    "confirm_yes": "Sim, avançar",
+    "confirm_no": "Não, cancelar",
+    "plan_hint": "Mude para o modo aplicar antes de aprovar para que o agente possa fazer alterações.",
+    "reply_prefix": "A minha resposta à sua pergunta",
+    "busy": "O agente está a trabalhar neste momento. Responda quando terminar."
   },
   "tool_summary": {
     "reading": "a ler…",
@@ -674,6 +689,8 @@
       "approve_ask": "Aceitar e perguntar",
       "approve_yolo": "Aceitar sem perguntar",
       "approve_yolo_hint": "Executa o plano em modo yolo: o agente não pedirá permissões",
+      "fresh_session": "Executar numa sessão nova",
+      "fresh_session_hint": "O contexto está pesado. O plano segue completo na primeira mensagem, por isso nada se perde.",
       "cancel": "Cancelar",
       "comment_aria": "Comentário para continuar a planear (opcional)",
       "comment_placeholder": "O que falta, o que mudar ou o que acrescentar (opcional)",
@@ -963,5 +980,130 @@
       "hub": "Nó central",
       "exported": "Exportado"
     }
+  },
+  "file_editor": {
+    "empty": "Abra um arquivo da árvore de arquivos para editá-lo.",
+    "save": "Salvar",
+    "close": "Fechar arquivo",
+    "unsaved": "Alterações não salvas",
+    "confirm_close": "\"{{name}}\" tem alterações não salvas. Fechar e descartá-las?",
+    "conflict_text": "Este arquivo mudou no disco desde que você o abriu.",
+    "reload": "Recarregar do disco",
+    "keep_mine": "Manter minha versão",
+    "save_error_not_found": "O arquivo não existe mais no disco. Ele não foi recriado.",
+    "save_error_outside": "Este arquivo está fora do projeto e não pode ser salvo.",
+    "save_error_too_large": "O arquivo tem mais de 1 MB e não pode ser salvo.",
+    "save_error_error": "Não foi possível salvar o arquivo.",
+    "open_error_binary": "Arquivos binários não podem ser abertos no editor.",
+    "open_error_too_large": "Arquivos com mais de 1 MB não podem ser abertos no editor.",
+    "open_error_not_found": "O arquivo não existe mais.",
+    "open_error_outside": "Este arquivo está fora do projeto.",
+    "open_error_error": "Não foi possível abrir o arquivo."
+  },
+  "update_dialog": {
+    "title": "Procurar atualizações",
+    "checking": "A procurar atualizações…",
+    "up_to_date": "Tem a versão mais recente.",
+    "downloading": "A transferir a versão {{version}}…",
+    "available": "Existe uma nova versão {{version}}. Atualizar e reiniciar agora?",
+    "error": "Não foi possível procurar atualizações.",
+    "dev": "Indisponível em desenvolvimento.",
+    "cancel": "Cancelar",
+    "accept": "OK",
+    "ok": "OK"
+  },
+  "routines": {
+    "title": "Rotinas",
+    "back": "Voltar ao chat",
+    "new": "Nova rotina",
+    "empty": "Ainda não há rotinas. Crie uma para o Devia executar trabalho de IA com um horário.",
+    "next_run": "Próxima execução",
+    "paused": "Em pausa",
+    "enabled": "Ativa",
+    "action": "Ação",
+    "run_now": "Executar agora",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "history": "Histórico",
+    "no_runs": "Esta rotina ainda não foi executada.",
+    "turns": "turnos",
+    "select_hint": "Selecione uma rotina ou crie uma nova.",
+    "run_refused": {
+      "busy": "Esta rotina já está em execução.",
+      "not_found": "A rotina não existe mais.",
+      "disabled": "Esta rotina está em pausa. Ative-a primeiro."
+    },
+    "status": {
+      "running": "Em execução",
+      "waiting": "Aguardando você",
+      "completed": "Concluída",
+      "incomplete": "Incompleta",
+      "failed": "Falhou",
+      "skipped": "Ignorada",
+      "interrupted": "Interrompida"
+    },
+    "trigger": {
+      "schedule": "Agendada",
+      "catchup": "Recuperada ao abrir",
+      "manual": "Manual"
+    },
+    "day": {
+      "0": "Dom",
+      "1": "Seg",
+      "2": "Ter",
+      "3": "Qua",
+      "4": "Qui",
+      "5": "Sex",
+      "6": "Sáb"
+    },
+    "schedule": {
+      "once": "Uma vez",
+      "daily": "Todos os dias",
+      "weekly": "Semanal",
+      "interval": "A cada N horas",
+      "cron": "Expressão cron"
+    },
+    "summary": {
+      "once": "Uma vez em {{at}}",
+      "daily": "Todos os dias às {{time}}",
+      "weekly": "{{days}} às {{time}}",
+      "interval": "A cada {{hours}} h"
+    },
+    "form": {
+      "name": "Nome",
+      "action": "Ação",
+      "action_prompt": "Prompt livre",
+      "action_kanban": "Ciclo de um spec do kanban",
+      "prompt_placeholder": "O que o agente deve fazer?",
+      "spec_pick": "Escolha um spec",
+      "kanban_hint": "Precisa de um spec com a primeira tarefa em A fazer e o resto no Backlog. Ao terminar, uma rotina recorrente devolve as tarefas concluídas ao Backlog e deixa a primeira em A fazer.",
+      "schedule": "Horário",
+      "invalid_schedule": "Horário inválido",
+      "next_runs": "Próximas execuções",
+      "every": "A cada",
+      "hours": "horas",
+      "agent": "Agente",
+      "agent_default": "Agente padrão",
+      "enabled": "Ativa",
+      "yolo_warning": "Ela será executada no modo YOLO sem ninguém por perto: o agente pode editar arquivos e executar comandos sem perguntar. Só roda enquanto o Devia estiver aberto.",
+      "yolo_ack": "Entendo que ela roda sem supervisão no modo YOLO",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "isolate": "Executar no seu próprio worktree do git",
+      "isolate_hint": "Recomendado para rotinas que alteram código, para não colidirem com você nem com outras rotinas. Desmarque nas que só leem ou revisam (por exemplo, PRs).",
+      "open_pr": "Abrir um PR ao finalizar e limpar o worktree",
+      "open_pr_hint": "Feito em código: commit, push e gh pr create, e depois o worktree é removido. Se um hook do git rejeitar o commit, a sessão da rotina é instruída automaticamente a revisar o que falhou (até duas vezes). Requer o CLI gh com login feito e um origin do GitHub. Se algo falhar, o worktree e sua branch são mantidos."
+    },
+    "no_project": "Selecione um projeto para ver e criar suas rotinas.",
+    "empty_title": "Este projeto não tem rotinas",
+    "empty_cta": "Criar a primeira rotina",
+    "badge_tooltip": "{{count}} rotina(s) ativa(s)",
+    "toast_started": "Executando a rotina {{routine}}, agendada para o projeto {{project}}",
+    "session_badge": "Sessão da rotina {{name}}",
+    "session_running": "Esta rotina ainda está em execução",
+    "isolate_chip": "worktree",
+    "run_branch": "Branch",
+    "run_pr": "Pull request",
+    "pr_chip": "abre PR"
   }
 }

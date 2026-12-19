@@ -127,6 +127,8 @@ export const IPC = {
   workerCancel:    'worker:cancel',
   workerCancelAll: 'worker:cancel-all',
   workerList:      'worker:list',
+  crossAgentDualReviewGet: 'cross-agent:dual-review:get',
+  crossAgentDualReviewSet: 'cross-agent:dual-review:set',
 
   // Integrated terminal (one PTY per project)
   terminalStart:   'terminal:start',
@@ -142,9 +144,14 @@ export const IPC = {
   skillsRemove:    'skills:remove',
   skillsDiscover:        'skills:discover',
   skillsCancelDiscovery: 'skills:cancel-discovery',
+  skillsAudit:           'skills:audit',
 
   // Project tree (file explorer with git status overlay)
   projectTreeList: 'projectTree:list',
+
+  // File editor (read/write of a single project file)
+  fileRead:  'file:read',
+  fileWrite: 'file:write',
 
   // Instruction queue (AionUi-style per-project parking lot)
   queueList:       'queue:list',
@@ -161,6 +168,10 @@ export const IPC = {
   // AskUserQuestion — multi-turn stdin protocol (TS-CLI-05)
   questionAsk:     'question:ask',
   questionAnswer:  'question:answer',
+  // S-77: a card shown on the desktop AND in the chat was answered from the chat.
+  cardAnswered:    'card:answered',
+  // S-81: an orphaned card (its run ended) was answered on the desktop; the chat closes its copy.
+  cardOrphanAnswered: 'card:orphan-answered',
 
   // devia-ui interface tools (S-25). One generic pair for every tool; the
   // question card keeps its own channels above for back-compat.
@@ -210,6 +221,7 @@ export const IPC = {
   mcpRemove:             'mcp:remove',
   mcpSync:               'mcp:sync',
   mcpProbe:              'mcp:probe',
+  mcpAudit:              'mcp:audit',
   mcpGet:                'mcp:get',
   mcpSetExposure:        'mcp:set-exposure',
   mcpListChanged:        'mcp:list-changed',
@@ -244,6 +256,17 @@ export const IPC = {
   kanbanMarkRead:        'kanban:mark-read',
   kanbanChanged:         'kanban:changed',
   kanbanAgentWake:       'kanban:agent-wake',
+  // Routines (S-86).
+  routinesList:          'routines:list',
+  routinesSave:          'routines:save',
+  routinesDelete:        'routines:delete',
+  routinesSetEnabled:    'routines:set-enabled',
+  routinesRunNow:        'routines:run-now',
+  routinesRuns:          'routines:runs',
+  routinesChanged:       'routines:changed',
+  routinesActiveRuns:    'routines:active-runs',
+  routinesRunStarted:    'routines:run-started',
+  routinesRunEnded:      'routines:run-ended',
   // Notification center (T7).
   sddNotificationsGet:   'sdd:notifications:get',
   sddNotificationsClear: 'sdd:notifications:clear',
@@ -254,6 +277,13 @@ export const IPC = {
   // Starter kits (S-39): bundled methodology (Devia Method) status + switches.
   starterKitsStatus:     'starter-kits:status',
   starterKitsSet:        'starter-kits:set',
+
+  // Checkpoint suggestions (S-70): the plan card asks whether to offer a fresh session.
+  checkpointDecide:      'checkpoint:decide',
+
+  // Verification commands per project (S-68).
+  verificationGet:       'verification:get',
+  verificationSet:       'verification:set',
 
   // Devia internal memory + engram integration (S-1). Detect/import the
   // external engram store; search/list Devia's own memory.
@@ -266,6 +296,10 @@ export const IPC = {
   memorySetPinned:       'memory:set-pinned',
   memoryForget:          'memory:forget',
   memoryClear:           'memory:clear',
+  memoryPendingList:     'memory:pending-list',
+  memoryPendingApprove:  'memory:pending-approve',
+  memoryPendingReject:   'memory:pending-reject',
+  memorySessionReview:   'memory:session-review',
 
   // Code graph (S-44). `progress` and `statusChanged` are events main→renderer;
   // `update` runs an incremental sync and falls back to a full index.
@@ -305,6 +339,11 @@ export const IPC = {
   updateCheck:   'update:check',
   updateInstall: 'update:install',
   updateStatus:  'update:status',
+
+  // Claude login renewal (S-80): one `claude auth login` at a time, URL out, pasted code back.
+  claudeLoginStart:  'claude-login:start',
+  claudeLoginSubmit: 'claude-login:submit',
+  claudeLoginCancel: 'claude-login:cancel',
 } as const;
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];

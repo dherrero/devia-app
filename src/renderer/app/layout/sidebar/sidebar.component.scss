@@ -588,6 +588,9 @@
     color: var(--dv-muted);
   }
 
+  // S-86: the routines icon sits at the far right; leave room for the hover delete button.
+  .footer.has-routine { padding-right: 1.75rem; }
+
   // S-2 F5.3: this session is currently open in a split pane.
   .pane-badge {
     display: inline-flex;

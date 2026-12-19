@@ -72,6 +72,7 @@
     "zoom_out": "Zoom verringern",
     "zoom_reset": "Zoom zurücksetzen",
     "zoom_in": "Zoom erhöhen",
+    "check_updates": "Nach Updates suchen…",
     "settings": "Einstellungen"
   },
   "mode": {
@@ -132,7 +133,8 @@
     "outbox": {
       "for_telegram": "Für Telegram",
       "for_telegram_hint": "Devia sendet es nach Abschluss der Antwort an den Telegram-Chat"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Erneut versuchen",
@@ -165,7 +167,20 @@
     "context": "Details",
     "answered": "Frage beantwortet",
     "freeform": "Eigene Antwort schreiben",
+    "default_approve": "Genehmigen",
+    "default_keep_planning": "Weiter planen",
     "unrecorded": "Antwort nicht gespeichert"
+  },
+  "orphan_card": {
+    "notice": "Der Durchgang wurde unterbrochen. Antworte, wann du willst, um die Sitzung fortzusetzen.",
+    "dismiss": "Verwerfen",
+    "no_resume_warning": "Diese Sitzung kann nicht fortgesetzt werden. Deine Antwort startet eine neue Unterhaltung ohne den bisherigen Kontext.",
+    "confirm_reask": "Der Agent fragt diese Aktion in einem neuen Durchgang erneut an.",
+    "confirm_yes": "Ja, los",
+    "confirm_no": "Nein, abbrechen",
+    "plan_hint": "Wechsle vor dem Genehmigen in den Anwendungsmodus, damit der Agent Änderungen vornehmen kann.",
+    "reply_prefix": "Meine Antwort auf deine Frage",
+    "busy": "Der Agent arbeitet gerade. Antworte, wenn er fertig ist."
   },
   "tool_summary": {
     "reading": "lese…",
@@ -678,6 +693,8 @@
       "approve_ask": "Annehmen und nachfragen",
       "approve_yolo": "Annehmen ohne Nachfrage",
       "approve_yolo_hint": "Führt den Plan im Yolo-Modus aus: Der Agent fragt nicht nach Berechtigungen",
+      "fresh_session": "In einer neuen Sitzung ausführen",
+      "fresh_session_hint": "Der Kontext ist stark gefüllt. Der Plan wird vollständig in der ersten Nachricht übergeben, es geht nichts verloren.",
       "cancel": "Abbrechen",
       "comment_aria": "Kommentar zum Weiterplanen (optional)",
       "comment_placeholder": "Was fehlt, was zu ändern ist oder was ergänzt werden soll (optional)",
@@ -967,5 +984,130 @@
       "hub": "Zentraler Knoten",
       "exported": "Exportiert"
     }
+  },
+  "file_editor": {
+    "empty": "Öffne eine Datei aus dem Dateibaum, um sie zu bearbeiten.",
+    "save": "Speichern",
+    "close": "Datei schließen",
+    "unsaved": "Ungespeicherte Änderungen",
+    "confirm_close": "\"{{name}}\" hat ungespeicherte Änderungen. Schließen und verwerfen?",
+    "conflict_text": "Diese Datei hat sich auf der Festplatte geändert, seit du sie geöffnet hast.",
+    "reload": "Von der Festplatte neu laden",
+    "keep_mine": "Meine Version behalten",
+    "save_error_not_found": "Die Datei existiert auf der Festplatte nicht mehr. Sie wurde nicht neu erstellt.",
+    "save_error_outside": "Diese Datei liegt außerhalb des Projekts und kann nicht gespeichert werden.",
+    "save_error_too_large": "Die Datei ist größer als 1 MB und kann nicht gespeichert werden.",
+    "save_error_error": "Die Datei konnte nicht gespeichert werden.",
+    "open_error_binary": "Binärdateien können im Editor nicht geöffnet werden.",
+    "open_error_too_large": "Dateien über 1 MB können im Editor nicht geöffnet werden.",
+    "open_error_not_found": "Die Datei existiert nicht mehr.",
+    "open_error_outside": "Diese Datei liegt außerhalb des Projekts.",
+    "open_error_error": "Die Datei konnte nicht geöffnet werden."
+  },
+  "update_dialog": {
+    "title": "Nach Updates suchen",
+    "checking": "Suche nach Updates…",
+    "up_to_date": "Sie haben die neueste Version.",
+    "downloading": "Version {{version}} wird heruntergeladen…",
+    "available": "Eine neue Version {{version}} ist verfügbar. Jetzt aktualisieren und neu starten?",
+    "error": "Die Suche nach Updates ist fehlgeschlagen.",
+    "dev": "In der Entwicklung nicht verfügbar.",
+    "cancel": "Abbrechen",
+    "accept": "OK",
+    "ok": "OK"
+  },
+  "routines": {
+    "title": "Routinen",
+    "back": "Zurück zum Chat",
+    "new": "Neue Routine",
+    "empty": "Noch keine Routinen. Lege eine an, damit Devia KI-Arbeit nach Zeitplan startet.",
+    "next_run": "Nächster Lauf",
+    "paused": "Pausiert",
+    "enabled": "Aktiv",
+    "action": "Aktion",
+    "run_now": "Jetzt ausführen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "history": "Verlauf",
+    "no_runs": "Diese Routine ist noch nicht gelaufen.",
+    "turns": "Züge",
+    "select_hint": "Wähle eine Routine oder lege eine neue an.",
+    "run_refused": {
+      "busy": "Diese Routine läuft bereits.",
+      "not_found": "Die Routine existiert nicht mehr.",
+      "disabled": "Diese Routine ist pausiert. Aktiviere sie zuerst."
+    },
+    "status": {
+      "running": "Läuft",
+      "waiting": "Wartet auf dich",
+      "completed": "Abgeschlossen",
+      "incomplete": "Unvollständig",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Übersprungen",
+      "interrupted": "Unterbrochen"
+    },
+    "trigger": {
+      "schedule": "Zeitplan",
+      "catchup": "Beim Start nachgeholt",
+      "manual": "Manuell"
+    },
+    "day": {
+      "0": "So",
+      "1": "Mo",
+      "2": "Di",
+      "3": "Mi",
+      "4": "Do",
+      "5": "Fr",
+      "6": "Sa"
+    },
+    "schedule": {
+      "once": "Einmalig",
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
+      "interval": "Alle N Stunden",
+      "cron": "Cron-Ausdruck"
+    },
+    "summary": {
+      "once": "Einmalig am {{at}}",
+      "daily": "Täglich um {{time}}",
+      "weekly": "{{days}} um {{time}}",
+      "interval": "Alle {{hours}} Std."
+    },
+    "form": {
+      "name": "Name",
+      "action": "Aktion",
+      "action_prompt": "Freier Prompt",
+      "action_kanban": "Kanban-Spec-Zyklus",
+      "prompt_placeholder": "Was soll der Agent tun?",
+      "spec_pick": "Spec wählen",
+      "kanban_hint": "Braucht einen Spec, dessen erste Aufgabe in To do liegt und der Rest im Backlog. Nach dem Lauf schiebt eine wiederkehrende Routine erledigte Aufgaben zurück ins Backlog und die erste nach To do.",
+      "schedule": "Zeitplan",
+      "invalid_schedule": "Ungültiger Zeitplan",
+      "next_runs": "Nächste Läufe",
+      "every": "Alle",
+      "hours": "Stunden",
+      "agent": "Agent",
+      "agent_default": "Standard-Agent",
+      "enabled": "Aktiv",
+      "yolo_warning": "Sie läuft im YOLO-Modus ohne Aufsicht: Der Agent kann Dateien ändern und Befehle ausführen, ohne zu fragen. Läuft nur, solange Devia geöffnet ist.",
+      "yolo_ack": "Ich verstehe, dass sie unbeaufsichtigt im YOLO-Modus läuft",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "isolate": "In einem eigenen Git-Worktree ausführen",
+      "isolate_hint": "Empfohlen für Routinen, die Code ändern, damit sie nicht mit dir oder anderen Routinen kollidieren. Deaktiviere es für Routinen, die nur lesen oder prüfen (z. B. PRs).",
+      "open_pr": "Beim Abschluss einen PR öffnen und das Worktree aufräumen",
+      "open_pr_hint": "Wird im Code erledigt: Commit, Push und gh pr create, danach wird das Worktree entfernt. Lehnt ein Git-Hook den Commit ab, wird die Sitzung der Routine automatisch gebeten zu prüfen, was fehlgeschlagen ist (bis zu zweimal). Benötigt die angemeldete gh-CLI und ein GitHub-Origin. Schlägt etwas fehl, bleiben Worktree und Branch erhalten."
+    },
+    "no_project": "Wähle ein Projekt, um seine Routinen zu sehen und anzulegen.",
+    "empty_title": "Keine Routinen in diesem Projekt",
+    "empty_cta": "Erste Routine anlegen",
+    "badge_tooltip": "{{count}} aktive Routine(n)",
+    "toast_started": "Routine {{routine}} läuft, geplant für das Projekt {{project}}",
+    "session_badge": "Sitzung der Routine {{name}}",
+    "session_running": "Diese Routine läuft noch",
+    "isolate_chip": "Worktree",
+    "run_branch": "Branch",
+    "run_pr": "Pull Request",
+    "pr_chip": "öffnet PR"
   }
 }

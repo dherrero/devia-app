@@ -21,6 +21,28 @@ const COLOR: QuestionPrompt = {
 // S-24: the `devia_ask_user` input schema was defined to match what this
 // normaliser already accepted, so the renderer needed no changes. This pins
 // that contract — if the tool schema drifts, the question card breaks silently.
+describe('normalizeAskUserQuestionInput — options sent as a JSON string', () => {
+  it('decodes options that arrive as a JSON-encoded string (S-66)', () => {
+    const normalized = normalizeAskUserQuestionInput({
+      questions: [{ question: '¿Apruebas?', options: '[{"label":"Aprobar"},{"label":"Seguir planeando"}]' }],
+    });
+    expect(normalized.questions[0]?.options).toEqual([{ label: 'Aprobar' }, { label: 'Seguir planeando' }]);
+  });
+
+  it('decodes options encoded twice', () => {
+    const inner = JSON.stringify(['Sí', 'No']);
+    const normalized = normalizeAskUserQuestionInput({
+      questions: [{ question: '¿Apruebas?', options: JSON.stringify(inner) }],
+    });
+    expect(normalized.questions[0]?.options).toEqual([{ label: 'Sí' }, { label: 'No' }]);
+  });
+
+  it('leaves options undefined when the string is not decodable', () => {
+    const normalized = normalizeAskUserQuestionInput({ questions: [{ question: '¿Apruebas?', options: 'no json' }] });
+    expect(normalized.questions[0]?.options).toBeUndefined();
+  });
+});
+
 describe('normalizeAskUserQuestionInput — devia_ask_user payload', () => {
   it('maps the tool input verbatim, including header, multiSelect and descriptions', () => {
     const normalized = normalizeAskUserQuestionInput({

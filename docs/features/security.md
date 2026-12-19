@@ -18,6 +18,9 @@ Records an audit trail of agent tool calls and holds a library of security primi
 
 - Does NOT wire `env-slicer.ts` (`ConcreteEnvSlicer`), `ssrf-validator.ts` (`SsrfValidator`), `tool-token-issuer.ts` (`ConcreteToolTokenIssuer`) or `workspace-boundary.ts` (`SimpleWorkspaceBoundary`) into any production code: no importer outside `src/main/features/security/` and tests (searched `src/main` and `src/shared`). Child processes inherit the host environment ([cli-adapters.md](cli-adapters.md)).
 - Does NOT sandbox agents: confinement depends on each CLI's own flags ([run-modes.md](run-modes.md)).
+- Guards (S-71, [guards.md](guards.md)) add audit entries named `guard:<ruleId>` (no command, path or content) when a tool call matches a rule; they detect after the call is emitted and are not a sandbox.
+- Memory approval (S-73/S-74, [memory-approval.md](memory-approval.md)) adds audit entries `memory-approval:approved|rejected|summary-approved|summary-discarded` (counts only, no title or content).
+- Install audit (S-72, [install-audit.md](install-audit.md)) adds audit entries `install-audit:*` (blocked, confirmed, the rule id, failed) with no path or content.
 - Does NOT encrypt chat history, memory or the audit log at rest.
 - The audit log records tool names and identities, never contents.
 

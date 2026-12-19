@@ -237,6 +237,18 @@ describe('MessageBubbleComponent — pure computeds', () => {
       expect(kinds()).toEqual(['question']);
     });
 
+    it('S-75: hides the unrecorded question of a run stopped by question_timeout (its orphan card owns it)', () => {
+      fixture.componentRef.setInput('msg', { ...questionTurn(undefined, 'canceled'), cancelReason: 'question_timeout' });
+      fixture.detectChanges();
+      expect(kinds()).toEqual([]);
+    });
+
+    it('S-75: still shows an unrecorded question of a run cancelled for another reason', () => {
+      fixture.componentRef.setInput('msg', { ...questionTurn(undefined, 'canceled'), cancelReason: 'user' });
+      fixture.detectChanges();
+      expect(kinds()).toEqual(['question']);
+    });
+
     it('drops a question that errored (timeout / denial)', () => {
       fixture.componentRef.setInput('msg', makeAssistant({
         runStatus: 'succeeded',
@@ -321,6 +333,12 @@ describe('MessageBubbleComponent — pure computeds', () => {
 
   it('showRetry() is false when cancelReason is "user"', () => {
     fixture.componentRef.setInput('msg', makeAssistant({ cancelReason: 'user' }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.showRetry()).toBe(false);
+  });
+
+  it('showRetry() is false when a guard stopped the run (retrying would repeat the call)', () => {
+    fixture.componentRef.setInput('msg', makeAssistant({ cancelReason: 'guard' }));
     fixture.detectChanges();
     expect(fixture.componentInstance.showRetry()).toBe(false);
   });
@@ -630,6 +648,30 @@ describe('MessageBubbleComponent — pure computeds', () => {
     const group = blocks[0] as { kind: 'tool_group'; hasInFlight: boolean };
     expect(group.kind).toBe('tool_group');
     expect(group.hasInFlight).toBe(true);
+  });
+
+  it('tool_group hasInFlight is true only for the group holding the last in-flight tool', () => {
+    const tcs = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((id) => makeTool(id, 'Bash')); // no results
+    fixture.componentRef.setInput('msg', makeAssistant({
+      streaming: true,
+      toolCalls: tcs,
+      contentBlocks: [
+        { kind: 'tool_ref', toolCallId: 'a1' },
+        { kind: 'tool_ref', toolCallId: 'a2' },
+        { kind: 'tool_ref', toolCallId: 'a3' },
+        { kind: 'text', text: 'between' },
+        { kind: 'tool_ref', toolCallId: 'b1' },
+        { kind: 'tool_ref', toolCallId: 'b2' },
+        { kind: 'tool_ref', toolCallId: 'b3' },
+      ],
+    }));
+    fixture.detectChanges();
+    const groups = expectPresent(assistantTurn().displayBlocks()).filter(
+      (b) => b.kind === 'tool_group',
+    ) as { kind: 'tool_group'; hasInFlight: boolean }[];
+    expect(groups).toHaveLength(2);
+    expect(groups[0].hasInFlight).toBe(false);
+    expect(groups[1].hasInFlight).toBe(true);
   });
 
   it('tool_group hasInFlight is false after streaming ends even if a result is missing', () => {

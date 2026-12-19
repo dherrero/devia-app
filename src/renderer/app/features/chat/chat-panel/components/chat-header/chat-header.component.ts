@@ -43,6 +43,8 @@ export class ChatHeaderComponent {
   /** Number of pending working-tree changes — shown as an accent badge on the
    *  "Cambios" tab. Hidden when `0`. */
   readonly changesCount = input(0);
+  /** Files open in the editor; the Editor tab only exists while this is above 0. */
+  readonly editorCount = input(0);
   /** S-3 F1.1: the pane could not get its own worktree and shares files with
    *  the primary checkout — shown as a warning icon next to the name. */
   readonly unisolated = input(false);
@@ -69,6 +71,7 @@ export class ChatHeaderComponent {
     // the labels in sync if the parent forces a language refresh.
     this.view();
     const changes = this.changesCount();
+    const editors = this.editorCount();
     return [
       { id: 'chat', label: this.translate.instant('chat.tab_chat') },
       {
@@ -76,10 +79,13 @@ export class ChatHeaderComponent {
         label: this.translate.instant('chat.tab_changes'),
         ...(changes > 0 ? { badge: changes } : {}),
       },
+      ...(editors > 0
+        ? [{ id: 'editor', label: this.translate.instant('chat.tab_editor'), badge: editors }]
+        : []),
     ];
   });
 
   protected onTabChange(id: string | null): void {
-    if (id === 'chat' || id === 'changes') this.viewChange.emit(id);
+    if (id === 'chat' || id === 'changes' || id === 'editor') this.viewChange.emit(id);
   }
 }

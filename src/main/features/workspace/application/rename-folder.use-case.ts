@@ -5,6 +5,7 @@ import type {
   ProjectRegistry,
   SessionStore,
   StateStore,
+  RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import {
   resolveInsideWorkspace,
@@ -25,6 +26,8 @@ export class RenameFolderUseCase {
     projects: ProjectRegistry;
     sessions: SessionStore;
     state: StateStore;
+    /** S-86: routines of the folder's projects follow the new path. */
+    routines?: RoutineProjectLifecycle;
   }) {}
 
   execute(folderPath: string, newName: string): string {
@@ -49,6 +52,7 @@ export class RenameFolderUseCase {
 
     this.deps.fileSystem.rename(absFrom, absTo);
     this.deps.projects.renamePrefix(folderPath, newRel);
+    this.deps.routines?.projectMoved(folderPath, newRel);
     this.deps.state.save();
 
     return newRel;

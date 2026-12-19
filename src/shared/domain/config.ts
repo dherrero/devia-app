@@ -1,5 +1,8 @@
 import type { StarterKitsConfig } from './starter-kit';
+import type { VerificationConfig } from './verification';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from './cross-agent-config';
+import { DEFAULT_CHECKPOINT_SETTINGS, type CheckpointSettings } from './checkpoint';
+import { DEFAULT_GUARD_SETTINGS, type GuardSettings } from './guards';
 
 /**
  * Per-agent CLI preferences (model + reasoning effort). Keyed by the
@@ -93,6 +96,11 @@ export interface MemoryConfig {
    * engram-specific `blockEngram`; migrated transparently on load).
    */
   blockExternalMemory: boolean;
+  /**
+   * S-73: what an agent saves with `mem_save` waits for the user's approval
+   * before it can be recalled. On by default; applies from the next run.
+   */
+  requireApproval?: boolean;
   /** Set to true after the user completes the one-time engram import. */
   engramImported: boolean;
   /** Epoch ms of when the engram import was completed. */
@@ -146,6 +154,8 @@ export interface DeviaConfig {
   /** Bundled methodology kits (S-38). Absent = no decision yet. */
   starterKits?: StarterKitsConfig;
 
+  /** Per-project verification commands for `kanban_verify_task` (S-68). */
+  verification?: VerificationConfig;
 
   /** Remote-control settings (E-DSK-14). Telegram is the only integration today. */
   remoteControl: RemoteControlConfig;
@@ -159,6 +169,11 @@ export interface DeviaConfig {
 
   /** S-56: workers of other agents for the Devia Method loop. Off by default. */
   crossAgent?: CrossAgentConfig;
+
+  /** S-70: suggest a clean cut at the kanban's natural boundaries. On by default. */
+  checkpoint?: CheckpointSettings;
+  /** Tool-call guards (S-71): detect risky calls an agent emitted; warn or stop. */
+  guards?: GuardSettings;
 
   /**
    * @deprecated S-3 F1.1: worktree isolation is MANDATORY for additional split
@@ -185,6 +200,7 @@ export interface DeviaConfigView extends DeviaConfig {
 export const DEFAULT_MEMORY_CONFIG: Readonly<MemoryConfig> = Object.freeze({
   enabled: true,
   blockExternalMemory: true,
+  requireApproval: true,
   engramImported: false,
 });
 
@@ -206,6 +222,8 @@ export const DEFAULT_CONFIG: Readonly<DeviaConfig> = Object.freeze({
   remoteControl: DEFAULT_REMOTE_CONTROL_CONFIG,
   uiTools: { enabled: {} },
   crossAgent: DEFAULT_CROSS_AGENT_CONFIG,
+  checkpoint: DEFAULT_CHECKPOINT_SETTINGS,
+  guards: DEFAULT_GUARD_SETTINGS,
   worktreePerSession: false,
   worktreeBaseRef: 'default-branch',
 });

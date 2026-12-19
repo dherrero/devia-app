@@ -76,5 +76,14 @@ export const routes: Routes = [
       ),
     data: { chunkName: 'code-graph' },
   },
+  {
+    path: 'routines',
+    loadComponent: () =>
+      recoverLazyImport(() =>
+        import('./features/routines/routines-page.component')
+          .then((m) => m.default),
+      ),
+    data: { chunkName: 'routines' },
+  },
   { path: '**', redirectTo: '' },
 ];

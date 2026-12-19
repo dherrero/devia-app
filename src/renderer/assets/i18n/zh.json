@@ -72,6 +72,7 @@
     "zoom_out": "缩小",
     "zoom_reset": "重置缩放",
     "zoom_in": "放大",
+    "check_updates": "检查更新…",
     "settings": "设置"
   },
   "mode": {
@@ -132,7 +133,8 @@
     "outbox": {
       "for_telegram": "用于 Telegram",
       "for_telegram_hint": "回复完成后，Devia 会将其发送到 Telegram 聊天"
-    }
+    },
+    "tab_editor": "编辑器"
   },
   "message_bubble": {
     "retry": "重试",
@@ -165,7 +167,20 @@
     "context": "Details",
     "answered": "问题已回答",
     "freeform": "自定义回答",
+    "default_approve": "批准",
+    "default_keep_planning": "继续规划",
     "unrecorded": "未记录回答"
+  },
+  "orphan_card": {
+    "notice": "本轮已中断。你随时可以回答，以继续这次会话。",
+    "dismiss": "忽略",
+    "no_resume_warning": "此会话无法恢复，因此你的回答将开启一段没有先前上下文的新对话。",
+    "confirm_reask": "代理会在新的一轮中再次请求此操作。",
+    "confirm_yes": "是，继续",
+    "confirm_no": "否，取消",
+    "plan_hint": "批准前请切换到应用模式，这样代理才能进行修改。",
+    "reply_prefix": "我对你的问题的回答",
+    "busy": "代理正在工作。请在它完成后再回答。"
   },
   "tool_summary": {
     "reading": "读取中…",
@@ -674,6 +689,8 @@
       "approve_ask": "接受并询问",
       "approve_yolo": "接受且不再询问",
       "approve_yolo_hint": "以 yolo 模式执行计划：智能体不会请求权限",
+      "fresh_session": "在新会话中执行",
+      "fresh_session_hint": "上下文已经很重。计划会完整地放在第一条消息中，因此不会丢失任何内容。",
       "cancel": "取消",
       "comment_aria": "继续规划的备注（可选）",
       "comment_placeholder": "还缺什么、要改什么或补充什么信息（可选）",
@@ -963,5 +980,130 @@
       "hub": "中心节点",
       "exported": "已导出"
     }
+  },
+  "file_editor": {
+    "empty": "从文件树中打开一个文件即可编辑。",
+    "save": "保存",
+    "close": "关闭文件",
+    "unsaved": "未保存的更改",
+    "confirm_close": "“{{name}}”有未保存的更改。要关闭并放弃这些更改吗？",
+    "conflict_text": "自你打开以来，此文件已在磁盘上发生变化。",
+    "reload": "从磁盘重新加载",
+    "keep_mine": "保留我的版本",
+    "save_error_not_found": "该文件已不在磁盘上，未重新创建。",
+    "save_error_outside": "此文件位于项目之外，无法保存。",
+    "save_error_too_large": "文件超过 1 MB，无法保存。",
+    "save_error_error": "无法保存该文件。",
+    "open_error_binary": "二进制文件无法在编辑器中打开。",
+    "open_error_too_large": "超过 1 MB 的文件无法在编辑器中打开。",
+    "open_error_not_found": "该文件已不存在。",
+    "open_error_outside": "此文件位于项目之外。",
+    "open_error_error": "无法打开该文件。"
+  },
+  "update_dialog": {
+    "title": "检查更新",
+    "checking": "正在检查更新…",
+    "up_to_date": "您已使用最新版本。",
+    "downloading": "正在下载版本 {{version}}…",
+    "available": "有新版本 {{version}}。是否立即更新并重启？",
+    "error": "无法检查更新。",
+    "dev": "开发模式下不可用。",
+    "cancel": "取消",
+    "accept": "确定",
+    "ok": "确定"
+  },
+  "routines": {
+    "title": "例行任务",
+    "back": "返回聊天",
+    "new": "新建例行任务",
+    "empty": "还没有例行任务。创建一个，让 Devia 按计划运行 AI 工作。",
+    "next_run": "下次运行",
+    "paused": "已暂停",
+    "enabled": "已启用",
+    "action": "操作",
+    "run_now": "立即运行",
+    "edit": "编辑",
+    "delete": "删除",
+    "history": "历史",
+    "no_runs": "此例行任务尚未运行。",
+    "turns": "轮",
+    "select_hint": "选择一个例行任务或新建一个。",
+    "run_refused": {
+      "busy": "此例行任务正在运行。",
+      "not_found": "该例行任务已不存在。",
+      "disabled": "此例行任务已暂停，请先启用。"
+    },
+    "status": {
+      "running": "运行中",
+      "waiting": "等待你",
+      "completed": "已完成",
+      "incomplete": "未完成",
+      "failed": "失败",
+      "skipped": "已跳过",
+      "interrupted": "已中断"
+    },
+    "trigger": {
+      "schedule": "按计划",
+      "catchup": "启动时补跑",
+      "manual": "手动"
+    },
+    "day": {
+      "0": "周日",
+      "1": "周一",
+      "2": "周二",
+      "3": "周三",
+      "4": "周四",
+      "5": "周五",
+      "6": "周六"
+    },
+    "schedule": {
+      "once": "仅一次",
+      "daily": "每天",
+      "weekly": "每周",
+      "interval": "每 N 小时",
+      "cron": "Cron 表达式"
+    },
+    "summary": {
+      "once": "{{at}} 运行一次",
+      "daily": "每天 {{time}}",
+      "weekly": "{{days}} {{time}}",
+      "interval": "每 {{hours}} 小时"
+    },
+    "form": {
+      "name": "名称",
+      "action": "操作",
+      "action_prompt": "自由提示词",
+      "action_kanban": "看板 spec 循环",
+      "prompt_placeholder": "代理应该做什么？",
+      "spec_pick": "选择 spec",
+      "kanban_hint": "需要一个 spec：第一个任务在“待办”，其余在 Backlog。运行结束后，循环型例行任务会把已完成的任务移回 Backlog，并把第一个任务放回“待办”。",
+      "schedule": "计划",
+      "invalid_schedule": "计划无效",
+      "next_runs": "接下来的运行",
+      "every": "每",
+      "hours": "小时",
+      "agent": "代理",
+      "agent_default": "默认代理",
+      "enabled": "已启用",
+      "yolo_warning": "它将以 YOLO 模式在无人看管的情况下运行：代理可以不经询问编辑文件并执行命令。仅在 Devia 打开时运行。",
+      "yolo_ack": "我了解它会在 YOLO 模式下无人值守运行",
+      "cancel": "取消",
+      "save": "保存",
+      "isolate": "在独立的 git worktree 中运行",
+      "isolate_hint": "建议用于会修改代码的例行任务，避免与你或其他例行任务冲突。仅读取或审查（例如 PR）的任务请取消勾选。",
+      "open_pr": "完成后打开 PR 并清理 worktree",
+      "open_pr_hint": "由代码完成：commit、push 和 gh pr create，然后删除 worktree。如果 git 钩子拒绝提交，会自动要求该例行任务的会话检查失败原因（最多两次）。需要已登录的 gh CLI 和 GitHub origin。任何一步失败，worktree 及其分支都会保留。"
+    },
+    "no_project": "选择一个项目以查看并创建其例行任务。",
+    "empty_title": "此项目还没有例行任务",
+    "empty_cta": "创建第一个例行任务",
+    "badge_tooltip": "{{count}} 个启用的例行任务",
+    "toast_started": "正在运行例行任务 {{routine}}（项目 {{project}} 的计划任务）",
+    "session_badge": "例行任务会话：{{name}}",
+    "session_running": "此例行任务仍在运行",
+    "isolate_chip": "worktree",
+    "run_branch": "分支",
+    "run_pr": "Pull Request",
+    "pr_chip": "打开 PR"
   }
 }

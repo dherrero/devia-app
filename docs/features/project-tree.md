@@ -11,12 +11,12 @@ File browser in the right rail with git status decorations.
 
 - `FsProjectTreeReader` (`src/main/features/project-tree/infrastructure/fs-project-tree-reader.ts`) lists a directory lazily, combines `git status` and `git status --ignored` snapshots so ignored entries are hidden and changed files marked; non-git projects (`gitless`) get no decoration.
 - Renderer: `src/renderer/app/layout/right-rail/components/project-tree/project-tree.component.ts` with `tree-node`; `devia_pick` selects files on this tree ([ui-tools.md](ui-tools.md)).
-- Read-only (no file operations). Follows the focused pane's workdir ([split-view.md](split-view.md)).
+- The tree itself has no file operations (no create/rename/delete). A click on a file opens it in the editor ([file-editor.md](file-editor.md)); Shift+click focuses it in the Changes view. A save refreshes the tree and the git state. Follows the focused pane's workdir ([split-view.md](split-view.md)).
 
 ## Does NOT
 
 - Does NOT watch the filesystem continuously. Refresh triggers are only: project change, manual refresh button, `process:end`, and `git:info-changed`; a tracked file edited externally with no git activity stays stale until one of those fires.
-- Does NOT open files in an editor; opening goes through [shell.md](shell.md).
+- Does NOT edit files itself: editing is [file-editor.md](file-editor.md); opening in an external IDE or the OS goes through [shell.md](shell.md).
 
 ## Entry points
 

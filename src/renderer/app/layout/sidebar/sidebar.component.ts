@@ -47,6 +47,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AppStateService } from '../../core/services/app-state.service';
 import { ElectronApiService } from '../../core/services/electron-api.service';
+import { RoutineRunsService } from '../../features/routines/services/routine-runs.service';
+import { RoutineSessionBadgeComponent } from '../../features/routines/components/routine-session-badge/routine-session-badge.component';
+import { RoutinesBadgeComponent } from '../../features/routines/components/routines-badge/routines-badge.component';
 import { KanbanStateService } from '../../features/kanban/services/kanban-state.service';
 import { ToastService } from '../../core/services/toast.service';
 import { NewFolderModalComponent } from '../../features/projects/new-folder-modal/new-folder-modal.component';
@@ -94,6 +97,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    RoutinesBadgeComponent,
+    RoutineSessionBadgeComponent,
     ButtonComponent,
     IconComponent,
     MenuComponent,
@@ -123,6 +128,8 @@ export class SidebarComponent {
   readonly layout = inject(SidebarLayoutService);
   readonly sizes = inject(LayoutSizesService);
   readonly search = inject(SidebarSearchService);
+  /** S-86: routine runs still in progress, whose session cards cannot be opened yet. */
+  private readonly routineRuns = inject(RoutineRunsService);
   private readonly translate = inject(TranslateService);
 
   /** ngx-translate loads its JSON asynchronously and `instant()` is not
@@ -389,6 +396,11 @@ export class SidebarComponent {
    *     back (focus primary + toast); any other free session is ADOPTED into
    *     the focused pane (container consumes sessionAdoptRequest). */
   openSession(session: SessionMeta): void {
+    // A routine run still writes this session: opening it now would put two writers on one file.
+    if (this.isRoutineRunning(session)) {
+      this.toast.show(this.translate.instant('routines.session_running'), { kind: 'warning' });
+      return;
+    }
     if (this.state.isSessionMounted(session.id)) {
       if (this.state.focusedSessionKey() !== session.id) {
         this.toast.show(
@@ -432,6 +444,19 @@ export class SidebarComponent {
     return this.state.splitActive() && this.state.isSessionFocused(session);
   }
 
+  /** S-86: the routine that produced this session is still running. */
+  isRoutineRunning(session: SessionMeta): boolean {
+    return session.routine !== undefined && this.routineRuns.liveSessionIds().has(session.id);
+  }
+
+  /** Tooltip of a session card: why it cannot be opened yet, or its preview. */
+  sessionTitle(session: SessionMeta): string {
+    if (this.isRoutineRunning(session)) return this.translate.instant('routines.session_running');
+    return this.isSessionBlocked(session)
+      ? this.translate.instant('sidebar.session_switch_blocked_running')
+      : session.preview;
+  }
+
   /** S-2 F1.2: compact agent badge for a listed session (null without identity). */
   agentBadge(session: SessionMeta): string | null {
     return session.agentId ? agentLabel(session.agentId as SkillAgent) : null;
@@ -445,6 +470,7 @@ export class SidebarComponent {
   /** S-2 F0.3: true when clicking this listed session would be rejected by the
    *  busy-destination guard. Focused/mounted items stay interactive (focus). */
   isSessionBlocked(session: SessionMeta): boolean {
+    if (this.isRoutineRunning(session)) return true;
     if (this.state.isSessionFocused(session) || this.state.isSessionMounted(session.id)) return false;
     return !this.state.canSwitchSession(session.id).ok;
   }

@@ -72,6 +72,7 @@
     "zoom_out": "Reduir zoom",
     "zoom_reset": "Restablir zoom",
     "zoom_in": "Augmentar zoom",
+    "check_updates": "Cerca actualitzacions…",
     "settings": "Configuració"
   },
   "mode": {
@@ -132,7 +133,8 @@
     "outbox": {
       "for_telegram": "Per a Telegram",
       "for_telegram_hint": "Devia l'envia al xat de Telegram en acabar la resposta"
-    }
+    },
+    "tab_editor": "Editor"
   },
   "message_bubble": {
     "retry": "Torna-ho a provar",
@@ -165,7 +167,20 @@
     "context": "Detall",
     "answered": "Pregunta contestada",
     "freeform": "Escriure resposta",
+    "default_approve": "Aprovar",
+    "default_keep_planning": "Continuar planificant",
     "unrecorded": "Resposta no registrada"
+  },
+  "orphan_card": {
+    "notice": "El torn s'ha interromput. Respon quan vulguis per continuar la sessió.",
+    "dismiss": "Descarta",
+    "no_resume_warning": "Aquesta sessió no es pot represa, així que la teva resposta obrirà una conversa nova sense el context anterior.",
+    "confirm_reask": "L'agent tornarà a demanar aquesta acció des d'un torn nou.",
+    "confirm_yes": "Sí, endavant",
+    "confirm_no": "No, cancel·la",
+    "plan_hint": "Canvia al mode aplicar abans d'aprovar perquè l'agent pugui fer canvis.",
+    "reply_prefix": "La meva resposta a la teva pregunta",
+    "busy": "L'agent està treballant ara mateix. Respon quan acabi."
   },
   "tool_summary": {
     "reading": "llegint…",
@@ -678,6 +693,8 @@
       "approve_ask": "Acceptar i preguntar",
       "approve_yolo": "Acceptar i no preguntis",
       "approve_yolo_hint": "Executa el pla en mode yolo: l'agent no demanarà permisos",
+      "fresh_session": "Executa-ho en una sessió nova",
+      "fresh_session_hint": "El context està carregat. El pla viatja complet al primer missatge, així que no es perd res.",
       "cancel": "Cancel·lar",
       "comment_aria": "Comentari per continuar planificant (opcional)",
       "comment_placeholder": "Què falta, què canviar o quina informació afegir (opcional)",
@@ -967,5 +984,130 @@
       "hub": "Node central",
       "exported": "Exportat"
     }
+  },
+  "file_editor": {
+    "empty": "Obre un fitxer de l'arbre de fitxers per editar-lo.",
+    "save": "Desa",
+    "close": "Tanca el fitxer",
+    "unsaved": "Canvis sense desar",
+    "confirm_close": "\"{{name}}\" té canvis sense desar. El vols tancar i descartar-los?",
+    "conflict_text": "Aquest fitxer ha canviat al disc des que el vas obrir.",
+    "reload": "Recarrega des del disc",
+    "keep_mine": "Mantén la meva versió",
+    "save_error_not_found": "El fitxer ja no existeix al disc. No s'ha tornat a crear.",
+    "save_error_outside": "Aquest fitxer és fora del projecte i no es pot desar.",
+    "save_error_too_large": "El fitxer supera 1 MB i no es pot desar.",
+    "save_error_error": "No s'ha pogut desar el fitxer.",
+    "open_error_binary": "Els fitxers binaris no es poden obrir a l'editor.",
+    "open_error_too_large": "Els fitxers de més d'1 MB no es poden obrir a l'editor.",
+    "open_error_not_found": "El fitxer ja no existeix.",
+    "open_error_outside": "Aquest fitxer és fora del projecte.",
+    "open_error_error": "No s'ha pogut obrir el fitxer."
+  },
+  "update_dialog": {
+    "title": "Cerca actualitzacions",
+    "checking": "Cercant actualitzacions…",
+    "up_to_date": "Tens l'última versió.",
+    "downloading": "Descarregant la versió {{version}}…",
+    "available": "Hi ha una nova versió {{version}}. Vols actualitzar i reiniciar ara?",
+    "error": "No s'han pogut cercar actualitzacions.",
+    "dev": "No disponible en desenvolupament.",
+    "cancel": "Cancel·la",
+    "accept": "Accepta",
+    "ok": "Accepta"
+  },
+  "routines": {
+    "title": "Rutines",
+    "back": "Torna al xat",
+    "new": "Nova rutina",
+    "empty": "Encara no hi ha rutines. Crea'n una perquè Devia llanci feina d'IA amb un horari.",
+    "next_run": "Propera execució",
+    "paused": "En pausa",
+    "enabled": "Activa",
+    "action": "Acció",
+    "run_now": "Executa ara",
+    "edit": "Edita",
+    "delete": "Elimina",
+    "history": "Historial",
+    "no_runs": "Aquesta rutina encara no s'ha executat.",
+    "turns": "torns",
+    "select_hint": "Selecciona una rutina o crea'n una de nova.",
+    "run_refused": {
+      "busy": "Aquesta rutina ja s'està executant.",
+      "not_found": "La rutina ja no existeix.",
+      "disabled": "Aquesta rutina està en pausa. Activa-la primer."
+    },
+    "status": {
+      "running": "En curs",
+      "waiting": "Esperant-te",
+      "completed": "Completada",
+      "incomplete": "Incompleta",
+      "failed": "Fallida",
+      "skipped": "Omesa",
+      "interrupted": "Interrompuda"
+    },
+    "trigger": {
+      "schedule": "Programada",
+      "catchup": "Recuperada en obrir",
+      "manual": "Manual"
+    },
+    "day": {
+      "0": "Dg",
+      "1": "Dl",
+      "2": "Dt",
+      "3": "Dc",
+      "4": "Dj",
+      "5": "Dv",
+      "6": "Ds"
+    },
+    "schedule": {
+      "once": "Una vegada",
+      "daily": "Cada dia",
+      "weekly": "Setmanal",
+      "interval": "Cada N hores",
+      "cron": "Expressió cron"
+    },
+    "summary": {
+      "once": "Una vegada el {{at}}",
+      "daily": "Cada dia a les {{time}}",
+      "weekly": "{{days}} a les {{time}}",
+      "interval": "Cada {{hours}} h"
+    },
+    "form": {
+      "name": "Nom",
+      "action": "Acció",
+      "action_prompt": "Prompt lliure",
+      "action_kanban": "Cicle d'un spec del kanban",
+      "prompt_placeholder": "Què ha de fer l'agent?",
+      "spec_pick": "Tria un spec",
+      "kanban_hint": "Necessita un spec amb la primera tasca a Per fer i la resta a Backlog. En acabar, una rutina recurrent torna les tasques fetes al Backlog i deixa la primera a Per fer.",
+      "schedule": "Horari",
+      "invalid_schedule": "Horari no vàlid",
+      "next_runs": "Properes execucions",
+      "every": "Cada",
+      "hours": "hores",
+      "agent": "Agent",
+      "agent_default": "Agent per defecte",
+      "enabled": "Activa",
+      "yolo_warning": "S'executarà en mode YOLO sense ningú davant: l'agent pot editar fitxers i executar ordres sense preguntar. Només corre mentre Devia està obert.",
+      "yolo_ack": "Entenc que s'executa sense supervisió en mode YOLO",
+      "cancel": "Cancel·la",
+      "save": "Desa",
+      "isolate": "Executa en el seu propi worktree de git",
+      "isolate_hint": "Recomanat per a rutines que canvien codi, perquè no col·lisionin amb tu ni amb altres rutines. Desmarca'l en les que només llegeixen o revisen (per exemple, PRs).",
+      "open_pr": "Obre un PR en acabar i neteja el worktree",
+      "open_pr_hint": "Es fa en codi: commit, push i gh pr create, i després s'elimina el worktree. Si un hook de git rebutja el commit, a la sessió de la rutina se li demana automàticament que revisi què ha fallat (fins a dues vegades). Cal el CLI gh amb sessió iniciada i un origin de GitHub. Si alguna cosa falla, el worktree i la seva branca es conserven."
+    },
+    "no_project": "Selecciona un projecte per veure'n i crear-ne les rutines.",
+    "empty_title": "Aquest projecte no té rutines",
+    "empty_cta": "Crea la primera rutina",
+    "badge_tooltip": "{{count}} rutina/rutines activa/actives",
+    "toast_started": "Executant la rutina {{routine}}, programada per al projecte {{project}}",
+    "session_badge": "Sessió de la rutina {{name}}",
+    "session_running": "Aquesta rutina encara s'està executant",
+    "isolate_chip": "worktree",
+    "run_branch": "Branca",
+    "run_pr": "Pull request",
+    "pr_chip": "obre PR"
   }
 }

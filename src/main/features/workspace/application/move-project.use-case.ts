@@ -4,6 +4,7 @@ import type {
   ConfigRepository,
   ProjectRegistry,
   StateStore,
+  RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import { resolveInsideWorkspace } from '../../../shared/workspace-paths';
 
@@ -13,6 +14,8 @@ export class MoveProjectUseCase {
     fileSystem: ProjectFileSystem;
     projects: ProjectRegistry;
     state: StateStore;
+    /** S-86: routines follow the project to its new path. */
+    routines?: RoutineProjectLifecycle;
   }) {}
 
   execute(sourcePath: string, targetFolderPath: string): string {
@@ -42,6 +45,7 @@ export class MoveProjectUseCase {
 
     this.deps.fileSystem.rename(absFrom, absTo);
     this.deps.projects.renamePrefix(sourcePath, newRel);
+    this.deps.routines?.projectMoved(sourcePath, newRel);
     this.deps.state.save();
 
     return newRel;

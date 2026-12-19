@@ -89,7 +89,7 @@ describe('TitlebarComponent (HT-TB-01)', () => {
 
   it('exposes kebab actions and the separated zoom control row', () => {
     const items = fixture.componentInstance.menuItems;
-    expect(items.map((i) => i.id)).toEqual(['status', 'stop-all', 'zoom', 'templates', 'settings']);
+    expect(items.map((i) => i.id)).toEqual(['status', 'stop-all', 'zoom', 'templates', 'check-updates', 'settings']);
     const zoomItem = items.find((item) => item.id === 'zoom');
     expect(zoomItem?.kind).toBe('zoom-control');
     if (zoomItem?.kind === 'zoom-control') {
@@ -111,11 +111,12 @@ describe('TitlebarComponent (HT-TB-01)', () => {
     fixture.componentInstance.status.subscribe(() => events.push('status'));
     fixture.componentInstance.stopAll.subscribe(() => events.push('stopAll'));
     fixture.componentInstance.editBases.subscribe(() => events.push('editBases'));
+    fixture.componentInstance.checkUpdates.subscribe(() => events.push('checkUpdates'));
     fixture.componentInstance.settings.subscribe(() => events.push('settings'));
     for (const item of fixture.componentInstance.menuItems) {
       fixture.componentInstance.onMenuItem(item);
     }
-    expect(events).toEqual(['status', 'stopAll', 'editBases', 'settings']);
+    expect(events).toEqual(['status', 'stopAll', 'editBases', 'checkUpdates', 'settings']);
   });
 
   it('routes zoom menu controls through RendererZoomService', () => {

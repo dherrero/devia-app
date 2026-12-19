@@ -6,6 +6,7 @@ import type {
   PinnedStore,
   StateStore,
   SddProjectPurger,
+  RoutineProjectLifecycle,
 } from '../../shared/ports';
 import type { TechDetector } from './domain/ports';
 
@@ -48,6 +49,8 @@ export interface WorkspaceDeps {
   /** E-DSK-12: clears a project's SDD cache (kanban + bootstrap marker)
    *  when it is trashed. Optional so non-SDD wirings still build. */
   sddPurger?: SddProjectPurger;
+  /** S-86: routines follow a project when it is moved/renamed and go away when it is trashed. */
+  routines?: RoutineProjectLifecycle;
   /** S-45: told after every `config:set`, so other features can react to the saved config. */
   configChanges?: ConfigChangeBus;
 }
@@ -64,10 +67,12 @@ export function buildWorkspaceFeature(deps: WorkspaceDeps): Feature {
   const renameFolder   = new RenameFolderUseCase({
     config: deps.config, fileSystem,
     projects: deps.projects, sessions: deps.sessions, state: deps.state,
+    ...(deps.routines !== undefined && { routines: deps.routines }),
   });
   const moveProject   = new MoveProjectUseCase({
     config: deps.config, fileSystem,
     projects: deps.projects, state: deps.state,
+    ...(deps.routines !== undefined && { routines: deps.routines }),
   });
   const listBases    = new ListBasesUseCase({ bases });
   const newFromBase  = new NewFromBaseUseCase({ config: deps.config, fileSystem, bases });
@@ -78,6 +83,7 @@ export function buildWorkspaceFeature(deps: WorkspaceDeps): Feature {
     projects: deps.projects, sessions: deps.sessions,
     pinned: deps.pinned, state: deps.state,
     ...(deps.sddPurger !== undefined && { sddPurger: deps.sddPurger }),
+    ...(deps.routines !== undefined && { routines: deps.routines }),
   });
   const getConfig = new GetConfigUseCase(deps.config);
   const setConfig = new SetConfigUseCase(deps.config);

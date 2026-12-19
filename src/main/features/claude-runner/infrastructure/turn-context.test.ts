@@ -92,3 +92,21 @@ describe('hashTurnContext', () => {
     expect(hashTurnContext('x')).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+describe('renderTurnContext — Telegram with buttons (S-76)', () => {
+  const telegram: TurnFacts = { channel: 'telegram', mode: 'apply', cwd: '/w', isolatedWorktree: false, uiTools: ['ask_user'] };
+
+  it('says the user cannot see cards when the chat has no buttons', () => {
+    expect(renderTurnContext(telegram, [])).toContain('cannot see cards');
+  });
+
+  it('says ask_user and confirm reach the user as buttons when the chat can draw them', () => {
+    const block = renderTurnContext({ ...telegram, remoteCards: true }, []);
+    expect(block).not.toContain('cannot see cards');
+    expect(block).toContain('reach them as buttons');
+  });
+
+  it('keeps the desktop line untouched even if the flag is set', () => {
+    expect(renderTurnContext({ ...telegram, channel: 'desktop', remoteCards: true }, [])).toContain('- Channel: Devia desktop app');
+  });
+});

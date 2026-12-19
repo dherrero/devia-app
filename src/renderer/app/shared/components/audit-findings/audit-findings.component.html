@@ -1,0 +1,25 @@
+<section class="audit">
+  <h3 class="audit-heading">{{ 'modals.install_audit.heading' | translate }}</h3>
+  <p class="audit-intro">{{ 'modals.install_audit.intro' | translate }}</p>
+  @for (g of visible(); track g.label) {
+    <div class="audit-group">
+      <div class="audit-group-label">{{ g.label }}</div>
+      <ul class="audit-list">
+        @for (f of g.findings; track f.id) {
+          <li class="audit-item" [class.severe]="f.level === 'severe'" [class.warn]="f.level === 'warn'">
+            <span class="audit-level">{{ (f.level === 'severe' ? 'modals.install_audit.level_severe' : 'modals.install_audit.level_warn') | translate }}</span>
+            <span class="audit-text">{{ ruleText(f.ruleId) }}</span>
+            <span class="audit-where mono">{{ f.where }}</span>
+            @if (f.level === 'severe') {
+              <dv-checkbox
+                [ngModel]="isAcknowledged(f.id)"
+                (valueChange)="toggle(f.id)"
+                [label]="'modals.install_audit.ack_label' | translate">
+              </dv-checkbox>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>

@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { Notification, app } from 'electron';
 
 import type { FeatureContext } from '../../../shared/feature';
-import type { ConfigRepository } from '../../../shared/ports';
+import type { BoardTransitionSink, ConfigRepository } from '../../../shared/ports';
 import { IPC } from '../../../../shared/contracts/ipc-channels';
 import { resolveInsideWorkspace } from '../../../shared/workspace-paths';
 import type {
@@ -18,7 +18,7 @@ import { BootstrapDetector } from '../bootstrap/bootstrap';
 import { PrepareUseCase } from '../prepare/prepare.use-case';
 import { buildWakePrompt } from '../prepare/prompts';
 import { NotificationStore } from '../notifications/notification-store';
-import { diffForNotifications } from '../notifications/board-reconciler';
+import { diffForClosures, diffForNotifications } from '../notifications/board-reconciler';
 import { KanbanWatcher } from '../watch/kanban-watcher';
 import { scanCommitLinks } from '../commit/commit-footer';
 
@@ -44,6 +44,10 @@ export interface SddIpcDeps {
   notifications: NotificationStore;
   /** Created here so onBeforeQuit can tear it down. */
   watcherRef: { current: KanbanWatcher | null };
+  /** Filled with the use case that emits renderer events, for the receipt sink. */
+  useCaseRef?: { current: KanbanUseCase | null };
+  /** S-70: told when a task becomes done; bound late by the checkpoint feature. */
+  checkpointSinkRef?: { current: BoardTransitionSink | null };
 }
 
 export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
@@ -69,8 +73,19 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
     const board = store.boardView(abs);
     ctx.send('kanban:changed', { projectPath: rel, board: { ...board, projectPath: rel } });
 
-    const intents = diffForNotifications(rel, lastBoard.get(abs) ?? null, board);
+    const previous = lastBoard.get(abs) ?? null;
+    const intents = diffForNotifications(rel, previous, board);
     lastBoard.set(abs, board);
+    const sink = deps.checkpointSinkRef?.current;
+    if (sink) {
+      for (const closure of diffForClosures(previous, board)) {
+        try {
+          sink.taskClosed({ projectAbs: abs, project: rel, ...closure });
+        } catch {
+          /* a checkpoint must never break the board update */
+        }
+      }
+    }
     for (const intent of intents) {
       const n = notifications.add(intent);
       if (!n) continue;
@@ -96,6 +111,8 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
       });
     },
   });
+
+  if (deps.useCaseRef) deps.useCaseRef.current = useCase;
 
   const prepare = new PrepareUseCase(useCase);
   const watcher = new KanbanWatcher(store, (abs) => emitChanged(abs));

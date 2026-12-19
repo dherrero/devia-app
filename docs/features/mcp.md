@@ -20,6 +20,7 @@ Registry, installer, prober and writer of MCP servers: what the user configures 
 
 ## Does NOT
 
+- Install audit (S-72, [install-audit.md](install-audit.md)): `mcp:install` audits the candidate before any write and refuses serious findings that were not acknowledged; `mcp:audit` shows them first. Servers written by hand into the config files do not pass through it.
 - Does NOT write config for agents with no target: deepseek, qoder, kimi, hermes (ACP agents get servers through `session/new.mcpServers`), so an agent that cannot load MCP while the user configured servers gets a status notice.
 - Does NOT forward MCP `http`/`sse` servers to ACP agents (stdio only).
 - Does NOT hot-load into a running agent: a change applies from the next run.

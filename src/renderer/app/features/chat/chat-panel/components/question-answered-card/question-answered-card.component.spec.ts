@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { QuestionAnsweredCardComponent } from './question-answered-card.component';
@@ -27,6 +27,36 @@ const PETS_INPUT = {
     },
   ],
 };
+
+describe('QuestionAnsweredCardComponent — context markdown (S-66)', () => {
+  const globals = globalThis as typeof globalThis & { marked?: unknown; DOMPurify?: unknown };
+  const input = {
+    questions: [{ question: '¿Apruebas?', context: '**No se toca.**\n\n- uno\n- dos', options: [{ label: 'Sí' }] }],
+  };
+  const result = 'Your questions have been answered: "¿Apruebas?"="Sí".';
+
+  afterEach(() => {
+    delete globals.marked;
+    delete globals.DOMPurify;
+  });
+
+  it('renders the folded context as markdown instead of raw characters', async () => {
+    globals.marked = { parse: () => '<p><strong>No se toca.</strong></p><ul><li>uno</li><li>dos</li></ul>' };
+    globals.DOMPurify = { sanitize: (html: string) => html };
+    const fixture = await mount({ id: 'toolu_md', name: 'AskUserQuestion', input, result });
+    const body = (fixture.nativeElement as HTMLElement).querySelector('.ds-qa-card__context-body') as HTMLElement;
+    expect(body.querySelector('strong')?.textContent).toBe('No se toca.');
+    expect(body.querySelectorAll('li').length).toBe(2);
+    expect(body.textContent).not.toContain('**');
+  });
+
+  it('falls back to plain text when markdown is unavailable', async () => {
+    const fixture = await mount({ id: 'toolu_md2', name: 'AskUserQuestion', input, result });
+    const body = (fixture.nativeElement as HTMLElement).querySelector('.ds-qa-card__context-body') as HTMLElement;
+    expect(body.classList.contains('ds-qa-card__context-body--plain')).toBe(true);
+    expect(body.textContent).toContain('**No se toca.**');
+  });
+});
 
 describe('QuestionAnsweredCardComponent', () => {
   it('renders the question text and one pill per option', async () => {
