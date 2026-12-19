@@ -23,6 +23,7 @@
                 [attr.aria-current]="r.id === routines.selectedId() ? 'true' : null">
           <span class="rp-item__name">
             {{ r.name }}
+            @if (r.createdBy === 'agent') { <span class="rp-chip rp-chip--agent" data-testid="rp-agent-chip">{{ 'routines.created_by_agent' | translate }}</span> }
             @if (!r.enabled) { <span class="rp-chip rp-chip--paused" data-testid="rp-paused-chip">{{ 'routines.paused' | translate }}</span> }
           </span>
           <span class="rp-item__meta">
@@ -51,6 +52,7 @@
       <ds-routine-form [routine]="editTarget()" [project]="project()!" (saved)="formDone()" (cancelled)="formDone()" />
     } @else if (routines.selected(); as r) {      <div class="rp-detail" data-testid="rp-detail">
         <h2>{{ r.name }}</h2>
+        @if (r.createdBy === 'agent') { <p class="rp-meta"><span class="rp-chip rp-chip--agent" data-testid="rp-detail-agent-chip">{{ 'routines.created_by_agent' | translate }}</span></p> }
         <p class="rp-meta">
           {{ r.project }} · {{ scheduleSummary(r.schedule) }}
           @if (r.isolate) { · <span data-testid="rp-detail-isolate">{{ 'routines.isolate_chip' | translate }}</span> }

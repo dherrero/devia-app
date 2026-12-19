@@ -1108,6 +1108,7 @@
     "isolate_chip": "worktree",
     "run_branch": "الفرع",
     "run_pr": "طلب الدمج",
+    "created_by_agent": "أنشأه وكيل",
     "pr_chip": "يفتح طلب دمج"
   }
 }
