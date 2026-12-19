@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto';
+import { parseRoutineRunKey } from '../../../../shared/domain/routine';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { AgentRunHandlers, AnswerSource, HarnessCatalog, ProcessHandle, ProcessTrackingRegistry } from '../domain/ports';
@@ -252,6 +253,12 @@ export interface ReviewDualCall {
 }
 
 /** S-56 T9: the per-project "which agent runs which role" question, as `execute()` sees it. */
+/** S-96: what `devia_routines` calls; `ctx` is fixed by the runner (project and run key of this run). */
+export type RoutinesToolPort = (
+  call: unknown,
+  ctx: { project: string; runKey: string },
+) => { text: string; isError?: boolean };
+
 export interface AssignAgentsPort {
   prepare(
     project: string,
@@ -453,6 +460,8 @@ export class RunInstructionUseCase {
     dualReviewMode?: (project: string) => import('../../../../shared/domain/dual-review').DualReviewMode;
     /** S-56 T9: the role → agent question of plan mode; absent ⇒ `devia_assign_agents` is never offered. */
     assignAgents?: AssignAgentsPort;
+    /** S-96: serves `devia_routines`; absent ⇒ the tool is never offered. */
+    routinesTool?: RoutinesToolPort;
     /** S-56: how many agents can take a worker right now (a cached snapshot, sync). */
     usableAgentCount?: () => number;
     /** S-56: cancels every worker the controller `parentKey` started; returns how many. */
@@ -897,6 +906,8 @@ export class RunInstructionUseCase {
       && (this.deps.usableAgentCount?.() ?? 0) >= 2;
     // S-76: a chat run is offered the cards a tap can answer only while the relay is connected
     // (it is what draws the buttons); otherwise it keeps asking in plain text.
+    // S-96: a routine run never manages routines (the main process refuses its writes anyway).
+    const canManageRoutines = this.deps.routinesTool !== undefined && parseRoutineRunKey(identity) === null;
     const canRemoteCards = isRemote && (this.deps.remoteRelayConnected?.() ?? false);
     const uiCandidate = wiredUiTools(
       resolveAdvertisedUiTools({
@@ -908,6 +919,7 @@ export class RunInstructionUseCase {
         ...(canSpawnAgents && { canSpawnAgents: true }),
         ...(canDualReview && { canDualReview: true }),
         ...(canAssignAgents && { canAssignAgents: true }),
+        ...(canManageRoutines && { canManageRoutines: true }),
         ...(canRemoteCards && { canRemoteCards: true }),
         // `devia_skill` serves both skills and sub-agents.
         hasSkills: skills.length > 0 || subagents.length > 0 || kit !== null,
@@ -1259,6 +1271,11 @@ export class RunInstructionUseCase {
             mode: capabilities.mode,
             controllerCwd: cwd,
           }),
+      }),
+      // The project and the run key come from the run, never from what the agent passes.
+      ...(this.deps.routinesTool !== undefined && uiAdvertised.includes('routines') && {
+        routines: (input: unknown): { text: string; isError?: boolean } =>
+          this.deps.routinesTool!(input, { project: projectName, runKey: identity }),
       }),
       ...(this.deps.assignAgents !== undefined && uiAdvertised.includes('assign_agents') && {
         assignAgents: {

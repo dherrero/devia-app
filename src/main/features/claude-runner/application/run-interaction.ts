@@ -78,6 +78,11 @@ export interface RunInteractionContext {
   readonly spawnWorker?: (input: SpawnAgentInput) => Promise<string>;
   /** S-69: runs the two independent reviewers for `devia_review_dual`; the returned text is the answer. */
   readonly reviewDual?: (input: ReviewDualInput) => Promise<string>;
+  /**
+   * S-96: serves `devia_routines`. Already bound to this run's project and run key by the
+   * runner, so nothing the agent passes can change either. Absent ⇒ the tool is not served.
+   */
+  readonly routines?: (input: unknown) => { text: string; isError?: boolean };
   /** S-56: how often the idle watchdog is nudged while a worker runs (default 30 s). */
   readonly workerHeartbeatMs?: number;
   /**
@@ -205,6 +210,23 @@ export class RunInteraction {
         this.pendingWorkers = Math.max(0, this.pendingWorkers - 1);
         if (this.pendingWorkers === 0) this.stopWorkerHeartbeat();
       });
+  }
+
+  /**
+   * `devia_routines` (S-96): answered at once by the main process. No card, no timer:
+   * the policy (project, limits, ownership) lives behind `ctx.routines`.
+   */
+  private serveRoutines(callId: string, input: unknown): void {
+    const routines = this.ctx.routines;
+    if (!routines || !this.firstSighting(callId)) return;
+    this.audit('routines', callId, 'request');
+    const usable = input !== null && typeof input === 'object' && !Array.isArray(input);
+    const result = usable
+      ? routines(input)
+      : { text: 'The arguments were unusable: pass an object with an `op`. Fix them and call the tool again, or continue without it.', isError: true };
+    if (this.ended) return;
+    this.audit('routines', callId, result.isError === true ? 'refused' : 'answered');
+    writeUiAnswer(this.ctx.uiDir, callId, result.text);
   }
 
   /**
@@ -561,6 +583,9 @@ export class RunInteraction {
     }
     if (this.ctx.reviewDual && this.ctx.advertised.includes('review_dual')) {
       this.uiToolHandlers.review_dual = (callId, input): void => this.serveReviewDual(callId, input);
+    }
+    if (this.ctx.routines && this.ctx.advertised.includes('routines')) {
+      this.uiToolHandlers.routines = (callId, input): void => this.serveRoutines(callId, input);
     }
     if (this.ctx.assignAgents && this.ctx.advertised.includes('assign_agents')) {
       this.uiToolHandlers.assign_agents = (callId, input): void => this.serveAssignAgents(callId, input);
