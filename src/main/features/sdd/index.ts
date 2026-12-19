@@ -4,6 +4,8 @@ import * as path from 'node:path';
 import type { Feature, FeatureContext } from '../../shared/feature';
 import type { BoardTransitionSink, ConfigRepository, ReviewReceiptSink, SddProjectPurger } from '../../shared/ports';
 import type { McpServerConfig } from '../../../shared/domain/mcp';
+import type { KanbanColumn, KanbanTask } from '../../../shared/domain/kanban';
+import { resolveInsideWorkspace } from '../../shared/workspace-paths';
 import { KanbanStore } from './kanban/infrastructure/kanban-store';
 import type { KanbanUseCase } from './kanban/application/kanban.use-case';
 import { BootstrapDetector } from './bootstrap/bootstrap';
@@ -47,6 +49,17 @@ export interface SddFeatureBuilt {
   /** Builds the bundled devia-kanban MCP server config for a project, so
    *  the Claude runner can deliver it via `--mcp-config` (T5). */
   readonly kanbanMcpServer: (projectAbs: string) => McpServerConfig;
+  /** S-86: board reads/moves for routines, by workspace-relative project, always fresh from disk. */
+  readonly boardAccess: SddBoardAccess;
+}
+
+export interface SddBoardAccess {
+  /** Active (non archived) specs of a project. */
+  specs(project: string): Array<{ id: string; title: string }>;
+  /** Tasks of one spec in creation order. */
+  specTasks(project: string, specId: string): KanbanTask[];
+  /** Move through the use case so the board UI refreshes. False when the task is unknown. */
+  moveTask(project: string, taskId: string, column: KanbanColumn): boolean;
 }
 
 export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
@@ -71,6 +84,44 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
       for (const file of ['kanban.json', 'bootstrap.json']) {
         try { fs.rmSync(path.join(dir, file), { force: true }); } catch { /* best-effort */ }
       }
+    },
+  };
+
+  // The agent edits kanban.json from the MCP server process, so drop the cached
+  // copy before every read: a routine decides what to do from what is on disk.
+  const absOf = (project: string): string | null => {
+    try {
+      return resolveInsideWorkspace(deps.config, project).abs;
+    } catch {
+      return null;
+    }
+  };
+  const taskSeq = (t: KanbanTask): number => Number(t.id.replace(/^\D+/, '')) || 0;
+  const boardAccess: SddBoardAccess = {
+    specs: (project) => {
+      const abs = absOf(project);
+      if (!abs) return [];
+      store.invalidate(abs);
+      return store
+        .load(abs)
+        .specs.filter((s) => s.archivedAt === undefined)
+        .map((s) => ({ id: s.id, title: s.title }));
+    },
+    specTasks: (project, specId) => {
+      const abs = absOf(project);
+      if (!abs) return [];
+      store.invalidate(abs);
+      return store
+        .load(abs)
+        .tasks.filter((t) => t.specId === specId)
+        .sort((a, b) => taskSeq(a) - taskSeq(b));
+    },
+    moveTask: (project, taskId, column) => {
+      const abs = absOf(project);
+      const useCase = useCaseRef.current;
+      if (!abs || !useCase) return false;
+      store.invalidate(abs);
+      return useCase.moveTask(abs, taskId, column) !== null;
     },
   };
 
@@ -108,6 +159,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
       },
     },
     kanbanMcpServer: (projectAbs: string): McpServerConfig => injector.serverConfig(projectAbs),
+    boardAccess,
   };
 }
 

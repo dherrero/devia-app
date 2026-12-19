@@ -58,6 +58,8 @@ import { buildSnapshotFeature } from '../features/snapshot';
 import { buildSubAgentsFeature, SubAgentReader } from '../features/sub-agents';
 import { createHarnessCatalog } from '../features/claude-runner/infrastructure/harness-catalog';
 import { buildSddFeature } from '../features/sdd';
+import { buildRoutinesFeature, createCliRoutineGit } from '../features/routines';
+import { createRoutineWorktrees } from './routine-worktrees';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -506,6 +508,56 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   void crossAgent.refreshAgents();
   setInterval(() => void crossAgent.refreshAgents(), 60_000).unref();
 
+  // S-86: scheduled and recurring AI runs. Drives the same runner as the chat
+  // (through the run gateway) and the kanban (through the sdd board access). Built
+  // before the array so the workspace can tell it about moved/trashed projects.
+  const routinesBuilt = buildRoutinesFeature({
+    deviaDir: () => config.deviaDir(),
+    board: sddBuilt.boardAccess,
+    gateway: {
+      submit: (project, text, opts) => runGateway.submit(project, text, opts),
+      stop: (runKey) => runGateway.stop(runKey),
+      subscribe: (listener) => runGateway.subscribe(listener),
+      // A routine run keeps a registry record under its own key while it lives; drop it at the end.
+      release: (runKey) => {
+        registry.delete(runKey);
+        stateStore.save();
+      },
+    },
+    sessions: {
+      newSessionId: () => sessionStore.newSessionId(),
+      register: (project, sessionId, routine) => {
+        const now = Date.now();
+        sessionStore.save(project, { id: sessionId, project, createdAt: now, updatedAt: now, messages: [], routine });
+      },
+    },
+    worktrees: createRoutineWorktrees({
+      deviaDir: () => config.deviaDir(),
+      resolveBase: (project) => {
+        try {
+          return resolveInsideWorkspace(config, project).abs;
+        } catch {
+          return null;
+        }
+      },
+      ensure: (ref) => gitBuilt.exports.ensureSessionWorktree(ref),
+      cleanup: (project, sessionId, branch) => gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch),
+      git: createGitRunner(),
+    }),
+    git: createCliRoutineGit({
+      removeWorktree: (project, sessionId, branch) => {
+        gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
+      },
+    }),
+    validateProject: (project) => {
+      try {
+        return fs.existsSync(resolveInsideWorkspace(config, project).abs);
+      } catch {
+        return false;
+      }
+    },
+  });
+
   const features: Feature[] = [
     // S-25 F3.3: read-only catalog + the confirm grants the settings panel manages.
     uiToolsBuilt.feature,
@@ -514,6 +566,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       config, tech,
       projects: registry, sessions: sessionStore, pinned: pinnedStore, state: stateStore,
       sddPurger: sddBuilt.purger,
+      routines: routinesBuilt.lifecycle,
       configChanges,
     }),
     cliAdapters.feature,
@@ -668,6 +721,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildCloneFeature({ config }),
     buildVoiceFeature(),
     buildPinnedProjectsFeature({ registry, state: stateStore, tech, store: pinnedStore }),
+    // S-86: scheduled and recurring AI runs (built above the array).
+    routinesBuilt.feature,
     // E-DSK-14: Telegram remote control.
     telegramBuilt.feature,
   ];

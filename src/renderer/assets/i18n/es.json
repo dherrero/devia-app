@@ -1621,5 +1621,99 @@
     "cancel": "Cancelar",
     "accept": "Aceptar",
     "ok": "Aceptar"
+  },
+  "routines": {
+    "title": "Rutinas",
+    "back": "Volver al chat",
+    "new": "Nueva rutina",
+    "empty": "Aún no hay rutinas. Crea una para que Devia lance trabajo de IA con un horario.",
+    "next_run": "Próxima ejecución",
+    "paused": "En pausa",
+    "enabled": "Activa",
+    "action": "Acción",
+    "run_now": "Ejecutar ahora",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "history": "Historial",
+    "no_runs": "Esta rutina todavía no se ha ejecutado.",
+    "turns": "turnos",
+    "select_hint": "Selecciona una rutina o crea una nueva.",
+    "run_refused": {
+      "busy": "Esta rutina ya se está ejecutando.",
+      "not_found": "La rutina ya no existe.",
+      "disabled": "Esta rutina está en pausa. Actívala primero."
+    },
+    "status": {
+      "running": "En curso",
+      "waiting": "Esperándote",
+      "completed": "Completada",
+      "incomplete": "Incompleta",
+      "failed": "Fallida",
+      "skipped": "Omitida",
+      "interrupted": "Interrumpida"
+    },
+    "trigger": {
+      "schedule": "Programada",
+      "catchup": "Recuperada al abrir",
+      "manual": "Manual"
+    },
+    "day": {
+      "0": "Dom",
+      "1": "Lun",
+      "2": "Mar",
+      "3": "Mié",
+      "4": "Jue",
+      "5": "Vie",
+      "6": "Sáb"
+    },
+    "schedule": {
+      "once": "Una vez",
+      "daily": "Cada día",
+      "weekly": "Semanal",
+      "interval": "Cada N horas",
+      "cron": "Expresión cron"
+    },
+    "summary": {
+      "once": "Una vez el {{at}}",
+      "daily": "Cada día a las {{time}}",
+      "weekly": "{{days}} a las {{time}}",
+      "interval": "Cada {{hours}} h"
+    },
+    "form": {
+      "name": "Nombre",
+      "action": "Acción",
+      "action_prompt": "Prompt libre",
+      "action_kanban": "Ciclo de un spec del kanban",
+      "prompt_placeholder": "¿Qué debe hacer el agente?",
+      "spec_pick": "Elige un spec",
+      "kanban_hint": "Necesita un spec con la primera tarea en Por hacer y el resto en Backlog. Al terminar, una rutina recurrente devuelve las tareas hechas al Backlog y deja la primera en Por hacer.",
+      "schedule": "Horario",
+      "invalid_schedule": "Horario no válido",
+      "next_runs": "Próximas ejecuciones",
+      "every": "Cada",
+      "hours": "horas",
+      "agent": "Agente",
+      "agent_default": "Agente por defecto",
+      "enabled": "Activa",
+      "yolo_warning": "Se ejecutará en modo YOLO sin nadie delante: el agente puede editar archivos y ejecutar comandos sin preguntar. Solo corre mientras Devia está abierto.",
+      "yolo_ack": "Entiendo que se ejecuta sin supervisión en modo YOLO",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "isolate": "Ejecutar en su propio worktree de git",
+      "isolate_hint": "Recomendado para rutinas que cambian código, para que no choquen contigo ni con otras rutinas. Desmárcalo en las que solo leen o revisan (por ejemplo, PRs).",
+      "open_pr": "Abrir un PR al finalizar y limpiar el worktree",
+      "open_pr_hint": "Se hace en código: commit, push y gh pr create, y después se elimina el worktree. Si un hook de git rechaza el commit, a la sesión de la rutina se le pide automáticamente que revise qué ha fallado (hasta dos veces). Necesita el CLI gh con sesión iniciada y un origin de GitHub. Si algo falla, el worktree y su rama se conservan."
+    },
+    "no_project": "Selecciona un proyecto para ver y crear sus rutinas.",
+    "empty_title": "Este proyecto no tiene rutinas",
+    "empty_cta": "Crear la primera rutina",
+    "badge_tooltip": "{{count}} rutina(s) activa(s)",
+    "toast_started": "Ejecutando la rutina {{routine}}, programada para el proyecto {{project}}",
+    "session_badge": "Sesión de la rutina {{name}}",
+    "session_running": "Esta rutina todavía se está ejecutando",
+    "isolate_chip": "worktree",
+    "run_branch": "Rama",
+    "run_pr": "Pull request",
+    "pr_chip": "abre PR"
   }
 }

@@ -100,6 +100,9 @@ import type {
   SkillsRunResult,
 } from '../domain/skill';
 import type { ProjectTreeResult } from '../domain/project-tree';
+import type {
+  Routine, RoutineRun, RoutineRunEndedEvent, RoutineRunStartedEvent, RoutineSaveInput, RoutinesChangedEvent,
+} from '../domain/routine';
 import type { FileReadResult, FileWriteResult } from '../domain/file-editor';
 import type {
   SkillRegistrySnapshot,
@@ -763,6 +766,23 @@ export interface DeviaBridge {
      *  renderer owns i18n, so it builds the strings and asks the main
      *  process to show the native notification. */
     notifyOs(title: string, body: string): Promise<void>;
+  };
+
+  /** Routines (S-86): scheduled and recurring AI runs, driven by a scheduler in main. */
+  readonly routines: {
+    list(): Promise<Routine[]>;
+    /** Rejects with a readable message when the input is invalid. */
+    save(input: RoutineSaveInput): Promise<Routine>;
+    remove(id: string): Promise<boolean>;
+    setEnabled(id: string, enabled: boolean): Promise<Routine | null>;
+    runNow(id: string): Promise<{ ok: boolean; reason?: 'not_found' | 'busy' | 'disabled' }>;
+    /** Newest first. */
+    runs(id: string): Promise<RoutineRun[]>;
+    onChanged(cb: (e: RoutinesChangedEvent) => void): void;
+    /** Runs alive right now (a reloaded renderer re-registers them). */
+    activeRuns(): Promise<RoutineRunStartedEvent[]>;
+    onRunStarted(cb: (e: RoutineRunStartedEvent) => void): void;
+    onRunEnded(cb: (e: RoutineRunEndedEvent) => void): void;
   };
 
   /** Dual review (S-69): the per-project mode and fixed reviewers. */

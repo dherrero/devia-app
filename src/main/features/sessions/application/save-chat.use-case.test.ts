@@ -249,3 +249,25 @@ describe('SaveChatUseCase — session agent (S-53)', () => {
     expect(saved[0]?.session.preferredAgentId).toBe('pi');
   });
 });
+
+describe('SaveChatUseCase keeps the routine marker (S-86)', () => {
+  const routine = { id: 'r1', name: 'Nightly', runId: 'run1' };
+  const seed = (): PersistedSession => ({
+    id: SID, project: BASE, createdAt: 1, updatedAt: 1, messages: [], routine,
+  });
+
+  it('saveAs with new messages keeps the previously stored routine marker', () => {
+    const { sessions, saved } = makeSessionStore([seed()]);
+    const useCase = new SaveChatUseCase({ registry: strictRegistry(), sessions, state: makeState() });
+    useCase.saveAs(BASE, SID, [{ id: 'm1', role: 'user', text: 'hi' }]);
+    expect(saved.at(-1)?.session.routine).toEqual(routine);
+    expect(saved.at(-1)?.session.messages).toHaveLength(1);
+  });
+
+  it('saveAs never touches the registry (the project keeps its own active session)', () => {
+    const { sessions } = makeSessionStore([seed()]);
+    const useCase = new SaveChatUseCase({ registry: strictRegistry(), sessions, state: makeState() });
+    expect(() => useCase.saveAs(BASE, SID, [])).not.toThrow();
+  });
+});
+

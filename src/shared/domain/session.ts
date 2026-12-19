@@ -19,6 +19,22 @@ export interface SessionMeta {
   stats?: SessionStatsSummary;
   /** CLI agent id that produced this session (S-2 F1.2) — drives the badge. */
   agentId?: string;
+  /** S-86: the session was produced by a routine run (drives the card icon). */
+  routine?: { id: string; name: string };
+}
+
+/** S-86: which routine run produced a session. */
+export interface SessionRoutineOrigin {
+  id: string;
+  name: string;
+  runId: string;
+}
+
+function parseRoutineOrigin(v: unknown): SessionRoutineOrigin | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const ok = (x: unknown): x is string => typeof x === 'string' && x.length > 0;
+  return ok(o['id']) && ok(o['name']) && ok(o['runId']) ? { id: o['id'], name: o['name'], runId: o['runId'] } : null;
 }
 
 /**
@@ -58,6 +74,12 @@ export interface PersistedSession {
    * produced the session. Absent = the session follows its project.
    */
   preferredAgentId?: string;
+  /**
+   * S-86: set when a routine run produced the session. Never erased by a save that
+   * omits it. A routine session is listed like any other but is never the project's
+   * active session until the user opens it.
+   */
+  routine?: SessionRoutineOrigin;
 }
 
 /**
@@ -139,5 +161,9 @@ export function parsePersistedSession(value: unknown): PersistedSession | null {
     }
   }
   if (!isRunMode(o['runMode'])) delete (result as { runMode?: RunMode }).runMode;
+  // A malformed routine marker is dropped; the session itself is kept.
+  const routine = o['routine'] !== undefined ? parseRoutineOrigin(o['routine']) : null;
+  if (routine) result.routine = routine;
+  else delete (result as { routine?: SessionRoutineOrigin }).routine;
   return result;
 }

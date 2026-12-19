@@ -652,6 +652,44 @@ describe('createCommandRouter — attachments', () => {
   });
 });
 
+describe('createCommandRouter — routine runs are silent (S-86)', () => {
+  it('never mirrors, forwards or announces anything of a routine run, even with the mirror on', async () => {
+    const gateway = new RunGateway();
+    const pushed: string[] = [];
+    createCommandRouter({
+      gateway,
+      activeProject: mutableProject(null),
+      ports: fakePorts(),
+      now: () => 0,
+      heartbeatMs: 1e9,
+      pushChat: async (t) => { pushed.push(t); },
+      mirrorDesktop: () => true,
+    });
+    const key = 'routine:r1:run1';
+    gateway.publish({ type: 'start', project: key, text: 'haz la revisión' });
+    gateway.publish({ type: 'output', project: key, line: assistantLine('Revisado') });
+    gateway.publish({ type: 'end', project: key, code: 0 });
+    await flush();
+    expect(pushed).toEqual([]);
+  });
+
+  it('a normal project run is still mirrored in the same setup', async () => {
+    const gateway = new RunGateway();
+    const pushed: string[] = [];
+    createCommandRouter({
+      gateway,
+      activeProject: mutableProject(null),
+      ports: fakePorts(),
+      now: () => 0,
+      heartbeatMs: 1e9,
+      pushChat: async (t) => { pushed.push(t); },
+      mirrorDesktop: () => true,
+    });
+    gateway.publish({ type: 'start', project: 'Eviatech/devia', text: 'hola' });
+    expect(pushed[0]).toBe('👤 *[devia]* hola');
+  });
+});
+
 describe('createCommandRouter — desktop → chat mirror', () => {
   it('mirrors a desktop-initiated run: user prompt + labelled agent reply', async () => {
     const gateway = new RunGateway();

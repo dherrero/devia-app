@@ -6,6 +6,7 @@ import type {
   PinnedStore,
   StateStore,
   SddProjectPurger,
+  RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import { resolveInsideWorkspace } from '../../../shared/workspace-paths';
 
@@ -24,6 +25,8 @@ export class TrashProjectUseCase {
     pinned: PinnedStore;
     state: StateStore;
     sddPurger?: SddProjectPurger;
+    /** S-86: routines of the trashed project (and its descendants) go with it. */
+    routines?: RoutineProjectLifecycle;
   }) {}
 
   async execute(projectPath: string): Promise<true> {
@@ -46,6 +49,7 @@ export class TrashProjectUseCase {
     this.deps.sessions.deleteProjectSessions(projectPath);
     this.purgeSdd(projectPath);
     this.deps.pinned.removeMatching(projectPath);
+    this.deps.routines?.projectTrashed(projectPath);
 
     await this.deps.fileSystem.trash(abs);
     this.deps.state.save();

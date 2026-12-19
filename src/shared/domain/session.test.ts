@@ -142,3 +142,25 @@ describe('parsePersistedSession — preferredAgentId (S-53)', () => {
     expect(parsePersistedSession(base)).not.toHaveProperty('preferredAgentId');
   });
 });
+
+describe('parsePersistedSession — routine marker (S-86)', () => {
+  const BASE2 = { id: 'sess-1', project: '/p', createdAt: 1, updatedAt: 2, messages: [] };
+
+  it('keeps a valid routine marker', () => {
+    const parsed = parsePersistedSession({ ...BASE2, routine: { id: 'r1', name: 'Nightly', runId: 'run1' } });
+    expect(parsed?.routine).toEqual({ id: 'r1', name: 'Nightly', runId: 'run1' });
+  });
+
+  it('drops a malformed marker but keeps the session', () => {
+    for (const routine of [{ id: 'r1' }, 'nope', { id: '', name: 'n', runId: 'x' }, null]) {
+      const parsed = parsePersistedSession({ ...BASE2, routine });
+      expect(parsed).not.toBeNull();
+      expect(parsed?.routine).toBeUndefined();
+    }
+  });
+
+  it('a session without the marker has none', () => {
+    expect(parsePersistedSession({ ...BASE2 })?.routine).toBeUndefined();
+  });
+});
+
