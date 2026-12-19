@@ -325,7 +325,6 @@ export interface RendererEvents {
   'worker:changed': WorkerChangedEvent;
   'checkpoint:suggested': CheckpointSuggestion;
   'guard:triggered': GuardTriggeredEvent;
-  'memory:pending-changed': { scope: 'project' | 'personal' };
   'queue:changed': QueueChangedEvent;
   'queue:dispatched': QueueDispatchedEvent;
   'terminal:data': TerminalDataEvent;

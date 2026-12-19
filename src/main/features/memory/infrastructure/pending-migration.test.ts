@@ -62,12 +62,14 @@ describe('migratePendingMemory (S-95)', () => {
 
   it('drops the unreviewed flag so the summary reaches the recall', () => {
     const file = store.fileFor('project', KEY);
-    useCase.sessionSummary({ content: 'agent summary', sessionId: 's1', projectPath: KEY, unreviewed: true });
-    expect(fs.readFileSync(file, 'utf8')).toContain('"unreviewed"');
+    useCase.sessionSummary({ content: 'agent summary', sessionId: 's1', projectPath: KEY });
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { sessions: Array<Record<string, unknown>> };
+    doc.sessions.forEach((x) => { x['unreviewed'] = true; });
+    fs.writeFileSync(file, JSON.stringify(doc), 'utf8');
     store.invalidate('project', KEY);
     expect(migratePendingMemory(dir, useCase)).toEqual({ promoted: 0, sessionsCleared: 1 });
     store.invalidate('project', KEY);
     expect(fs.readFileSync(file, 'utf8')).not.toContain('"unreviewed"');
-    expect(useCase.context({ scope: 'project', projectPath: KEY, includeUnreviewed: false }).sessions).toHaveLength(1);
+    expect(useCase.context({ scope: 'project', projectPath: KEY, includeAuto: false }).sessions).toHaveLength(1);
   });
 });
