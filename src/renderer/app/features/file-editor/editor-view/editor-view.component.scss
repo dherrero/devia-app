@@ -18,7 +18,7 @@
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  border-right: 1px solid var(--dv-bor-2);
+  border-inline-end: 1px solid var(--dv-bor-2);
   font-size: var(--dv-fs-sm);
   color: var(--dv-muted);
 
@@ -61,7 +61,7 @@
   display: grid;
   place-items: center;
   padding: 0.25rem;
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
   border-radius: var(--dv-r-sm);
   &:hover { background: var(--dv-acc-lo); }
 }
