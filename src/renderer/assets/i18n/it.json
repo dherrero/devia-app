@@ -1104,6 +1104,7 @@
     "isolate_chip": "worktree",
     "run_branch": "Branch",
     "run_pr": "Pull request",
+    "created_by_agent": "Creata da un agente",
     "pr_chip": "apre una PR"
   }
 }

@@ -88,6 +88,19 @@ describe('RoutinesPageComponent (scoped to the active project)', () => {
     expect(runNow?.querySelector('button')?.disabled).toBe(true);
   });
 
+  it('shows the agent badge only when createdBy is agent (list and detail)', () => {
+    const user = routine('u');
+    const agent: Routine = { ...routine('a'), createdBy: 'agent' };
+    projectRoutines.set([user, agent]);
+    selected.set(agent);
+    fixture.detectChanges();
+    expect(el().querySelectorAll('[data-testid="rp-agent-chip"]')).toHaveLength(1);
+    expect(q('rp-detail-agent-chip')).not.toBeNull();
+    selected.set(user);
+    fixture.detectChanges();
+    expect(q('rp-detail-agent-chip')).toBeNull();
+  });
+
   it('an active routine has no chip and Run now is enabled', () => {
     const active = routine('a');
     projectRoutines.set([active]);

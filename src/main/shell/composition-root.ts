@@ -58,7 +58,7 @@ import { buildSnapshotFeature } from '../features/snapshot';
 import { buildSubAgentsFeature, SubAgentReader } from '../features/sub-agents';
 import { createHarnessCatalog } from '../features/claude-runner/infrastructure/harness-catalog';
 import { buildSddFeature } from '../features/sdd';
-import { buildRoutinesFeature, createCliRoutineGit } from '../features/routines';
+import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
@@ -648,6 +648,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       },
       usableAgentCount: crossAgent.usableAgentCount,
       reviewDual: crossAgent.reviewDual,
+      // S-96: agents manage routines through the same handlers as the panel.
+      routinesTool: (call, ctx) => routinesBuilt.agentRoutines.call(call as AgentRoutinesCall, ctx),
       dualReviewMode: crossAgent.dualReviewModeOf,
       cancelWorkers: crossAgent.cancelWorkers,
       // A reset session starts over in plan mode.

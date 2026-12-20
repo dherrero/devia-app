@@ -186,6 +186,8 @@ export interface ClaudeRunnerDeps {
   reviewDual?: (call: import('./application/run-instruction.use-case').ReviewDualCall) => Promise<string>;
   /** S-69: the project's dual-review mode. */
   dualReviewMode?: (project: string) => import('../../../shared/domain/dual-review').DualReviewMode;
+  /** S-96: serves `devia_routines`; absent ⇒ the tool is never offered. */
+  routinesTool?: import('./application/run-instruction.use-case').RoutinesToolPort;
   /** S-56: cancels the workers of a controller run when it ends. */
   cancelWorkers?: (parentKey: string) => number;
   /** Notified after a session reset (the run mode goes back to its default). */
@@ -247,6 +249,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     ...(deps.reviewDual !== undefined && { reviewDual: deps.reviewDual }),
     ...(deps.dualReviewMode !== undefined && { dualReviewMode: deps.dualReviewMode }),
     ...(deps.assignAgents !== undefined && { assignAgents: deps.assignAgents }),
+    ...(deps.routinesTool !== undefined && { routinesTool: deps.routinesTool }),
     ...(deps.cancelWorkers !== undefined && { cancelWorkers: deps.cancelWorkers }),
     ...(deps.isLiveSessionWorktree !== undefined && { isLiveSessionWorktree: deps.isLiveSessionWorktree }),
     ...(deps.projectDirExists !== undefined && { projectDirExists: deps.projectDirExists }),

@@ -26,6 +26,7 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 - The panel is scoped to the ACTIVE project: no project picker, the form creates for the active project and the list shows only its routines (`RoutinesStateService.projectRoutines`); switching project clears the selection and closes the form. Routines of other projects stay stored and reappear when that project is opened.
 - Active routines are counted per project (`activeCountByProject`, paused ones do not count) and shown as a number badge (`RoutinesBadgeComponent`) on the rail icon of the active project, and nowhere else (the left sidebar rows, pinned or list, do not carry it); nothing at 0.
 - A paused routine (`enabled: false`) never runs: the scheduler ignores it, it has no `nextRunAt`, and "Run now" is refused with reason `disabled` (the button is disabled and the list shows a "Paused" chip).
+- **Agents manage routines (S-96).** The `devia_routines` tool of `devia-ui` (ops `list`, `create`, `update`, `set_enabled`, `delete`, `runs`) is served by the main process (`createAgentRoutines`, `src/main/features/routines/application/agent-routines.ts`) over the same handlers as the panel, so it inherits their validation and the `routines:changed` push. Rules, all enforced in the main process (`domain/agent-routine-policy.ts`), never in the MCP: only the session's project (the runner binds it; any project the agent passes is ignored); a routine run (`routine:<id>:<run>` key) cannot write routines, and the tool is not even offered to it; at most 10 routines created by agents per project (`MAX_AGENT_ROUTINES_PER_PROJECT`); two consecutive runs at least 1 hour apart (`MIN_GAP_MS`, so a cron every minute is refused); `openPr` is refused (the tool schema does not even offer it; `isolate` is allowed); agents change, enable/disable and delete only routines they created (`Routine.createdBy: 'agent'`, stamped by the main process only: the renderer save path never sets it and an edit keeps it); routines of the user show in `list` as `editable: false`. The panel marks agent-created routines with a chip. There is no `run_now` for agents. Offered only in apply and apply-yolo desktop runs (`canManageRoutines`), never in plan, remote runs or workers.
 - Routines follow their project: moving or renaming a project/folder rewrites `Routine.project` (`RoutineProjectLifecycle.projectMoved`), trashing it deletes its routines and runs (`projectTrashed`); both match the project and every `project/…` descendant.
 
 ## Does NOT
@@ -36,6 +37,7 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 - Does NOT open a PR for a run that did not complete, and never deletes a worktree it could not prove empty or published.
 - Does NOT ask for permissions: runs are always yolo, unattended.
 - Does NOT react to events (PR opened, webhook).
+- Does NOT let an agent change routines the user created, open pull requests from an agent-created routine, run one on demand, or manage routines of another project.
 
 ## Entry points
 
@@ -50,6 +52,7 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 - `src/renderer/app/features/routines/components/routine-session-badge/routine-session-badge.component.ts` — the icon on the session card
 - `src/main/features/routines/domain/board-cycle.ts` — cycle rules (pure)
 - `src/main/features/routines/ipc/routines.ipc.ts:createRoutinesHandlers` — validation and CRUD
+- `src/main/features/routines/application/agent-routines.ts:createAgentRoutines` and `domain/agent-routine-policy.ts` — what agents may do with routines (S-96)
 - `src/shared/domain/routine.ts` — types and limits
 - `src/main/shared/ports/routine-project-lifecycle.port.ts:RoutineProjectLifecycle` — workspace → routines notification (move/rename/trash)
 - `src/main/features/routines/application/project-lifecycle.ts:createRoutineLifecycle`
@@ -62,6 +65,7 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 
 ## IPC / MCP surface
 
+- MCP: `devia_routines` (S-96, `devia-ui`, blocking, served by the main process; see above).
 - `routines:list`, `routines:save`, `routines:delete`, `routines:set-enabled`, `routines:run-now` (refusal reasons `not_found`, `disabled`, `busy`), `routines:runs`, `routines:active-runs`, `routines:changed`, `routines:run-started`, `routines:run-ended`.
 
 ## Persistence

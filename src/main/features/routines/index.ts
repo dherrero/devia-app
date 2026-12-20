@@ -11,6 +11,9 @@ import { RoutineRunner, type RoutineRunPort } from './application/routine-runner
 import { RoutineScheduler } from './application/routine-scheduler';
 import { createRoutineLifecycle } from './application/project-lifecycle';
 import { createRoutinesHandlers, registerRoutinesIpc } from './ipc/routines.ipc';
+import { createAgentRoutines, type AgentRoutinesPort } from './application/agent-routines';
+
+export type { AgentRoutinesPort, AgentRoutinesCall, AgentRoutinesResult } from './application/agent-routines';
 
 export type { BoardPort, CycleTask } from './domain/board-cycle';
 export type { RoutineRunPort } from './application/routine-runner';
@@ -54,12 +57,15 @@ export interface RoutinesBuilt {
   readonly feature: Feature;
   /** Told by the workspace when a project moves or is trashed (consumed by workspace). */
   readonly lifecycle: RoutineProjectLifecycle;
+  /** S-96: what the `devia_routines` agent tool calls (served by the main process). */
+  readonly agentRoutines: AgentRoutinesPort;
 }
 
 export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
   let scheduler: RoutineScheduler | null = null;
   let notify: () => void = () => undefined; // bound in register(), when the window plumbing exists
   let store: RoutineStore | null = null;
+  let agentPort: AgentRoutinesPort | null = null;
   // Created on first use: the lifecycle can be asked before register() runs.
   const getStore = (): RoutineStore =>
     (store ??= new NotifyingStore(
@@ -99,17 +105,17 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
       });
       scheduler = new RoutineScheduler({ store, executor: runner });
       const sched = scheduler;
-      registerRoutinesIpc(
-        ctx,
-        createRoutinesHandlers({
-          store,
-          scheduler,
-          validateProject: deps.validateProject,
-          specExists: (project, specId) => deps.board.specs(project).some((s) => s.id === specId),
-          onRendererContact: () => sched.markRendererReady(),
-          activeRuns: () => runner.activeRuns(),
-        }),
-      );
+      const handlers = createRoutinesHandlers({
+        store,
+        scheduler,
+        validateProject: deps.validateProject,
+        specExists: (project, specId) => deps.board.specs(project).some((s) => s.id === specId),
+        onRendererContact: () => sched.markRendererReady(),
+        activeRuns: () => runner.activeRuns(),
+      });
+      registerRoutinesIpc(ctx, handlers);
+      // S-96: agents manage routines through the same handlers the panel uses.
+      agentPort = createAgentRoutines({ handlers, store });
     },
     /** Starts ticking once the window exists, so recovered runs can show their session. */
     onReady() {
@@ -123,5 +129,11 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
     },
   };
 
-  return { feature, lifecycle };
+  // Callable from the start; it answers with an error until the feature has registered.
+  const agentRoutines: AgentRoutinesPort = {
+    call: (call, ctx) =>
+      agentPort?.call(call, ctx) ?? { text: 'Routines are not ready yet.', isError: true },
+  };
+
+  return { feature, lifecycle, agentRoutines };
 }

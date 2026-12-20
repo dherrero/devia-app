@@ -1694,6 +1694,7 @@
     "isolate_chip": "worktree",
     "run_branch": "Rama",
     "run_pr": "Pull request",
+    "created_by_agent": "Creada por un agente",
     "pr_chip": "abre PR"
   }
 }

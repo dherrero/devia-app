@@ -371,3 +371,32 @@ describe('missingUiCapabilities', () => {
     );
   });
 });
+
+describe('resolveAdvertisedUiTools — routines (S-96)', () => {
+  const on = { mode: 'apply' as const, isRemote: false, delivered: true, canManageRoutines: true };
+
+  it('is opt-in: absent or false means off', () => {
+    expect(resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true })).not.toContain('routines');
+    expect(resolveAdvertisedUiTools({ ...on, canManageRoutines: false })).not.toContain('routines');
+  });
+
+  it('is offered in apply and apply-yolo, never in plan', () => {
+    expect(resolveAdvertisedUiTools(on)).toContain('routines');
+    expect(resolveAdvertisedUiTools({ ...on, mode: 'apply-yolo' })).toContain('routines');
+    expect(resolveAdvertisedUiTools({ ...on, mode: 'plan' })).not.toContain('routines');
+  });
+
+  it('is withheld from remote runs and workers', () => {
+    expect(resolveAdvertisedUiTools({ ...on, isRemote: true })).not.toContain('routines');
+    expect(resolveAdvertisedUiTools({ ...on, isWorker: true })).not.toContain('routines');
+  });
+
+  it('does not change the rest of the set', () => {
+    const plain = resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true });
+    expect(resolveAdvertisedUiTools(on).filter((n) => n !== 'routines')).toEqual(plain);
+  });
+
+  it('a user preference can switch it off', () => {
+    expect(resolveAdvertisedUiTools({ ...on, preferences: { routines: false } })).not.toContain('routines');
+  });
+});

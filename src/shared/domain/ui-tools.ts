@@ -24,7 +24,8 @@ export type UiToolName =
   | 'send_file'
   | 'spawn_agent'
   | 'review_dual'
-  | 'assign_agents';
+  | 'assign_agents'
+  | 'routines';
 
 export const UI_TOOL_NAMES: readonly UiToolName[] = [
   'ask_user',
@@ -39,6 +40,7 @@ export const UI_TOOL_NAMES: readonly UiToolName[] = [
   'spawn_agent',
   'review_dual',
   'assign_agents',
+  'routines',
 ] as const;
 
 /**
@@ -64,6 +66,8 @@ export const UI_TOOL_KIND: Record<UiToolName, UiToolKind> = {
   review_dual: 'blocking',
   // Blocking, drawn as a card in the desktop app (S-56): which agent runs which role.
   assign_agents: 'blocking',
+  // Blocking, served by the main process like `spawn_agent` (S-96): it answers at once, nobody clicks.
+  routines: 'blocking',
 };
 
 /**
@@ -71,7 +75,7 @@ export const UI_TOOL_KIND: Record<UiToolName, UiToolKind> = {
  * the user (S-56 `spawn_agent`). They must never arm the runner's question
  * timer: they wait for work, not for a person.
  */
-const SERVER_HANDLED: readonly UiToolName[] = ['spawn_agent', 'review_dual'];
+const SERVER_HANDLED: readonly UiToolName[] = ['spawn_agent', 'review_dual', 'routines'];
 
 export function isServerHandledUiTool(name: UiToolName): boolean {
   return SERVER_HANDLED.includes(name);
@@ -604,6 +608,7 @@ export function normalizeUiToolInput(tool: UiToolName, input: unknown): unknown 
     case 'assign_agents':
       return normalizeAssignAgentsInput(input);
     case 'ask_user':
+    case 'routines': // validated by the main process (S-96)
       return input;
   }
 }

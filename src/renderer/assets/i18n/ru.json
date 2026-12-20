@@ -1104,6 +1104,7 @@
     "isolate_chip": "worktree",
     "run_branch": "Ветка",
     "run_pr": "Pull request",
+    "created_by_agent": "Создано агентом",
     "pr_chip": "открывает PR"
   }
 }
