@@ -37,7 +37,6 @@
                 <div class="proj-sub mono">{{ sl }}</div>
               }
             </div>
-            <ds-routines-badge [project]="path" />
             @if (state.isRunning(path)) {
               <span class="running" [title]="'sidebar.pinned_tooltip' | translate"></span>
             }
@@ -161,7 +160,6 @@
                 </dv-button>
               </span>
             }
-            <ds-routines-badge [project]="p.path" />
             @if (state.isRunning(p.path)) {
               <span class="running" [title]="'sidebar.pinned_tooltip' | translate"></span>
             } @else if (p.tech === 'folder') {

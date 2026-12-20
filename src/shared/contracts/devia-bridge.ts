@@ -1,4 +1,3 @@
-import type { MemoryApproveResult, MemoryPendingView } from '../domain/memory-approval';
 import type { AuditFinding } from '../domain/install-audit';
 import type { CheckpointPlanDecision, CheckpointSuggestion } from '../domain/checkpoint';
 import type { GuardTriggeredEvent } from '../domain/guards';
@@ -864,17 +863,7 @@ export interface DeviaBridge {
     forget(args: { id: string; scope?: MemoryScope; projectPath?: string }): Promise<boolean>;
     /** Wipe an entire memory scope (E-DSK-13 #320). Defaults to personal. */
     clear(args?: { scope?: MemoryScope; projectPath?: string }): Promise<boolean>;
-    /** S-73: what agents proposed with `mem_save` and the user has not decided yet. */
-    pendingList(args: { scope?: MemoryScope; projectPath?: string }): Promise<MemoryPendingView[]>;
-    /** S-73: approve (optionally with an edited title/content). Saves with the original identity. */
-    pendingApprove(args: { scope?: MemoryScope; projectPath?: string; items: Array<{ id: string; title?: string; content?: string }> }): Promise<MemoryApproveResult>;
-    /** S-73: drop proposals without saving them. */
-    pendingReject(args: { scope?: MemoryScope; projectPath?: string; ids: string[] }): Promise<{ rejected: string[] }>;
-    /** S-74: approve (injectable again) or discard session summaries an agent wrote under the gate. */
-    sessionReview(args: { scope?: MemoryScope; projectPath?: string; items: Array<{ id: string; endedAt?: number }>; action: 'approve' | 'discard' }): Promise<{ done: string[]; missing: string[] }>;
   };
-  /** S-73: a pending file changed (an agent proposed something, or it was decided elsewhere). */
-  onMemoryPendingChanged(cb: (e: { scope: 'project' | 'personal' }) => void): () => void;
 
   /**
    * Remote control (E-DSK-14). An embedded controller in the main process lets

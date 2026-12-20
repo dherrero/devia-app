@@ -23,12 +23,14 @@ function withConfig(persisted: unknown, body: (repo: FsConfigRepository) => void
   }
 }
 
-describe('memory.requireApproval in the config (S-73)', () => {
-  it('is on by default', () => withConfig(undefined, (r) => expect(r.get().memory.requireApproval).toBe(true)));
-  it('an old config without the field gets it on', () =>
-    withConfig({ memory: { enabled: true } }, (r) => expect(r.get().memory.requireApproval).toBe(true)));
-  it('a non-boolean is repaired to on', () =>
-    withConfig({ memory: { requireApproval: 'no' } }, (r) => expect(r.get().memory.requireApproval).toBe(true)));
-  it('an explicit false is kept', () =>
-    withConfig({ memory: { requireApproval: false } }, (r) => expect(r.get().memory.requireApproval).toBe(false)));
+describe('memory config after the approval gate was retired (S-95)', () => {
+  it('has no requireApproval by default', () =>
+    withConfig(undefined, (r) => expect(r.get().memory).not.toHaveProperty('requireApproval')));
+  it('an old config that still carries the field loads and the field is ignored', () =>
+    withConfig({ memory: { enabled: true, requireApproval: true } }, (r) => {
+      expect(r.get().memory.enabled).toBe(true);
+      expect(r.get().memory).not.toHaveProperty('requireApproval');
+    }));
+  it('an old config with requireApproval false loads too', () =>
+    withConfig({ memory: { enabled: false, requireApproval: false } }, (r) => expect(r.get().memory.enabled).toBe(false)));
 });
