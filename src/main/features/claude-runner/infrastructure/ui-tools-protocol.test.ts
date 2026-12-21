@@ -208,3 +208,20 @@ describe('buildUiToolsHint — a Telegram run (S-76)', () => {
     expect(buildUiToolsHint(['todo'], { remote: true }) as string).not.toContain('devia_ask_user');
   });
 });
+
+describe('devia_wait in the prompt (S-59)', () => {
+  it('tells the agent to wait with the tool, never with `sleep` in Bash', () => {
+    const hint = buildUiToolsHint(['wait']) as string;
+    expect(hint).toContain('devia_wait');
+    expect(hint).toContain('sleep');
+    expect(hint).toContain('Bash');
+  });
+
+  it('is announced in a remote run too, where it is one of the few tools left', () => {
+    expect(buildUiToolsHint(['todo', 'notify', 'skill', 'wait'], { remote: true })).toContain('devia_wait');
+  });
+
+  it('is not a decision tool: it adds nothing to the plain-text fallback', () => {
+    expect(buildUiFallbackHint(['ask_user', 'plan_approve', 'request_review', 'confirm'])).toBeNull();
+  });
+});

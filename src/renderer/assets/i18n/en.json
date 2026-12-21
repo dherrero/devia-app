@@ -1202,6 +1202,12 @@
       "no": "No",
       "always": "Always allow"
     },
+    "wait": {
+      "aria": "Waiting requested by the agent",
+      "badge": "Waiting",
+      "remaining": "{{time}} left",
+      "cancel": "Cancel wait"
+    },
     "pick": {
       "aria": "File selection requested by the agent",
       "badge": "Pick",

@@ -717,6 +717,12 @@
       "no": "Non",
       "always": "Toujours autoriser"
     },
+    "wait": {
+      "aria": "Attente demandée par l'agent",
+      "badge": "Attente",
+      "remaining": "Il reste {{time}}",
+      "cancel": "Annuler l'attente"
+    },
     "pick": {
       "aria": "Sélection de fichiers demandée par l'agent",
       "badge": "Choisir",

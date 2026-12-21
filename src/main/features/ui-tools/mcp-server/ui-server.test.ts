@@ -179,6 +179,19 @@ describe('tools/call', () => {
     expect(sent[0]?.result?.isError).toBe(true);
   });
 
+  it('gives devia_wait its own timeout: the wait itself plus a margin, not the card timeout (S-59)', async () => {
+    const handle = dispatcher({ timeoutMs: 30, serverHandledTimeoutMs: 30 });
+    const call = handle({ id: 1, method: 'tools/call', params: { name: 'devia_wait', arguments: { seconds: 2 } } });
+    await waitFor(() => fs.existsSync(requestFilePath(uiDir, 'call-1')));
+    // Far past the 30 ms of every other tool: a 2 s wait is still being waited for.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(sent).toHaveLength(0);
+    writeUiAnswer(uiDir, 'call-1', 'The wait is over: 2 s elapsed (ended: elapsed).');
+    await call;
+    expect(sent[0]?.result?.isError).toBeUndefined();
+    expect(sent[0]?.result?.content?.[0]?.text).toContain('elapsed');
+  });
+
   it('returns immediately for a fire-and-forget tool and never waits', async () => {
     const started = Date.now();
     await dispatcher({ timeoutMs: 60_000 })({

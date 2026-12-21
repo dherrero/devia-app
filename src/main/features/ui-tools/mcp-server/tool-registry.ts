@@ -216,6 +216,14 @@ const routinesSchema: Record<string, unknown> = {
   required: ['op'],
 };
 
+const waitSchema: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    seconds: { type: 'number', description: 'Max 7200.' },
+    until: { type: 'string', description: 'ISO-8601 time WITH zone.' },
+  },
+};
+
 const DEFS: Record<UiToolName, Omit<UiToolDef, 'publicName' | 'kind'>> = {
   ask_user: {
     name: 'ask_user',
@@ -316,6 +324,13 @@ const DEFS: Record<UiToolName, Omit<UiToolDef, 'publicName' | 'kind'>> = {
       'Manage this project\'s scheduled routines (unattended, yolo). Create only when the user asked for recurring work. ' +
       'You can change only the ones you created (max 10, runs >= 1h apart, no pull requests).',
     inputSchema: routinesSchema,
+  },
+  wait: {
+    name: 'wait',
+    description:
+      'Wait `seconds` or until an hour, max 2 h per call (chain for longer). ' +
+      'Use it instead of `sleep` in Bash: Devia kills a process silent for 5 min.',
+    inputSchema: waitSchema,
   },
 };
 

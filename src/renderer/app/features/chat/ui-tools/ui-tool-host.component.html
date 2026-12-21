@@ -9,6 +9,12 @@
         <ds-ui-assign-card [input]="request.input"
                            (decided)="onAssignDecided(request, $event)" />
       }
+      @case ('wait') {
+        <ds-ui-wait-card [input]="request.input"
+                         [since]="request.since"
+                         (cancelled)="onWaitCancelled(request)"
+                         (elapsed)="onWaitElapsed(request)" />
+      }
       @case ('pick') {
         <ds-ui-pick-card [input]="request.input"
                          [project]="project()"

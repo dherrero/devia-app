@@ -5,7 +5,7 @@ import {
   removeUiCall,
   writeUiRequest,
 } from '../../../shared/ui-rendezvous';
-import { isServerHandledUiTool, uiToolFromPublicName, type UiToolName } from '../../../../shared/domain/ui-tools';
+import { isServerHandledUiTool, normalizeWaitInput, uiToolFromPublicName, type UiToolName } from '../../../../shared/domain/ui-tools';
 import { UI_TOOL_REGISTRY } from './tool-registry';
 
 /**
@@ -118,7 +118,7 @@ export async function callUiTool(
   const answerFile = answerFilePath(deps.uiDir, callId);
   const pollIntervalMs = deps.pollIntervalMs ?? POLL_INTERVAL_MS;
   try {
-    const timeoutMs = isServerHandledUiTool(tool) ? (deps.serverHandledTimeoutMs ?? deps.timeoutMs) : deps.timeoutMs;
+    const timeoutMs = tool === 'wait' ? waitTimeoutMs(toolInput, deps.timeoutMs) : isServerHandledUiTool(tool) ? (deps.serverHandledTimeoutMs ?? deps.timeoutMs) : deps.timeoutMs;
     const deadline = Date.now() + timeoutMs;
     // The caller awaits this, but the server's readline loop does not — a
     // pending tool must never stop the server from serving other messages.
@@ -131,6 +131,18 @@ export async function callUiTool(
   } finally {
     removeUiCall(deps.uiDir, callId);
   }
+}
+
+/**
+ * S-59: a wait lasts as long as the agent asked, so the server waits that long
+ * plus a margin for main to answer — not the fixed 5-minute card timeout. A
+ * request that cannot be read falls back to `fallbackMs`.
+ */
+export const WAIT_MARGIN_MS = 60_000;
+
+function waitTimeoutMs(toolInput: unknown, fallbackMs: number): number {
+  const input = normalizeWaitInput(toolInput);
+  return input === null ? fallbackMs : input.seconds * 1000 + WAIT_MARGIN_MS;
 }
 
 function sleep(ms: number): Promise<void> {

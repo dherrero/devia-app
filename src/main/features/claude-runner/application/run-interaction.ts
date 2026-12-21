@@ -15,12 +15,14 @@ import {
   normalizeReviewDualInput,
   normalizeSpawnAgentInput,
   normalizeUiToolInput,
+  normalizeWaitInput,
   type AssignAgentsInput,
   type ConfirmInput,
   type PlanApproveInput,
   type ReviewDualInput,
   type SpawnAgentInput,
   renderConfirmResult,
+  renderWaitResult,
   uiToolPublicName,
   type NormalizedSendFile,
   type UiToolName,
@@ -135,7 +137,12 @@ export class RunInteraction {
   /** S-77: calls drawn on both surfaces, and the ones already answered by one of them. */
   private readonly dualCalls = new Set<string>();
   private readonly dualAnswered = new Set<string>();
-  private pendingWorkers = 0;
+  /** Things that need the idle watchdog kept at bay: running workers and active `devia_wait`s. */
+  private heartbeatHolds = 0;
+  /** `devia_wait` calls still running (S-59): the absolute hour each one ends, and its own timer. */
+  private readonly waits = new Map<string, { startedAt: number; deadline: number; timer: ReturnType<typeof setTimeout> }>();
+  /** Waits already answered: a late "cancel" from the card must reach neither the rendezvous nor the agent. */
+  private readonly finishedWaits = new Set<string>();
   private workerHeartbeat: ReturnType<typeof setInterval> | null = null;
   private ended = false;
 
@@ -164,6 +171,9 @@ export class RunInteraction {
    */
   stop(): void {
     this.ended = true;
+    for (const wait of this.waits.values()) clearTimeout(wait.timer);
+    this.waits.clear();
+    this.heartbeatHolds = 0;
     this.stopWorkerHeartbeat();
     if (this.poller !== null) {
       clearInterval(this.poller);
@@ -192,8 +202,7 @@ export class RunInteraction {
       return;
     }
     this.audit('spawn_agent', callId, 'request');
-    this.pendingWorkers += 1;
-    this.startWorkerHeartbeat();
+    this.holdHeartbeat();
     const answer = (text: string, phase: string): void => {
       // The run may be over (and its rendezvous dir removed): writing now would resurrect the dir.
       if (this.ended) return;
@@ -207,8 +216,7 @@ export class RunInteraction {
         answer(`The worker could not run: ${message}. Continue without it, or try again later.`, 'failed');
       })
       .finally(() => {
-        this.pendingWorkers = Math.max(0, this.pendingWorkers - 1);
-        if (this.pendingWorkers === 0) this.stopWorkerHeartbeat();
+        this.releaseHeartbeat();
       });
   }
 
@@ -230,6 +238,60 @@ export class RunInteraction {
   }
 
   /**
+   * `devia_wait` (S-59): the agent asks Devia to wait for it. No question timer (nobody has to
+   * answer), the idle watchdog is nudged for as long as it lasts, and it is answered by the clock.
+   * The end is an ABSOLUTE hour, also checked at every heartbeat tick, so a computer that slept
+   * through the wait ends it on waking instead of stretching it.
+   */
+  private serveWait(callId: string, input: unknown): void {
+    if (!this.firstSighting(callId)) return;
+    const normalized = normalizeWaitInput(input);
+    if (normalized === null) {
+      writeUiAnswer(
+        this.ctx.uiDir,
+        callId,
+        'The arguments were unusable. Pass `seconds` (a number) or `until` (an ISO-8601 time WITH a zone, e.g. 2026-12-21T18:00:00+01:00). Fix them and call the tool again, or continue without waiting.',
+      );
+      return;
+    }
+    this.audit('wait', callId, 'request');
+    if (normalized.seconds === 0) {
+      this.audit('wait', callId, 'answered:elapsed');
+      writeUiAnswer(this.ctx.uiDir, callId, renderWaitResult({ waitedSeconds: 0, ended: 'elapsed' }));
+      return;
+    }
+    const startedAt = Date.now();
+    const timer = setTimeout(() => this.finishWait(callId, 'elapsed'), normalized.seconds * 1000);
+    (timer as { unref?: () => void }).unref?.();
+    this.waits.set(callId, { startedAt, deadline: startedAt + normalized.seconds * 1000, timer });
+    this.holdHeartbeat();
+    // The desktop draws a countdown with a "cancel" button; a chat has no card for it.
+    if (!this.ctx.isRemote) this.ctx.handlers.onUiToolRequest?.(callId, 'wait', normalized, this.ctx.runId, true);
+  }
+
+  /** Ends one wait. Idempotent: the timer, the heartbeat tick and a cancel can race. */
+  private finishWait(callId: string, ended: 'elapsed' | 'cancelled'): void {
+    const wait = this.waits.get(callId);
+    if (!wait) return;
+    clearTimeout(wait.timer);
+    this.waits.delete(callId);
+    this.finishedWaits.add(callId);
+    this.releaseHeartbeat();
+    const waitedSeconds = Math.max(0, Math.round((Date.now() - wait.startedAt) / 1000));
+    this.audit('wait', callId, `answered:${ended}`);
+    // The run may be over (and its rendezvous dir removed): writing now would resurrect the dir.
+    if (this.ended) return;
+    writeUiAnswer(this.ctx.uiDir, callId, renderWaitResult({ waitedSeconds, ended }));
+  }
+
+  private sweepWaits(): void {
+    const now = Date.now();
+    for (const [callId, wait] of [...this.waits]) {
+      if (now >= wait.deadline) this.finishWait(callId, 'elapsed');
+    }
+  }
+
+  /**
    * `devia_review_dual` (S-69): the main process runs two independent reviewers
    * and writes their combined verdict as the answer. Like `spawn_agent` there is
    * no card and no question timer; the idle watchdog is nudged while it waits.
@@ -247,8 +309,7 @@ export class RunInteraction {
       return;
     }
     this.audit('review_dual', callId, 'request');
-    this.pendingWorkers += 1;
-    this.startWorkerHeartbeat();
+    this.holdHeartbeat();
     const answer = (text: string, phase: string): void => {
       if (this.ended) return;
       this.audit('review_dual', callId, phase);
@@ -261,8 +322,7 @@ export class RunInteraction {
         answer(`The reviewers could not run: ${message}. The work is NOT reviewed: tell the user, do not treat it as approved.`, 'failed');
       })
       .finally(() => {
-        this.pendingWorkers = Math.max(0, this.pendingWorkers - 1);
-        if (this.pendingWorkers === 0) this.stopWorkerHeartbeat();
+        this.releaseHeartbeat();
       });
   }
 
@@ -327,11 +387,24 @@ export class RunInteraction {
       });
   }
 
+  private holdHeartbeat(): void {
+    this.heartbeatHolds += 1;
+    this.startWorkerHeartbeat();
+  }
+
+  private releaseHeartbeat(): void {
+    this.heartbeatHolds = Math.max(0, this.heartbeatHolds - 1);
+    if (this.heartbeatHolds === 0) this.stopWorkerHeartbeat();
+  }
+
   private startWorkerHeartbeat(): void {
     if (this.workerHeartbeat !== null) return;
     const every = this.ctx.workerHeartbeatMs ?? 30_000;
     this.handle?.keepAlive?.();
-    this.workerHeartbeat = setInterval(() => this.handle?.keepAlive?.(), every);
+    this.workerHeartbeat = setInterval(() => {
+      this.handle?.keepAlive?.();
+      this.sweepWaits();
+    }, every);
     (this.workerHeartbeat as { unref?: () => void }).unref?.();
   }
 
@@ -426,6 +499,12 @@ export class RunInteraction {
 
   /** The renderer's answer to ANY card, as the string the IPC carries. */
   answer(toolUseId: string, content: string, source: AnswerSource = 'desktop'): void {
+    // S-59: the card of a `devia_wait` only ever says "cancel". Once the wait is over, a late click is dropped.
+    if (this.waits.has(toolUseId)) {
+      this.finishWait(toolUseId, 'cancelled');
+      return;
+    }
+    if (this.finishedWaits.has(toolUseId)) return;
     // S-77: a card on both surfaces takes the FIRST answer only. The second one
     // must reach neither the rendezvous nor the agent's stdin.
     if (this.dualCalls.has(toolUseId)) {
@@ -589,6 +668,9 @@ export class RunInteraction {
     }
     if (this.ctx.assignAgents && this.ctx.advertised.includes('assign_agents')) {
       this.uiToolHandlers.assign_agents = (callId, input): void => this.serveAssignAgents(callId, input);
+    }
+    if (this.ctx.advertised.includes('wait')) {
+      this.uiToolHandlers.wait = (callId, input): void => this.serveWait(callId, input);
     }
     if (!handlers.onUiToolRequest) return;
     for (const tool of this.ctx.advertised) {

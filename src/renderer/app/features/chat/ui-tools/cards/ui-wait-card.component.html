@@ -1,0 +1,15 @@
+@if (valid()) {
+  <section class="dsm-wait" [attr.aria-label]="'ui_tools.wait.aria' | translate">
+    <header class="dsm-wait__head">
+      <span class="dsm-wait__badge">{{ 'ui_tools.wait.badge' | translate }}</span>
+      <span class="dsm-wait__time" aria-live="off" data-testid="wait-remaining">
+        {{ 'ui_tools.wait.remaining' | translate: { time: label() } }}
+      </span>
+    </header>
+    <div class="dsm-wait__actions">
+      <dv-button variant="secondary" size="sm" [disabled]="cancelRequested()" data-testid="wait-cancel" (clicked)="cancel()">
+        {{ 'ui_tools.wait.cancel' | translate }}
+      </dv-button>
+    </div>
+  </section>
+}

@@ -119,7 +119,7 @@ describe('resolveAdvertisedUiTools — remote cards as buttons (S-76)', () => {
   });
 
   it('does not offer confirm in plan mode, and can be narrowed by the user preference', () => {
-    expect(resolveAdvertisedUiTools({ ...remote, mode: 'plan', canRemoteCards: true })).toEqual(['ask_user', 'todo', 'plan_approve', 'skill']);
+    expect(resolveAdvertisedUiTools({ ...remote, mode: 'plan', canRemoteCards: true })).toEqual(['ask_user', 'todo', 'plan_approve', 'skill', 'wait']);
     expect(
       resolveAdvertisedUiTools({ ...remote, canRemoteCards: true, preferences: { ask_user: false } }),
     ).not.toContain('ask_user');
@@ -164,12 +164,13 @@ describe('resolveAdvertisedUiTools', () => {
       'todo',
       'plan_approve',
       'skill',
+      'wait',
     ]);
   });
 
   it('offers the execution set in apply and apply-yolo', () => {
     const apply = resolveAdvertisedUiTools(base);
-    expect(apply).toEqual(['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill']);
+    expect(apply).toEqual(['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'wait']);
     expect(resolveAdvertisedUiTools({ ...base, mode: 'apply-yolo' })).toEqual(apply);
   });
 
@@ -189,10 +190,12 @@ describe('resolveAdvertisedUiTools', () => {
       'todo',
       'notify',
       'skill',
+      'wait',
     ]);
     expect(resolveAdvertisedUiTools({ ...base, mode: 'plan', isRemote: true })).toEqual([
       'todo',
       'skill',
+      'wait',
     ]);
   });
 
@@ -262,6 +265,7 @@ describe('remote (Telegram) degradation — S-25 F3.1', () => {
       'todo',
       'notify',
       'skill',
+      'wait',
     ]);
   });
 
@@ -289,13 +293,14 @@ describe('remote (Telegram) degradation — S-25 F3.1', () => {
     const remote = resolveAdvertisedUiTools({ ...base, isRemote: true });
     const desktop = resolveAdvertisedUiTools(base);
 
-    expect(remote.length).toBeLessThan(desktop.length / 2);
+    expect(remote.length).toBeLessThan(desktop.length * 0.6);
   });
 
   it('still narrows by mode — plan has no notify to offer', () => {
     expect(resolveAdvertisedUiTools({ ...base, mode: 'plan', isRemote: true })).toEqual([
       'todo',
       'skill',
+      'wait',
     ]);
   });
 });
@@ -320,6 +325,7 @@ describe('send_file — S-32', () => {
       'plan_approve',
       'skill',
       'send_file',
+      'wait',
     ]);
     expect(resolveAdvertisedUiTools({ ...base, canSendFiles: true })).toContain('send_file');
     expect(resolveAdvertisedUiTools({ ...base, mode: 'apply-yolo', canSendFiles: true })).toContain(
@@ -327,14 +333,15 @@ describe('send_file — S-32', () => {
     );
   });
 
-  it('survives the remote filter: four tools with a relay, three without', () => {
+  it('survives the remote filter: five tools with a relay, four without', () => {
     expect(resolveAdvertisedUiTools({ ...base, isRemote: true, canSendFiles: true })).toEqual([
       'todo',
       'notify',
       'skill',
       'send_file',
+      'wait',
     ]);
-    expect(resolveAdvertisedUiTools({ ...base, isRemote: true })).toEqual(['todo', 'notify', 'skill']);
+    expect(resolveAdvertisedUiTools({ ...base, isRemote: true })).toEqual(['todo', 'notify', 'skill', 'wait']);
   });
 
   it('is withdrawn by the user preference like any other tool', () => {
@@ -398,5 +405,31 @@ describe('resolveAdvertisedUiTools — routines (S-96)', () => {
 
   it('a user preference can switch it off', () => {
     expect(resolveAdvertisedUiTools({ ...on, preferences: { routines: false } })).not.toContain('routines');
+  });
+});
+
+describe('resolveAdvertisedUiTools — wait (S-59)', () => {
+  it('is offered in plan, apply and apply-yolo with no capability flag', () => {
+    for (const mode of ['plan', 'apply', 'apply-yolo'] as const) {
+      expect(resolveAdvertisedUiTools({ mode, isRemote: false, delivered: true })).toContain('wait');
+    }
+  });
+
+  it('is offered on a remote run: nobody has to click for it', () => {
+    expect(resolveAdvertisedUiTools({ mode: 'apply', isRemote: true, delivered: true })).toContain('wait');
+    expect(resolveAdvertisedUiTools({ mode: 'plan', isRemote: true, delivered: true })).toContain('wait');
+  });
+
+  it('is withheld from cross-agent workers', () => {
+    expect(resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true, isWorker: true })).not.toContain('wait');
+  });
+
+  it('a user preference can switch it off, and it is wired in this build', () => {
+    expect(resolveAdvertisedUiTools({ mode: 'apply', isRemote: false, delivered: true, preferences: { wait: false } })).not.toContain('wait');
+    expect(wiredUiTools(['wait'])).toEqual(['wait']);
+  });
+
+  it('is not an interactive tool: it needs no fallback text when absent', () => {
+    expect(missingUiCapabilities(['wait'])).not.toContain('wait');
   });
 });

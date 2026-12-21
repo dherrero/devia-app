@@ -1030,6 +1030,12 @@
       "no": "Nein",
       "always": "Immer erlauben"
     },
+    "wait": {
+      "aria": "Vom Agenten angeforderte Wartezeit",
+      "badge": "Warten",
+      "remaining": "Noch {{time}}",
+      "cancel": "Warten abbrechen"
+    },
     "pick": {
       "aria": "Vom Agenten angeforderte Dateiauswahl",
       "badge": "Auswählen",

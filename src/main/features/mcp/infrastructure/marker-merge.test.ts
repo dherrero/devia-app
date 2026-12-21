@@ -270,8 +270,15 @@ args = ["--foo"]
     expect(out.indexOf('startup_timeout_sec')).toBeLessThan(out.indexOf('# devia-mcp-end alpha'));
   });
 
+  it('emits codex tool_timeout_sec inside the managed block (S-59)', () => {
+    const out = mergeToml('', [makeServer('alpha', { toolTimeoutSec: 7320 })], noEnv);
+    expect(out).toContain('tool_timeout_sec = 7320');
+    expect(out.indexOf('tool_timeout_sec')).toBeLessThan(out.indexOf('# devia-mcp-end alpha'));
+  });
+
   it('omits the codex tuning keys when not set', () => {
     const out = mergeToml('', [makeServer('alpha')], noEnv);
+    expect(out).not.toContain('tool_timeout_sec');
     expect(out).not.toContain('startup_timeout_sec');
     expect(out).not.toContain('default_tools_approval_mode');
   });

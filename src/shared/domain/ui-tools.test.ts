@@ -22,11 +22,13 @@ import {
   normalizeSpawnAgentInput,
   normalizeTodoInput,
   normalizeUiToolInput,
+  normalizeWaitInput,
   renderConfirmResult,
   renderPickResult,
   parsePlanApproveAnswer,
   renderPlanApproveResult,
   renderRequestReviewResult,
+  renderWaitResult,
   uiToolFromPublicName,
   uiToolPublicName,
 } from './ui-tools';
@@ -470,5 +472,63 @@ describe('parsePlanApproveAnswer (S-83)', () => {
 
   it('returns null for text that is not a plan answer', () => {
     expect(parsePlanApproveAnswer('A')).toBeNull();
+  });
+});
+
+describe('devia_wait (S-59)', () => {
+  const now = Date.UTC(2026, 11, 21, 12, 0, 0);
+
+  it.each([
+    [{ seconds: 90 }, { seconds: 90 }],
+    [{ seconds: 99_999 }, { seconds: UI_LIMITS.waitMaxSeconds }],
+    [{ seconds: '30' }, { seconds: 30 }],
+    [{ seconds: 0 }, { seconds: 0 }],
+    [{ seconds: 1.2 }, { seconds: 2 }],
+    [{ until: new Date(now + 60_000).toISOString() }, { seconds: 60 }],
+    [{ until: new Date(now - 60_000).toISOString() }, { seconds: 0 }],
+    [{ until: '2026-12-21T14:00:00+02:00' }, { seconds: 0 }],
+    [{ until: '2026-12-21T13:00:00+02:00' }, { seconds: 0 }],
+    [{ seconds: 5, until: new Date(now + 600_000).toISOString() }, { seconds: 5 }],
+  ])('normalizeWaitInput(%j) -> %j', (input, expected) => {
+    expect(normalizeWaitInput(input, now)).toEqual(expected);
+  });
+
+  it('converts an offset hour against the clock', () => {
+    // 15:00+02:00 is 13:00Z, one hour after `now` (12:00Z).
+    expect(normalizeWaitInput({ until: '2026-12-21T15:00:00+02:00' }, now)).toEqual({ seconds: 3600 });
+  });
+
+  it.each([
+    null,
+    undefined,
+    {},
+    'x',
+    { seconds: -5 },
+    { seconds: Number.NaN },
+    { seconds: 'x' },
+    { seconds: Infinity },
+    { until: '18:00' },
+    { until: '2026-12-21 18:00' },
+    { until: 'tomorrow' },
+    { until: 42 },
+  ])('normalizeWaitInput(%j) is unusable', (input) => {
+    expect(normalizeWaitInput(input, now)).toBeNull();
+  });
+
+  it('is dispatched by normalizeUiToolInput and is a blocking, server-handled tool', () => {
+    expect(normalizeUiToolInput('wait', { seconds: 5 })).toEqual({ seconds: 5 });
+    expect(isBlockingUiTool('wait')).toBe(true);
+    expect(isServerHandledUiTool('wait')).toBe(true);
+    expect(uiToolFromPublicName('devia_wait')).toBe('wait');
+  });
+
+  it('renders text the agent can act on', () => {
+    const elapsed = renderWaitResult({ waitedSeconds: 120, ended: 'elapsed' });
+    expect(elapsed).toContain('120');
+    expect(elapsed).toContain('elapsed');
+    const cancelled = renderWaitResult({ waitedSeconds: 7, ended: 'cancelled' });
+    expect(cancelled).toContain('cancelled');
+    expect(cancelled).toContain('7');
+    expect(cancelled.toLowerCase()).toContain('user');
   });
 });
