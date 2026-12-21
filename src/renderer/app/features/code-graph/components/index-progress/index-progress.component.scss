@@ -35,7 +35,7 @@
 }
 .cg-progress__percent { color: var(--dv-fg); font-weight: 600; }
 .cg-progress__counters {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0; padding: 0; text-align: left;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0; padding: 0; text-align: start;
 }
 .cg-progress__counter {
   padding: 0.5rem 0.75rem; border-radius: var(--dv-r-md); background: var(--dv-surf-2);

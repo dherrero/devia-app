@@ -44,7 +44,7 @@
 
 .dv-table__cell--header {
   @include dv.dv-caps-label;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   border-bottom: 1px solid var(--dv-bor);
 }

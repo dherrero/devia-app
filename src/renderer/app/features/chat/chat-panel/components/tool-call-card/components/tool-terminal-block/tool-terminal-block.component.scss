@@ -17,7 +17,7 @@
   background: transparent;
 }
 .tc-terminal--error {
-  border-left: 2px solid var(--dv-danger);
+  border-inline-start: 2px solid var(--dv-danger);
 }
 /* Copy affordances are quiet at rest and reveal on hover — the function
    stays, the resting noise goes (was always-on buttons). */
@@ -51,5 +51,5 @@
 .tc-terminal-prompt {
   color: var(--dv-acc);
   font-weight: 700;
-  margin-right: 0.375rem;
+  margin-inline-end: 0.375rem;
 }

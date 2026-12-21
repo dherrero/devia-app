@@ -37,7 +37,7 @@
 .dv-stepper__toggle {
   @include dv.dv-button-reset;
   flex: 0 0 auto;
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0.125rem 0.5rem;
   border: 1px solid var(--dv-bor);
   border-radius: var(--dv-r-pill);

@@ -20,7 +20,7 @@
 
   // A second column gets a hairline separator on its left edge.
   & + .pane-col {
-    border-left: 1px solid var(--dv-divider);
+    border-inline-start: 1px solid var(--dv-divider);
   }
 }
 
@@ -58,7 +58,7 @@
 .pane-controls {
   position: absolute;
   top: 0.375rem;
-  right: 0.5rem;
+  inset-inline-end: 0.5rem;
   z-index: 5;
   display: inline-flex;
   gap: 0.25rem;

@@ -44,10 +44,10 @@ textarea { resize: vertical; min-height: 6rem; }
 .rf-chip input:focus-visible + span { outline: 2px solid var(--dv-acc); outline-offset: 2px; }
 
 .rf-preview { font-size: 0.75rem; color: var(--dv-muted); background: var(--dv-surf-3); border-radius: var(--dv-r-sm, 0.375rem); padding: 0.5rem 0.75rem; }
-.rf-preview ul { margin: 0.25rem 0 0; padding-left: 1.125rem; }
+.rf-preview ul { margin: 0.25rem 0 0; padding-inline-start: 1.125rem; }
 
 .rf-option { display: flex; flex-direction: column; gap: 0.25rem; background: var(--dv-surf-3); border-radius: var(--dv-r-sm, 0.375rem); padding: 0.5rem 0.75rem; }
-.rf-nested { margin-left: 1.5rem; }
+.rf-nested { margin-inline-start: 1.5rem; }
 
 .rf-warning {
   border: 1px solid var(--dv-warn, #d97706); border-radius: var(--dv-r-md, 0.625rem); padding: 0.625rem 0.875rem; font-size: 0.8125rem;
