@@ -713,6 +713,12 @@
       "no": "Não",
       "always": "Permitir sempre"
     },
+    "wait": {
+      "aria": "Espera pedida pelo agente",
+      "badge": "A aguardar",
+      "remaining": "Faltam {{time}}",
+      "cancel": "Cancelar espera"
+    },
     "pick": {
       "aria": "Seleção de ficheiros pedida pelo agente",
       "badge": "Escolher",

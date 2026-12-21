@@ -1,0 +1,39 @@
+.dsm-wait {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--dv-divider);
+  border-radius: 10px;
+  background: var(--dv-surf-2);
+}
+
+.dsm-wait__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dsm-wait__badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dv-muted);
+  border: 1px solid var(--dv-divider);
+}
+
+.dsm-wait__time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dv-fg);
+}
+
+.dsm-wait__actions {
+  display: flex;
+  gap: 6px;
+}

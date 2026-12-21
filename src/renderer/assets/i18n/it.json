@@ -713,6 +713,12 @@
       "no": "No",
       "always": "Consenti sempre"
     },
+    "wait": {
+      "aria": "Attesa richiesta dall'agente",
+      "badge": "In attesa",
+      "remaining": "Restano {{time}}",
+      "cancel": "Annulla l'attesa"
+    },
     "pick": {
       "aria": "Selezione di file richiesta dall'agente",
       "badge": "Scegli",

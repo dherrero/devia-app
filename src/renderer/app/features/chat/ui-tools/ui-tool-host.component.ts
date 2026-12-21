@@ -19,6 +19,7 @@ import { UiAssignCardComponent, type AssignDecision } from './cards/ui-assign-ca
 import { UiConfirmCardComponent } from './cards/ui-confirm-card.component';
 import { UiPickCardComponent } from './cards/ui-pick-card.component';
 import { UiPlanCardComponent } from './cards/ui-plan-card.component';
+import { UiWaitCardComponent } from './cards/ui-wait-card.component';
 import { UiToolsService, type PendingUiTool, type StepNote } from './ui-tools.service';
 
 /**
@@ -39,7 +40,7 @@ export interface UiFollowUpRun {
 }
 
 /** Tools whose card this host draws. `request_review` is the Cambios view. */
-const CARD_TOOLS = new Set(['confirm', 'pick', 'assign_agents']);
+const CARD_TOOLS = new Set(['confirm', 'pick', 'assign_agents', 'wait']);
 
 /**
  * The execution panel above the composer (S-28 T-339; S-25 F2.0 before it).
@@ -68,6 +69,7 @@ const CARD_TOOLS = new Set(['confirm', 'pick', 'assign_agents']);
     UiConfirmCardComponent,
     UiPickCardComponent,
     UiAssignCardComponent,
+    UiWaitCardComponent,
   ],
   templateUrl: './ui-tool-host.component.html',
   styleUrl: './ui-tool-host.component.scss',
@@ -184,6 +186,16 @@ export class UiToolHostComponent {
       kind: 'assigned',
       detail: decision.summary,
     });
+  }
+
+  /** S-59: the user cut a `devia_wait` short. Main answers the agent with `cancelled`. */
+  protected onWaitCancelled(request: PendingUiTool): void {
+    this.uiTools.resolve(this.sessionKey(), request.callId, 'cancel');
+  }
+
+  /** S-59: the countdown reached zero. Main already answered the agent, so the card only goes away. */
+  protected onWaitElapsed(request: PendingUiTool): void {
+    this.uiTools.drop(this.sessionKey(), request.callId);
   }
 
   protected onConfirmDecided(request: PendingUiTool, result: ConfirmResult): void {
