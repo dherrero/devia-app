@@ -3885,6 +3885,7 @@ describe('RunInstructionUseCase — devia-code-graph delivery (S-44)', () => {
       command: process.execPath,
       args: server.args,
       env: { ELECTRON_RUN_AS_NODE: '1', DEVIA_ACTIVE_AGENT_ID: 'claude' },
+      alwaysLoad: true,
     });
   });
 
