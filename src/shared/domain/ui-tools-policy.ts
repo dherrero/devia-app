@@ -23,7 +23,7 @@ import { UI_TOOL_NAMES, type UiToolName } from './ui-tools';
  */
 const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
   plan: ['ask_user', 'todo', 'plan_approve', 'skill', 'send_file', 'assign_agents'],
-  apply: ['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual'],
+  apply: ['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual', 'routines'],
   'apply-yolo': [
     'ask_user',
     'todo',
@@ -35,6 +35,7 @@ const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
     'send_file',
     'spawn_agent',
     'review_dual',
+    'routines',
   ],
 };
 
@@ -109,6 +110,11 @@ export interface UiToolPolicyInput {
    */
   canAssignAgents?: boolean;
   /**
+   * `routines` (S-96) lets the agent manage scheduled routines of the project. Opt-in: absent means
+   * OFF. The runner leaves it off for routine runs themselves; the main process refuses their writes anyway.
+   */
+  canManageRoutines?: boolean;
+  /**
    * The relay can draw inline buttons (S-76), so a remote run may be offered
    * `ask_user` and `confirm`. Opt-in: absent means OFF, and a remote run then
    * advertises exactly what it did before.
@@ -145,6 +151,7 @@ export function resolveAdvertisedUiTools(input: UiToolPolicyInput): UiToolName[]
     if (name === 'spawn_agent' && input.canSpawnAgents !== true) continue;
     if (name === 'review_dual' && input.canDualReview !== true) continue;
     if (name === 'assign_agents' && input.canAssignAgents !== true) continue;
+    if (name === 'routines' && input.canManageRoutines !== true) continue;
     out.push(name);
   }
   return out;
@@ -172,6 +179,7 @@ export const IMPLEMENTED_UI_TOOLS: readonly UiToolName[] = [
   'spawn_agent',
   'review_dual',
   'assign_agents',
+  'routines',
 ];
 
 /** Narrow an advertised set to the tools this build can actually serve. */

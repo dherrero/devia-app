@@ -353,6 +353,7 @@ interface BuildExtras {
   reviewDual?: (req: ReviewDualCall) => Promise<string>;
   dualReviewMode?: (project: string) => 'off' | 'sensitive' | 'always';
   assignAgents?: AssignAgentsPort;
+  routinesTool?: (call: unknown, ctx: { project: string; runKey: string }) => { text: string; isError?: boolean };
   cancelWorkers?: (parentKey: string) => number;
   isConfirmationGranted?: (project: string, action: string) => boolean;
   remoteRelayConnected?: () => boolean;
@@ -421,6 +422,7 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
     ...(extras.usableAgentCount ? { usableAgentCount: extras.usableAgentCount } : {}),
     ...(extras.reviewDual ? { reviewDual: extras.reviewDual } : {}),
     ...(extras.dualReviewMode ? { dualReviewMode: extras.dualReviewMode } : {}),
+    ...(extras.routinesTool ? { routinesTool: extras.routinesTool } : {}),
     ...(extras.assignAgents ? { assignAgents: extras.assignAgents } : {}),
     ...(extras.cancelWorkers ? { cancelWorkers: extras.cancelWorkers } : {}),
     ...(extras.isConfirmationGranted ? { isConfirmationGranted: extras.isConfirmationGranted } : {}),
@@ -1440,6 +1442,46 @@ describe('RunInstructionUseCase — devia-ui delivery (S-25)', () => {
         const startArg = (handlers.onProcessStart as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as { runId: RunId };
         expect(reviewDual).toHaveBeenCalledWith(
           expect.objectContaining({ project: 'proj-a', parentKey: 'proj-a', turnId: startArg.runId, taskId: 'T-1', baseSha: 'abcdef0', mode: 'apply', controllerAgent: 'claude' }),
+        );
+      });
+    });
+
+    describe('devia_routines (S-96)', () => {
+      const routinesTools = (o: { port?: boolean; runMode?: 'plan' | 'apply'; runKey?: string } = {}) => {
+        let tools: readonly string[] | undefined;
+        const h = build({ id: 'claude', name: 'Claude Code' }, {
+          uiMcpServer: (_dir, t) => { tools = t; return enabledServer('devia-ui'); },
+          ...(o.port !== false && { routinesTool: () => ({ text: '[]' }) }),
+        });
+        h.uc.execute('proj-a', 'do thing', [], makeHandlers(), o.runMode ?? 'apply', [], 'renderer', false, o.runKey);
+        return tools;
+      };
+
+      it('is offered in apply when the runner has the port', () => {
+        expect(routinesTools()).toContain('routines');
+      });
+
+      it('is not offered without the port, in plan mode, to a worker or to a routine run', () => {
+        expect(routinesTools({ port: false })).not.toContain('routines');
+        expect(routinesTools({ runMode: 'plan' })).not.toContain('routines');
+        expect(routinesTools({ runKey: 'devia-worker:proj-a:T-1:1' })).not.toContain('routines');
+        expect(routinesTools({ runKey: 'routine:r1:run1' })).not.toContain('routines');
+      });
+
+      it('serves a request with the project and run key of the run, ignoring what the agent passes', async () => {
+        const routinesTool = vi.fn(() => ({ text: '[]' }));
+        const h = build({ id: 'claude', name: 'Claude Code' }, {
+          uiMcpServer: () => enabledServer('devia-ui'),
+          routinesTool,
+        });
+        const handlers = makeHandlers();
+        h.uc.execute('proj-a', 'do thing', [], handlers);
+        const dir = uiDirFor(handlers);
+        writeUiRequest(dir, { callId: 'rt-1', tool: 'routines', toolInput: { op: 'list', project: 'proj-b' } });
+        await vi.advanceTimersByTimeAsync(150);
+        expect(routinesTool).toHaveBeenCalledWith(
+          { op: 'list', project: 'proj-b' },
+          { project: 'proj-a', runKey: 'proj-a' },
         );
       });
     });

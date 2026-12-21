@@ -1104,6 +1104,7 @@
     "isolate_chip": "worktree",
     "run_branch": "分支",
     "run_pr": "Pull Request",
+    "created_by_agent": "由智能体创建",
     "pr_chip": "打开 PR"
   }
 }
