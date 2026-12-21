@@ -32,6 +32,24 @@
       <dv-icon [icon]="LucidePlus" size="sm" />{{ 'sdd.new_task' | translate }}
     </dv-button>
   }
+  @if (hasSpecs()) {
+    <dv-button iconOnly
+               variant="ghost"
+               size="sm"
+               (clicked)="exportClicked.emit()"
+               [dvTooltip]="'sdd.export_title' | translate"
+               [ariaLabel]="'sdd.export_title' | translate">
+      <dv-icon [icon]="LucideUpload" size="sm" />
+    </dv-button>
+  }
+  <dv-button iconOnly
+             variant="ghost"
+             size="sm"
+             (clicked)="importClicked.emit()"
+             [dvTooltip]="'sdd.import_title' | translate"
+             [ariaLabel]="'sdd.import_title' | translate">
+    <dv-icon [icon]="LucideDownload" size="sm" />
+  </dv-button>
   <dv-button iconOnly
              variant="ghost"
              size="sm"

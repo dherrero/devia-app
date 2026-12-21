@@ -18,6 +18,7 @@ Spec-driven development: a per-project kanban of specs and tasks that the agent 
 - `kanban_list` is paginated and filtered (`specId`, `column`, `includeArchived`, `verbose`, `limit` default 30, `offset`) and returns lightweight cards unless `verbose`; `kanban_list_specs` is the cheapest overview.
 - `kanban_update_task` edits title/body/specId/dependsOn and re-runs the dependency block state (clearing the last unmet dependency unblocks; adding one blocks a live task). Tasks are `backlog | todo | in_progress | blocked | done`; a task with unmet `dependsOn` is created blocked.
 - Archive: `kanban_archive_spec` is a logical delete (`archivedAt`) refused with open tasks unless `force`; archived specs are hidden from every list and the UI unless `includeArchived`. The board UI shows "Spec finished · Close spec" when a single-spec filter has every task done (`kanban:archive-spec`). Reopen is MCP-only.
+- Export / import (S-97): every spec, task, thread message and subagent-log entry carries a `uuid` (`newUuid()`, `src/shared/domain/kanban.ts`); `S-n` / `T-n` stay LOCAL labels (agents, UI and MCP keep using them) and the uuid is the identity across projects and the base for a future sync. `KanbanStore.load` mints missing uuids once and persists them, and specs now carry `updatedAt`. The board toolbar exports the whole board or chosen specs to a `devia-kanban-export` v1 `.json` (`buildKanbanExport` / `parseKanbanExport` in `src/shared/domain/kanban-export.ts`: references become uuids, dependencies pointing outside a partial selection are dropped and counted) and imports one with `KanbanUseCase.importExport` → `mergeKanbanExport` (`kanban-import.ts`): unknown uuid is created with fresh `S-n`/`T-n`; a known uuid is overwritten only when the file's `updatedAt` is newer; thread, subagent log and linked commits are always unioned by uuid, so re-importing changes nothing and never loses a comment. The import is atomic (an invalid file touches nothing) and the main process owns the file path through native dialogs (`kanban-transfer.ts`, `FileDialogs`); the renderer never sends a path. The UI lists active specs only; exporting every spec also carries archived ones. Ids quoted inside system thread messages (`systemParams`) keep the source project's `T-n`.
 - Commit ⇄ task traceability: closing commits carry a `Spec: S-<n>-T-<n>` trailer; `scanCommitLinks` folds recent git history into each task's `linkedCommits` (`src/main/features/sdd/commit/commit-footer.ts`).
 - Planner/bootstrap: `PrepareUseCase` turns a bootstrap decision (`newProject` flag in the per-project cache) into an agent instruction for new (`init`, creates the first spec) or existing (`prepare`, analyse + backlog) projects; the renderer dispatches it through `sendInstruction`.
 - Notifications: `board-reconciler.ts` and `notification-store.ts` raise board events (`sdd:notification*` channels).
@@ -27,7 +28,7 @@ Spec-driven development: a per-project kanban of specs and tasks that the agent 
 
 - Does NOT run the tasks itself: the active agent executes them; there is no Devia-side orchestrator (spec S-26 `devia_spawn_agent` is blocked, not implemented).
 - Does NOT let the board edit a spec after creation (only archive/reopen); tasks can be edited.
-- Does NOT keep the board in the repository or export specs to files.
+- Does NOT keep the board in the repository; the only file form is the on-demand JSON export/import above (no markdown export, no sync).
 - Does NOT migrate orphan boards created under worktree keys (fixed going forward by base-checkout identity).
 - Does NOT sandbox verification: the configured commands (tests) run code the agent wrote, and the config lives in `devia-app.config.json`, which an agent with file access could edit. The guarantee is that an agent cannot pass a command, not isolation.
 - Does NOT let an agent waive `block`; closing from the board UI is unchanged and is the user's way out for tasks without code.
@@ -45,11 +46,14 @@ Spec-driven development: a per-project kanban of specs and tasks that the agent 
 - `src/main/features/sdd/prepare/prepare.use-case.ts:PrepareUseCase`
 - `src/main/features/sdd/commit/commit-footer.ts` — trailer parsing
 - `src/main/features/sdd/ipc/sdd.ipc.ts`
+- `src/main/features/sdd/ipc/kanban-transfer.ts` — export/import over native dialogs
+- `src/main/features/sdd/kanban/application/kanban-import.ts:mergeKanbanExport`
+- `src/shared/domain/kanban-export.ts` — file format
 - `src/renderer/app/features/kanban/kanban-modal.component.ts` — board UI
 
 ## IPC / MCP surface
 
-- MCP tools above; IPC `kanban:board`, `kanban:task`, `kanban:create-task`, `kanban:update-task`, `kanban:move-task`, `kanban:comment`, `kanban:close-task`, `kanban:block-task`, `kanban:unblock-task`, `kanban:delete-task`, `kanban:archive-spec`, `kanban:mark-read`, `kanban:agent-wake`, `kanban:changed`, `sdd:bootstrap`, `sdd:prepare`, `sdd:create-spec`, `sdd:notifications:*`, `sdd:notification`, `sdd:notify-os`, `sdd:mark-engaged`, `sdd:mark-handled`, `verification:get`, `verification:set` (S-68).
+- MCP tools above; IPC `kanban:board`, `kanban:task`, `kanban:create-task`, `kanban:update-task`, `kanban:move-task`, `kanban:comment`, `kanban:close-task`, `kanban:block-task`, `kanban:unblock-task`, `kanban:delete-task`, `kanban:archive-spec`, `kanban:export`, `kanban:import` (S-97), `kanban:mark-read`, `kanban:agent-wake`, `kanban:changed`, `sdd:bootstrap`, `sdd:prepare`, `sdd:create-spec`, `sdd:notifications:*`, `sdd:notification`, `sdd:notify-os`, `sdd:mark-engaged`, `sdd:mark-handled`, `verification:get`, `verification:set` (S-68).
 
 ## Persistence
 

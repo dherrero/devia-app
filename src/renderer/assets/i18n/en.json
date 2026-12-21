@@ -1142,7 +1142,26 @@
       "unblocked": "Task unblocked",
       "dependency_resolved": "Dependency resolved"
     },
-    "notifications_with_count": "Notifications, {{count}} unread"
+    "notifications_with_count": "Notifications, {{count}} unread",
+    "export_title": "Export kanban",
+    "export_intro": "Choose the specs to export. The file includes their tasks, statuses, comments and subagent logs, and can be imported into another project.",
+    "export_all": "All specs",
+    "export_confirm": "Export ({{count}})",
+    "export_done": "Kanban exported: {{specs}} specs and {{tasks}} tasks.",
+    "export_dropped": "{{count}} dependencies pointed to tasks that were not exported and were dropped.",
+    "import_title": "Import kanban",
+    "import_done": "Kanban imported: {{created}} new, {{updated}} updated, {{skipped}} unchanged.",
+    "transfer_error": {
+      "nothing_selected": "No spec is selected.",
+      "too_large": "The file is too large to import.",
+      "malformed": "The file is damaged or not valid JSON.",
+      "read_failed": "The file could not be read.",
+      "write_failed": "The file could not be saved.",
+      "not_an_export": "This file is not a Devia kanban export.",
+      "unsupported_version": "This file comes from an export version this version of Devia does not understand.",
+      "invalid_project": "The project is not valid.",
+      "unknown": "The operation could not be completed."
+    }
   },
   "ui_tools": {
     "region_aria": "Agent interface tools",
