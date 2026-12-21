@@ -277,6 +277,8 @@ const bridge: DeviaBridge = {
     closeTask:   (projectPath, taskId, commit) => ipcRenderer.invoke('kanban:close-task', projectPath, taskId, commit),
     deleteTask:  (projectPath, taskId) => ipcRenderer.invoke('kanban:delete-task', projectPath, taskId),
     archiveSpec: (projectPath, specId, force) => ipcRenderer.invoke('kanban:archive-spec', projectPath, specId, force),
+    exportKanban: (projectPath, specIds) => ipcRenderer.invoke('kanban:export', projectPath, specIds),
+    importKanban: (projectPath) => ipcRenderer.invoke('kanban:import', projectPath),
     blockTask:   (projectPath, taskId, reason, target) =>
       ipcRenderer.invoke('kanban:block-task', projectPath, taskId, reason, target),
     unblockTask: (projectPath, taskId, resolution) =>
