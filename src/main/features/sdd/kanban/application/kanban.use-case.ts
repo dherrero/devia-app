@@ -11,6 +11,8 @@ import type {
 import type { DualReviewReceipt } from '../../../../../shared/domain/dual-review';
 import type { VerificationReceipt, VerificationStatus } from '../../../../../shared/domain/verification';
 import { newUuid } from '../../../../../shared/domain/kanban';
+import { parseKanbanExport } from '../../../../../shared/domain/kanban-export';
+import { importChangedAnything, mergeKanbanExport, type KanbanImportSummary } from './kanban-import';
 import { KanbanStore } from '../infrastructure/kanban-store';
 
 /**
@@ -109,6 +111,22 @@ export class KanbanUseCase {
     spec.updatedAt = Date.now();
     this.commit(board);
     return true;
+  }
+
+  /**
+   * Merge an export file (S-97) into the board by uuid. Atomic: an invalid
+   * file leaves the board untouched, and nothing is saved or announced when
+   * the import changes nothing (re-importing the same file).
+   */
+  importExport(
+    projectPath: string,
+    raw: unknown,
+  ): { ok: true; summary: KanbanImportSummary } | { ok: false; error: string } {
+    const parsed = parseKanbanExport(raw);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    const { board, summary } = mergeKanbanExport(this.store.load(projectPath), parsed.file);
+    if (importChangedAnything(summary)) this.commit(board);
+    return { ok: true, summary };
   }
 
   // ── tasks ───────────────────────────────────────────────────────
