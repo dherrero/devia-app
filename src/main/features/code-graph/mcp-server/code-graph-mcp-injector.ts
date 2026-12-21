@@ -42,6 +42,8 @@ export class CodeGraphMcpInjector {
       defaultToolsApprovalMode: 'auto',
       // Force PI to discover these tools as built-ins (not only via codemode).
       exposure: 'direct',
+      // Claude: do not defer these tools behind ToolSearch (S-98: 0/6 free-arm uses).
+      alwaysLoad: true,
     };
   }
 }
