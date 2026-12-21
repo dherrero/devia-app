@@ -8,7 +8,7 @@ import { GraphQueries } from '../engine/db/queries';
 import type { IndexRun } from '../engine/indexer/index-runner';
 import type { SyncOptions, SyncResult } from '../engine/indexer/sync';
 import { CodeGraphStore } from '../infrastructure/code-graph-store';
-import { CodeGraphUseCase, type CodeGraphUseCaseDeps } from './code-graph.use-case';
+import { CodeGraphUseCase, MAX_WATCHED_PROJECTS, type CodeGraphUseCaseDeps } from './code-graph.use-case';
 
 let deviaDir: string;
 let store: CodeGraphStore;
@@ -440,5 +440,65 @@ describe('CodeGraphUseCase.watch fix round 1', () => {
     await flush();
     expect((await env.uc.status(project)).watchDegraded).toBe(true);
     h2.stop();
+  });
+});
+
+describe('CodeGraphUseCase.keepWatching (T-887)', () => {
+  it('updates the graph on a disk change with no UI listener', async () => {
+    const env = setup();
+    await indexed(env);
+    expect(env.uc.keepWatching(project)).toBe(true);
+    env.watchers[0]?.onChange(['src/a.ts'], false);
+    await flush();
+    expect(env.syncCalls).toHaveLength(1);
+  });
+
+  it('survives a UI listener leaving, and the UI joins the same watcher', async () => {
+    const env = setup();
+    await indexed(env);
+    env.uc.keepWatching(project);
+    const h = env.uc.watch(project, env.listener);
+    expect(env.watchers).toHaveLength(1);
+    h.stop();
+    expect(env.watchers[0]?.closed).toBe(0);
+  });
+
+  it('does nothing without a graph, with autoUpdate off or agent access off', async () => {
+    const env = setup();
+    expect(env.uc.keepWatching(project)).toBe(false);
+    await indexed(env);
+    env.uc.setAutoUpdate(project, false);
+    expect(env.uc.keepWatching(project)).toBe(false);
+    env.uc.setAutoUpdate(project, true);
+    env.uc.setAgentAccess(project, false);
+    expect(env.uc.keepWatching(project)).toBe(false);
+    expect(env.watchers).toHaveLength(0);
+  });
+
+  it('evicts the least recently touched idle background watcher at the limit, never a UI one', async () => {
+    let t = 0;
+    const env = setup({ now: () => ++t });
+    const projects = Array.from({ length: MAX_WATCHED_PROJECTS + 1 }, (_, i) => path.join(path.sep, 'work', `p${i}`));
+    for (const p of projects) {
+      writeGraph(store.dataDir(p));
+      store.saveDoc(p, { createdAt: 1, indexedAt: 1, autoUpdate: true });
+    }
+    const ui = env.uc.watch(projects[0]!, env.listener);
+    for (const p of projects.slice(1, MAX_WATCHED_PROJECTS)) expect(env.uc.keepWatching(p)).toBe(true);
+    expect(env.uc.keepWatching(projects[MAX_WATCHED_PROJECTS]!)).toBe(true);
+    const closed = env.watchers.filter((w) => w.closed > 0).map((w) => w.root);
+    expect(closed).toEqual([projects[1]]);
+    ui.stop();
+  });
+
+  it('gives up (no throw) when every slot is a UI watcher', async () => {
+    const env = setup();
+    const projects = Array.from({ length: MAX_WATCHED_PROJECTS + 1 }, (_, i) => path.join(path.sep, 'work', `p${i}`));
+    for (const p of projects) {
+      writeGraph(store.dataDir(p));
+      store.saveDoc(p, { createdAt: 1, indexedAt: 1, autoUpdate: true });
+    }
+    for (const p of projects.slice(0, MAX_WATCHED_PROJECTS)) env.uc.watch(p, env.listener);
+    expect(env.uc.keepWatching(projects[MAX_WATCHED_PROJECTS]!)).toBe(false);
   });
 });
