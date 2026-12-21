@@ -372,6 +372,15 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     tech,
     projects: registry,
   });
+  // S-44 (T-887): the graph is for agents, so it must stay fresh with the UI
+  // closed. After boot, watch every project that already has a graph.
+  setTimeout(() => {
+    try {
+      codeGraphBuilt.keepWatching(remoteProjectLister.execute('').map((p) => p.path));
+    } catch (err) {
+      console.warn('[code-graph] boot watchers not started:', err instanceof Error ? err.message : String(err));
+    }
+  }, 3000).unref();
   const remoteShellRunner = createShellRunner(config);
   const commandRouter = createCommandRouter({
       gateway: runGateway,

@@ -54,6 +54,10 @@ interface WatchEntry {
   dirtyPaths: Set<string>;
   dirtyOverflow: boolean;
   lastHeadHandled: string | undefined;
+  /** Kept open by main (`keepWatching`) even with no UI listener; evictable while it has none. */
+  held: boolean;
+  /** Last time main asked to keep this project watched (LRU key for eviction). */
+  touchedAt: number;
 }
 
 const isRelevantPath = (rel: string): boolean => isSupported(rel) || isResolutionConfig(rel);
@@ -253,7 +257,7 @@ export class CodeGraphUseCase {
   watch(projectAbs: string, listener: (s: CodeGraphStatus) => void): { stop(): void } {
     let entry = this.watches.get(projectAbs);
     if (!entry) {
-      if (this.watches.size >= MAX_WATCHED_PROJECTS) {
+      if (this.watches.size >= MAX_WATCHED_PROJECTS && !this.evictIdleHeld()) {
         throw codedError('CODE_GRAPH_WATCH_LIMIT', `At most ${MAX_WATCHED_PROJECTS} projects can be watched at once`);
       }
       entry = this.openWatch(projectAbs);
@@ -267,9 +271,47 @@ export class CodeGraphUseCase {
         if (stopped) return;
         stopped = true;
         watch.listeners.delete(own);
-        if (watch.listeners.size === 0) this.closeWatch(watch);
+        if (watch.listeners.size === 0 && !watch.held) this.closeWatch(watch);
       },
     };
+  }
+
+  /**
+   * Keeps a project's graph up to date with no UI open (the agents use it
+   * while the renderer is elsewhere). Returns true when a watcher is running.
+   * Skips projects without a graph, with autoUpdate off or agent access off,
+   * and never exceeds MAX_WATCHED_PROJECTS: it evicts the least recently
+   * touched idle background watcher, else gives up. UI watchers can join it.
+   */
+  keepWatching(projectAbs: string): boolean {
+    const existing = this.watches.get(projectAbs);
+    if (existing) {
+      existing.touchedAt = this.now();
+      return true;
+    }
+    if (!this.store.exists(projectAbs)) return false;
+    const doc = this.store.loadDoc(projectAbs);
+    if (doc === undefined || doc.agentAccess === false || !(doc.autoUpdate ?? DEFAULT_AUTO_UPDATE)) return false;
+    if (this.watches.size >= MAX_WATCHED_PROJECTS && !this.evictIdleHeld()) return false;
+    try {
+      const entry = this.openWatch(projectAbs);
+      entry.held = true;
+      return true;
+    } catch (err) {
+      console.warn('[code-graph] background watcher not started:', err instanceof Error ? err.message : String(err));
+      return false;
+    }
+  }
+
+  /** Closes the least recently touched background watcher nobody is listening to. */
+  private evictIdleHeld(): boolean {
+    let victim: WatchEntry | undefined;
+    for (const w of this.watches.values()) {
+      if (w.held && w.listeners.size === 0 && (!victim || w.touchedAt < victim.touchedAt)) victim = w;
+    }
+    if (!victim) return false;
+    this.closeWatch(victim);
+    return true;
   }
 
   private openWatch(projectAbs: string): WatchEntry {
@@ -289,6 +331,8 @@ export class CodeGraphUseCase {
       dirtyPaths: new Set(),
       dirtyOverflow: false,
       lastHeadHandled: undefined,
+      held: false,
+      touchedAt: this.now(),
     };
     entry.poll.unref();
     const markDegraded = (): void => {
