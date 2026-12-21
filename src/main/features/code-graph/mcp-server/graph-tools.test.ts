@@ -114,16 +114,20 @@ describe('GRAPH_TOOLS', () => {
       expect(props).not.toContain('projectPath');
       expect(t.description).not.toMatch(/use Read|run grep/i);
     }
-    expect(GRAPH_TOOLS.find((t) => t.name === 'graph_explore')?.description).toMatch(/first/i);
-    expect(GRAPH_TOOLS.find((t) => t.name === 'graph_explore')?.description).toMatch(/grep/);
+    expect(GRAPH_TOOLS.find((t) => t.name === 'graph_explore')?.description).toMatch(/does not search text/);
   });
 
-  it('keeps the server instructions under 120 words and names graph_explore first', () => {
-    expect(SERVER_INSTRUCTIONS.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(120);
+  it('graph_tools descriptions do not promise to replace grep', () => {
+    for (const t of GRAPH_TOOLS) expect(t.description).not.toMatch(/instead of grep|replaces? (grep|find)/i);
+  });
+
+  it('keeps the server instructions under 170 words and names graph_explore first', () => {
+    expect(SERVER_INSTRUCTIONS.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(170);
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_explore/);
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_impact/);
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_affected/);
-    expect(SERVER_INSTRUCTIONS).not.toMatch(/use Read|run grep/i);
+    expect(SERVER_INSTRUCTIONS).toMatch(/grep for string literals/);
+    expect(SERVER_INSTRUCTIONS).toMatch(/tests to run/);
   });
 });
 

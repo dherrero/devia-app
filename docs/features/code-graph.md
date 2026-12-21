@@ -1,7 +1,7 @@
 # Code Graph (S-44)
 
 Status: implemented
-Verified: b08bff62130756f1e2eb66ac2578efbef65c2823
+Verified: 9854e20929a681b155fb1ad9e54710455428b60e
 
 ## Purpose
 
@@ -25,7 +25,10 @@ Devia's own, fully local code graph of the user's project: served to every agent
 - Does NOT index automatically: the user starts it; with `autoUpdate` it only syncs an already indexed project.
 - Does NOT support languages beyond the six above (add one per the checklist below).
 - Receiver typing follows initializer/declared types only; an untyped receiver, ambiguous name or more than one candidate gives NO edge (silence beats a wrong edge). Known gaps: Python `global` reassignment, TS class declared in a function hiding an imported one, generic arrow type parameters, Python `match/case` captures, Dart `show`/`hide`, ambient `.d.ts` globals, computed receivers `a().b()`.
-- Does NOT replace reading code: `graph_*` answers structure, flow and impact only.
+- Does NOT replace reading code or grep: `graph_*` answers structure, flow and impact only.
+- When to use which:
+  - Graph: tests to run after a change (`graph_affected`), importers/dependents (`graph_impact`), call chains (`graph_callers`/`graph_callees`), a bag of symbols' source (`graph_explore`).
+  - grep: string literals and IPC channel names, HTML templates, JSON, and calls through injected objects (`this.deps.x.y()`); a missing caller there is a graph gap, not proof of none.
 - Scale target is ~50k nodes per DB; the view caps children per expansion (500), visible elements (`VISIBLE_ELEMENT_CAP` 8000) and edges per page (5000).
 - The oracle test (`tools/code-graph/oracle.test.ts`) is skipped without `CODEGRAPH_ORACLE_BIN`.
 

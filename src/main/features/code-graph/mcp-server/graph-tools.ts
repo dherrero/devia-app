@@ -114,7 +114,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_explore',
     description:
-      'PRIMARY TOOL: call it FIRST, instead of grep/find, for how code works, a flow, a bug or the code you are about to change. Pass a bag of exact symbol names separated by spaces; one call returns their source grouped by file plus the call path between them.',
+      'Read the source of a bag of exact symbol names plus the call path between them. Pass names separated by spaces. It does not search text, string literals or HTML: use grep for those.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -129,7 +129,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_search',
     description:
-      'Find symbol definitions when you only know part of a name. Replaces grep/find for locating code: each hit has kind, signature and path:line (no source).',
+      'Find symbol definitions when you only know part of a name. Each hit has kind, signature and path:line (no source).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -152,8 +152,9 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   },
   {
     name: 'graph_callers',
+    // TODO(CG-M1): drop the injected-deps caveat here and in graph_impact once CG-M1 closes.
     description:
-      'Who calls a symbol, grouped by depth, including calls through base methods it overrides (marked "via dispatch"). Replaces grep for call sites.',
+      'Who calls a symbol, grouped by depth, including calls through base methods it overrides (marked "via dispatch"). Calls through an injected dependency object (this.deps.x.y()) may be missing: confirm with a text search before concluding nothing calls it.',
     inputSchema: {
       type: 'object',
       properties: { symbol: sym('The called symbol.'), depth: depthProp(MAX_CALL_DEPTH, 1) },
@@ -163,7 +164,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_callees',
     description:
-      'What a symbol calls, grouped by depth, including overriding implementations (marked "via dispatch"). Replaces reading a body to follow a flow.',
+      'What a symbol calls, grouped by depth, including overriding implementations (marked "via dispatch").',
     inputSchema: {
       type: 'object',
       properties: { symbol: sym('The calling symbol.'), depth: depthProp(MAX_CALL_DEPTH, 1) },
@@ -173,7 +174,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_impact',
     description:
-      'Run BEFORE changing a symbol, especially a public signature: every symbol that depends on it, by depth, and the unique files you will have to edit.',
+      'Run BEFORE changing a symbol, especially a public signature: every symbol that depends on it, by depth, and the unique files you will have to edit. Calls through an injected dependency object (this.deps.x.y()) may be missing: confirm with a text search before concluding nothing calls it.',
     inputSchema: {
       type: 'object',
       properties: { symbol: sym('The symbol you plan to change.'), depth: depthProp(MAX_IMPACT_DEPTH, DEFAULT_IMPACT_DEPTH) },
@@ -183,7 +184,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_affected',
     description:
-      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run.',
+      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run. Includes tests reached through imports (2 hops by default).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -195,7 +196,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_files',
     description:
-      'Indexed source files with language and symbol counts, grouped by directory. Replaces find/ls for project structure.',
+      'Indexed source files with language and symbol counts, grouped by directory.',
     inputSchema: {
       type: 'object',
       properties: {
