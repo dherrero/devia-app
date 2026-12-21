@@ -10,6 +10,7 @@ import type {
 } from '../../../../../shared/domain/kanban';
 import type { DualReviewReceipt } from '../../../../../shared/domain/dual-review';
 import type { VerificationReceipt, VerificationStatus } from '../../../../../shared/domain/verification';
+import { newUuid } from '../../../../../shared/domain/kanban';
 import { KanbanStore } from '../infrastructure/kanban-store';
 
 /**
@@ -58,11 +59,14 @@ export class KanbanUseCase {
 
   createSpec(projectPath: string, title: string, description: string): KanbanSpec {
     const board = this.store.load(projectPath);
+    const now = Date.now();
     const spec: KanbanSpec = {
       id: `S-${board.nextSpecSeq}`,
+      uuid: newUuid(),
       title: title.trim() || `Spec ${board.nextSpecSeq}`,
       description,
-      createdAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     };
     board.specs.push(spec);
     board.nextSpecSeq += 1;
@@ -91,6 +95,7 @@ export class KanbanUseCase {
       return { ok: false, reason: 'open_tasks', openTasks };
     }
     spec.archivedAt = Date.now();
+    spec.updatedAt = spec.archivedAt;
     this.commit(board);
     return { ok: true, ...(openTasks > 0 && { openTasks }) };
   }
@@ -101,6 +106,7 @@ export class KanbanUseCase {
     const spec = board.specs.find((s) => s.id === specId);
     if (!spec || spec.archivedAt === undefined) return false;
     delete spec.archivedAt;
+    spec.updatedAt = Date.now();
     this.commit(board);
     return true;
   }
@@ -124,6 +130,7 @@ export class KanbanUseCase {
     const requested = opts.column === 'todo' || opts.column === 'backlog' ? opts.column : 'backlog';
     const task: KanbanTask = {
       id: `T-${board.nextTaskSeq}`,
+      uuid: newUuid(),
       specId,
       title: title.trim() || `Task ${board.nextTaskSeq}`,
       body,
@@ -406,6 +413,7 @@ export class KanbanUseCase {
     if (!task) return null;
     task.subagentLog.push({
       id: rid(),
+      uuid: newUuid(),
       subagentName,
       summary,
       invokedAt: Date.now(),
@@ -540,6 +548,7 @@ export class KanbanUseCase {
   ): void {
     task.thread.push({
       id: rid(),
+      uuid: newUuid(),
       author: 'system',
       body: key,
       ...(params !== undefined && { systemParams: params }),
@@ -558,6 +567,7 @@ export class KanbanUseCase {
 function message(author: 'user' | 'agent', body: string): ThreadMessage {
   return {
     id: rid(),
+    uuid: newUuid(),
     author,
     body,
     createdAt: Date.now(),

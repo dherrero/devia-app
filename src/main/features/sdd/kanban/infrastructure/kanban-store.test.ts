@@ -44,6 +44,80 @@ describe('KanbanStore — archived spec visibility (T-140)', () => {
   });
 });
 
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+describe('KanbanStore — stable uuids (S-97)', () => {
+  let fx: ReturnType<typeof setup>;
+  beforeEach(() => { fx = setup(); });
+  afterEach(() => fx.cleanup());
+
+  const boardFile = () =>
+    path.join(fx.deviaDir, 'projects', KanbanStore.keyForPath(fx.project), 'kanban.json');
+
+  it('createSpec and createTask mint distinct v4 uuids; spec starts with updatedAt = createdAt', () => {
+    const a = fx.uc.createSpec(fx.project, 'a', '');
+    const b = fx.uc.createSpec(fx.project, 'b', '');
+    const t = fx.uc.createTask(fx.project, a.id, 't', '');
+    expect(a.uuid).toMatch(UUID_V4);
+    expect(b.uuid).toMatch(UUID_V4);
+    expect(t.uuid).toMatch(UUID_V4);
+    expect(new Set([a.uuid, b.uuid, t.uuid]).size).toBe(3);
+    expect(a.updatedAt).toBe(a.createdAt);
+  });
+
+  it('thread messages and subagent logs carry a uuid', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const t = fx.uc.createTask(fx.project, s.id, 't', '');
+    fx.uc.comment(fx.project, t.id, 'user', 'hola');
+    fx.uc.recordSubagentInvocation(fx.project, t.id, 'reviewer', 'sum');
+    const view = fx.store.taskView(fx.project, t.id)!;
+    expect(view.thread.length).toBeGreaterThan(1);
+    for (const m of view.thread) expect(m.uuid).toMatch(UUID_V4);
+    expect(view.subagentLog[0]!.uuid).toMatch(UUID_V4);
+  });
+
+  it('archive and reopen bump spec.updatedAt', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    fx.store.load(fx.project).specs[0]!.updatedAt = 1;
+    fx.uc.archiveSpec(fx.project, s.id, { force: true });
+    expect(fx.store.load(fx.project).specs[0]!.updatedAt).toBeGreaterThan(1);
+    fx.store.load(fx.project).specs[0]!.updatedAt = 1;
+    fx.uc.reopenSpec(fx.project, s.id);
+    expect(fx.store.load(fx.project).specs[0]!.updatedAt).toBeGreaterThan(1);
+  });
+
+  it('a legacy board without uuids is migrated on load and the uuids are persisted', () => {
+    fs.mkdirSync(path.dirname(boardFile()), { recursive: true });
+    fs.writeFileSync(boardFile(), JSON.stringify({
+      version: 1, projectPath: fx.project, nextSpecSeq: 2, nextTaskSeq: 2,
+      specs: [{ id: 'S-1', title: 's', description: '', createdAt: 5 }],
+      tasks: [{
+        id: 'T-1', specId: 'S-1', title: 't', body: '', column: 'todo', dependsOn: [],
+        sortIndex: 0, linkedCommits: [], createdAt: 5, updatedAt: 6,
+        thread: [{ id: 'm1', author: 'user', body: 'x', createdAt: 5, read: true }],
+        subagentLog: [{ id: 'a1', subagentName: 'n', summary: 's', invokedAt: 5 }],
+      }],
+    }));
+    const first = new KanbanStore(() => fx.deviaDir).load(fx.project);
+    expect(first.specs[0]!.uuid).toMatch(UUID_V4);
+    expect(first.specs[0]!.updatedAt).toBe(5);
+    expect(first.tasks[0]!.uuid).toMatch(UUID_V4);
+    expect(first.tasks[0]!.thread[0]!.uuid).toMatch(UUID_V4);
+    expect(first.tasks[0]!.subagentLog[0]!.uuid).toMatch(UUID_V4);
+
+    const second = new KanbanStore(() => fx.deviaDir).load(fx.project);
+    expect(second.specs[0]!.uuid).toBe(first.specs[0]!.uuid);
+    expect(second.tasks[0]!.uuid).toBe(first.tasks[0]!.uuid);
+    expect(second.tasks[0]!.thread[0]!.uuid).toBe(first.tasks[0]!.thread[0]!.uuid);
+  });
+
+  it('existing uuids are kept untouched by the migration', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const fresh = new KanbanStore(() => fx.deviaDir).load(fx.project);
+    expect(fresh.specs[0]!.uuid).toBe(s.uuid);
+  });
+});
+
 describe('KanbanStore — specSummaries (T-141)', () => {
   let fx: ReturnType<typeof setup>;
   beforeEach(() => { fx = setup(); });

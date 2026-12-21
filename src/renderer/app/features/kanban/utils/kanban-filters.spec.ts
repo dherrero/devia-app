@@ -3,8 +3,8 @@ import { filterKanbanCards, pickInProgressSpec, type KanbanCardWithPriority } fr
 import type { KanbanSpec } from '../../../../types/devia';
 
 const specs: KanbanSpec[] = [
-  { id: 'S-1', title: 'Billing Portal', description: '', createdAt: 1 },
-  { id: 'S-2', title: 'Audit Trail', description: '', createdAt: 1 },
+  { id: 'S-1', uuid: 'u-s1', title: 'Billing Portal', description: '', createdAt: 1, updatedAt: 1 },
+  { id: 'S-2', uuid: 'u-s2', title: 'Audit Trail', description: '', createdAt: 1, updatedAt: 1 },
 ];
 
 const cards: KanbanCardWithPriority[] = [
