@@ -176,4 +176,64 @@ describe('mergeKanbanExport / KanbanUseCase.importExport (S-97)', () => {
     expect(spy).not.toHaveBeenCalled();
     expect(fx.onChange).not.toHaveBeenCalled();
   });
+
+  it('frees an imported task whose only open block is a dependency that is already done here', () => {
+    const s1 = fx.uc.createSpec(fx.src, 'uno', '');
+    const s2 = fx.uc.createSpec(fx.src, 'dos', '');
+    const b = fx.uc.createTask(fx.src, s1.id, 'B', '', [], { column: 'todo' });
+    const c = fx.uc.createTask(fx.src, s2.id, 'C', '', [], { column: 'todo' });
+    fx.uc.createTask(fx.src, s1.id, 'A', '', [b.id, c.id], { column: 'todo' });
+    fx.uc.closeTask(fx.src, b.id);
+    const file = exported(fx.store, fx.src, [s1.id]);
+    fx.uc.importExport(fx.dst, file);
+    const a = fx.store.load(fx.dst).tasks.find((t) => t.title === 'A')!;
+    expect(a.blockReason).toBeUndefined();
+    expect(a.column).toBe('todo');
+  });
+
+  it('re-targets a dependency block that pointed to a task done in the destination', () => {
+    const s1 = fx.uc.createSpec(fx.src, 'uno', '');
+    const b = fx.uc.createTask(fx.src, s1.id, 'B', '', [], { column: 'todo' });
+    const a = fx.uc.createTask(fx.src, s1.id, 'A', '', [b.id], { column: 'todo' });
+    fx.uc.importExport(fx.dst, exported(fx.store, fx.src));
+    const dstB = fx.store.load(fx.dst).tasks.find((t) => t.uuid === b.uuid)!;
+    fx.uc.closeTask(fx.dst, dstB.id);
+    // A newer copy of A still says "blocked on B".
+    const file = exported(fx.store, fx.src);
+    const exp = file.tasks.find((t) => t.uuid === a.uuid)!;
+    exp.updatedAt += 1000;
+    fx.uc.importExport(fx.dst, file);
+    const dstA = fx.store.load(fx.dst).tasks.find((t) => t.uuid === a.uuid)!;
+    expect(dstA.blockReason).toBeUndefined();
+  });
+
+  it('copies only known fields from the file, never extra keys', () => {
+    seedSource();
+    const file = exported(fx.store, fx.src);
+    (file.tasks[0] as unknown as Record<string, unknown>)['evil'] = 'x';
+    (file.tasks[0]!.thread[0] as unknown as Record<string, unknown>)['evil'] = 'x';
+    (file.specs[0] as unknown as Record<string, unknown>)['evil'] = 'x';
+    fx.uc.importExport(fx.dst, file);
+    const board = fx.store.load(fx.dst);
+    expect(JSON.stringify(board)).not.toContain('evil');
+  });
+
+  it('does not import verification receipts that vouch for a commit of another repository', () => {
+    const s1 = fx.uc.createSpec(fx.src, 'uno', '');
+    const a = fx.uc.createTask(fx.src, s1.id, 'A', '', [], { column: 'todo' });
+    fx.store.load(fx.src).tasks[0]!.verificationStatus = 'verified';
+    const file = exported(fx.store, fx.src);
+    fx.uc.importExport(fx.dst, file);
+    const dstA = fx.store.load(fx.dst).tasks.find((t) => t.uuid === a.uuid)!;
+    expect(dstA.verificationStatus).toBeUndefined();
+    expect(dstA.verification).toBeUndefined();
+  });
+
+  it('ignores a task depending on itself', () => {
+    seedSource();
+    const file = exported(fx.store, fx.src);
+    file.tasks[0]!.dependsOn = [file.tasks[0]!.uuid];
+    fx.uc.importExport(fx.dst, file);
+    expect(fx.store.load(fx.dst).tasks.find((t) => t.uuid === file.tasks[0]!.uuid)!.dependsOn).toEqual([]);
+  });
 });

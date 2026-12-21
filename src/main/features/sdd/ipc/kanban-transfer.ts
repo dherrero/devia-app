@@ -22,6 +22,12 @@ export interface KanbanTransferDeps {
   useCase: KanbanUseCase;
   dialogs: FileDialogs;
   maxBytes?: number;
+  /**
+   * Runs the synchronous board mutation of an import without board
+   * notifications: tasks that are new to this board and already `done` or
+   * blocked are history, not events (no OS notification, no checkpoint).
+   */
+  quiet?: <T>(projectAbs: string, fn: () => T) => T;
 }
 
 export type KanbanExportResult =
@@ -87,7 +93,8 @@ export async function importKanban(
   }
 
   deps.store.invalidate(projectAbs);
-  return deps.useCase.importExport(projectAbs, raw);
+  const run = () => deps.useCase.importExport(projectAbs, raw);
+  return deps.quiet ? deps.quiet(projectAbs, run) : run();
 }
 
 function suggestedName(projectAbs: string): string {

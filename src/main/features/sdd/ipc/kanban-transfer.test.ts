@@ -97,4 +97,21 @@ describe('kanban export/import over the file dialogs (S-97)', () => {
     expect(await importKanban(fx.deps(), '/p/dst')).toEqual({ ok: false, error: 'not_an_export' });
     expect(fx.store.load('/p/dst').specs).toHaveLength(0);
   });
+
+  it('applies the import inside the quiet wrapper (no notification flood for imported done/blocked tasks)', async () => {
+    seed('/p/src');
+    await exportKanban(fx.deps(), '/p/src');
+    const calls: string[] = [];
+    const quiet = <T>(abs: string, fn: () => T): T => {
+      calls.push(`enter:${abs}`);
+      const out = fn();
+      calls.push('leave');
+      return out;
+    };
+    const onChange = vi.fn(() => calls.push('changed'));
+    const useCase = new KanbanUseCase(fx.store, { onChange });
+    const res = await importKanban({ ...fx.deps(), useCase, quiet }, '/p/dst');
+    expect(res.ok).toBe(true);
+    expect(calls).toEqual(['enter:/p/dst', 'changed', 'leave']);
+  });
 });

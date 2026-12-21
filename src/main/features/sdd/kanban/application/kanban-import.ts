@@ -2,6 +2,8 @@ import type {
   KanbanBoard,
   KanbanSpec,
   KanbanTask,
+  SubagentInvocation,
+  ThreadMessage,
 } from '../../../../../shared/domain/kanban';
 import type {
   ExportedTask,
@@ -29,8 +31,12 @@ export interface KanbanImportSummary {
  * - Known uuid, file newer (`updatedAt`) → fields overwritten, local id,
  *   position and spec kept.
  * - Known uuid, file not newer → fields untouched.
- * - Thread, subagent log and linked commits are always unioned (by
- *   message/invocation uuid, by sha), so nothing is ever lost.
+ * - Thread, subagent log and linked commits are always unioned by uuid
+ *   (and sha), so nothing is ever lost.
+ *
+ * The file is untrusted: every entity is rebuilt field by field (no spread
+ * of the file's objects), and verification / review receipts are NOT
+ * imported, because they vouch for a commit of another repository.
  */
 export function mergeKanbanExport(
   board: KanbanBoard,
@@ -47,7 +53,15 @@ export function mergeKanbanExport(
   for (const exp of file.specs) {
     const local = next.specs.find((s) => s.uuid === exp.uuid);
     if (!local) {
-      const spec: KanbanSpec = { ...exp, id: `S-${next.nextSpecSeq}` };
+      const spec: KanbanSpec = {
+        id: `S-${next.nextSpecSeq}`,
+        uuid: exp.uuid,
+        title: exp.title,
+        description: exp.description,
+        createdAt: exp.createdAt,
+        updatedAt: exp.updatedAt,
+        ...(exp.archivedAt !== undefined && { archivedAt: exp.archivedAt }),
+      };
       next.nextSpecSeq += 1;
       next.specs.push(spec);
       summary.specs.created += 1;
@@ -81,14 +95,17 @@ export function mergeKanbanExport(
     }
   }
 
-  const resolveDeps = (exp: ExportedTask): string[] => {
-    const out: string[] = [];
+  /** Dependencies as local ids; unknown ones and self-references are discarded. */
+  const resolveDeps = (exp: ExportedTask): { deps: string[]; dropped: number } => {
+    const deps: string[] = [];
+    let dropped = 0;
     for (const u of exp.dependsOn) {
       const id = idByUuid.get(u);
-      if (id === undefined) summary.droppedDependencies += 1;
-      else out.push(id);
+      if (u === exp.uuid) continue;
+      if (id === undefined) dropped += 1;
+      else if (!deps.includes(id)) deps.push(id);
     }
-    return out;
+    return { deps, dropped };
   };
 
   /** Fields that follow the file when it wins (never id/spec/position). */
@@ -102,45 +119,37 @@ export function mergeKanbanExport(
     setOpt(target, 'blockTarget', exp.blockTarget);
     setOpt(target, 'dueDate', exp.dueDate);
     setOpt(target, 'closingCommit', exp.closingCommit);
-    setOpt(target, 'verification', exp.verification);
-    setOpt(target, 'verificationStatus', exp.verificationStatus);
-    setOpt(target, 'reviewReceipt', exp.reviewReceipt);
     target.updatedAt = exp.updatedAt;
-    if (target.blockReason === 'dependency') {
-      const mapped = target.blockTarget !== undefined ? idByUuid.get(target.blockTarget) : undefined;
-      if (mapped !== undefined && deps.includes(mapped)) {
-        target.blockTarget = mapped;
-      } else if (deps.length > 0) {
-        target.blockTarget = deps[0]!;
-      } else {
-        // Nothing left to wait for: free the task.
-        target.column = target.previousColumn ?? 'todo';
-        delete target.blockReason;
-        delete target.blockTarget;
-        delete target.previousColumn;
-      }
-    }
   };
 
+  const touched: KanbanTask[] = [];
   for (const { exp, specId } of incoming) {
-    const deps = resolveDeps(exp);
+    const { deps, dropped } = resolveDeps(exp);
     const local = localByUuid.get(exp.uuid);
     if (!local) {
-      const { specUuid: _spec, ...rest } = exp;
-      void _spec;
       const created: KanbanTask = {
-        ...rest,
         id: idByUuid.get(exp.uuid)!,
+        uuid: exp.uuid,
         specId,
-        dependsOn: [],
+        title: exp.title,
+        body: exp.body,
+        column: exp.column,
+        dependsOn: deps,
         sortIndex: next.tasks.length,
-        thread: [...exp.thread].sort(byCreatedAt),
-        subagentLog: [...exp.subagentLog],
-        linkedCommits: [...exp.linkedCommits],
+        linkedCommits: [...new Set(exp.linkedCommits)],
+        thread: [],
+        subagentLog: [],
+        createdAt: exp.createdAt,
+        updatedAt: exp.updatedAt,
       };
       applyState(created, exp, deps);
+      unionByUuid(created.thread, exp.thread.map(cleanMessage));
+      created.thread.sort(byCreatedAt);
+      unionByUuid(created.subagentLog, exp.subagentLog.map(cleanInvocation));
       next.tasks.push(created);
       localByUuid.set(created.uuid, created);
+      touched.push(created);
+      summary.droppedDependencies += dropped;
       summary.tasks.created += 1;
       continue;
     }
@@ -148,11 +157,13 @@ export function mergeKanbanExport(
     let changed = false;
     if (exp.updatedAt > local.updatedAt) {
       applyState(local, exp, deps);
+      summary.droppedDependencies += dropped;
+      touched.push(local);
       changed = true;
     }
-    changed = unionByUuid(local.thread, exp.thread) || changed;
+    changed = unionByUuid(local.thread, exp.thread.map(cleanMessage)) || changed;
     local.thread.sort(byCreatedAt);
-    changed = unionByUuid(local.subagentLog, exp.subagentLog) || changed;
+    changed = unionByUuid(local.subagentLog, exp.subagentLog.map(cleanInvocation)) || changed;
     for (const sha of exp.linkedCommits) {
       if (!local.linkedCommits.includes(sha)) {
         local.linkedCommits.push(sha);
@@ -162,6 +173,11 @@ export function mergeKanbanExport(
     if (changed) summary.tasks.updated += 1;
     else summary.tasks.skipped += 1;
   }
+
+  // The file says what a task waited for in ITS board; what counts here is
+  // what is still open in THIS one (a dependency may already be done).
+  const byId = new Map(next.tasks.map((t) => [t.id, t]));
+  for (const t of touched) reconcileDependencyBlock(t, byId);
 
   return { board: next, summary };
 }
@@ -175,6 +191,55 @@ export function importChangedAnything(summary: KanbanImportSummary): boolean {
 
 // ─── helpers ──────────────────────────────────────────────────────
 
+/** Keep a dependency block pointing at an OPEN dependency, or free the task. */
+function reconcileDependencyBlock(task: KanbanTask, byId: ReadonlyMap<string, KanbanTask>): void {
+  if (task.blockReason !== 'dependency') return;
+  const open = task.dependsOn.filter((id) => byId.get(id)?.column !== 'done');
+  const first = open[0];
+  if (first !== undefined) {
+    task.blockTarget = task.blockTarget !== undefined && open.includes(task.blockTarget) ? task.blockTarget : first;
+    return;
+  }
+  task.column = task.previousColumn ?? 'todo';
+  delete task.blockReason;
+  delete task.blockTarget;
+  delete task.previousColumn;
+}
+
+function cleanMessage(m: ThreadMessage): ThreadMessage {
+  return {
+    id: m.id ?? m.uuid,
+    uuid: m.uuid,
+    author: m.author,
+    body: m.body,
+    ...(m.systemParams !== undefined && { systemParams: cleanParams(m.systemParams) }),
+    ...(m.systemEvent !== undefined && { systemEvent: m.systemEvent }),
+    createdAt: m.createdAt,
+    read: m.read === true,
+  };
+}
+
+function cleanParams(p: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (p !== null && typeof p === 'object') {
+    for (const [k, v] of Object.entries(p)) {
+      if (typeof v === 'string') out[k] = v;
+    }
+  }
+  return out;
+}
+
+function cleanInvocation(i: SubagentInvocation): SubagentInvocation {
+  return {
+    id: i.id ?? i.uuid,
+    uuid: i.uuid,
+    subagentName: i.subagentName,
+    summary: i.summary,
+    invokedAt: i.invokedAt,
+    ...(typeof i.returnedAt === 'number' && { returnedAt: i.returnedAt }),
+  };
+}
+
 function byCreatedAt(a: { createdAt: number }, b: { createdAt: number }): number {
   return a.createdAt - b.createdAt;
 }
@@ -185,7 +250,7 @@ function unionByUuid<T extends { uuid: string }>(into: T[], from: ReadonlyArray<
   let added = false;
   for (const item of from) {
     if (seen.has(item.uuid)) continue;
-    into.push(structuredClone(item));
+    into.push(item);
     seen.add(item.uuid);
     added = true;
   }

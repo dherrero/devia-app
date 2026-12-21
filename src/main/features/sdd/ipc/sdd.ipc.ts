@@ -69,16 +69,29 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
   };
   const relFor = (abs: string): string => absToRel.get(abs) ?? abs;
 
+  /** Projects whose board is being rewritten by an import: the change is
+   *  announced to the UI but raises no notification and no checkpoint. */
+  const quietProjects = new Set<string>();
+  const quiet = <T>(abs: string, fn: () => T): T => {
+    quietProjects.add(abs);
+    try {
+      return fn();
+    } finally {
+      quietProjects.delete(abs);
+    }
+  };
+
   const emitChanged = (abs: string): void => {
     const rel = relFor(abs);
     const board = store.boardView(abs);
     ctx.send('kanban:changed', { projectPath: rel, board: { ...board, projectPath: rel } });
 
     const previous = lastBoard.get(abs) ?? null;
-    const intents = diffForNotifications(rel, previous, board);
+    const isQuiet = quietProjects.has(abs);
+    const intents = isQuiet ? [] : diffForNotifications(rel, previous, board);
     lastBoard.set(abs, board);
     const sink = deps.checkpointSinkRef?.current;
-    if (sink) {
+    if (sink && !isQuiet) {
       for (const closure of diffForClosures(previous, board)) {
         try {
           sink.taskClosed({ projectAbs: abs, project: rel, ...closure });
@@ -302,7 +315,7 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
   ctx.ipc.handle(IPC.kanbanImport, async (_e, rel: string) => {
     const abs = toAbs(rel);
     if (!abs) return { ok: false as const, error: 'invalid_project' };
-    return importKanban({ store, useCase, dialogs: fileDialogs }, abs);
+    return importKanban({ store, useCase, dialogs: fileDialogs, quiet }, abs);
   });
 
   ctx.ipc.handle(

@@ -96,6 +96,81 @@ describe('buildKanbanExport', () => {
   });
 });
 
+describe('buildKanbanExport — dependency blocks after a partial selection (S-97 review)', () => {
+  it('frees a task whose remaining dependencies are all done', () => {
+    const done = task(2, 1, { column: 'done' });
+    const a = task(1, 1, {
+      column: 'blocked',
+      previousColumn: 'todo',
+      blockReason: 'dependency',
+      blockTarget: 'T-3',
+      dependsOn: ['T-2', 'T-3'],
+    });
+    const outside = task(3, 2);
+    const { file } = buildKanbanExport(board([spec(1), spec(2)], [a, done, outside]), { specIds: ['S-1'] });
+    const out = file.tasks.find((t) => t.uuid === 'ut-1')!;
+    expect(out.column).toBe('todo');
+    expect(out.blockReason).toBeUndefined();
+    expect(out.blockTarget).toBeUndefined();
+    expect(out.dependsOn).toEqual(['ut-2']);
+  });
+
+  it('keeps the block on a remaining dependency that is still open', () => {
+    const open = task(2, 1, { column: 'in_progress' });
+    const a = task(1, 1, {
+      column: 'blocked',
+      previousColumn: 'todo',
+      blockReason: 'dependency',
+      blockTarget: 'T-3',
+      dependsOn: ['T-2', 'T-3'],
+    });
+    const { file } = buildKanbanExport(board([spec(1), spec(2)], [a, open, task(3, 2)]), { specIds: ['S-1'] });
+    const out = file.tasks.find((t) => t.uuid === 'ut-1')!;
+    expect(out.column).toBe('blocked');
+    expect(out.blockTarget).toBe('ut-2');
+  });
+});
+
+describe('parseKanbanExport — untrusted optional fields (S-97 review)', () => {
+  const base = () => buildKanbanExport(board([spec(1)], [task(1, 1)])).file;
+  const withTask = (over: Record<string, unknown>) => ({ ...base(), tasks: [{ ...base().tasks[0], ...over }] });
+  const msg = { id: 'm', uuid: 'um', author: 'user', body: 'hi', createdAt: 3, read: true };
+
+  it.each([
+    ['previousColumn', { previousColumn: 'zzz' }],
+    ['blockReason', { blockReason: 'nope' }],
+    ['blockTarget', { blockTarget: 5 }],
+    ['dueDate', { dueDate: 5 }],
+    ['closingCommit', { closingCommit: 5 }],
+    ['verificationStatus', { verificationStatus: 'maybe' }],
+    ['linkedCommits items', { linkedCommits: [1] }],
+    ['thread message without createdAt', { thread: [{ ...msg, createdAt: undefined }] }],
+    ['thread message with a wrong author', { thread: [{ ...msg, author: 'root' }] }],
+    ['subagent entry without name', { subagentLog: [{ id: 'a', uuid: 'ua', summary: 's', invokedAt: 1 }] }],
+  ])('rejects a bad %s', (_name, over) => {
+    expect(parseKanbanExport(withTask(over))).toEqual({ ok: false, error: 'malformed' });
+  });
+
+  it('rejects duplicated spec or task uuids inside the file', () => {
+    const f = base();
+    expect(parseKanbanExport({ ...f, specs: [f.specs[0], f.specs[0]] })).toEqual({ ok: false, error: 'malformed' });
+    expect(parseKanbanExport({ ...f, tasks: [f.tasks[0], f.tasks[0]] })).toEqual({ ok: false, error: 'malformed' });
+  });
+
+  it('accepts a task with every optional field well formed', () => {
+    const ok = withTask({
+      previousColumn: 'todo',
+      blockReason: 'user',
+      blockTarget: 'q?',
+      dueDate: '2026-01-01',
+      closingCommit: 'abc',
+      verificationStatus: 'verified',
+      thread: [msg],
+    });
+    expect(parseKanbanExport(ok).ok).toBe(true);
+  });
+});
+
 describe('parseKanbanExport', () => {
   const valid = () => buildKanbanExport(board([spec(1)], [task(1, 1)])).file;
 

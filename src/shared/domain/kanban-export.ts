@@ -4,7 +4,7 @@ import type {
   KanbanSpec,
   KanbanTask,
 } from './kanban';
-import { isKanbanColumn } from './kanban';
+import { isBlockReason, isKanbanColumn } from './kanban';
 
 /**
  * Portable kanban export (S-97). Everything is keyed by `uuid`; the local
@@ -51,6 +51,7 @@ export function buildKanbanExport(
 
   const uuidByTaskId = new Map(tasks.map((t) => [t.id, t.uuid]));
   const specUuidById = new Map(specs.map((s) => [s.id, s.uuid]));
+  const doneUuids = new Set(tasks.filter((t) => t.column === 'done').map((t) => t.uuid));
   let dropped = 0;
 
   const exportedTasks = tasks.map((t): ExportedTask => {
@@ -67,14 +68,14 @@ export function buildKanbanExport(
       specUuid: specUuidById.get(specId) ?? '',
       dependsOn: keptDeps,
     };
-    if (rest.blockReason === 'dependency' && rest.blockTarget !== undefined) {
-      const target = uuidByTaskId.get(rest.blockTarget);
-      if (target !== undefined && keptDeps.includes(target)) {
-        out.blockTarget = target;
-      } else if (keptDeps.length > 0) {
-        out.blockTarget = keptDeps[0]!;
+    if (rest.blockReason === 'dependency') {
+      // Wait only for what is still open among the dependencies that travel.
+      const open = keptDeps.filter((u) => !doneUuids.has(u));
+      const target = rest.blockTarget !== undefined ? uuidByTaskId.get(rest.blockTarget) : undefined;
+      if (open.length > 0) {
+        out.blockTarget = target !== undefined && open.includes(target) ? target : open[0]!;
       } else {
-        // The only thing it waited for stayed behind: free the task.
+        // Nothing left to wait for: free the task.
         out.column = (rest.previousColumn ?? 'todo') as KanbanColumn;
         delete out.blockReason;
         delete out.blockTarget;
@@ -121,6 +122,7 @@ export function parseKanbanExport(
   if (!specs.every(isExportedSpec) || !tasks.every(isExportedTask)) {
     return { ok: false, error: 'malformed' };
   }
+  if (hasDuplicates(specs) || hasDuplicates(tasks)) return { ok: false, error: 'malformed' };
   return { ok: true, file: raw as unknown as KanbanExportFile };
 }
 
@@ -157,13 +159,67 @@ function isExportedTask(v: unknown): boolean {
     v['dependsOn'].every((d) => typeof d === 'string') &&
     Array.isArray(v['linkedCommits']) &&
     Array.isArray(v['thread']) &&
-    v['thread'].every((m) => isObj(m) && nonEmpty(m['uuid'])) &&
+    v['thread'].every(isExportedMessage) &&
     Array.isArray(v['subagentLog']) &&
-    v['subagentLog'].every((m) => isObj(m) && nonEmpty(m['uuid'])) &&
+    v['subagentLog'].every(isExportedInvocation) &&
     typeof v['sortIndex'] === 'number' &&
     typeof v['createdAt'] === 'number' &&
-    typeof v['updatedAt'] === 'number'
+    typeof v['updatedAt'] === 'number' &&
+    optional(v['previousColumn'], isKanbanColumn) &&
+    optional(v['blockReason'], isBlockReason) &&
+    optional(v['blockTarget'], isString) &&
+    optional(v['dueDate'], isString) &&
+    optional(v['closingCommit'], isString) &&
+    optional(v['verificationStatus'], isVerificationStatus) &&
+    v['linkedCommits'].every(isString)
   );
+}
+
+function isExportedMessage(m: unknown): boolean {
+  return (
+    isObj(m) &&
+    nonEmpty(m['uuid']) &&
+    (m['author'] === 'user' || m['author'] === 'agent' || m['author'] === 'system') &&
+    typeof m['body'] === 'string' &&
+    typeof m['createdAt'] === 'number' &&
+    optional(m['id'], isString) &&
+    optional(m['read'], (x) => typeof x === 'boolean')
+  );
+}
+
+function isExportedInvocation(m: unknown): boolean {
+  return (
+    isObj(m) &&
+    nonEmpty(m['uuid']) &&
+    typeof m['subagentName'] === 'string' &&
+    typeof m['summary'] === 'string' &&
+    typeof m['invokedAt'] === 'number' &&
+    optional(m['id'], isString) &&
+    optional(m['returnedAt'], (x) => typeof x === 'number')
+  );
+}
+
+function isString(v: unknown): v is string {
+  return typeof v === 'string';
+}
+
+function isVerificationStatus(v: unknown): boolean {
+  return v === 'verified' || v === 'unverified' || v === 'failed';
+}
+
+/** An absent (undefined) optional field is fine; a present one must pass `check`. */
+function optional(v: unknown, check: (x: unknown) => boolean): boolean {
+  return v === undefined || check(v);
+}
+
+function hasDuplicates(items: unknown[]): boolean {
+  const seen = new Set<string>();
+  for (const it of items) {
+    const u = (it as Record<string, unknown>)['uuid'] as string;
+    if (seen.has(u)) return true;
+    seen.add(u);
+  }
+  return false;
 }
 
 function baseName(p: string): string {
