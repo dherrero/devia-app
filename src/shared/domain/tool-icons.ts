@@ -47,6 +47,7 @@ export const TOOL_ICONS: Readonly<Record<string, ToolIconEntry>> = Object.freeze
   'mcp__devia-ui__devia_pick':           { iconName: 'rule_folder' },
   'mcp__devia-ui__devia_notify':         { iconName: 'notifications' },
   'mcp__devia-ui__devia_skill':          { iconName: 'auto_awesome' },
+  'mcp__devia-ui__devia_wait':           { iconName: 'hourglass_top' },
   'mcp__devia-ui__devia_send_file':      { iconName: 'send' },
   'mcp__devia_ui__devia_send_file':      { iconName: 'send' },
   'devia-ui_devia_send_file':            { iconName: 'send' },

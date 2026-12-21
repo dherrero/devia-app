@@ -68,6 +68,7 @@ const TOOL_LINES: Record<UiToolName, string> = {
     'When your plan has tasks to implement and to review and Devia offers it, call `devia_assign_agents` ONCE before `devia_plan_approve`, listing the roles the plan uses: the user picks which agent runs each, and the choice is saved for the project. Tag each task with its role in its body.',
   routines:
     'To schedule recurring work for this project, call `devia_routines` (`list` first). Routines run on their own, unattended and in yolo mode, so create one only when the user asked for recurring work; you can only change the ones you created.',
+  wait: 'To wait for something slow (CI, a given hour) call `devia_wait`, never `sleep` in Bash: Devia kills a process that prints nothing for 5 minutes.',
 };
 
 /**

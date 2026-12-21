@@ -39,9 +39,11 @@ const CAPS = {
    * chars): opt-in, so no default run grows. Raised to 6600 for
    * `assign_agents` (S-56 T9, ~450 chars), also opt-in. Raised to 7100 for
    * `review_dual` (S-69, ~470 chars: measured 7064), opt-in as well. Raised to 7900 for
-   * `routines` (S-96, ~740 chars: measured 7804), opt-in as well.
+   * `routines` (S-96, ~740 chars: measured 7804), opt-in as well. Raised to 8200 for
+   * `devia_wait` (S-59, ~350 chars: measured 8155): unlike the others it is on by default, so the
+   * plan/apply caps above are checked separately.
    */
-  all: 7_900,
+  all: 8_200,
   /**
    * S-56: `spawn_agent` is opt-in (feature on AND 2+ usable agents), so a plain
    * apply run never pays for it. With it, an apply run must still fit this cap.
