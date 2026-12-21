@@ -18,9 +18,15 @@ import { advertisedUiTools } from './tool-registry';
  * If a change trips one of these, the answer is to narrow the default policy
  * (`ui-tools-policy.ts`), not to raise the cap without a note saying why.
  */
+/**
+ * S-59: `devia_wait` is the first tool since `skill` that is on by default in plan AND apply, so
+ * `plan`, `planWithSendFile`, `apply` and `planWithAssign` each grew by its ~351 chars (~100
+ * tokens) plus headroom (+400). That is the price of replacing a `sleep` in Bash that the
+ * idle watchdog kills at 5 minutes; the schema is kept to one short description and two bare fields.
+ */
 const CAPS = {
   /** Measured at introduction: 2891 chars (~830 tokens); 3056 at S-32; 3208 at S-64 (+~110 for ask_user `context`, so approvals show what they approve). */
-  plan: 3_300,
+  plan: 3_700,
   /**
    * Plan mode WITH a connected chat (S-32): 3494 chars measured. `send_file`
    * is kept in plan mode on purpose — sending a file that already exists is
@@ -29,9 +35,9 @@ const CAPS = {
    * (~125 tokens), paid ONLY on runs that relay to a chat (remote runs or the
    * desktop mirror with the bot connected); every other plan run is unchanged.
    */
-  planWithSendFile: 3_700,
+  planWithSendFile: 4_100,
   /** Measured at introduction: 4180 chars (~1200 tokens). */
-  apply: 4_800,
+  apply: 5_200,
   /**
    * Everything at once — never advertised in practice, but the ceiling.
    * Measured at S-32: 4982 chars without `send_file`, 5420 with it (+438
@@ -55,7 +61,7 @@ const CAPS = {
    */
   applyWithDual: 5_200,
   /** S-56 T9: plan mode with `assign_agents` (opt-in) still fits its own cap. */
-  planWithAssign: 3_900,
+  planWithAssign: 4_300,
   /** S-96: `routines` is opt-in (the runner turns it on), so a plain apply run never pays for it. */
   applyWithRoutines: 5_700,
 } as const;

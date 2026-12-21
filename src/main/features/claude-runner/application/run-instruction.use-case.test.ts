@@ -1576,7 +1576,7 @@ describe('RunInstructionUseCase — devia-ui delivery (S-25)', () => {
     // plan-only and the rest have no card yet.
     // apply mode. `plan_approve` is plan-only; `skill` needs a skills
     // directory, which the fixture project has none of.
-    expect(seen[0]).toEqual(['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify']);
+    expect(seen[0]).toEqual(['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'wait']);
   });
 
   it('delivers pi its servers through a per-run -e extension, never its native config', () => {

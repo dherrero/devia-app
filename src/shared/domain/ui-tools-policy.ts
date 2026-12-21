@@ -22,8 +22,8 @@ import { UI_TOOL_NAMES, type UiToolName } from './ui-tools';
  * file-writers, so there is nothing to confirm, review or pick a target for.
  */
 const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
-  plan: ['ask_user', 'todo', 'plan_approve', 'skill', 'send_file', 'assign_agents'],
-  apply: ['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual', 'routines'],
+  plan: ['ask_user', 'todo', 'plan_approve', 'skill', 'send_file', 'assign_agents', 'wait'],
+  apply: ['ask_user', 'todo', 'request_review', 'confirm', 'pick', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual', 'routines', 'wait'],
   'apply-yolo': [
     'ask_user',
     'todo',
@@ -36,6 +36,7 @@ const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
     'spawn_agent',
     'review_dual',
     'routines',
+    'wait',
   ],
 };
 
@@ -52,7 +53,7 @@ const BY_MODE: Record<RunMode, readonly UiToolName[]> = {
  * a remote turn then carries three or four schemas in its cached prefix
  * instead of seven.
  */
-const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual', 'assign_agents'];
+const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_file', 'spawn_agent', 'review_dual', 'assign_agents', 'wait'];
 
 /**
  * S-76: when the chat relay can draw inline buttons, a remote run also gets the
@@ -180,6 +181,7 @@ export const IMPLEMENTED_UI_TOOLS: readonly UiToolName[] = [
   'review_dual',
   'assign_agents',
   'routines',
+  'wait',
 ];
 
 /** Narrow an advertised set to the tools this build can actually serve. */
