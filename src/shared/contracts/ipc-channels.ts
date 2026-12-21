@@ -250,6 +250,8 @@ export const IPC = {
   kanbanCloseTask:       'kanban:close-task',
   kanbanDeleteTask:      'kanban:delete-task',
   kanbanArchiveSpec:     'kanban:archive-spec',
+  kanbanExport:          'kanban:export',
+  kanbanImport:          'kanban:import',
   kanbanBlockTask:       'kanban:block-task',
   kanbanUnblockTask:     'kanban:unblock-task',
   kanbanComment:         'kanban:comment',

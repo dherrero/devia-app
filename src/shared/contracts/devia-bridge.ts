@@ -742,6 +742,27 @@ export interface DeviaBridge {
      *  spec still has open (non-`done`) tasks unless `force` is set. Returns
      *  true when archived. */
     archiveSpec(projectPath: string, specId: string, force?: boolean): Promise<boolean>;
+    /** S-97: export the board (or only `specIds`) to a file picked in a native
+     *  save dialog. Never takes a path from the renderer. */
+    exportKanban(
+      projectPath: string,
+      specIds?: string[],
+    ): Promise<
+      | { ok: true; path: string; specs: number; tasks: number; droppedDependencies: number }
+      | { ok: false; error: string }
+    >;
+    /** S-97: merge (by uuid) an export file picked in a native open dialog. */
+    importKanban(projectPath: string): Promise<
+      | {
+          ok: true;
+          summary: {
+            specs: { created: number; updated: number; skipped: number };
+            tasks: { created: number; updated: number; skipped: number };
+            droppedDependencies: number;
+          };
+        }
+      | { ok: false; error: string }
+    >;
     blockTask(projectPath: string, taskId: string, reason: BlockReason, target?: string): Promise<boolean>;
     unblockTask(projectPath: string, taskId: string, resolution?: string): Promise<boolean>;
     /** Post a user message to a task thread; unblocks a user-blocked

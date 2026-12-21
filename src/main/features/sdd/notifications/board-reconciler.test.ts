@@ -18,7 +18,7 @@ function card(over: Partial<KanbanCardView> & { id: string }): KanbanCardView {
 }
 
 function board(tasks: KanbanCardView[]): KanbanBoardView {
-  return { projectPath: 'p', specs: [{ id: 'S-1', title: 'Login', description: '', createdAt: 0 }], tasks };
+  return { projectPath: 'p', specs: [{ id: 'S-1', uuid: 'u-s1', title: 'Login', description: '', createdAt: 0, updatedAt: 0 }], tasks };
 }
 
 describe('diffForNotifications (T7)', () => {

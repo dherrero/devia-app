@@ -17,7 +17,7 @@ import type {
 } from '../../../../../shared/domain/kanban';
 import type { DualReviewReceipt } from '../../../../../shared/domain/dual-review';
 import type { VerificationReceipt, VerificationStatus } from '../../../../../shared/domain/verification';
-import { KANBAN_COLUMNS } from '../../../../../shared/domain/kanban';
+import { KANBAN_COLUMNS, newUuid } from '../../../../../shared/domain/kanban';
 
 const DEFAULT_LIST_LIMIT = 30;
 
@@ -54,14 +54,25 @@ export class KanbanStore {
     const cached = this.cache.get(projectPath);
     if (cached) return cached;
     let board: KanbanBoard | null = null;
+    let migrated = false;
     try {
       const raw = fs.readFileSync(this.file(projectPath), 'utf8');
-      board = parseBoard(JSON.parse(raw), projectPath);
+      const parsed = parseBoard(JSON.parse(raw), projectPath);
+      board = parsed.board;
+      migrated = parsed.migrated;
     } catch {
       board = null;
     }
     const result = board ?? freshBoard(projectPath);
     this.cache.set(projectPath, result);
+    // Persist freshly minted uuids once, so they are stable from now on.
+    if (migrated) {
+      try {
+        this.save(result);
+      } catch {
+        /* read-only fs: the uuids stay in memory for this session */
+      }
+    }
     return result;
   }
 
@@ -252,41 +263,66 @@ function freshBoard(projectPath: string): KanbanBoard {
  * fresh board rather than crashing the store. We keep it permissive:
  * unknown fields are dropped, missing arrays default to empty.
  */
-function parseBoard(raw: unknown, projectPath: string): KanbanBoard {
-  if (raw === null || typeof raw !== 'object') return freshBoard(projectPath);
+function parseBoard(raw: unknown, projectPath: string): { board: KanbanBoard; migrated: boolean } {
+  if (raw === null || typeof raw !== 'object') return { board: freshBoard(projectPath), migrated: false };
   const r = raw as Record<string, unknown>;
-  if (r['version'] !== 1) return freshBoard(projectPath);
+  if (r['version'] !== 1) return { board: freshBoard(projectPath), migrated: false };
+  const mig = { added: false };
 
   const specs = Array.isArray(r['specs'])
-    ? (r['specs'] as unknown[]).flatMap((s) => (isObj(s) ? [normaliseSpec(s)] : []))
+    ? (r['specs'] as unknown[]).flatMap((s) => (isObj(s) ? [normaliseSpec(s, mig)] : []))
     : [];
   const tasks = Array.isArray(r['tasks'])
-    ? (r['tasks'] as unknown[]).flatMap((t) => (isObj(t) ? [normaliseTask(t as Record<string, unknown>)] : []))
+    ? (r['tasks'] as unknown[]).flatMap((t) => (isObj(t) ? [normaliseTask(t as Record<string, unknown>, mig)] : []))
     : [];
 
   return {
-    version: 1,
-    projectPath,
-    specs,
-    tasks,
-    nextSpecSeq: typeof r['nextSpecSeq'] === 'number' ? r['nextSpecSeq'] : specs.length + 1,
-    nextTaskSeq: typeof r['nextTaskSeq'] === 'number' ? r['nextTaskSeq'] : tasks.length + 1,
+    migrated: mig.added,
+    board: {
+      version: 1,
+      projectPath,
+      specs,
+      tasks,
+      nextSpecSeq: typeof r['nextSpecSeq'] === 'number' ? r['nextSpecSeq'] : specs.length + 1,
+      nextTaskSeq: typeof r['nextTaskSeq'] === 'number' ? r['nextTaskSeq'] : tasks.length + 1,
+    },
   };
 }
 
-function normaliseSpec(s: Record<string, unknown>): KanbanSpec {
+/** Keep a stored uuid, or mint one and flag the board as migrated. */
+function ensureUuid(v: unknown, mig: { added: boolean }): string {
+  if (typeof v === 'string' && v.length > 0) return v;
+  mig.added = true;
+  return newUuid();
+}
+
+function normaliseThread(v: unknown, mig: { added: boolean }): KanbanTask['thread'] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((m) => (isObj(m) ? [{ ...m, uuid: ensureUuid(m['uuid'], mig) } as KanbanTask['thread'][number]] : []));
+}
+
+function normaliseSubagentLog(v: unknown, mig: { added: boolean }): KanbanTask['subagentLog'] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((m) => (isObj(m) ? [{ ...m, uuid: ensureUuid(m['uuid'], mig) } as KanbanTask['subagentLog'][number]] : []));
+}
+
+function normaliseSpec(s: Record<string, unknown>, mig: { added: boolean }): KanbanSpec {
+  const createdAt = typeof s['createdAt'] === 'number' ? s['createdAt'] : Date.now();
   return {
     id: String(s['id'] ?? ''),
+    uuid: ensureUuid(s['uuid'], mig),
     title: String(s['title'] ?? ''),
     description: String(s['description'] ?? ''),
-    createdAt: typeof s['createdAt'] === 'number' ? s['createdAt'] : Date.now(),
+    createdAt,
+    updatedAt: typeof s['updatedAt'] === 'number' ? s['updatedAt'] : (typeof s['archivedAt'] === 'number' ? s['archivedAt'] : createdAt),
     ...(typeof s['archivedAt'] === 'number' && { archivedAt: s['archivedAt'] }),
   };
 }
 
-function normaliseTask(t: Record<string, unknown>): KanbanTask {
+function normaliseTask(t: Record<string, unknown>, mig: { added: boolean }): KanbanTask {
   return {
     id: String(t['id'] ?? ''),
+    uuid: ensureUuid(t['uuid'], mig),
     specId: String(t['specId'] ?? ''),
     title: String(t['title'] ?? ''),
     body: String(t['body'] ?? ''),
@@ -302,8 +338,8 @@ function normaliseTask(t: Record<string, unknown>): KanbanTask {
     ...(isReceipt(t['verification']) && { verification: t['verification'] }),
     ...(isStatus(t['verificationStatus']) && { verificationStatus: t['verificationStatus'] }),
     ...(isDualReceipt(t['reviewReceipt']) && { reviewReceipt: t['reviewReceipt'] }),
-    thread: Array.isArray(t['thread']) ? (t['thread'] as KanbanTask['thread']) : [],
-    subagentLog: Array.isArray(t['subagentLog']) ? (t['subagentLog'] as KanbanTask['subagentLog']) : [],
+    thread: normaliseThread(t['thread'], mig),
+    subagentLog: normaliseSubagentLog(t['subagentLog'], mig),
     createdAt: typeof t['createdAt'] === 'number' ? t['createdAt'] : Date.now(),
     updatedAt: typeof t['updatedAt'] === 'number' ? t['updatedAt'] : Date.now(),
   };

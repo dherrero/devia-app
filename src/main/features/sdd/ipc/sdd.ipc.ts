@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Notification, app } from 'electron';
+import { BrowserWindow, Notification, app, dialog } from 'electron';
 
 import type { FeatureContext } from '../../../shared/feature';
 import type { BoardTransitionSink, ConfigRepository } from '../../../shared/ports';
@@ -21,6 +21,7 @@ import { NotificationStore } from '../notifications/notification-store';
 import { diffForClosures, diffForNotifications } from '../notifications/board-reconciler';
 import { KanbanWatcher } from '../watch/kanban-watcher';
 import { scanCommitLinks } from '../commit/commit-footer';
+import { exportKanban, importKanban, type FileDialogs } from './kanban-transfer';
 
 /**
  * IPC adapter for the devia-native SDD feature (E-DSK-12).
@@ -68,16 +69,29 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
   };
   const relFor = (abs: string): string => absToRel.get(abs) ?? abs;
 
+  /** Projects whose board is being rewritten by an import: the change is
+   *  announced to the UI but raises no notification and no checkpoint. */
+  const quietProjects = new Set<string>();
+  const quiet = <T>(abs: string, fn: () => T): T => {
+    quietProjects.add(abs);
+    try {
+      return fn();
+    } finally {
+      quietProjects.delete(abs);
+    }
+  };
+
   const emitChanged = (abs: string): void => {
     const rel = relFor(abs);
     const board = store.boardView(abs);
     ctx.send('kanban:changed', { projectPath: rel, board: { ...board, projectPath: rel } });
 
     const previous = lastBoard.get(abs) ?? null;
-    const intents = diffForNotifications(rel, previous, board);
+    const isQuiet = quietProjects.has(abs);
+    const intents = isQuiet ? [] : diffForNotifications(rel, previous, board);
     lastBoard.set(abs, board);
     const sink = deps.checkpointSinkRef?.current;
-    if (sink) {
+    if (sink && !isQuiet) {
       for (const closure of diffForClosures(previous, board)) {
         try {
           sink.taskClosed({ projectAbs: abs, project: rel, ...closure });
@@ -263,6 +277,45 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
     const abs = toAbs(rel);
     if (!abs) return false;
     return useCase.archiveSpec(abs, specId, { force: force === true }).ok;
+  });
+
+  // ── export / import (S-97). Paths come from native dialogs only. ──
+
+  const fileDialogs: FileDialogs = {
+    async saveFile({ defaultName }) {
+      const win = BrowserWindow.getFocusedWindow();
+      const opts = {
+        title: 'Export kanban',
+        defaultPath: defaultName,
+        filters: [{ name: 'Devia kanban', extensions: ['json'] }],
+      };
+      const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts);
+      return res.canceled || !res.filePath ? null : res.filePath;
+    },
+    async openFile() {
+      const win = BrowserWindow.getFocusedWindow();
+      const opts = {
+        title: 'Import kanban',
+        properties: ['openFile' as const],
+        filters: [{ name: 'Devia kanban', extensions: ['json'] }],
+      };
+      const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+      return res.canceled || res.filePaths.length === 0 ? null : (res.filePaths[0] ?? null);
+    },
+  };
+
+  ctx.ipc.handle(IPC.kanbanExport, async (_e, rel: string, specIds?: unknown) => {
+    const abs = toAbs(rel);
+    if (!abs) return { ok: false as const, error: 'invalid_project' };
+    const ids =
+      Array.isArray(specIds) && specIds.every((x) => typeof x === 'string') ? (specIds as string[]) : undefined;
+    return exportKanban({ store, useCase, dialogs: fileDialogs }, abs, ids);
+  });
+
+  ctx.ipc.handle(IPC.kanbanImport, async (_e, rel: string) => {
+    const abs = toAbs(rel);
+    if (!abs) return { ok: false as const, error: 'invalid_project' };
+    return importKanban({ store, useCase, dialogs: fileDialogs, quiet }, abs);
   });
 
   ctx.ipc.handle(

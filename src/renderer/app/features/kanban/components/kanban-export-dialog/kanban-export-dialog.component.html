@@ -1,0 +1,35 @@
+<div class="modal-head">
+  <div class="modal-title-wrap">
+    <dv-icon [icon]="LucideUpload" size="sm" />
+    <span class="modal-title">{{ 'sdd.export_title' | translate }}</span>
+  </div>
+  <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.close' | translate" (clicked)="cancel()">
+    <dv-icon [icon]="LucideX" size="sm" />
+  </dv-button>
+</div>
+
+<div class="modal-body">
+  <p class="ke-intro">{{ 'sdd.export_intro' | translate }}</p>
+  <label class="ke-row ke-all">
+    <dv-checkbox [ngModel]="allSelected()" (valueChange)="toggleAll()" />
+    <span>{{ 'sdd.export_all' | translate }}</span>
+  </label>
+  <ul class="ke-list">
+    @for (spec of data.specs; track spec.id) {
+      <li>
+        <label class="ke-row">
+          <dv-checkbox [ngModel]="isSelected(spec.id)" (valueChange)="toggle(spec.id)" />
+          <span class="ke-id">{{ spec.id }}</span>
+          <span class="ke-title">{{ spec.title }}</span>
+        </label>
+      </li>
+    }
+  </ul>
+</div>
+
+<div class="modal-footer">
+  <dv-button variant="ghost" (clicked)="cancel()">{{ 'common.cancel' | translate }}</dv-button>
+  <dv-button variant="primary" [disabled]="!canConfirm()" (clicked)="confirm()">
+    {{ 'sdd.export_confirm' | translate: { count: selectedCount() } }}
+  </dv-button>
+</div>

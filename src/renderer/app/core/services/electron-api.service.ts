@@ -413,6 +413,14 @@ export class ElectronApiService {
   kanbanDeleteTask(projectPath: string, taskId: string) {
     return this.api.sdd.deleteTask(projectPath, taskId);
   }
+  kanbanExport(projectPath: string, specIds?: string[]) {
+    return this.api.sdd.exportKanban(projectPath, specIds);
+  }
+
+  kanbanImport(projectPath: string) {
+    return this.api.sdd.importKanban(projectPath);
+  }
+
   kanbanArchiveSpec(projectPath: string, specId: string, force?: boolean) {
     return this.api.sdd.archiveSpec(projectPath, specId, force);
   }

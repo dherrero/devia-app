@@ -211,7 +211,8 @@ describe('round trip against the real files', () => {
     // 432 → 442: +10 for the guards block in Settings (S-71, es/en only; S-27 translates).
     // 426 → 432: +6 for the checkpoint banner (S-70, es/en only; S-27 translates). The plan card keys live in the protected ui_tools namespace, translated in every language.
     // 495 → 517: +22 (T-698). 22 hard-coded Spanish strings of Settings moved into modals.settings_ui (es/en/de; the other eight languages fall back to English for them), and German completed.
-    expect(Object.keys(missing).length).toBe(517);
+    // 517 → 534: +17 for kanban export/import (S-97, es/en only; S-27 translates).
+    expect(Object.keys(missing).length).toBe(534);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

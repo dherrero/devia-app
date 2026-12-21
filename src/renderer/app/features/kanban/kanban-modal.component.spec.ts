@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { signal } from '@angular/core';
+import { of } from 'rxjs';
 import { Dialog } from '@angular/cdk/dialog';
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
@@ -122,5 +123,106 @@ describe('KanbanModalComponent shell (T-635, T-694)', () => {
       fixture.detectChanges();
       expect(fixture.componentInstance.specFilter()).toBe('');
     });
+  });
+});
+
+describe('KanbanModalComponent export / import (S-97)', () => {
+  const board = signal<unknown>(null);
+  const toastShow = vi.fn();
+  const exportKanban = vi.fn();
+  const importKanban = vi.fn();
+  const dialogOpen = vi.fn();
+  const spec = (id: string) => ({ id, uuid: `u-${id}`, title: id, description: '', createdAt: 1, updatedAt: 1 });
+
+  function mount() {
+    const fixture = TestBed.createComponent(KanbanModalComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  /** The selector dialog answers with these ids (undefined = dismissed). */
+  function dialogAnswers(ids: string[] | undefined) {
+    dialogOpen.mockReturnValue({ closed: of(ids) });
+  }
+
+  beforeEach(() => {
+    for (const m of [toastShow, exportKanban, importKanban, dialogOpen]) m.mockReset();
+    board.set({ specs: [spec('S-1'), spec('S-2')], tasks: [] });
+    document.querySelectorAll('.cdk-overlay-pane').forEach((n) => n.remove());
+    TestBed.configureTestingModule({
+      imports: [KanbanModalComponent, TranslateModule.forRoot()],
+      providers: [
+        { provide: AppStateService, useValue: { selectedProject: signal('tienda-qa'), isRunning: () => false } },
+        { provide: ElectronApiService, useValue: { kanbanExport: exportKanban, kanbanImport: importKanban } },
+        { provide: KanbanStateService, useValue: { board, loadBoard: vi.fn(), isPlanning: () => false } },
+        { provide: Dialog, useValue: { open: dialogOpen } },
+        { provide: DialogService, useValue: {} },
+        { provide: Router, useValue: { navigateByUrl: vi.fn() } },
+        { provide: ToastService, useValue: { show: toastShow } },
+        { provide: DialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+  });
+
+  it('exports every spec when all are selected (no spec filter, so archived ones come too)', async () => {
+    dialogAnswers(['S-1', 'S-2']);
+    exportKanban.mockResolvedValue({ ok: true, path: '/x.json', specs: 2, tasks: 4, droppedDependencies: 0 });
+    await mount().exportBoard();
+    expect(exportKanban).toHaveBeenCalledWith('tienda-qa', undefined);
+    expect(toastShow).toHaveBeenCalledWith(expect.stringContaining('sdd.export_done'), { kind: 'success' });
+  });
+
+  it('exports only the picked specs', async () => {
+    dialogAnswers(['S-2']);
+    exportKanban.mockResolvedValue({ ok: true, path: '/x.json', specs: 1, tasks: 1, droppedDependencies: 0 });
+    await mount().exportBoard();
+    expect(exportKanban).toHaveBeenCalledWith('tienda-qa', ['S-2']);
+  });
+
+  it('warns when dependencies had to be dropped', async () => {
+    dialogAnswers(['S-2']);
+    exportKanban.mockResolvedValue({ ok: true, path: '/x.json', specs: 1, tasks: 1, droppedDependencies: 3 });
+    await mount().exportBoard();
+    expect(toastShow).toHaveBeenCalledWith(expect.stringContaining('sdd.export_dropped'), { kind: 'info' });
+  });
+
+  it('does nothing when the selector is dismissed', async () => {
+    dialogAnswers(undefined);
+    await mount().exportBoard();
+    expect(exportKanban).not.toHaveBeenCalled();
+    expect(toastShow).not.toHaveBeenCalled();
+  });
+
+  it('stays silent when the user cancels the save dialog', async () => {
+    dialogAnswers(['S-1', 'S-2']);
+    exportKanban.mockResolvedValue({ ok: false, error: 'cancelled' });
+    await mount().exportBoard();
+    expect(toastShow).not.toHaveBeenCalled();
+  });
+
+  it('shows the translated error, never the raw code', async () => {
+    importKanban.mockResolvedValue({ ok: false, error: 'unsupported_version' });
+    await mount().importBoard();
+    expect(toastShow).toHaveBeenCalledWith('sdd.transfer_error.unsupported_version', { kind: 'error', durationMs: 6000 });
+  });
+
+  it('falls back to a generic error for an unknown code', async () => {
+    importKanban.mockResolvedValue({ ok: false, error: 'something_new' });
+    await mount().importBoard();
+    expect(toastShow).toHaveBeenCalledWith('sdd.transfer_error.unknown', { kind: 'error', durationMs: 6000 });
+  });
+
+  it('reports what an import created, updated and skipped', async () => {
+    importKanban.mockResolvedValue({
+      ok: true,
+      summary: {
+        specs: { created: 1, updated: 0, skipped: 0 },
+        tasks: { created: 2, updated: 1, skipped: 3 },
+        droppedDependencies: 0,
+      },
+    });
+    await mount().importBoard();
+    expect(importKanban).toHaveBeenCalledWith('tienda-qa');
+    expect(toastShow).toHaveBeenCalledWith(expect.stringContaining('sdd.import_done'), { kind: 'success' });
   });
 });
