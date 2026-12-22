@@ -183,7 +183,8 @@ export class TypeInference {
       return cls && isClassLike(cls) ? { node: cls, env: EMPTY_ENV } : undefined;
     }
     if (call) {
-      return CALLABLE_KINDS.has(hit.kind) ? this.returnType(hit, env) : undefined;
+      // A signal-like property (`checkpoint = model<T>()`): calling it returns its declared `returns`.
+      return CALLABLE_KINDS.has(hit.kind) || isValueNode(hit) ? this.returnType(hit, env) : undefined;
     }
     if (isValueNode(hit)) return this.valueType(hit, env);
     if (isClassLike(hit)) return { node: hit, env: EMPTY_ENV };

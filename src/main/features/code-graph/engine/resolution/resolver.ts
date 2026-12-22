@@ -616,6 +616,7 @@ class ResolutionRun {
     ref: UnresolvedRef,
     from: NodeSummary,
   ): GraphEdge | undefined {
+    if (ref.metadata?.['tpl'] === 'true') return this.resolveTemplateMember(ref, from);
     if (ref.metadata?.['selector'] === 'true') return this.resolveSelector(ref, from);
     if (ref.metadata?.['templateUrl'] === 'true') return this.resolveTemplateUrl(ref, from);
     if (ref.referenceKind === 'overrides')
@@ -645,6 +646,22 @@ class ResolutionRun {
     const hits = this.index.bySelector(ref.referenceName);
     const [target] = hits;
     if (hits.length !== 1 || !target || target.filePath === from.filePath) return undefined;
+    this.reads?.files.add(target.filePath);
+    return { source: from.id, target: target.id, kind: 'references', line: ref.line, provenance: 'static' };
+  }
+
+  /** A member read by a template expression → the member of the component (or of a type reached from it). */
+  private resolveTemplateMember(ref: UnresolvedRef, from: NodeSummary): GraphEdge | undefined {
+    const cls = this.index.templateOwner(from.filePath);
+    const ownerType = ref.metadata?.['ownerType'];
+    if (!cls || typeof ownerType !== 'string') return undefined;
+    this.reads?.files.add(cls.filePath);
+    const owner = ownerType === '=this' ? { node: cls, env: EMPTY_ENV } : this.types.typeOf(ownerType, cls);
+    if (!owner) return undefined;
+    this.reads?.names.add(ref.referenceName);
+    const hits = this.index.memberOf(owner.node, ref.referenceName);
+    const [target] = hits;
+    if (hits.length !== 1 || !target) return undefined;
     this.reads?.files.add(target.filePath);
     return { source: from.id, target: target.id, kind: 'references', line: ref.line, provenance: 'static' };
   }

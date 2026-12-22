@@ -434,10 +434,24 @@ function declarationFacts(node: Node, kind: NodeKind, fnValue: Node | undefined,
     // `type Deps = { sessions: SessionStore }`: members become field facts of the alias itself.
     for (const m of objectTypeFacts(node.childForFieldName('value'), source)) facts[`${FIELD_FACT_PREFIX}${m.path}`] = m.fact;
   } else if (kind === 'property') {
+    // `signal<T>()`, `model<T>()`, `input<T>()`, `input.required<T>()`: calling the property returns T.
+    const signal = signalType(node.childForFieldName('value'), source);
+    if (signal) facts[FACT_RETURNS] = signal;
     const type = typeFact(node.childForFieldName('type'), source) ?? ctx.locals.exprFact(node.childForFieldName('value'));
     if (type) facts[FACT_TYPE] = type;
   }
   return facts;
+}
+
+const SIGNAL_FACTORIES: ReadonlySet<string> = new Set(['signal', 'model', 'model.required', 'input', 'input.required']);
+
+/** `T` of `signal<T>(…)` and friends (Angular signals), when written with an explicit type argument. */
+function signalType(value: Node | null, source: string): string | undefined {
+  if (value?.type !== 'call_expression') return undefined;
+  const fn = value.childForFieldName('function');
+  if (!fn || !SIGNAL_FACTORIES.has(nodeText(source, fn).replace(/\s+/g, ''))) return undefined;
+  const arg = value.childForFieldName('type_arguments')?.namedChildren[0];
+  return arg ? typeFact(arg, source) : undefined;
 }
 
 /**

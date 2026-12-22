@@ -1,5 +1,6 @@
 import type { FileExtraction, LanguageExtractor } from '../extractor';
 import { ExtractionBuilder } from '../extractor';
+import { refsOfExpression, scanTemplate } from './angular-expressions';
 
 // Angular component templates (S-44 CG-M4a), read as text: no HTML grammar, so no new wasm. Only
 // WHICH components a template uses is extracted (custom-element tags and attribute names); bindings,
@@ -15,7 +16,7 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 const OPEN_TAG = /<([a-zA-Z][\w-]*)((?:\s+(?:"[^"]*"|'[^']*'|[^>"'])*)?)>/g;
 /** Plain HTML attributes: never a component selector, so they would only add unresolved refs. */
 const PLAIN_ATTRS: ReadonlySet<string> = new Set([
-  'class', 'id', 'style', 'type', 'href', 'src', 'alt', 'title', 'name', 'value', 'for', 'placeholder', 'disabled', 'checked',
+  'attr', 'class', 'id', 'style', 'type', 'href', 'src', 'alt', 'title', 'name', 'value', 'for', 'placeholder', 'disabled', 'checked',
   'readonly', 'role', 'tabindex', 'target', 'rel', 'width', 'height', 'colspan', 'rowspan', 'lang', 'dir', 'hidden', 'draggable',
   'autofocus', 'required', 'min', 'max', 'step', 'rows', 'cols', 'maxlength', 'pattern', 'action', 'method', 'accept', 'selected',
   'multiple', 'label', 'click', 'change', 'input', 'keydown', 'keyup', 'submit', 'focus', 'blur', 'mouseenter', 'mouseleave',
@@ -72,6 +73,17 @@ function extractText(relPath: string, source: string): FileExtraction {
   };
   tags.forEach(add);
   attrs.forEach(add);
+  // CG-M4b: component members read by interpolations, bindings, handlers and control flow.
+  const scanned = scanTemplate(source);
+  const members = new Set<string>();
+  for (const e of scanned.expressions) {
+    for (const r of refsOfExpression(e.text, e.line, scanned.locals)) {
+      const key = `${r.owner}\0${r.name}\0${r.line}`;
+      if (members.has(key)) continue;
+      members.add(key);
+      b.addRef(b.file.id, r.name, 'references', { startPosition: { row: r.line - 1, column: 0 } }, { tpl: 'true', ownerType: r.owner });
+    }
+  }
   return b.result;
 }
 

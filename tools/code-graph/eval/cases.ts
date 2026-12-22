@@ -47,12 +47,12 @@ export const EVAL_CASES: EvalCase[] = [
   sym('C3-1', 'C3', 'impact', { symbol: 'src/shared/domain/guard-file.ts#parseGuardFile' }, ['src/shared/domain/guard-file.ts', 'src/shared/domain/guard-file.test.ts', F + 'guards/infrastructure/fs-guard-rules.ts']),
   sym('C3-2', 'C3', 'impact', { symbol: 'QueueService.attachDispatcher' }, under(F, 'queue/application/queue-service.ts', 'claude-runner/ipc/claude.ipc.ts', 'claude-runner/ipc/claude.ipc.test.ts', 'queue/application/queue-service.test.ts')),
   sym('C3-3', 'C3', 'impact', { symbol: 'src/shared/domain/path-display.ts#toRelativePath' }, ['src/shared/domain/path-display.ts', 'src/shared/domain/conversation-replay.ts', 'src/shared/domain/handoff.ts', 'src/renderer/app/features/chat/chat-panel/components/diff-viewer/diff-viewer.component.ts', F + 'claude-runner/application/path-display.test.ts']),
-  sym('C3-4', 'C3', 'impact', { symbol: 'src/shared/domain/checkpoint.ts#thresholdPercent' }, [
+  sym('C3-4', 'C3', 'impact', { symbol: 'CheckpointSettings.thresholdPercent' }, [
     'src/shared/domain/checkpoint.ts', 'src/shared/domain/checkpoint.test.ts', F + 'checkpoint/index.test.ts', F + 'checkpoint/application/checkpoint.service.test.ts', F + 'workspace/infrastructure/fs-config-repository.checkpoint.test.ts',
     'src/renderer/app/features/settings/settings-modal/components/settings-execution-section/settings-execution-section.utils.ts',
     'src/renderer/app/features/settings/settings-modal/components/settings-execution-section/settings-execution-section.utils.spec.ts',
     'src/renderer/app/features/settings/settings-modal/components/settings-execution-section/settings-execution-section.component.html',
-  ], { knownFailing: 'CG-M4b' }),
+  ]), // 0.67: the 4 misses are untyped literals (`as never`, patch objects): no declared type, no edge by design
   sym('C3-5', 'C3', 'impact', { symbol: 'SessionStore.collectAllStats' }, [
     'src/main/shared/ports/session-store.port.ts', F + 'sessions/infrastructure/fs-session-store.ts', F + 'sessions/infrastructure/fs-session-store.test.ts',
     F + 'sessions/application/aggregate-stats.use-case.ts', F + 'sessions/application/session-stats.use-cases.test.ts', F + 'sessions/application/save-chat.use-case.test.ts',

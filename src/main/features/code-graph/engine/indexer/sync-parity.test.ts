@@ -435,6 +435,22 @@ describe('sync parity with Angular templates (CG-M4a)', () => {
   });
 });
 
+describe('sync parity with template expressions (CG-M4b)', () => {
+  it('matches a fresh index when the type behind a template expression changes', async () => {
+    project.writeAll({
+      'app/types.ts': 'export interface Cfg {\n  level: number;\n}\nexport interface Other {\n  level: string;\n}\n',
+      'app/c.component.ts':
+        "import { Cfg } from './types';\n@Component({ selector: 'ds-c', templateUrl: './c.component.html' })\nexport class C {\n  cfg = signal<Cfg>({ level: 1 });\n}\n",
+      'app/c.component.html': '{{ cfg().level }}\n',
+    });
+    await fullIndex(project.root, dataDir);
+    project.write('app/c.component.ts', "import { Other } from './types';\n@Component({ selector: 'ds-c', templateUrl: './c.component.html' })\nexport class C {\n  cfg = signal<Other>({ level: 'x' });\n}\n");
+    await syncAndCompare('the signal now carries another type');
+    project.write('app/types.ts', 'export interface Cfg {\n  level: number;\n}\nexport interface Other {\n  grade: string;\n}\n');
+    await syncAndCompare('the member the template reads disappears');
+  });
+});
+
 describe('sync parity with names declared in many files', () => {
   const COMMON: Record<string, string> = {
     ...Object.fromEntries(

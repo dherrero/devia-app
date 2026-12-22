@@ -67,4 +67,39 @@ describe('Angular templates (CG-M4a)', () => {
     expect(languageForPath('docs/landing.html')).toBeUndefined();
     expect(languageForPath('src/app/x.component.html')).toBe('html');
   });
+
+  it('links a template expression to a signal member and through its type to a field', async () => {
+    await index({
+      'src/checkpoint.ts': 'export interface CheckpointSettings {\n  enabled: boolean;\n  thresholdPercent: number;\n}\n',
+      'src/s.component.ts':
+        "import { CheckpointSettings } from './checkpoint';\n@Component({ selector: 'ds-s', templateUrl: './s.component.html' })\nexport class S {\n  readonly checkpoint = model<CheckpointSettings>({ enabled: true, thresholdPercent: 1 });\n  setCheckpoint(p: unknown): void {}\n}\n",
+      'src/s.component.html':
+        '@if (checkpoint().enabled) {\n  <input [ngModel]="checkpoint().thresholdPercent" (ngModelChange)="setCheckpoint({ thresholdPercent: $event })" />\n}\n',
+    });
+    const field = getImpact(h.q, h.sym('src/checkpoint.ts', 'CheckpointSettings.thresholdPercent').id, { depth: 1 });
+    expect(field?.files).toContain('src/s.component.html');
+    const member = getImpact(h.q, h.sym('src/s.component.ts', 'S.setCheckpoint').id, { depth: 1 });
+    expect(member?.files).toContain('src/s.component.html');
+  });
+
+  it('a @for local shadows a member of the same name', async () => {
+    await index({
+      'src/l.component.ts':
+        "@Component({ selector: 'ds-l', templateUrl: './l.component.html' })\nexport class L {\n  items = [1];\n  item = 1;\n}\n",
+      'src/l.component.html': '@for (item of items; track item) {\n  {{ item }}\n}\n',
+    });
+    const item = getImpact(h.q, h.sym('src/l.component.ts', 'L.item').id, { depth: 1 });
+    expect(item?.files).not.toContain('src/l.component.html');
+    const items = getImpact(h.q, h.sym('src/l.component.ts', 'L.items').id, { depth: 1 });
+    expect(items?.files).toContain('src/l.component.html');
+  });
+
+  it('a name that is not a member produces no edge', async () => {
+    await index({
+      'src/m.component.ts': "@Component({ selector: 'ds-m', templateUrl: './m.component.html' })\nexport class M {\n  real = 1;\n}\n",
+      'src/m.component.html': '{{ ghost }} {{ real }}\n',
+    });
+    const refs = h.q.edgesFromMany([h.q.nodesInFile('src/m.component.html').find((n) => n.kind === 'file')!.id], ['references']);
+    expect(refs).toHaveLength(1);
+  });
 });
