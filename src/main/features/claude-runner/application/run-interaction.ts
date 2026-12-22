@@ -344,9 +344,7 @@ export class RunInteraction {
           return;
         }
         // A remote run WITHOUT a relay that can ask has nobody to ask; with one, the card is
-        // drawn on the desktop AND in the chat and the first answer wins (S-77). No kill timer
-        // then: a phone user may take long, the MCP side bounds the agent's wait, and a late
-        // reply still saves the choice while the run lives.
+        // drawn on the desktop AND in the chat and the first answer wins (S-77).
         const ask = this.ctx.isRemote && !this.fansOut() ? undefined : this.ctx.handlers.onUiToolRequest;
         if (!ask && !this.fansOut()) {
           writeUiAnswer(this.ctx.uiDir, callId, 'The user cannot be asked here. Continue the plan without splitting roles: every role stays with the main agent.');
@@ -358,7 +356,7 @@ export class RunInteraction {
           question: prepared.question,
           mainAgentId: prepared.mainAgentId,
         });
-        if (!this.dualCalls.has(callId)) this.armTimer('devia_assign_agents', () => this.audit('assign_agents', callId, 'timeout'));
+        this.armTimer('devia_assign_agents', () => this.audit('assign_agents', callId, 'timeout'));
         ask?.(
           callId,
           'assign_agents',
@@ -479,7 +477,7 @@ export class RunInteraction {
     return true;
   }
 
-  /** Whether this card also lives in the chat, so no kill timer may be armed for it (S-77). */
+  /** Whether this card also lives in the chat (S-77). */
   private fansOut(): boolean {
     // A Telegram-started run always has the chat; a desktop run only while the relay is connected.
     return (this.ctx.fanOut === true || this.ctx.isRemote) && this.ctx.handlers.onRemoteAsk !== undefined;
@@ -642,8 +640,8 @@ export class RunInteraction {
     this.askUserQuestionPrompts.set(toolUseId, normalized.questions);
     handlers.onQuestionAsk(toolUseId, normalized.question, this.ctx.runId, normalized.options, normalized.questions);
     if (viaUiTool && kind === 'question') this.fanOutCard(toolUseId, 'ask_user', buildAskUserCard(input));
-    // A card that also waits in the chat is not killed after 5 minutes: the user may be on the road.
-    if (!this.dualCalls.has(toolUseId)) this.armTimer('AskUserQuestion', () => this.audit('ask_user', toolUseId, 'timeout'));
+    // Also for a card drawn in the chat (S-102): the run stops, the buttons stay on both surfaces.
+    this.armTimer('AskUserQuestion', () => this.audit('ask_user', toolUseId, 'timeout'));
   }
 
   /**
@@ -722,7 +720,7 @@ export class RunInteraction {
         }
         if (blocking) {
           this.pendingUiCalls.set(callId, tool);
-          if (!this.dualCalls.has(callId)) this.armTimer(`devia_${tool}`, () => this.audit(tool, callId, 'timeout'));
+          this.armTimer(`devia_${tool}`, () => this.audit(tool, callId, 'timeout'));
         }
         handlers.onUiToolRequest?.(callId, tool, forwarded, this.ctx.runId, blocking);
       };

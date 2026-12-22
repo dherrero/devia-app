@@ -312,7 +312,8 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         ...(userError !== undefined && { userError }),
       });
       // S-86: a routine run is silent; its only notice is the in-app toast at its start.
-      if (parseRoutineRunKey(identity) === null) notifyIfBackground(projectName, error);
+      // S-102: stopping to wait for an answer is not an error to announce; the card stays.
+      if (parseRoutineRunKey(identity) === null && cancelReason !== 'question_timeout') notifyIfBackground(projectName, error);
       // Drain this session's own queue (keyed by identity, T-143). For the
       // primary/single pane identity === projectName, unchanged.
       // Parked items would only hit the same limit: they wait for the resume.

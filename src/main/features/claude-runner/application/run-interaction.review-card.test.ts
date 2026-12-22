@@ -7,7 +7,7 @@ import type { RunId } from '../../../../shared/domain/agent';
 import { writeUiRequest } from '../../../shared/ui-rendezvous';
 import { RunInteraction, type RunInteractionContext } from './run-interaction';
 
-/** S-102: a review request waits in the chat too, so the 5-minute question timer must not kill it. */
+/** S-102: a card also drawn in the chat is still stopped at 5 minutes; its buttons outlive the run. */
 describe('RunInteraction — devia_request_review card', () => {
   let uiDir: string;
   let interaction: RunInteraction;
@@ -49,12 +49,24 @@ describe('RunInteraction — devia_request_review card', () => {
     fs.rmSync(uiDir, { recursive: true, force: true });
   });
 
-  it('with a chat relay the review is published there and the run is not killed', async () => {
+  it('with a chat relay the review is published there and the run is still stopped in time', async () => {
     await askForReview({ fanOut: true });
     expect(onRemoteAsk).toHaveBeenCalledOnce();
     expect(onRemoteAsk.mock.calls[0]?.[1]).toBe('request_review');
     await vi.advanceTimersByTimeAsync(301_000);
-    expect(handle.kill).not.toHaveBeenCalled();
+    expect(handle.kill).toHaveBeenCalledWith('question_timeout');
+  });
+
+  it.each([
+    ['ask_user', { question: '¿Color?' }],
+    ['confirm', { action: 'rm -rf dist' }],
+  ] as const)('a %s card with a chat relay is stopped in time too', async (tool, toolInput) => {
+    await askForReview({ fanOut: true, advertised: [tool], handlers: { onUiToolRequest, onRemoteAsk, onQuestionAsk: vi.fn() } });
+    writeUiRequest(uiDir, { callId: 'q1', tool, toolInput, expectsAnswer: true });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(onRemoteAsk).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(301_000);
+    expect(handle.kill).toHaveBeenCalledWith('question_timeout');
   });
 
   it('without a relay the question timer still applies', async () => {
