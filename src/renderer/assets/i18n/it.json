@@ -183,7 +183,8 @@
     "busy": "L'agente sta lavorando in questo momento. Rispondi quando avrà finito.",
     "review_title": "Revisione delle modifiche",
     "review_ok": "Va bene così",
-    "open_review": "Apri Modifiche"
+    "open_review": "Apri Modifiche",
+    "review_nothing": "Non ci sono modifiche da rivedere. La scheda resta qui."
   },
   "tool_summary": {
     "reading": "lettura…",

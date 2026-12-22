@@ -252,7 +252,8 @@
     "busy": "The agent is working right now. Answer when it finishes.",
     "review_title": "Review of changes",
     "review_ok": "Looks good",
-    "open_review": "Open Changes"
+    "open_review": "Open Changes",
+    "review_nothing": "There are no changes to review. The card stays here."
   },
   "tool_summary": {
     "reading": "reading…",

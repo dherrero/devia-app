@@ -62,13 +62,16 @@
         </span>
       }
     } @else if (view() === 'changes') {
-      <ds-diff-viewer [project]="gitDir()!"
-                      [commentable]="true"
-                      [toolMode]="!!pendingReview()"
-                      [limitToPaths]="pendingReviewPaths()"
-                      (reviewResolved)="onReviewResolved($event)"
-                      (nothingToReview)="onNothingToReview()"
-                      (requestChatView)="view.set('chat')" />
+      <!-- Keyed by review: the viewer only loads on creation, so another review needs a new one. -->
+      @for (reviewId of [pendingReview()?.callId ?? '']; track reviewId) {
+        <ds-diff-viewer [project]="gitDir()!"
+                        [commentable]="true"
+                        [toolMode]="!!pendingReview()"
+                        [limitToPaths]="pendingReviewPaths()"
+                        (reviewResolved)="onReviewResolved($event)"
+                        (nothingToReview)="onNothingToReview()"
+                        (requestChatView)="view.set('chat')" />
+      }
     } @else if (view() === 'editor') {
       <ds-editor-view />
     }

@@ -220,7 +220,8 @@
     "busy": "Der Agent arbeitet gerade. Antworte, wenn er fertig ist.",
     "review_title": "Überprüfung der Änderungen",
     "review_ok": "Passt so",
-    "open_review": "Änderungen öffnen"
+    "open_review": "Änderungen öffnen",
+    "review_nothing": "Keine Änderungen zu prüfen. Die Karte bleibt hier."
   },
   "tool_summary": {
     "reading": "lese…",

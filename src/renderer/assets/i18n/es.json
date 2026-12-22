@@ -252,7 +252,8 @@
     "busy": "El agente está trabajando ahora mismo. Responde cuando termine.",
     "review_title": "Revisión de cambios",
     "review_ok": "Dar por buena",
-    "open_review": "Abrir Cambios"
+    "open_review": "Abrir Cambios",
+    "review_nothing": "No hay cambios que revisar. La tarjeta se queda aquí."
   },
   "tool_summary": {
     "reading": "leyendo…",

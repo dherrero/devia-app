@@ -285,7 +285,7 @@ describe('ChatPanelComponent — request_review routing (S-25 F2.3)', () => {
 
       expect(state.answerOrphan).not.toHaveBeenCalled();
       expect(sendUiToolResult).not.toHaveBeenCalled();
-      expect(toast).toHaveBeenCalledWith('diff_viewer.review_nothing', { kind: 'info' });
+      expect(toast).toHaveBeenCalledWith('orphan_card.review_nothing', { kind: 'info' });
       expect(comp.view()).toBe('chat');
       expect(state.openOrphansFor('/ws/proj-a')).toHaveLength(1);
     });
@@ -299,6 +299,51 @@ describe('ChatPanelComponent — request_review routing (S-25 F2.3)', () => {
 
       expect(comp.draft()).toBe('revisa x');
       expect(toast).toHaveBeenCalledWith('orphan_card.busy', { kind: 'info' });
+    });
+
+    it('does not drag the user back to Cambios after they leave it', () => {
+      openOrphanReview();
+      comp.view.set('chat');
+      fixture.detectChanges();
+      emitUiTool({ project: '/ws/other', callId: 'z', tool: 'confirm', input: { action: 'x' }, expectsAnswer: true });
+      fixture.detectChanges();
+
+      expect(comp.view()).toBe('chat');
+      expect(comp.pendingReview()).toBeNull();
+    });
+
+    it('does not drag the user back during a live review either', () => {
+      requestReview();
+      comp.view.set('chat');
+      fixture.detectChanges();
+      emitUiTool({ project: '/ws/other', callId: 'z', tool: 'confirm', input: { action: 'x' }, expectsAnswer: true });
+      fixture.detectChanges();
+
+      expect(comp.view()).toBe('chat');
+    });
+
+    it('a live review replaces the orphan one with a freshly loaded diff', () => {
+      openOrphanReview();
+      const before = (fixture.nativeElement as HTMLElement).querySelector('ds-diff-viewer');
+      requestReview();
+      const after = (fixture.nativeElement as HTMLElement).querySelector('ds-diff-viewer');
+
+      expect(comp.pendingReview()?.callId).toBe('r1');
+      expect(after).not.toBe(before);
+
+      comp.onReviewResolved(null);
+      fixture.detectChanges();
+      expect(comp.pendingReview()).toBeNull();
+    });
+
+    it('adds the comments after what was already typed when the session is busy', async () => {
+      state.answerOrphan.mockResolvedValueOnce(false);
+      openOrphanReview();
+      comp.draft.set('a medias');
+      comp.onReviewResolved('revisa x');
+      await fixture.whenStable();
+
+      expect(comp.draft()).toBe('a medias\n\nrevisa x');
     });
   });
 });

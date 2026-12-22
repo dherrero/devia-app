@@ -183,7 +183,8 @@
     "busy": "L'agent travaille en ce moment. Répondez quand il aura terminé.",
     "review_title": "Revue des modifications",
     "review_ok": "Valider",
-    "open_review": "Ouvrir les modifications"
+    "open_review": "Ouvrir les modifications",
+    "review_nothing": "Aucune modification à vérifier. La carte reste ici."
   },
   "tool_summary": {
     "reading": "lecture…",
