@@ -594,7 +594,9 @@ class ResolutionRun {
     from: NodeSummary,
   ): GraphEdge | undefined {
     if (ref.referenceKind === 'overrides')
-      return this.resolveOverride(ref, from);
+      return typeof ref.metadata?.['literalOf'] === 'string'
+        ? this.resolveLiteralMember(ref, from)
+        : this.resolveOverride(ref, from);
     const resolution = this.resolveName(
       ref.referenceName,
       from,
@@ -611,6 +613,26 @@ class ResolutionRun {
     edge.line = ref.line;
     edge.provenance = resolution.heuristic ? 'heuristic' : 'static';
     return edge;
+  }
+
+  /** A typed object-literal key → the member of its declared type with the same path (CG-M2). */
+  private resolveLiteralMember(ref: UnresolvedRef, from: NodeSummary): GraphEdge | undefined {
+    const type = ref.metadata?.['literalOf'];
+    const path = ref.metadata?.['literalPath'];
+    if (typeof type !== 'string' || typeof path !== 'string') return undefined;
+    let current = this.types.typeOf(type, from);
+    const segs = path.split('.');
+    for (const seg of segs.slice(0, -1)) {
+      if (!current) return undefined;
+      current = this.types.step(current, seg, false);
+    }
+    const last = segs[segs.length - 1];
+    if (!current || last === undefined) return undefined;
+    this.reads?.names.add(last);
+    const hits = this.index.memberOf(current.node, last).filter((n) => n.kind === 'method' || n.kind === 'property' || n.kind === 'field');
+    const [target] = hits;
+    if (hits.length !== 1 || !target) return undefined;
+    return { source: from.id, target: target.id, kind: 'implements', line: ref.line, provenance: 'heuristic' };
   }
 
   private resolveOverride(

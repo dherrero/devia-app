@@ -312,6 +312,16 @@ describe('typescriptExtractor', () => {
     expect(Object.keys(meta).some((k) => k.startsWith('ft:plain'))).toBe(false);
   });
 
+  it('typed object literals become property nodes with literalOf; untyped ones do not', async () => {
+    const ex = await extractSource(
+      'src/lit.ts',
+      "export function f() {\n  const s: Store = { a: () => 1, b() { return 2; }, nested: { c: 1 } };\n  const u = { z: 1 };\n  return [s, u];\n}\n",
+    );
+    const props = ex.nodes.filter((n) => n.kind === 'property');
+    expect(props.map((n) => n.qualifiedName).sort()).toEqual(['f.a', 'f.b', 'f.nested', 'f.nested.c']);
+    expect(nodeOf(ex, 'property', 'f.nested.c').metadata).toMatchObject({ literalOf: 'Store', literalPath: 'nested.c' });
+  });
+
   it('never throws on garbage input', async () => {
     const ex = await extractSource('src/junk.ts', '}{ class ( => @@ import from ;;; <<>>');
     expect(ex.errors.length).toBeGreaterThan(0);

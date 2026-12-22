@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getCallers } from '../graph/traversal';
+import { getCallers, getImpact } from '../graph/traversal';
 import { resolveReferences } from './resolver';
 import { createHarness, type Harness } from './test-support';
 
@@ -631,5 +631,82 @@ describe('receiver type inference — injected dependency objects (CG-M1)', () =
     resolveReferences(h.q, h.root);
     const hits = getCallers(h.q, h.sym('src/impl.ts', 'FsStore.collectAllStats').id, { depth: 1, includeInheritance: true });
     expect(hits.map((x) => [x.node.qualifiedName, x.via])).toEqual([['Agg.run', 'dispatch']]);
+  });
+});
+
+describe('typed object literal members (CG-M2)', () => {
+  const PORT =
+    'export interface SessionStore { collectAllStats(): number[]; list(): string[]; }\nexport interface Routines { runNow(id: string): void; }\nexport interface Bridge { routines: Routines; ping(): void; }\n';
+
+  it('object literal with a declared type produces property nodes and implements edges', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORT,
+      'src/fake.ts':
+        "import type { SessionStore } from './ports';\nexport function makeStore() {\n  const s: SessionStore = { collectAllStats: () => [], list() { return []; } };\n  return s;\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    const prop = h.sym('src/fake.ts', 'makeStore.collectAllStats');
+    expect(prop.kind).toBe('property');
+    expect(h.targets(prop.id, 'implements')).toEqual([h.sym('src/ports.ts', 'SessionStore.collectAllStats').id]);
+    expect(h.targets(h.sym('src/fake.ts', 'makeStore.list').id, 'implements')).toEqual([h.sym('src/ports.ts', 'SessionStore.list').id]);
+  });
+
+  it('as unknown as T uses the last type, satisfies T and a typed return work too', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORT,
+      'src/a.ts': "import type { SessionStore } from './ports';\nexport const a = { collectAllStats: () => [] } as unknown as SessionStore;\n",
+      'src/b.ts': "import type { SessionStore } from './ports';\nexport const b = { collectAllStats: () => [] } satisfies SessionStore;\n",
+      'src/c.ts': "import type { SessionStore } from './ports';\nexport function mk(): SessionStore {\n  return { collectAllStats: () => [], list: () => [] };\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    const member = h.sym('src/ports.ts', 'SessionStore.collectAllStats').id;
+    expect(h.targets(h.sym('src/a.ts', 'collectAllStats').id, 'implements')).toEqual([member]);
+    expect(h.targets(h.sym('src/b.ts', 'collectAllStats').id, 'implements')).toEqual([member]);
+    expect(h.targets(h.sym('src/c.ts', 'mk.collectAllStats').id, 'implements')).toEqual([member]);
+  });
+
+  it('untyped literal produces no nodes', async () => {
+    await h.addFiles({ 'src/u.ts': 'export function f() {\n  const x = { collectAllStats: () => [] };\n  return x;\n}\n' });
+    expect(h.q.nodesInFile('src/u.ts').filter((n) => n.kind === 'property')).toEqual([]);
+  });
+
+  it('impact of the interface method includes the file with the literal', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORT,
+      'src/fake.ts': "import type { SessionStore } from './ports';\nexport function makeStore() {\n  const s: SessionStore = { collectAllStats: () => [], list: () => [] };\n  return s;\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    const res = getImpact(h.q, h.sym('src/ports.ts', 'SessionStore.collectAllStats').id, { depth: 1 });
+    expect(res?.files).toContain('src/fake.ts');
+  });
+
+  it('nested literal path matches nested interface member', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORT,
+      'src/bridge.ts':
+        "import type { Bridge } from './ports';\nexport const bridge: Bridge = { ping: () => undefined, routines: { runNow: (id: string) => undefined } };\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(h.targets(h.sym('src/bridge.ts', 'bridge.routines.runNow').id, 'implements')).toEqual([h.sym('src/ports.ts', 'Routines.runNow').id]);
+    expect(h.targets(h.sym('src/bridge.ts', 'bridge.ping').id, 'implements')).toEqual([h.sym('src/ports.ts', 'Bridge.ping').id]);
+  });
+
+  it('ambiguous declared type gives no edge', async () => {
+    await h.addFiles({
+      'src/a.ts': 'export interface Both { go(): void; }\n',
+      'src/b.ts': 'export interface Both { go(): void; }\n',
+      'src/ports.ts': "export * from './a';\nexport * from './b';\n",
+      'src/x.ts': "import type { Both } from './ports';\nexport const x: Both = { go: () => undefined };\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(h.targets(h.sym('src/x.ts', 'x.go').id, 'implements')).toEqual([]);
+  });
+
+  it('a literal typed with a union gives no edge and no node', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORT,
+      'src/u.ts': "import type { SessionStore, Routines } from './ports';\nexport const u: SessionStore | Routines = { runNow: () => undefined } as SessionStore | Routines;\n",
+    });
+    expect(h.q.nodesInFile('src/u.ts').filter((n) => n.kind === 'property')).toEqual([]);
   });
 });

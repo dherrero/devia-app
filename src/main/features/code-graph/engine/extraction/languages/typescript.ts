@@ -93,6 +93,7 @@ const HANDLERS: Readonly<Record<string, Handler>> = {
   export_statement: visitExport,
   lexical_declaration: visitVariables,
   variable_declaration: visitVariables,
+  object: visitObjectLiteral,
   call_expression: visitCall,
   new_expression: visitNew,
   jsx_opening_element: visitJsx,
@@ -224,6 +225,74 @@ function visitVariables(node: Node, ctx: Ctx): boolean {
     if (classValue) addHeritage(classValue, symbol, ctx);
   }
   return true;
+}
+
+const MAX_LITERAL_DEPTH = 3;
+
+/** The type a literal is declared to have at its use site: `: T`, `as … as T`, `satisfies T`, a typed return. */
+function literalType(obj: Node, source: string): string | undefined {
+  let n: Node = obj;
+  let p: Node | null = obj.parent;
+  let viaCast: string | undefined;
+  while (p && (p.type === 'parenthesized_expression' || p.type === 'as_expression' || p.type === 'satisfies_expression' || p.type === 'non_null_expression')) {
+    if (p.type === 'as_expression' || p.type === 'satisfies_expression') viaCast = typeFact(p.namedChildren[p.namedChildren.length - 1], source) ?? viaCast;
+    n = p;
+    p = p.parent;
+  }
+  if (viaCast) return viaCast;
+  if (!p) return undefined;
+  if (p.type === 'variable_declarator' && p.childForFieldName('value')?.id === n.id) return typeFact(p.childForFieldName('type'), source);
+  if (p.type === 'arrow_function' && p.childForFieldName('body')?.id === n.id) return typeFact(p.childForFieldName('return_type'), source);
+  if (p.type === 'return_statement') {
+    let fn: Node | null = p.parent;
+    while (fn && !FUNCTION_LIKE.has(fn.type)) fn = fn.parent;
+    return fn ? typeFact(fn.childForFieldName('return_type'), source) : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * An object literal with a DECLARED type becomes `property` nodes (one per key, nested up to
+ * 3 levels) carrying `literalOf`/`literalPath`; the resolver links each to the member of that
+ * type with the same path. Untyped literals produce nothing (silence beats a wrong edge).
+ */
+function visitObjectLiteral(node: Node, ctx: Ctx): boolean {
+  const type = literalType(node, ctx.source);
+  if (!type) return true;
+  const owned = ctx.owners.get(node.id);
+  const parent = owned ?? ctx.b.scopeAt(node).node;
+  addLiteralMembers(node, parent, type, '', ctx, 0, owned !== undefined);
+  return true;
+}
+
+function addLiteralMembers(obj: Node, parent: GraphNode, type: string, prefix: string, ctx: Ctx, depth: number, ownedByVariable: boolean): void {
+  if (depth >= MAX_LITERAL_DEPTH) return;
+  const { b, source } = ctx;
+  for (const m of obj.namedChildren) {
+    if (!m) continue;
+    let nameNode: Node | null = null;
+    let value: Node | null = null;
+    if (m.type === 'pair') {
+      nameNode = m.childForFieldName('key');
+      value = m.childForFieldName('value');
+    } else if (m.type === 'method_definition') {
+      // A module-level variable's methods are already `o.m` members (parentSymbol).
+      if (ownedByVariable && depth === 0) continue;
+      nameNode = m.childForFieldName('name');
+    } else if (m.type === 'shorthand_property_identifier') {
+      nameNode = m;
+    }
+    if (!nameNode || (nameNode.type !== 'property_identifier' && nameNode.type !== 'identifier' && nameNode.type !== 'shorthand_property_identifier' && nameNode.type !== 'string')) continue;
+    const key = nameNode.type === 'string' ? unquote(nodeText(source, nameNode)) : nodeText(source, nameNode);
+    if (key === '') continue;
+    const path = prefix === '' ? key : `${prefix}.${key}`;
+    const symbol = b.addSymbol(
+      { kind: 'property', name: key, syntax: m, signature: headerText(source, m, null), isExported: parent.isExported, metadata: { literalOf: type, literalPath: path } },
+      parent,
+    );
+    b.addRef(symbol.id, key, 'overrides', nameNode, { literalOf: type, literalPath: path });
+    if (value?.type === 'object') addLiteralMembers(value, symbol, type, path, ctx, depth + 1, false);
+  }
 }
 
 function visitImport(node: Node, ctx: Ctx): boolean {
