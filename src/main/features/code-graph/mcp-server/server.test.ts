@@ -124,7 +124,7 @@ describe('devia-code-graph server process', () => {
     expect(list.id).toBe(2);
     const tools = list.result?.['tools'] as { name: string }[];
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['graph_affected', 'graph_callees', 'graph_callers', 'graph_explore', 'graph_files', 'graph_impact', 'graph_node', 'graph_search', 'graph_status', 'graph_text'],
+      ['graph_affected', 'graph_callees', 'graph_callers', 'graph_explore', 'graph_exports', 'graph_files', 'graph_impact', 'graph_node', 'graph_search', 'graph_status', 'graph_text'],
     );
 
     srv.request(3, 'tools/call', { name: 'graph_status', arguments: {} });

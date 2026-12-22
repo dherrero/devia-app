@@ -95,12 +95,12 @@ export const EVAL_CASES: EvalCase[] = [
   // C6 — structure
   sym('C6-1', 'C6', 'files', { path: F + 'snapshot', excludeTests: true }, under(F + 'snapshot/', 'index.ts', 'ipc/snapshot.ipc.ts', 'application/snapshot-create.use-case.ts', 'application/snapshot-list.use-case.ts', 'application/snapshot-restore.use-case.ts', 'application/snapshot-retention.use-case.ts', 'infrastructure/snapshot-store.ts')),
   {
-    qid: 'C6-2', category: 'C6', tool: 'exports', args: { file: F + 'queue/index.ts' }, scoreBy: 'symbol', knownFailing: 'CG-M6', skip: true,
+    qid: 'C6-2', category: 'C6', tool: 'exports', args: { file: F + 'queue/index.ts' }, scoreBy: 'symbol',
     expected: ['InstructionDispatcher', 'QueueRepository', 'QueueService', 'QueueFeatureDeps', 'QueueFeatureBuilt', 'buildQueueFeature', 'createInstructionDispatcher'],
   },
   sym('C6-3', 'C6', 'importers', { file: 'src/main/shared/config-change-bus.ts', excludeTests: true }, ['src/main/shell/composition-root.ts', ...under(F, 'claude-runner/index.ts', 'claude-runner/ipc/claude.ipc.ts', 'workspace/index.ts', 'workspace/ipc/workspace.ipc.ts')]),
   {
-    qid: 'C6-4', category: 'C6', tool: 'exports', args: { file: 'src/main/shared/ui-rendezvous.ts' }, scoreBy: 'symbol', knownFailing: 'CG-M6', skip: true,
+    qid: 'C6-4', category: 'C6', tool: 'exports', args: { file: 'src/main/shared/ui-rendezvous.ts' }, scoreBy: 'symbol',
     expected: ['POLL_INTERVAL_MS', 'DEFAULT_UI_TIMEOUT_MS', 'UI_RENDEZVOUS_ROOT', 'UiRequest', 'UiAnswer', 'safeCallFileName', 'uiRunDir', 'uiRendezvousRootDir', 'requestFilePath', 'answerFilePath', 'isRequestFileName', 'writeJsonAtomic', 'WriteUiRequestInput', 'writeUiRequest', 'writeUiSignal', 'readUiRequest', 'writeUiAnswer', 'writeLegacyUiAnswer', 'readUiAnswer', 'readUiAnswerPayload', 'removeUiCall'],
   },
   sym('C6-5', 'C6', 'importers', { file: 'src/main/shared/workspace-paths.ts', excludeTests: true }, [

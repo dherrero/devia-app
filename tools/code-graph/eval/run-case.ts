@@ -1,4 +1,5 @@
 import { GraphQueries } from '../../../src/main/features/code-graph/engine/db/queries';
+import { getExports } from '../../../src/main/features/code-graph/engine/graph/exports';
 import { getAffected } from '../../../src/main/features/code-graph/engine/graph/affected';
 import { lookupSymbol } from '../../../src/main/features/code-graph/engine/graph/symbol-lookup';
 import { getCallees, getCallers, getImpact } from '../../../src/main/features/code-graph/engine/graph/traversal';
@@ -57,6 +58,8 @@ export async function runCase(q: GraphQueries, c: EvalCase, projectRoot: string)
       const r = await searchText(projectRoot, str('query'), { glob: typeof a['glob'] === 'string' ? a['glob'] : 'src/**', regex: a['regex'] === true, limit: 200 }, q.testFilePaths());
       return uniq(r.hits.map((h) => h.file).filter(keepFile));
     }
+    case 'exports':
+      return uniq((getExports(q, str('file')) ?? []).map((e) => e.name));
     case 'importers':
       return uniq(q.importingFilePaths(str('file')).filter(keepFile));
     default:

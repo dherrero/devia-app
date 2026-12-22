@@ -10,6 +10,7 @@ import { exploreSymbols } from '../engine/graph/explore';
 import { getExploreOutputBudget } from '../engine/graph/explore-budget';
 import { getNodeDetail } from '../engine/graph/node-detail';
 import { PathRefusedError } from '../engine/graph/source-reader';
+import { getExports } from '../engine/graph/exports';
 import { searchText } from '../engine/graph/text-search';
 import { lookupSymbol, reexportTarget } from '../engine/graph/symbol-lookup';
 import { getCallees, getCallers, getImpact, type TraversalHit } from '../engine/graph/traversal';
@@ -215,6 +216,16 @@ export const GRAPH_TOOLS: McpToolDef[] = [
     },
   },
   {
+    name: 'graph_exports',
+    description:
+      'Every symbol a file exports (declarations and re-exports, with signatures), ordered by line. Use it instead of reading a barrel/index file to list its API.',
+    inputSchema: {
+      type: 'object',
+      properties: { file: { type: 'string', description: 'File path relative to the project root, e.g. "src/main/features/queue/index.ts".' } },
+      required: ['file'],
+    },
+  },
+  {
     name: 'graph_files',
     description:
       'Indexed source files with language and symbol counts, grouped by directory.',
@@ -245,6 +256,7 @@ const USAGE: Record<string, string> = {
   graph_impact: `Usage: graph_impact { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_IMPACT_DEPTH} }`,
   graph_affected: `Usage: graph_affected { "files": ["src/a.ts", "src/b.py"], "depth"?: 1-${MAX_IMPACT_DEPTH} } (paths relative to the project root; depth 1 = direct importers only)`,
   graph_text: 'Usage: graph_text { "pattern": "card:answered", "glob"?: "src/**", "regex"?: false, "ignoreCase"?: false, "context"?: 0-2, "includeTests"?: false, "limit"?: 1-200 }',
+  graph_exports: 'Usage: graph_exports { "file": "src/api/index.ts" }',
   graph_files: 'Usage: graph_files { "path"?: "src/dir", "pattern"?: "*.ts" | "src/**/*.test.ts" }',
   graph_status: 'Usage: graph_status {}',
 };
@@ -386,6 +398,8 @@ interface RunEnv {
 interface ToolOutput {
   text: string;
   maxChars?: number;
+  /** Appended to the truncation marker when the output is cut. */
+  truncationHint?: string;
 }
 
 interface Tool<T> {
@@ -620,7 +634,11 @@ const exploreTool: Tool<string> = {
   run(q, query, { ctx }) {
     const result = exploreSymbols(q, ctx.project, query);
     const budget = getExploreOutputBudget(q.counts().files).maxChars;
-    return { text: result.markdown, maxChars: Math.max(MAX_OUTPUT_CHARS, budget) };
+    return {
+      text: result.markdown,
+      maxChars: Math.max(MAX_OUTPUT_CHARS, budget),
+      truncationHint: "For one file's full export list use graph_exports; for one symbol use graph_node.",
+    };
   },
 };
 
@@ -779,6 +797,28 @@ const textTool: Tool<TextArgs> = {
   },
 };
 
+const exportsTool: Tool<string> = {
+  parse(args, ctx) {
+    const file = requiredString(args, 'file', ARG_LIMITS.pathChars);
+    if (!file.ok) return file;
+    return good(projectRelative(ctx.project, file.value));
+  },
+  run(q, file) {
+    const items = getExports(q, file);
+    if (!items) return { text: `\`${file}\` is not an indexed file. Check the path with graph_files.` };
+    const lines = [`## Exports of ${file} (${items.length})`];
+    for (const e of items) {
+      if (e.reexportedFrom !== undefined) {
+        lines.push(`- ${e.name} (${e.kind}) — ${file}:${e.line} — re-export of ${e.reexportedFrom}${e.signature ? ` — ${e.signature}` : ''}`);
+      } else {
+        lines.push(`- ${e.name} (${e.kind}) — ${file}:${e.line}${e.signature ? ` — ${e.signature}` : ''}`);
+      }
+    }
+    if (items.length === 0) lines.push('Nothing exported.');
+    return { text: lines.join('\n'), truncationHint: 'Ordered by line; ask again with a narrower file.' };
+  },
+};
+
 function isProcessAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -833,6 +873,7 @@ const TOOLS: Record<string, Tool<unknown>> = {
   graph_impact: erase(impactTool),
   graph_affected: erase(affectedTool),
   graph_text: erase(textTool),
+  graph_exports: erase(exportsTool),
   graph_files: erase(filesTool),
   graph_status: erase(statusTool),
 };
@@ -842,11 +883,11 @@ const TOOLS: Record<string, Tool<unknown>> = {
 const ok = (text: string): GraphToolResult => ({ content: [{ type: 'text', text }] });
 const failure = (text: string): GraphToolResult => ({ content: [{ type: 'text', text }], isError: true });
 
-function withNotes(body: string, notes: string[], maxChars: number): string {
+function withNotes(body: string, notes: string[], maxChars: number, hint?: string): string {
   const unique = [...new Set(notes)];
-  if (unique.length === 0) return capOutput(body, maxChars);
+  if (unique.length === 0) return capOutput(body, maxChars, hint);
   const tail = unique.map((n) => `⚠ ${n}`).join('\n');
-  return `${capOutput(body, maxChars - tail.length - 1)}\n${tail}`;
+  return `${capOutput(body, maxChars - tail.length - 1, hint)}\n${tail}`;
 }
 
 function accessGuidance(ctx: GraphToolContext): string | undefined {
@@ -875,13 +916,13 @@ export async function callGraphTool(ctx: GraphToolContext, name: string, rawArgs
     const notes = await ensureFresh(ctx);
     if (!fs.existsSync(ctx.dbPath)) return ok(NO_GRAPH_TEXT);
     const db = openGraphDb(ctx.dbPath, { readonly: true });
-    let out: { text: string; maxChars?: number };
+    let out: ToolOutput;
     try {
       out = await tool.run(new GraphQueries(db), parsed.value, { ctx, notes });
     } finally {
       db.close();
     }
-    return ok(withNotes(out.text, notes, out.maxChars ?? MAX_OUTPUT_CHARS));
+    return ok(withNotes(out.text, notes, out.maxChars ?? MAX_OUTPUT_CHARS, out.truncationHint));
   } catch (e) {
     if (e instanceof PathRefusedError || (e as { code?: unknown }).code === 'PATH_REFUSED') {
       return failure(`PATH_REFUSED: ${(e as Error).message}. Only paths inside the project root are accepted.`);

@@ -100,7 +100,7 @@ const NO_SYNC = async (): Promise<SyncResult> => ({
 });
 
 describe('GRAPH_TOOLS', () => {
-  it('lists the ten graph tools with exact names', () => {
+  it('lists the eleven graph tools with exact names', () => {
     expect(GRAPH_TOOLS.map((t) => t.name)).toEqual([
       'graph_explore',
       'graph_search',
@@ -110,6 +110,7 @@ describe('GRAPH_TOOLS', () => {
       'graph_impact',
       'graph_affected',
       'graph_text',
+      'graph_exports',
       'graph_files',
       'graph_status',
     ]);
@@ -329,6 +330,13 @@ describe('callGraphTool on an indexed multi-language project', () => {
   it('graph_text reports an invalid regex without throwing, and refuses ..', async () => {
     expect(text(await callGraphTool(ctx, 'graph_text', { pattern: '(', regex: true }))).toContain('Invalid regular expression');
     expect(text(await callGraphTool(ctx, 'graph_text', { pattern: 'x', glob: '../**' }))).toContain('Usage: graph_text');
+  });
+
+  it('graph_exports lists declarations and re-exports of a file', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_exports', { file: 'src/hint/types.ts' }));
+    expect(t).toContain('## Exports of src/hint/types.ts (1)');
+    expect(t).toContain('- Cfg (interface) — src/hint/types.ts:1 — re-export of ./a');
+    expect(text(await callGraphTool(ctx, 'graph_exports', { file: 'src/nope.ts' }))).toContain('not an indexed file');
   });
 
   it('graph_affected accepts an absolute path inside the project', async () => {
