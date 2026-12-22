@@ -65,8 +65,32 @@ describe('orphan-card', () => {
     expect(orphanQuestionText('pick', null)).toBe('pick');
   });
 
+  it('orphanQuestionText reads the intro of a review', () => {
+    expect(orphanQuestionText('request_review', { intro: 'Mira el store', paths: ['a.ts'] })).toBe('Mira el store');
+  });
+
   describe('orphanToQuestionEvent', () => {
-    const q = { yes: 'Yes, do it', no: 'No, cancel', planHint: 'Switch to apply mode first.' };
+    const q = { yes: 'Yes, do it', no: 'No, cancel', planHint: 'Switch to apply mode first.', reviewTitle: 'Review of changes', reviewOk: 'Looks good' };
+
+    it('a request_review card shows intro and files and offers to accept them', () => {
+      const event = orphanToQuestionEvent(
+        card({ tool: 'request_review', input: { intro: 'Mira el store', paths: ['a.ts', 'b.ts'] }, question: 'request_review' }),
+        '/ws/p',
+        q,
+      );
+      expect(event.question).toBe('Review of changes');
+      const prompt = event.questions?.[0];
+      expect(prompt?.context).toContain('Mira el store');
+      expect(prompt?.context).toContain('a.ts');
+      expect(prompt?.context).toContain('b.ts');
+      expect(prompt?.options).toEqual([{ label: 'Looks good' }]);
+    });
+
+    it('a request_review card without intro or paths has no context', () => {
+      const event = orphanToQuestionEvent(card({ tool: 'request_review', input: {}, question: 'request_review' }), '/ws/p', q);
+      expect(event.question).toBe('Review of changes');
+      expect(event.questions?.[0]?.context).toBeUndefined();
+    });
 
     it('an ask_user card keeps its questions and options', () => {
       const event = orphanToQuestionEvent(
@@ -102,7 +126,7 @@ describe('orphan-card', () => {
       expect(prompt?.options).toBeUndefined();
     });
 
-    it('pick and request_review cards are a plain question the user answers by typing', () => {
+    it('a pick card is a plain question the user answers by typing', () => {
       const event = orphanToQuestionEvent(card({ tool: 'pick', input: { prompt: 'Choose a file' }, question: 'Choose a file' }), '/ws/p', q);
       expect(event.question).toBe('Choose a file');
       expect(event.questions?.[0]?.options).toBeUndefined();

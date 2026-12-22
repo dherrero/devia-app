@@ -42,6 +42,8 @@ export class OrphanCardComponent {
       yes: this.translate.instant('orphan_card.confirm_yes') as string,
       no: this.translate.instant('orphan_card.confirm_no') as string,
       planHint: this.translate.instant('orphan_card.plan_hint') as string,
+      reviewTitle: this.translate.instant('orphan_card.review_title') as string,
+      reviewOk: this.translate.instant('orphan_card.review_ok') as string,
     }),
   );
 

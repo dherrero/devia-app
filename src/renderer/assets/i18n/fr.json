@@ -180,7 +180,10 @@
     "confirm_no": "Non, annuler",
     "plan_hint": "Passez en mode application avant d'approuver pour que l'agent puisse faire des modifications.",
     "reply_prefix": "Ma réponse à votre question",
-    "busy": "L'agent travaille en ce moment. Répondez quand il aura terminé."
+    "busy": "L'agent travaille en ce moment. Répondez quand il aura terminé.",
+    "review_title": "Revue des modifications",
+    "review_ok": "Valider",
+    "open_review": "Ouvrir les modifications"
   },
   "tool_summary": {
     "reading": "lecture…",

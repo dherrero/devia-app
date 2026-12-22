@@ -180,7 +180,10 @@
     "confirm_no": "否，取消",
     "plan_hint": "批准前请切换到应用模式，这样代理才能进行修改。",
     "reply_prefix": "我对你的问题的回答",
-    "busy": "代理正在工作。请在它完成后再回答。"
+    "busy": "代理正在工作。请在它完成后再回答。",
+    "review_title": "更改审查",
+    "review_ok": "通过",
+    "open_review": "打开更改"
   },
   "tool_summary": {
     "reading": "读取中…",

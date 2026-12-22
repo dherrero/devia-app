@@ -249,7 +249,10 @@
     "confirm_no": "No, cancel",
     "plan_hint": "Switch to apply mode before approving so the agent can make changes.",
     "reply_prefix": "My answer to your question",
-    "busy": "The agent is working right now. Answer when it finishes."
+    "busy": "The agent is working right now. Answer when it finishes.",
+    "review_title": "Review of changes",
+    "review_ok": "Looks good",
+    "open_review": "Open Changes"
   },
   "tool_summary": {
     "reading": "reading…",

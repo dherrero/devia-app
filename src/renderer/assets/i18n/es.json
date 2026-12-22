@@ -249,7 +249,10 @@
     "confirm_no": "No, cancelar",
     "plan_hint": "Cambia a modo aplicar antes de aprobar para que el agente pueda hacer cambios.",
     "reply_prefix": "Mi respuesta a tu pregunta",
-    "busy": "El agente está trabajando ahora mismo. Responde cuando termine."
+    "busy": "El agente está trabajando ahora mismo. Responde cuando termine.",
+    "review_title": "Revisión de cambios",
+    "review_ok": "Dar por buena",
+    "open_review": "Abrir Cambios"
   },
   "tool_summary": {
     "reading": "leyendo…",
