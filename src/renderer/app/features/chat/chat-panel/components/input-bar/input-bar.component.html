@@ -44,6 +44,7 @@
               [(ngModel)]="draft"
               (input)="onInput()"
               (keydown.enter)="onEnter($event)"
+              (keydown)="onKeydown($event)"
               (paste)="onPaste($event)"
               rows="1"></textarea>
 

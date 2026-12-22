@@ -147,6 +147,7 @@
                     [running]="currentRunning()"
                     [micState]="micState()"
                     [micTooltip]="micTooltip()"
+                    [historyKey]="effectiveProject() ?? ''"
                     (submitted)="send()"
                     (stop)="stopProject()"
                     (resetRequested)="resetSession()"

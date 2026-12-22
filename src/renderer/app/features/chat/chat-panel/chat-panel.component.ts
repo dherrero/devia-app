@@ -52,6 +52,7 @@ import { AttachmentsBarComponent } from './components/attachments-bar/attachment
 import { ModeBarComponent } from './components/mode-bar/mode-bar.component';
 import { InputBarComponent } from './components/input-bar/input-bar.component';
 import { ComposerDraftStore } from '../composer/composer-draft.store';
+import { ComposerHistoryStore } from '../composer/composer-history.store';
 import { detectModeIntent, type ModeIntent } from './utils/auto-mode.util';
 import type { ChatView } from './models/chat-view.model';
 
@@ -165,6 +166,7 @@ export class ChatPanelComponent {
   private readonly checkpoints = inject(CheckpointStateService);
   private readonly injector = inject(Injector);
   private readonly draftStore = inject(ComposerDraftStore);
+  private readonly historyStore = inject(ComposerHistoryStore);
   private readonly uiTools = inject(UiToolsService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -696,6 +698,8 @@ export class ChatPanelComponent {
     }
 
     const atts = this.attachments.drain();
+    // S-101: remember what the user sent so ↑ can recall it (per base project).
+    this.historyStore.add(base, text);
     this.draft.set('');
     this.draftStore.clear(key);
 

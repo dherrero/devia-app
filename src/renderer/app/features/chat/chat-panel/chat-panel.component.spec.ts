@@ -18,6 +18,7 @@ import { signal, NO_ERRORS_SCHEMA } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { ChatPanelComponent } from './chat-panel.component';
 import { ComposerDraftStore } from '../composer/composer-draft.store';
+import { ComposerHistoryStore } from '../composer/composer-history.store';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -848,6 +849,18 @@ describe('ChatPanelComponent — composer draft persistence (S-14)', () => {
 
     expect(comp.draft()).toBe('');
     expect(store.snapshot('/ws/project-a')).toBeNull();
+  });
+
+  it('send() records the message in the per-project history (S-101)', async () => {
+    // localStorage outlives TestBed: drop the history earlier sends left behind.
+    try { localStorage.removeItem('devia.composerHistory'); } catch { /* unavailable */ }
+    mount();
+    comp.draft.set('para el histórico');
+    fixture.detectChanges();
+
+    await comp.send();
+
+    expect(TestBed.inject(ComposerHistoryStore).entries('/ws/project-a')).toEqual(['para el histórico']);
   });
 
   it('a split pane keys its draft by runKey, isolated from the primary pane', () => {
