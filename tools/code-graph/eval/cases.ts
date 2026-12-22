@@ -58,7 +58,7 @@ export const EVAL_CASES: EvalCase[] = [
     F + 'sessions/application/aggregate-stats.use-case.ts', F + 'sessions/application/session-stats.use-cases.test.ts', F + 'sessions/application/save-chat.use-case.test.ts',
     F + 'sessions/application/switch-session.use-case.test.ts', F + 'sessions/application/load-chats.use-case.test.ts', F + 'session-import/session-import.test.ts',
     F + 'claude-runner/application/run-instruction.use-case.test.ts', 'tools/agent-e2e/headless.cjs',
-  ], { knownFailing: 'CG-M10' }),
+  ], { knownFailing: 'CG-M10 audit: untyped CommonJS literal (headless.cjs), below the 5-file threshold' }),
 
   // C4 — tests to run (affected, 2 hops)
   sym('C4-1', 'C4', 'affected', { files: ['src/main/shared/config-change-bus.ts'] }, ['src/main/shared/config-change-bus.test.ts', F + 'claude-runner/ipc/claude.ipc.test.ts']),
