@@ -72,6 +72,19 @@ describe('serverConfig', () => {
     expect(injector.serverConfig(UI_DIR, ['spawn_agent']).args).not.toContain('--worker-timeout-ms');
   });
 
+  it('raises the codex per-call tool timeout only for runs that wait long (S-59)', () => {
+    // A plain run keeps codex's default: nothing new in its config.
+    expect(injector.serverConfig(UI_DIR, TOOLS).toolTimeoutSec).toBeUndefined();
+    // devia_wait lasts up to 7200 s: the cap plus the server's own margin.
+    expect(injector.serverConfig(UI_DIR, [...TOOLS, 'wait']).toolTimeoutSec).toBe(7_200 + 120);
+    // A worker run waits as long as its own timeout (it was cut at 60 s before).
+    expect(injector.serverConfig(UI_DIR, [...TOOLS, 'spawn_agent'], { workerToolTimeoutMs: 720_000 }).toolTimeoutSec).toBe(720);
+    // Both: the longer wins.
+    expect(injector.serverConfig(UI_DIR, [...TOOLS, 'wait', 'spawn_agent'], { workerToolTimeoutMs: 720_000 }).toolTimeoutSec).toBe(7_320);
+    // spawn_agent with no timeout given and no wait: nothing to raise.
+    expect(injector.serverConfig(UI_DIR, ['spawn_agent']).toolTimeoutSec).toBeUndefined();
+  });
+
   it('omits the send argv it was not given even with send_file advertised', () => {
     expect(injector.serverConfig(UI_DIR, ['send_file']).args.slice(1)).toEqual([
       '--ui-dir',

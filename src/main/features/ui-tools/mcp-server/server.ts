@@ -3,6 +3,7 @@ import * as readline from 'node:readline';
 
 import { DEFAULT_UI_TIMEOUT_MS } from '../../../shared/ui-rendezvous';
 import { UI_TOOL_NAMES, type UiToolName } from '../../../../shared/domain/ui-tools';
+import { makeWaitResolver } from './wait-resolver';
 import { makeSendFileResolver } from './send-file-resolver';
 import { makeSkillResolver } from './skill-reader';
 import { parseToolList } from './tool-registry';
@@ -106,6 +107,7 @@ function main(): void {
   const resolvers = [
     makeSkillResolver(skillsDirs, subagentsDir),
     makeSendFileResolver({ cwd, roots: sendRoots, denyRoots }),
+    makeWaitResolver(),
   ];
   const handle = createUiDispatcher(
     {

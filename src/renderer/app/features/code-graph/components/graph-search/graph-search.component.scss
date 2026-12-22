@@ -20,7 +20,7 @@
 .gs-clear:hover { color: var(--dv-fg); background: var(--dv-surf-3); }
 .gs-clear:focus-visible { outline: 2px solid var(--dv-acc); outline-offset: 1px; }
 .gs-list {
-  position: absolute; z-index: 30; top: calc(100% + 0.25rem); left: 0; right: 0;
+  position: absolute; z-index: 30; top: calc(100% + 0.25rem); inset-inline-start: 0; inset-inline-end: 0;
   max-height: min(24rem, 60vh); overflow-y: auto;
   margin: 0; padding: 0.25rem; list-style: none;
   border: 1px solid var(--dv-bor); border-radius: var(--dv-r-sm);
@@ -40,7 +40,7 @@
   display: flex; gap: 0.25rem; min-width: 0;
   font-size: 0.75rem; color: var(--dv-muted);
 }
-.gs-option__path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; unicode-bidi: plaintext; }
+.gs-option__path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: start; unicode-bidi: plaintext; }
 .gs-sr {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;

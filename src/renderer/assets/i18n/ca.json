@@ -717,6 +717,12 @@
       "no": "No",
       "always": "Permetre sempre"
     },
+    "wait": {
+      "aria": "Espera demanada per l'agent",
+      "badge": "Esperant",
+      "remaining": "Queden {{time}}",
+      "cancel": "Cancel·la l'espera"
+    },
     "pick": {
       "aria": "Selecció de fitxers demanada per l'agent",
       "badge": "Triar",

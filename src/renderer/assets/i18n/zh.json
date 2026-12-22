@@ -713,6 +713,12 @@
       "no": "否",
       "always": "始终允许"
     },
+    "wait": {
+      "aria": "代理请求的等待",
+      "badge": "等待中",
+      "remaining": "剩余 {{time}}",
+      "cancel": "取消等待"
+    },
     "pick": {
       "aria": "智能体请求的文件选择",
       "badge": "选择",

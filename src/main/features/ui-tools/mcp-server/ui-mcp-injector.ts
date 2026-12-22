@@ -1,7 +1,10 @@
 import * as path from 'node:path';
 
 import type { McpServerConfig } from '../../../../shared/domain/mcp';
-import type { UiToolName } from '../../../../shared/domain/ui-tools';
+import { UI_LIMITS, type UiToolName } from '../../../../shared/domain/ui-tools';
+
+/** The server waits `seconds + 60 s`; codex must outlast that, so the CLI limit gets twice the margin. */
+const WAIT_TOOL_MARGIN_SEC = 120;
 
 /**
  * Builds the bundled `devia-ui` MCP server config for one run. HOW it reaches
@@ -69,6 +72,19 @@ export class UiMcpInjector {
   }
 
   /**
+   * Codex cuts any MCP tool call at 60 s by default (S-59). Only the runs that
+   * advertise a long-waiting tool raise it, so every other config stays as it was.
+   */
+  private toolTimeoutSec(tools: readonly UiToolName[], harness: UiServerHarness): number | undefined {
+    const candidates: number[] = [];
+    if (tools.includes('wait')) candidates.push(UI_LIMITS.waitMaxSeconds + WAIT_TOOL_MARGIN_SEC);
+    if ((tools.includes('spawn_agent') || tools.includes('review_dual')) && harness.workerToolTimeoutMs !== undefined) {
+      candidates.push(Math.ceil(harness.workerToolTimeoutMs / 1000));
+    }
+    return candidates.length > 0 ? Math.max(...candidates) : undefined;
+  }
+
+  /**
    * Build the devia-ui server config for one run. `uiDir` is the per-run
    * rendezvous directory the main process polls; `tools` is the advertised
    * subset resolved by the run policy.
@@ -78,6 +94,7 @@ export class UiMcpInjector {
     tools: readonly UiToolName[],
     harness: UiServerHarness = {},
   ): McpServerConfig {
+    const toolTimeoutSec = this.toolTimeoutSec(tools, harness);
     return {
       id: UI_SERVER_ID,
       name: 'Devia UI',
@@ -98,6 +115,7 @@ export class UiMcpInjector {
       enabled: true,
       // Codex-only (TOML writer): see KanbanMcpInjector.serverConfig.
       startupTimeoutSec: 30,
+      ...(toolTimeoutSec !== undefined && { toolTimeoutSec }),
       defaultToolsApprovalMode: 'auto',
       // Force PI to discover these tools as built-ins (not only via codemode).
       exposure: 'direct',

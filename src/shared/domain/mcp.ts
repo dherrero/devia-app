@@ -77,6 +77,12 @@ export interface McpServerConfig {
    */
   startupTimeoutSec?: number;
   /**
+   * Codex-only tuning (TOML writer only): codex cuts any single MCP tool call at
+   * 60 s by default. `devia_wait` and the worker tools wait far longer, so the
+   * `devia-ui` server raises it for the runs that advertise them (S-59).
+   */
+  toolTimeoutSec?: number;
+  /**
    * PI / Codex / OpenCode tool exposure. Controls whether the agent
    * declares the server's tools directly in the prompt or only on
    * demand (codemode / deferred).  See PI docs:

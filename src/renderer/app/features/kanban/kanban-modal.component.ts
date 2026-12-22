@@ -20,6 +20,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { KanbanStateService } from './services/kanban-state.service';
 import { TicketDetailComponent } from './components/ticket-detail/ticket-detail.component';
 import { BootstrapModalComponent } from './components/bootstrap-modal/bootstrap-modal.component';
+import { KanbanExportDialogComponent } from './components/kanban-export-dialog/kanban-export-dialog.component';
 import { KanbanBoardHeaderComponent } from './components/kanban-board-header/kanban-board-header.component';
 import { KanbanColumnComponent } from './components/kanban-column/kanban-column.component';
 import { KanbanBlockedColumnComponent } from './components/kanban-blocked-column/kanban-blocked-column.component';
@@ -202,6 +203,72 @@ export class KanbanModalComponent {
     });
   }
 
+  /** S-97: pick specs, then save the export through a native dialog (the main process owns the path). */
+  async exportBoard(): Promise<void> {
+    const project = this.project();
+    const specs = this.specs();
+    if (!project || specs.length === 0) return;
+    const ref = this.dialog.open<string[] | undefined>(KanbanExportDialogComponent, {
+      width: 'min(30rem, calc(100vw - 2rem))',
+      maxHeight: 'calc(100vh - 2rem)',
+      panelClass: 'dv-dialog-panel',
+      backdropClass: 'dv-dialog-backdrop',
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+      data: { specs: specs.map((s) => ({ id: s.id, title: s.title })) },
+    });
+    const ids = await firstValueFrom(ref.closed);
+    if (!ids || ids.length === 0) return;
+    // Everything selected = the whole board, which also carries archived specs.
+    const res = await this.api.kanbanExport(project, ids.length === specs.length ? undefined : ids);
+    if (!res.ok) {
+      this.showTransferError(res.error);
+      return;
+    }
+    this.toast.show(
+      this.translate.instant('sdd.export_done', { specs: res.specs, tasks: res.tasks }),
+      { kind: 'success' },
+    );
+    if (res.droppedDependencies > 0) {
+      this.toast.show(
+        this.translate.instant('sdd.export_dropped', { count: res.droppedDependencies }),
+        { kind: 'info' },
+      );
+    }
+  }
+
+  /** S-97: merge an export file (picked natively) into this board by uuid. */
+  async importBoard(): Promise<void> {
+    const project = this.project();
+    if (!project) return;
+    const res = await this.api.kanbanImport(project);
+    if (!res.ok) {
+      this.showTransferError(res.error);
+      return;
+    }
+    const { specs, tasks, droppedDependencies } = res.summary;
+    this.toast.show(
+      this.translate.instant('sdd.import_done', {
+        created: specs.created + tasks.created,
+        updated: specs.updated + tasks.updated,
+        skipped: specs.skipped + tasks.skipped,
+      }),
+      { kind: 'success' },
+    );
+    if (droppedDependencies > 0) {
+      this.toast.show(
+        this.translate.instant('sdd.export_dropped', { count: droppedDependencies }),
+        { kind: 'info' },
+      );
+    }
+  }
+
+  private showTransferError(code: string): void {
+    if (code === 'cancelled') return;
+    const key = KNOWN_TRANSFER_ERRORS.has(code) ? code : 'unknown';
+    this.toast.show(this.translate.instant(`sdd.transfer_error.${key}`), { kind: 'error', durationMs: 6000 });
+  }
+
   cardsIn(col: KanbanColumn): KanbanCardView[] {
     return this.grouped()[col];
   }
@@ -330,6 +397,11 @@ export class KanbanModalComponent {
     this.cancelQuick();
   }
 }
+
+const KNOWN_TRANSFER_ERRORS: ReadonlySet<string> = new Set([
+  'nothing_selected', 'too_large', 'malformed', 'read_failed', 'write_failed',
+  'not_an_export', 'unsupported_version', 'invalid_project',
+]);
 
 function empty(): Record<KanbanColumn, KanbanCardView[]> {
   return { backlog: [], todo: [], in_progress: [], blocked: [], done: [] };

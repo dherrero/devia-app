@@ -244,6 +244,9 @@ function renderTomlBlock(s: McpServerConfig, env: Record<string, string>): strin
   if (s.startupTimeoutSec !== undefined && Number.isFinite(s.startupTimeoutSec)) {
     lines.push(`startup_timeout_sec = ${Math.round(s.startupTimeoutSec)}`);
   }
+  if (s.toolTimeoutSec !== undefined && Number.isFinite(s.toolTimeoutSec)) {
+    lines.push(`tool_timeout_sec = ${Math.round(s.toolTimeoutSec)}`);
+  }
   if (s.defaultToolsApprovalMode !== undefined) {
     lines.push(`default_tools_approval_mode = ${tomlString(s.defaultToolsApprovalMode)}`);
   }

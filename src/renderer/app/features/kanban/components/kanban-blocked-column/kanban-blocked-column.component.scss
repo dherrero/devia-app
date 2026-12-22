@@ -54,9 +54,9 @@
   box-shadow: var(--dv-shadow-sm);
 }
 .dsk-card:active { box-shadow: var(--dv-shadow-sm); }
-.dsk-card-blocked[data-reason="user"] { border-left: 3px solid var(--dv-warn); }
-.dsk-card-blocked[data-reason="dependency"] { border-left: 3px solid var(--dv-acc); }
-.dsk-card-blocked[data-reason="subagent"] { border-left: 3px solid var(--dv-subagent); }
+.dsk-card-blocked[data-reason="user"] { border-inline-start: 3px solid var(--dv-warn); }
+.dsk-card-blocked[data-reason="dependency"] { border-inline-start: 3px solid var(--dv-acc); }
+.dsk-card-blocked[data-reason="subagent"] { border-inline-start: 3px solid var(--dv-subagent); }
 .dsk-card-title {
   font-size: 0.8125rem;
   font-weight: 600;

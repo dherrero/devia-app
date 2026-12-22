@@ -459,4 +459,47 @@ describe('UiToolHostComponent - fresh session option', () => {
     await settle();
     expect(decideCheckpoint).not.toHaveBeenCalled();
   });
+
+  describe('devia_wait countdown card (S-59)', () => {
+    const waitRequest = (): UiToolRequestEvent => ({
+      project: 'proj-a',
+      callId: 'w1',
+      tool: 'wait',
+      input: { seconds: 600 },
+      expectsAnswer: true,
+    });
+
+    it('draws the countdown for a wait', async () => {
+      const t = await mount();
+      emit(waitRequest());
+      t.detect();
+      expect(t.el.querySelector('ds-ui-wait-card')).not.toBeNull();
+    });
+
+    it('Cancel answers the agent once and removes the card', async () => {
+      const t = await mount();
+      emit(waitRequest());
+      t.detect();
+      (t.el.querySelector('[data-testid="wait-cancel"] button') as HTMLButtonElement).click();
+      t.detect();
+      expect(sendUiToolResult).toHaveBeenCalledTimes(1);
+      expect(sendUiToolResult).toHaveBeenCalledWith('proj-a', 'w1', 'cancel');
+      expect(t.el.querySelector('ds-ui-wait-card')).toBeNull();
+    });
+
+    it('when the countdown ends the card goes away without answering', async () => {
+      vi.useFakeTimers();
+      try {
+        const t = await mount();
+        emit({ ...waitRequest(), input: { seconds: 2 } });
+        t.detect();
+        vi.advanceTimersByTime(3_000);
+        t.detect();
+        expect(t.el.querySelector('ds-ui-wait-card')).toBeNull();
+        expect(sendUiToolResult).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });

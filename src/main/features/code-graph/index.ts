@@ -25,6 +25,8 @@ export interface CodeGraphDeps {
 export interface CodeGraphFeatureBuilt {
   readonly feature: Feature;
   readonly useCase: CodeGraphUseCase;
+  /** Keeps the graphs of these projects fresh with no UI open (boot). */
+  readonly keepWatching: (projects: readonly string[]) => void;
   /** Seeds a new worktree's graph from its base project / drops it with the worktree. */
   readonly seedWorktreeGraph: (args: { baseProject: string; worktreePath: string }) => Promise<{ seeded: boolean; reason?: string }>;
   readonly dropWorktreeGraph: (worktreePath: string) => Promise<void>;
@@ -56,6 +58,9 @@ export function buildCodeGraphFeature(deps: CodeGraphDeps): CodeGraphFeatureBuil
   const codeGraphMcpServer = (projectAbs: string, agentId?: string): McpServerConfig | null => {
     try {
       if (!store.exists(projectAbs) || store.loadDoc(projectAbs)?.agentAccess === false) return null;
+      // The run is about to use the graph: keep it fresh while the run lives
+      // (and after), whether or not the /graph page is open.
+      useCase.keepWatching(projectAbs);
       return injector.serverConfig(projectAbs, agentId);
     } catch (err: unknown) {
       // A graph problem must never stop an agent run.
@@ -74,6 +79,15 @@ export function buildCodeGraphFeature(deps: CodeGraphDeps): CodeGraphFeatureBuil
   return {
     feature,
     useCase,
+    keepWatching: (projects) => {
+      for (const p of projects) {
+        try {
+          useCase.keepWatching(p);
+        } catch {
+          // one broken project must not stop the rest
+        }
+      }
+    },
     seedWorktreeGraph,
     dropWorktreeGraph,
     codeGraphMcpServer,

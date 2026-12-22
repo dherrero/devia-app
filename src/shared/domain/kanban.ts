@@ -31,12 +31,22 @@ export type BlockReason = 'dependency' | 'user' | 'subagent';
  *  principal agent synthesises their output (T6). */
 export type ThreadAuthor = 'user' | 'agent' | 'system';
 
+/** Mint a stable, globally-unique identity. `S-n`/`T-n` are local labels;
+ *  the uuid is what survives export/import (and a future sync). */
+export function newUuid(): string {
+  return globalThis.crypto.randomUUID();
+}
+
 export interface KanbanSpec {
-  /** Internal id `S-<n>`. Stable across renames. */
+  /** Internal id `S-<n>`. Stable across renames. Local to this project. */
   readonly id: string;
+  /** Stable identity across projects (export/import, future sync). */
+  readonly uuid: string;
   title: string;
   description: string;
   readonly createdAt: number;
+  /** Last edit (archive/reopen included). Decides who wins on import. */
+  updatedAt: number;
   /** Logical-delete timestamp. When set the spec is archived: hidden
    *  from the board view and the MCP tools by default, but kept on disk
    *  (reversible via `reopenSpec`). */
@@ -45,6 +55,8 @@ export interface KanbanSpec {
 
 export interface ThreadMessage {
   readonly id: string;
+  /** Stable identity: import merges threads by it. */
+  readonly uuid: string;
   readonly author: ThreadAuthor;
   /** For user/agent messages: the literal markdown content. For system
    *  messages (author === 'system'): an i18n KEY (e.g. `sdd.event.moved`)
@@ -72,6 +84,8 @@ export interface ThreadMessage {
 
 export interface SubagentInvocation {
   readonly id: string;
+  /** Stable identity: import merges the log by it. */
+  readonly uuid: string;
   readonly subagentName: string;
   readonly summary: string;
   readonly invokedAt: number;
@@ -80,8 +94,10 @@ export interface SubagentInvocation {
 }
 
 export interface KanbanTask {
-  /** Internal id `T-<n>`. Stable across renames. */
+  /** Internal id `T-<n>`. Stable across renames. Local to this project. */
   readonly id: string;
+  /** Stable identity across projects (export/import, future sync). */
+  readonly uuid: string;
   /** Owning spec id (S-n). Mutable: a task can be reassigned to another
    *  spec via `updateTask`. */
   specId: string;

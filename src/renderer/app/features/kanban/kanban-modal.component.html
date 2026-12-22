@@ -10,6 +10,8 @@
   [(specFilter)]="specFilter"
   [(priorityFilter)]="priorityFilter"
   (createToggled)="toggleCreate()"
+  (exportClicked)="exportBoard()"
+  (importClicked)="importBoard()"
   (closed)="closeBoard()" />
 
 @if (finishedSpec(); as spec) {

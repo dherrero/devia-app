@@ -5,7 +5,7 @@ import {
   ButtonComponent, IconComponent, InputComponent, SelectComponent, TooltipDirective,
 } from '@devia/ui';
 import type { SelectOption } from '@devia/ui';
-import { LucideLayoutDashboard, LucidePlus, LucideX } from '@lucide/angular';
+import { LucideDownload, LucideLayoutDashboard, LucidePlus, LucideUpload, LucideX } from '@lucide/angular';
 
 import type { KanbanPriorityFilter } from '../../utils/kanban-filters';
 
@@ -31,6 +31,8 @@ export class KanbanBoardHeaderComponent {
   readonly LucideLayoutDashboard = LucideLayoutDashboard;
   readonly LucidePlus = LucidePlus;
   readonly LucideX = LucideX;
+  readonly LucideUpload = LucideUpload;
+  readonly LucideDownload = LucideDownload;
 
   readonly project = input.required<string>();
   readonly isEmpty = input.required<boolean>();
@@ -45,5 +47,7 @@ export class KanbanBoardHeaderComponent {
   readonly priorityFilter = model<KanbanPriorityFilter>('all');
 
   readonly createToggled = output<void>();
+  readonly exportClicked = output<void>();
+  readonly importClicked = output<void>();
   readonly closed = output<void>();
 }

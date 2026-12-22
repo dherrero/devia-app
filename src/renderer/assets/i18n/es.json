@@ -722,6 +722,7 @@
       "test": "Probar",
       "test_success": "✓ {{version}}",
       "test_success_detected": "✓ detectado",
+      "set_default_agent": "Usar como agente predeterminado",
       "test_ready": "✓ listo para usar ({{version}})",
       "test_no_auth": "✗ sin sesión iniciada {{message}}",
       "test_unverified": "✓ {{version}} · sesión sin verificar",
@@ -804,6 +805,30 @@
       "replay_badge": "Reproducción",
       "resumable_hint": "Al continuar se reanuda la conversación real del agente con todo el contexto.",
       "replay_hint": "Sin reanudación nativa: el historial se reinyecta en el siguiente turno."
+    },
+    "settings_ui": {
+      "nav_sections": "Secciones",
+      "nav_aria": "Secciones de configuración",
+      "heading_workspace": "Directorio principal",
+      "heading_history": "Historial",
+      "heading_locale": "Localización",
+      "config_file": "Archivo de configuración",
+      "agent_search_placeholder": "Buscar agente...",
+      "agent_search_aria": "Buscar agente",
+      "agent_list_aria": "Agentes disponibles",
+      "badge_planned": "planeado",
+      "badge_planned_title": "Soporte planificado, aún no ejecutable",
+      "badge_configured": "configurado",
+      "badge_not_configured": "no configurado",
+      "auth_ok_title": "Sesión iniciada: el agente puede usarse",
+      "auth_missing_title": "Sin sesión iniciada: {{detail}}",
+      "auth_missing_default": "inicia sesión con el CLI del agente",
+      "auth_unknown_title": "No se puede comprobar si hay sesión; se sabrá al enviar el primer mensaje",
+      "secret_set": "Valor establecido",
+      "secret_edit": "Editar",
+      "theme_heading": "Tema",
+      "square_corners": "Bordes cuadrados (estilo Navy)",
+      "square_corners_aria": "Bordes cuadrados"
     }
   },
   "auto_resume": {
@@ -1117,7 +1142,26 @@
       "unblocked": "Tarea desbloqueada",
       "dependency_resolved": "Dependencia resuelta"
     },
-    "notifications_with_count": "Notificaciones, {{count}} sin leer"
+    "notifications_with_count": "Notificaciones, {{count}} sin leer",
+    "export_title": "Exportar kanban",
+    "export_intro": "Elige los specs que quieres exportar. El archivo incluye sus tareas, estados, comentarios y subagentes, y se puede importar en otro proyecto.",
+    "export_all": "Todos los specs",
+    "export_confirm": "Exportar ({{count}})",
+    "export_done": "Kanban exportado: {{specs}} specs y {{tasks}} tareas.",
+    "export_dropped": "{{count}} dependencias apuntaban a tareas que no se han exportado y se han descartado.",
+    "import_title": "Importar kanban",
+    "import_done": "Kanban importado: {{created}} nuevos, {{updated}} actualizados, {{skipped}} sin cambios.",
+    "transfer_error": {
+      "nothing_selected": "No hay ningún spec seleccionado.",
+      "too_large": "El archivo es demasiado grande para importarlo.",
+      "malformed": "El archivo está dañado o no es JSON válido.",
+      "read_failed": "No se ha podido leer el archivo.",
+      "write_failed": "No se ha podido guardar el archivo.",
+      "not_an_export": "Este archivo no es una exportación de kanban de Devia.",
+      "unsupported_version": "Este archivo es de una versión de exportación que esta versión de Devia no entiende.",
+      "invalid_project": "El proyecto no es válido.",
+      "unknown": "No se ha podido completar la operación."
+    }
   },
   "ui_tools": {
     "region_aria": "Herramientas de interfaz del agente",
@@ -1157,6 +1201,12 @@
       "yes": "Sí, adelante",
       "no": "No",
       "always": "Siempre permitir"
+    },
+    "wait": {
+      "aria": "Espera pedida por el agente",
+      "badge": "Esperando",
+      "remaining": "Quedan {{time}}",
+      "cancel": "Cancelar espera"
     },
     "pick": {
       "aria": "Selección de ficheros pedida por el agente",

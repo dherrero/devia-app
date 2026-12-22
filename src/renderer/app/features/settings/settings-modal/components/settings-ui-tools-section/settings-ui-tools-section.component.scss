@@ -53,7 +53,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &:hover:not(:disabled) { background: var(--dv-surf-2); }

@@ -25,7 +25,8 @@ export type UiToolName =
   | 'spawn_agent'
   | 'review_dual'
   | 'assign_agents'
-  | 'routines';
+  | 'routines'
+  | 'wait';
 
 export const UI_TOOL_NAMES: readonly UiToolName[] = [
   'ask_user',
@@ -41,6 +42,7 @@ export const UI_TOOL_NAMES: readonly UiToolName[] = [
   'review_dual',
   'assign_agents',
   'routines',
+  'wait',
 ] as const;
 
 /**
@@ -68,6 +70,8 @@ export const UI_TOOL_KIND: Record<UiToolName, UiToolKind> = {
   assign_agents: 'blocking',
   // Blocking, served by the main process like `spawn_agent` (S-96): it answers at once, nobody clicks.
   routines: 'blocking',
+  // Blocking, served by the main process (S-59): it answers when the time is up. Nobody clicks, so no question timer.
+  wait: 'blocking',
 };
 
 /**
@@ -75,7 +79,7 @@ export const UI_TOOL_KIND: Record<UiToolName, UiToolKind> = {
  * the user (S-56 `spawn_agent`). They must never arm the runner's question
  * timer: they wait for work, not for a person.
  */
-const SERVER_HANDLED: readonly UiToolName[] = ['spawn_agent', 'review_dual', 'routines'];
+const SERVER_HANDLED: readonly UiToolName[] = ['spawn_agent', 'review_dual', 'routines', 'wait'];
 
 export function isServerHandledUiTool(name: UiToolName): boolean {
   return SERVER_HANDLED.includes(name);
@@ -146,6 +150,8 @@ export const UI_LIMITS = {
   /** Telegram's own caption cap. */
   sendFileCaption: 1_024,
   path: 4_096,
+  /** `devia_wait` (S-59): the longest single wait, in seconds. */
+  waitMaxSeconds: 7_200,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -583,6 +589,56 @@ export function normalizeAssignAgentsInput(input: unknown): AssignAgentsInput {
   };
 }
 
+// ---------------------------------------------------------------------------
+// devia_wait (S-59)
+// ---------------------------------------------------------------------------
+
+/** Already normalised: `until` has been turned into seconds from "now". */
+export interface WaitInput {
+  seconds: number;
+}
+
+export interface WaitResult {
+  waitedSeconds: number;
+  ended: 'elapsed' | 'cancelled';
+}
+
+/** ISO-8601 with an explicit zone (`Z` or `+hh:mm`): a bare "18:00" says nothing about WHICH 18:00. */
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+/**
+ * `seconds` wins over `until`. Clamped to `UI_LIMITS.waitMaxSeconds`, rounded UP
+ * (a wait never ends early), a past hour is 0. Anything unusable is null: the
+ * caller answers with a readable error instead of waiting forever.
+ */
+export function normalizeWaitInput(input: unknown, now: number = Date.now()): WaitInput | null {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) return null;
+  const record = input as Record<string, unknown>;
+  const clampSeconds = (value: number): WaitInput => ({
+    seconds: Math.min(UI_LIMITS.waitMaxSeconds, Math.max(0, Math.ceil(value))),
+  });
+
+  const rawSeconds = record['seconds'];
+  if (rawSeconds !== undefined && rawSeconds !== null && rawSeconds !== '') {
+    const value = typeof rawSeconds === 'number' ? rawSeconds : typeof rawSeconds === 'string' ? Number(rawSeconds.trim()) : Number.NaN;
+    if (Number.isFinite(value) && value >= 0) return clampSeconds(value);
+    return null;
+  }
+
+  const until = record['until'];
+  if (typeof until === 'string' && ISO_WITH_ZONE.test(until.trim())) {
+    const at = Date.parse(until.trim());
+    if (Number.isFinite(at)) return clampSeconds((at - now) / 1000);
+  }
+  return null;
+}
+
+export function renderWaitResult(result: WaitResult): string {
+  return result.ended === 'cancelled'
+    ? `The wait ended early: the user cancelled it after ${result.waitedSeconds} s (ended: cancelled). Continue with what you can do now, or ask what they want.`
+    : `The wait is over: ${result.waitedSeconds} s elapsed (ended: elapsed).`;
+}
+
 export function normalizeUiToolInput(tool: UiToolName, input: unknown): unknown | null {
   switch (tool) {
     case 'todo':
@@ -607,6 +663,8 @@ export function normalizeUiToolInput(tool: UiToolName, input: unknown): unknown 
       return normalizeReviewDualInput(input);
     case 'assign_agents':
       return normalizeAssignAgentsInput(input);
+    case 'wait':
+      return normalizeWaitInput(input);
     case 'ask_user':
     case 'routines': // validated by the main process (S-96)
       return input;
