@@ -1,7 +1,7 @@
 # Code Graph (S-44)
 
 Status: implemented
-Verified: eb55f97546c8a8f3990e9f6b98775ac4d663e275
+Verified: a1d8582da5e587ab98c3bda62f877c4570a19e4f
 
 ## Purpose
 
@@ -13,6 +13,7 @@ Devia's own, fully local code graph of the user's project: served to every agent
 - Engine (`src/main/features/code-graph/engine/`, NO Electron imports because the main process, the index worker and the MCP process all load it): `discovery/` (file walk, `.gitignore`, > 1 MB / minified skipped), `extraction/` (tree-sitter wasm per language, `registry.ts`), `resolution/` (imports, path aliases, per-language resolvers, type inference), `indexer/` (`orchestrator.ts` `indexProject` + `EXTRACTION_VERSION`, worker thread, `sync.ts` incremental), `graph/` (callers/callees/impact/path, explore, affected, communities and hubs), `search/` (FTS5 on `name`, docstring/signature lower tier, substring fallback), `db/` (`schema.sql`, `openGraphDb` WAL + `busy_timeout` 5000, migrations, `queries.ts`, `writer-lock.ts`).
 - Data: `<deviaDir>/code-graph/<projectKey(abs)>/graph.db` plus `project.json` (`ProjectDoc`: `createdAt`, `autoUpdate` default true, `agentAccess` (absent = on, only `false` stored), `builtAtCommit`, `indexedAt`). Nothing is written into the user's repo. A full index builds `graph.db.building` and renames it over `graph.db` only when finished. Every reader opens a READONLY handle per request and closes it before returning (Windows would block the swap).
 - Single writer: `writer.lock` (`acquireWriterLock(dir, 'indexer' | 'sync')`), stolen when its pid is dead or both `since` and mtime are older than 30 min; a full index refreshes the mtime every 60 s. During a full index the MCP never syncs.
+- TypeScript calls through injected dependency objects resolve (CG-M1): a constructor parameter property typed with an inline object (`private readonly deps: { sessions: SessionStore }`, nested up to 3 levels) or a local `type Deps = {…}` stores path facts `ft:deps.sessions` on the class (the alias stores `ft:sessions`), and `type-inference.ts` walks them with a pending path (`TypeRef.anon`). A member whose type is not a single known type (a union of two types) gives no edge. Methods of a class with `extends`/`implements` also emit `overrides`, so `graph_callers` of an implementation lists callers of the interface method "via dispatch".
 - Sync (`syncProject`) re-extracts added/modified/deleted files plus dependents and must equal a full reindex (`sync-parity.test.ts`); returns `fullIndexRequired` when `EXTRACTION_VERSION`, the root or a resolution config (`tsconfig*`/`jsconfig*`, `go.mod`, `pubspec.yaml`) changed. Watcher (`fs.watch` recursive, per-directory fallback capped at 2000 dirs ⇒ `watchDegraded`) runs only for the project open in `/graph` (max 5 watched); HEAD polled every 20 s for `staleReason: 'commit'`.
 - MCP server `devia-code-graph` (`mcp-server/server.ts`, stdio, no SDK; args `--devia-dir <deviaDir> --project <abs>`): tools `graph_explore` (primary: a bag of exact symbol names → their source plus the call path), `graph_search`, `graph_node`, `graph_callers`, `graph_callees`, `graph_impact`, `graph_affected`, `graph_files`, `graph_status`. Symbols accept `name`, `Class.method` or `file.ts#name`. Output capped at `MAX_OUTPUT_CHARS` 24 000 except `graph_explore` (file-count budget); a sync before answering with a 2 s soft deadline and a hard 5 s ceiling (`SYNC_CEILING_MS`).
 - Gating: `codeGraphMcpServer(projectAbs)` returns a config only when that checkout has `graph.db` AND `agentAccess !== false`, decided at run start; the prompt block (`codeGraphProtocol`, ~47 words) is gated on that run's delivery.
@@ -28,7 +29,7 @@ Devia's own, fully local code graph of the user's project: served to every agent
 - Does NOT replace reading code or grep: `graph_*` answers structure, flow and impact only.
 - When to use which:
   - Graph: tests to run after a change (`graph_affected`), importers/dependents (`graph_impact`), call chains (`graph_callers`/`graph_callees`), a bag of symbols' source (`graph_explore`).
-  - grep: string literals and IPC channel names, HTML templates, JSON, and calls through injected objects (`this.deps.x.y()`); a missing caller there is a graph gap, not proof of none.
+  - grep: string literals and IPC channel names, HTML templates and JSON; a missing caller can be a graph gap, not proof of none.
 - Scale target is ~50k nodes per DB; the view caps children per expansion (500), visible elements (`VISIBLE_ELEMENT_CAP` 8000) and edges per page (5000).
 - The oracle test (`tools/code-graph/oracle.test.ts`) is skipped without `CODEGRAPH_ORACLE_BIN`.
 

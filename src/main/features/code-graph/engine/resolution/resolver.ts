@@ -711,6 +711,8 @@ class ResolutionRun {
       }
     }
 
+    // Inside an anonymous object type held by a field (`this.deps` of `deps: { a: A }`).
+    let anon: string | undefined;
     for (let i = 0; i < rest.length; i++) {
       const seg = rest[i] ?? '';
       const [only] = current;
@@ -718,6 +720,16 @@ class ResolutionRun {
       let owner = only;
       let ownerEnv = env;
       const segCall = i < rest.length - 1 ? false : call;
+      if (anon !== undefined) {
+        const t = i < rest.length - 1 ? this.types.step({ node: owner, env: ownerEnv, anon }, seg, false) : undefined;
+        if (!t) return undefined;
+        current = [t.node];
+        env = t.env;
+        anon = t.anon;
+        inferred = true;
+        this.reads?.names.add(seg);
+        continue;
+      }
       let hits = byNamespace(this.index.memberOf(owner, seg), segCall);
       if (hits.length === 0 && isValueNode(owner)) {
         // `x.m()` on a field/variable: the members of its declared type.
@@ -736,6 +748,7 @@ class ResolutionRun {
         if (t) {
           current = [t.node];
           env = t.env;
+          anon = t.anon;
           inferred = true;
           continue;
         }

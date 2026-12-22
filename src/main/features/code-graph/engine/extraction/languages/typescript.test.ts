@@ -299,6 +299,19 @@ describe('typescriptExtractor', () => {
     expect(refNamed(ex, 'extends', 'Base').fromNodeId).toBe(a.id);
   });
 
+  it('emits path facts for an object-typed parameter property', async () => {
+    const ex = await extractSource(
+      'src/uc.ts',
+      "export class Agg {\n  constructor(private readonly deps: { sessions: SessionStore; routines?: Lifecycle; n: { a: A } }, plain: { x: X }) {}\n}\n",
+    );
+    const meta = nodeOf(ex, 'class', 'Agg').metadata ?? {};
+    expect(meta['ft:deps.sessions']).toBe('SessionStore');
+    expect(meta['ft:deps.routines']).toBe('Lifecycle');
+    expect(meta['ft:deps.n.a']).toBe('A');
+    expect(meta).not.toHaveProperty('ft:deps');
+    expect(Object.keys(meta).some((k) => k.startsWith('ft:plain'))).toBe(false);
+  });
+
   it('never throws on garbage input', async () => {
     const ex = await extractSource('src/junk.ts', '}{ class ( => @@ import from ;;; <<>>');
     expect(ex.errors.length).toBeGreaterThan(0);

@@ -38,7 +38,7 @@ export const EVAL_CASES: EvalCase[] = [
   sym('C2-2', 'C2', 'callers', { symbol: 'src/main/shared/project-key.ts#projectKey' }, under(F, 'code-graph/infrastructure/code-graph-store.ts', 'ui-tools/infrastructure/confirmation-store.ts', 'sessions/infrastructure/fs-session-store.ts', 'git/domain/worktree-paths.ts')),
   sym('C2-3', 'C2', 'callers', { symbol: 'src/main/shared/workspace-paths.ts#isPathContained' }, under(F, 'claude-runner/application/run-instruction.use-case.ts', 'security/workspace-boundary.ts', 'code-graph/mcp-server/graph-tools.ts', 'code-graph/engine/graph/source-reader.ts', 'cli-adapters/infrastructure/resolve-cwd.ts', 'session-import/application/import-sessions.use-case.ts', 'session-import/application/scan-sessions.use-case.ts', 'file-editor/infrastructure/fs-file-editor.ts', 'git/index.ts')),
   {
-    qid: 'C2-4', category: 'C2', tool: 'callees', args: { symbol: 'RenameFolderUseCase.execute' }, scoreBy: 'symbol', knownFailing: 'CG-M1',
+    qid: 'C2-4', category: 'C2', tool: 'callees', args: { symbol: 'RenameFolderUseCase.execute' }, scoreBy: 'symbol',
     expected: ['validateLeafName', 'resolveInsideWorkspace', 'findRunningDescendants', 'exists', 'rename', 'renamePrefix', 'projectMoved', 'save'],
   },
   sym('C2-5', 'C2', 'callers', { symbol: 'SnapshotCapturer.execute' }, under(F, 'sub-agents/application/install-sub-agent.use-case.ts', 'sub-agents/application/remove-sub-agent.use-case.ts', 'mcp/application/install-mcp.use-case.ts', 'mcp/application/remove-mcp.use-case.ts', 'skills/infrastructure/skill-installer.ts')),
@@ -58,7 +58,7 @@ export const EVAL_CASES: EvalCase[] = [
     F + 'sessions/application/aggregate-stats.use-case.ts', F + 'sessions/application/session-stats.use-cases.test.ts', F + 'sessions/application/save-chat.use-case.test.ts',
     F + 'sessions/application/switch-session.use-case.test.ts', F + 'sessions/application/load-chats.use-case.test.ts', F + 'session-import/session-import.test.ts',
     F + 'claude-runner/application/run-instruction.use-case.test.ts', 'tools/agent-e2e/headless.cjs',
-  ], { knownFailing: 'CG-M1' }),
+  ], { knownFailing: 'CG-M2' }),
 
   // C4 — tests to run (affected, 2 hops)
   sym('C4-1', 'C4', 'affected', { files: ['src/main/shared/config-change-bus.ts'] }, ['src/main/shared/config-change-bus.test.ts', F + 'claude-runner/ipc/claude.ipc.test.ts']),
@@ -124,7 +124,7 @@ export const EVAL_CASES: EvalCase[] = [
   sym('C8-4', 'C8', 'impact', { symbol: 'ReviewReceiptSink' }, ['src/main/shared/ports/review-receipt.port.ts', 'src/main/shared/ports/index.ts', F + 'cross-agent/index.ts', F + 'cross-agent/application/review-dual.use-case.ts', F + 'sdd/index.ts'], { knownFailing: 'CG-M5' }),
 
   // B — real tasks (reference plans in T-904)
-  sym('B1', 'B', 'impact', { symbol: 'ProjectRegistry.renamePrefix', depth: 1 }, ['src/main/shared/ports/project-registry.port.ts', F + 'claude-runner/infrastructure/in-memory-project-registry.ts', F + 'workspace/application/move-project.use-case.ts', F + 'workspace/application/rename-folder.use-case.ts', F + 'sessions/application/load-chats.use-case.test.ts', F + 'sessions/application/save-chat.use-case.test.ts', F + 'sessions/application/session-stats.use-cases.test.ts', F + 'workspace/application/routines-lifecycle.use-cases.test.ts'], { knownFailing: 'CG-M1' }),
+  sym('B1', 'B', 'impact', { symbol: 'ProjectRegistry.renamePrefix', depth: 1 }, ['src/main/shared/ports/project-registry.port.ts', F + 'claude-runner/infrastructure/in-memory-project-registry.ts', F + 'workspace/application/move-project.use-case.ts', F + 'workspace/application/rename-folder.use-case.ts', F + 'sessions/application/load-chats.use-case.test.ts', F + 'sessions/application/save-chat.use-case.test.ts', F + 'sessions/application/session-stats.use-cases.test.ts', F + 'workspace/application/routines-lifecycle.use-cases.test.ts'], { knownFailing: 'CG-M2' }),
   sym('B2', 'B', 'impact', { symbol: 'src/shared/domain/config.ts#DeviaConfig', depth: 1, excludeTests: true }, [
     F + 'claude-runner/application/error-context.ts', F + 'claude-runner/application/run-instruction.use-case.ts', F + 'cli-adapters/domain/runtime-agent-def.ts', F + 'workspace/application/set-config.use-case.ts',
     F + 'workspace/infrastructure/fs-config-repository.ts', F + 'workspace/ipc/workspace.ipc.ts', 'src/main/shared/config-change-bus.ts', 'src/main/shared/ports/config-repository.port.ts',

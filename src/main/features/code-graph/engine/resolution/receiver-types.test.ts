@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getCallers } from '../graph/traversal';
 import { resolveReferences } from './resolver';
 import { createHarness, type Harness } from './test-support';
 
@@ -537,5 +538,98 @@ describe('receiver type inference — Python', () => {
     });
     resolveReferences(h.q, h.root);
     expect(pcalls('shop/app.py', 'guard')).toEqual([h.sym('shop/errors.py', 'DomainError.code').id]);
+  });
+});
+
+describe('receiver type inference — injected dependency objects (CG-M1)', () => {
+  const PORTS =
+    'export interface SessionStore { collectAllStats(): number[]; }\nexport interface Lifecycle { projectMoved(a: string, b: string): void; }\n';
+  const callersOf = (file: string, qname: string): string[] =>
+    getCallers(h.q, h.sym(file, qname).id, { depth: 1 }).map((x) => x.node.qualifiedName).sort();
+
+  it('inline object-typed deps resolves this.deps.x.m()', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORTS,
+      'src/uc.ts':
+        "import type { SessionStore, Lifecycle } from './ports';\nexport class Agg {\n  constructor(private readonly deps: { sessions: SessionStore; routines?: Lifecycle }) {}\n  run() { return this.deps.sessions.collectAllStats(); }\n  move() { this.deps.routines?.projectMoved('a', 'b'); }\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(callersOf('src/ports.ts', 'SessionStore.collectAllStats')).toEqual(['Agg.run']);
+    expect(callersOf('src/ports.ts', 'Lifecycle.projectMoved')).toEqual(['Agg.move']);
+  });
+
+  it('resolves through a barrel type re-export and with doc comments between members', async () => {
+    await h.addFiles({
+      'src/ports/session.ts': PORTS,
+      'src/ports/index.ts': "export type { SessionStore, Lifecycle } from './session';\n",
+      'src/uc.ts':
+        "import type { SessionStore, Lifecycle } from './ports';\nexport class Agg {\n  constructor(private readonly deps: {\n    sessions: SessionStore;\n    /** doc */\n    routines?: Lifecycle;\n  }) {}\n  run() { return this.deps.sessions.collectAllStats(); }\n  move() { this.deps.routines?.projectMoved('a', 'b'); }\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(callersOf('src/ports/session.ts', 'SessionStore.collectAllStats')).toEqual(['Agg.run']);
+    expect(callersOf('src/ports/session.ts', 'Lifecycle.projectMoved')).toEqual(['Agg.move']);
+  });
+
+  it('nested inline object resolves two levels', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORTS,
+      'src/uc.ts':
+        "import type { SessionStore } from './ports';\nexport class Agg {\n  constructor(private deps: { a: { b: SessionStore } }) {}\n  run() { return this.deps.a.b.collectAllStats(); }\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(callersOf('src/ports.ts', 'SessionStore.collectAllStats')).toEqual(['Agg.run']);
+  });
+
+  it('named interface deps still resolves', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORTS,
+      'src/uc.ts':
+        "import type { SessionStore } from './ports';\ninterface Deps { sessions: SessionStore }\nexport class Agg {\n  constructor(private readonly deps: Deps) {}\n  run() { return this.deps.sessions.collectAllStats(); }\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(callersOf('src/ports.ts', 'SessionStore.collectAllStats')).toEqual(['Agg.run']);
+  });
+
+  it('type alias deps resolves', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORTS,
+      'src/uc.ts':
+        "import type { SessionStore } from './ports';\ntype Deps = { sessions: SessionStore };\nexport class Agg {\n  constructor(private readonly deps: Deps) {}\n  run() { return this.deps.sessions.collectAllStats(); }\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(callersOf('src/ports.ts', 'SessionStore.collectAllStats')).toEqual(['Agg.run']);
+  });
+
+  it('ambiguous member yields no edge', async () => {
+    await h.addFiles({
+      'src/ports.ts': 'export interface A { go(): void; }\nexport interface B { go(): void; }\n',
+      'src/uc.ts':
+        "import type { A, B } from './ports';\nexport class Agg {\n  constructor(private readonly deps: { x: A | B }) {}\n  run() { this.deps.x.go(); }\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(callersOf('src/ports.ts', 'A.go')).toEqual([]);
+    expect(callersOf('src/ports.ts', 'B.go')).toEqual([]);
+  });
+
+  it('non-property constructor parameter is not a field', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORTS,
+      'src/uc.ts':
+        "import type { SessionStore } from './ports';\nexport class Agg {\n  deps: any;\n  constructor(deps: { sessions: SessionStore }) { this.deps = deps; }\n  run() { return this.deps.sessions.collectAllStats(); }\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    expect(callersOf('src/ports.ts', 'SessionStore.collectAllStats')).toEqual([]);
+  });
+
+  it('call through the port reaches the interface member and its implementers via dispatch', async () => {
+    await h.addFiles({
+      'src/ports.ts': PORTS,
+      'src/impl.ts': "import type { SessionStore } from './ports';\nexport class FsStore implements SessionStore { collectAllStats() { return []; } }\n",
+      'src/uc.ts':
+        "import type { SessionStore } from './ports';\nexport class Agg {\n  constructor(private readonly deps: { sessions: SessionStore }) {}\n  run() { return this.deps.sessions.collectAllStats(); }\n}\n",
+    });
+    resolveReferences(h.q, h.root);
+    const hits = getCallers(h.q, h.sym('src/impl.ts', 'FsStore.collectAllStats').id, { depth: 1, includeInheritance: true });
+    expect(hits.map((x) => [x.node.qualifiedName, x.via])).toEqual([['Agg.run', 'dispatch']]);
   });
 });

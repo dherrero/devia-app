@@ -152,9 +152,8 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   },
   {
     name: 'graph_callers',
-    // TODO(CG-M1): drop the injected-deps caveat here and in graph_impact once CG-M1 closes.
     description:
-      'Who calls a symbol, grouped by depth, including calls through base methods it overrides (marked "via dispatch"). Calls through an injected dependency object (this.deps.x.y()) may be missing: confirm with a text search before concluding nothing calls it.',
+      'Who calls a symbol, grouped by depth, including calls through base methods it overrides (marked "via dispatch").',
     inputSchema: {
       type: 'object',
       properties: { symbol: sym('The called symbol.'), depth: depthProp(MAX_CALL_DEPTH, 1) },
@@ -174,7 +173,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_impact',
     description:
-      'Run BEFORE changing a symbol, especially a public signature: every symbol that depends on it, by depth, and the unique files you will have to edit. Calls through an injected dependency object (this.deps.x.y()) may be missing: confirm with a text search before concluding nothing calls it.',
+      'Run BEFORE changing a symbol, especially a public signature: every symbol that depends on it, by depth, and the unique files you will have to edit.',
     inputSchema: {
       type: 'object',
       properties: { symbol: sym('The symbol you plan to change.'), depth: depthProp(MAX_IMPACT_DEPTH, DEFAULT_IMPACT_DEPTH) },

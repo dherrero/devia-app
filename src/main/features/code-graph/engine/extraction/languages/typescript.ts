@@ -17,7 +17,7 @@ import {
   type SymbolInit,
 } from '../extractor';
 import { FACT_RETURNS, FACT_TYPE, FACT_TYPE_PARAMS, FIELD_FACT_PREFIX } from '../type-facts';
-import { FUNCTION_LIKE, LocalScopes, typeFact, typeParamsFact } from './typescript-types';
+import { FUNCTION_LIKE, LocalScopes, objectTypeFacts, typeFact, typeParamsFact } from './typescript-types';
 
 // Upstream codegraph: src/extraction/languages/typescript.ts and javascript.ts.
 //
@@ -167,6 +167,7 @@ function declare(node: Node, kind: NodeKind, ctx: Ctx): boolean {
   if (fnValue) ctx.owners.set(fnValue.id, symbol);
   for (const decorator of init.decorators ?? []) b.addRef(symbol.id, decorator, 'decorates', node);
   if (SCOPE_KINDS.has(kind)) b.enterScope(node, symbol);
+  if (kind === 'method' && classHasHeritage(node)) b.addRef(symbol.id, name, 'overrides', nameNode ?? node);
   if (kind === 'class') addHeritage(node, symbol, ctx);
   if (kind === 'interface') addInterfaceExtends(node, symbol, ctx);
   if (kind === 'enum' && body) addEnumMembers(body, symbol, ctx);
@@ -358,6 +359,9 @@ function declarationFacts(node: Node, kind: NodeKind, fnValue: Node | undefined,
   if (kind === 'function' || kind === 'method' || kind === 'component') {
     const returns = typeFact((fnValue ?? node).childForFieldName('return_type'), source);
     if (returns) facts[FACT_RETURNS] = returns;
+  } else if (kind === 'type_alias') {
+    // `type Deps = { sessions: SessionStore }`: members become field facts of the alias itself.
+    for (const m of objectTypeFacts(node.childForFieldName('value'), source)) facts[`${FIELD_FACT_PREFIX}${m.path}`] = m.fact;
   } else if (kind === 'property') {
     const type = typeFact(node.childForFieldName('type'), source) ?? ctx.locals.exprFact(node.childForFieldName('value'));
     if (type) facts[FACT_TYPE] = type;
@@ -375,7 +379,10 @@ function declareBindings(node: Node, ctx: Ctx): void {
     if (props.length === 0) return;
     const cls = node.parent?.parent ? ctx.owners.get(node.parent.parent.id) : undefined;
     if (!cls) return;
-    for (const p of props) if (p.fact) cls.metadata = { ...cls.metadata, [`${FIELD_FACT_PREFIX}${p.name}`]: p.fact };
+    for (const p of props) {
+      if (p.fact) cls.metadata = { ...cls.metadata, [`${FIELD_FACT_PREFIX}${p.name}`]: p.fact };
+      for (const m of p.members) cls.metadata = { ...cls.metadata, [`${FIELD_FACT_PREFIX}${p.name}.${m.path}`]: m.fact };
+    }
   } else if (node.type === 'catch_clause') {
     const param = node.childForFieldName('parameter');
     if (param) ctx.locals.declarePattern(param, typeFact(node.childForFieldName('type'), ctx.source), node);
@@ -473,6 +480,12 @@ function markExportedLocals(ctx: Ctx): void {
     node.isExported = true;
     if (isDefault) node.metadata = { ...node.metadata, exportDefault: true };
   }
+}
+
+/** A method of a class that extends/implements something: it may override or implement a member. */
+function classHasHeritage(method: Node): boolean {
+  const cls = method.parent?.parent;
+  return cls !== null && cls !== undefined && cls.namedChildren.some((c) => c?.type === 'class_heritage');
 }
 
 function addHeritage(node: Node, symbol: GraphNode, ctx: Ctx): void {
