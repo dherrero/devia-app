@@ -706,3 +706,47 @@ describe('callGraphTool sync ceiling', () => {
     expect(sync).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('graph_files sort=importers', () => {
+  let fx: Fixture;
+  let ctx: GraphToolContext;
+
+  beforeAll(async () => {
+    fx = await buildFixture({
+      'tsconfig.json': '{ "compilerOptions": { "strict": true } }\n',
+      'src/a.ts': 'export function a(): number {\n  return 1;\n}\n',
+      'src/b.ts': "import { a } from './a';\nexport function b(): number {\n  return a();\n}\n",
+      'src/c.ts': "import { a } from './a';\nimport { b } from './b';\nexport function c(): number {\n  return a() + b();\n}\n",
+      'src/a.test.ts': "import { a } from './a';\nexport function t(): number {\n  return a();\n}\n",
+      'src/lonely.ts': 'export const lonely = 1;\n',
+    });
+    ctx = ctxFor(fx, { sync: NO_SYNC });
+  }, 60_000);
+
+  afterAll(() => fx.dispose());
+
+  it('ranks production files by how many distinct production files import them', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_files', { sort: 'importers' }));
+    expect(t).toContain('by importers');
+    const lines = t.split('\n').filter((l) => l.startsWith('- '));
+    expect(lines[0]).toMatch(/^- src\/a\.ts — 2 importers/);
+    expect(lines[1]).toMatch(/^- src\/b\.ts — 1 importer\b/);
+    expect(t).not.toContain('a.test.ts');
+    expect(t).not.toContain('lonely.ts');
+  });
+
+  it('honours limit and path, and rejects an unknown sort', async () => {
+    const one = text(await callGraphTool(ctx, 'graph_files', { sort: 'importers', limit: 1 }));
+    expect(one.split('\n').filter((l) => l.startsWith('- '))).toHaveLength(1);
+    const none = text(await callGraphTool(ctx, 'graph_files', { sort: 'importers', path: 'nowhere' }));
+    expect(none).toContain('No indexed files');
+    const bad = await callGraphTool(ctx, 'graph_files', { sort: 'banana' });
+    expect(text(bad)).toContain('Usage');
+  });
+
+  it('keeps the default listing unchanged', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_files', {}));
+    expect(t).toContain('## Indexed files');
+    expect(t).toContain('### src/');
+  });
+});

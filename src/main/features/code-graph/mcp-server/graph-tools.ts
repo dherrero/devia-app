@@ -231,7 +231,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_files',
     description:
-      'Indexed source files with language and symbol counts, grouped by directory.',
+      'Indexed source files with language and symbol counts, grouped by directory. With sort "importers" it instead ranks production files by how many other production files import them (most-depended-on modules, hubs); combine with path to rank one area.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -240,6 +240,8 @@ export const GRAPH_TOOLS: McpToolDef[] = [
           type: 'string',
           description: 'Glob: * stays within a path segment, ** spans segments. Without a "/" it matches the file name.',
         },
+        sort: { type: 'string', enum: ['path', 'importers'], description: '"importers" ranks production files by distinct production importers (default "path").' },
+        limit: { type: 'number', description: 'With sort importers: how many files to show (default 20, max 200).' },
       },
     },
   },
@@ -260,7 +262,7 @@ const USAGE: Record<string, string> = {
   graph_affected: `Usage: graph_affected { "files": ["src/a.ts", "src/b.py"], "depth"?: 1-${MAX_IMPACT_DEPTH} } (paths relative to the project root; depth 1 = direct importers only)`,
   graph_text: 'Usage: graph_text { "pattern": "card:answered", "glob"?: "src/**", "regex"?: false, "ignoreCase"?: false, "context"?: 0-2, "includeTests"?: false, "limit"?: 1-200 }',
   graph_exports: 'Usage: graph_exports { "file": "src/api/index.ts", "includeInternal"?: true }',
-  graph_files: 'Usage: graph_files { "path"?: "src/dir", "pattern"?: "*.ts" | "src/**/*.test.ts" }',
+  graph_files: 'Usage: graph_files { "path"?: "src/dir", "pattern"?: "*.ts" | "src/**/*.test.ts", "sort"?: "path" | "importers", "limit"?: 1-200 (with sort importers, default 20) }',
   graph_status: 'Usage: graph_status {}',
 };
 
@@ -648,21 +650,33 @@ const exploreTool: Tool<string> = {
 interface FilesArgs {
   prefix: string;
   pattern?: string;
+  sort: 'path' | 'importers';
+  limit: number;
 }
+
+const DEFAULT_RANK_LIMIT = 20;
 
 const filesTool: Tool<FilesArgs> = {
   parse(args, ctx) {
     const p = optionalString(args['path']);
     const pattern = optionalString(args['pattern']);
-    if (!p.ok || !pattern.ok) return bad;
+    const sort = optionalString(args['sort']);
+    const limit = optionalNumber(args['limit']);
+    if (!p.ok || !pattern.ok || !sort.ok || !limit.ok) return bad;
+    if (sort.value !== undefined && sort.value !== 'path' && sort.value !== 'importers') return bad;
     const dir = p.value?.trim() ?? '';
     const pat = pattern.value?.trim();
     if (dir.length > ARG_LIMITS.pathChars) return tooLong('path', ARG_LIMITS.pathChars);
     if (pat !== undefined && pat.length > ARG_LIMITS.patternChars) return tooLong('pattern', ARG_LIMITS.patternChars);
     const prefix = dir === '' ? '' : projectRelative(ctx.project, dir);
-    return good(pat ? { prefix, pattern: pat } : { prefix });
+    const base = {
+      prefix,
+      sort: sort.value === 'importers' ? ('importers' as const) : ('path' as const),
+      limit: Math.min(MAX_FILES_LISTED, Math.max(1, Math.floor(limit.value ?? DEFAULT_RANK_LIMIT))),
+    };
+    return good(pat ? { ...base, pattern: pat } : base);
   },
-  run(q, { prefix, pattern }) {
+  run(q, { prefix, pattern, sort, limit }) {
     const matches = pattern === undefined ? undefined : compileGlob(pattern);
     const byName = pattern !== undefined && !pattern.includes('/');
     const rows = q.fileRecords().filter((r) => {
@@ -673,6 +687,18 @@ const filesTool: Tool<FilesArgs> = {
     const where = `${prefix !== '' ? ` under \`${prefix}\`` : ''}${pattern !== undefined ? ` matching \`${pattern}\`` : ''}`;
     if (rows.length === 0) {
       return { text: `No indexed files${where || ' in this project'}. Check the path with graph_files without arguments.` };
+    }
+    if (sort === 'importers') {
+      const counts = q.importerCounts();
+      const ranked = rows
+        .filter((r) => !r.isTest && (counts.get(r.path) ?? 0) > 0)
+        .sort((a, b) => (counts.get(b.path) ?? 0) - (counts.get(a.path) ?? 0) || (a.path < b.path ? -1 : 1));
+      const top = ranked.slice(0, limit);
+      const out = [`## Indexed files${where} by importers — top ${top.length} of ${plural(ranked.length, 'imported production file')}`];
+      for (const r of top) out.push(`- ${r.path} — ${plural(counts.get(r.path) ?? 0, 'importer')} (${r.language})`);
+      if (top.length === 0) out.push('No production file here is imported by another production file.');
+      out.push('Counts are distinct production files that import the file (tests excluded); a barrel and the files it re-exports can both count the same importer.');
+      return { text: out.join('\n') };
     }
     const shown = rows.slice(0, MAX_FILES_LISTED);
     const lines = [`## Indexed files${where} — ${plural(rows.length, 'file')}`];
