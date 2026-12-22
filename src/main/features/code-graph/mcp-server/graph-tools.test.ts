@@ -302,6 +302,20 @@ describe('callGraphTool on an indexed multi-language project', () => {
     expect(one).toContain('Tests to run (0): none');
   });
 
+  it('graph_affected counts files per hop', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/deep/x.ts'], depth: 2 }));
+    expect(t).toContain('By hop: 1: 1 file, 2: 1 file');
+  });
+
+  it('graph_affected warns when the depth cut hides more dependents, and only then', async () => {
+    const cut = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/deep/x.ts'], depth: 1 }));
+    expect(cut).toMatch(/Depth limit: 1 more file reached at hop 2; re-run with depth 2/);
+    const full = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/deep/x.ts'], depth: 2 }));
+    expect(full).not.toContain('Depth limit');
+    const none = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 4 }));
+    expect(none).not.toContain('Depth limit');
+  });
+
   it('graph_affected clamps depth 0 and above the maximum with a note', async () => {
     const lo = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 0 }));
     expect(lo).toContain('depth clamped to 1');

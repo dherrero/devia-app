@@ -187,7 +187,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_affected',
     description:
-      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run. Includes tests reached through imports (2 hops by default; set depth 1 for direct importers only). Each line shows its hop count.',
+      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run. Includes tests reached through imports (2 hops by default; set depth 1 for direct importers only). Each line shows its hop count, the output ends with a per-hop tally, and a "Depth limit" line says when a higher depth reaches more files.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -734,10 +734,28 @@ const affectedTool: Tool<AffectedArgs> = {
         `Not in the graph (${r.unknown.length}): ${r.unknown.join(', ')} — not indexed (unsupported language, ignored or not a source file), so their dependents are unknown.`,
       );
     }
+    const perHop = new Map<number, number>();
+    for (const f of [...r.files, ...r.tests]) {
+      const h = r.hops[f] ?? 0;
+      if (h > 0) perHop.set(h, (perHop.get(h) ?? 0) + 1);
+    }
+    if (perHop.size > 0) {
+      lines.push(`By hop: ${[...perHop].sort((a, b) => a[0] - b[0]).map(([h, n]) => `${h}: ${plural(n, 'file')}`).join(', ')}`);
+    }
     if (r.truncated) {
       lines.push(
         'Incomplete: the file list was capped, or the dependents of some changed files were not fully explored; more files may be affected.',
       );
+    }
+    if (depth.depth < MAX_IMPACT_DEPTH && perHop.has(depth.depth)) {
+      const known = new Set([...r.files, ...r.tests]);
+      const deeper = getAffected(q, files, { depth: depth.depth + 1 });
+      const more = [...deeper.files, ...deeper.tests].filter((f) => !known.has(f)).length;
+      if (more > 0) {
+        lines.push(
+          `Depth limit: ${plural(more, 'more file')} reached at hop ${depth.depth + 1}; re-run with depth ${depth.depth + 1} (max ${MAX_IMPACT_DEPTH}) for the full closure.`,
+        );
+      }
     }
     return { text: lines.join('\n') };
   },
