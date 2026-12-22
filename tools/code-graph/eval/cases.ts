@@ -120,7 +120,7 @@ export const EVAL_CASES: EvalCase[] = [
   // C8 — hard cases
   sym('C8-1', 'C8', 'text', { query: 'card:answered' }, ['src/shared/contracts/ipc-channels.ts', 'src/shared/contracts/events.ts', 'src/main/shell/preload.ts', 'src/main/shell/composition-root.ts', F + 'claude-runner/ipc/claude.ipc.ts']),
   sym('C8-2', 'C8', 'impact', { symbol: 'GRAPH_RENDERER_FACTORY', depth: 1 }, under('src/renderer/app/features/code-graph/', 'services/graph-renderer.ts', 'components/graph-canvas/graph-canvas.component.ts', 'components/graph-canvas/graph-canvas.spec.ts', 'code-graph-page.component.spec.ts', 'services/graph-renderer.spec.ts')),
-  sym('C8-3', 'C8', 'text', { query: '<ds-cg-action-error' }, under('src/renderer/app/features/code-graph/components/', 'index-progress/index-progress.component.html', 'empty-state/empty-state.component.html', 'graph-toolbar/graph-toolbar.component.html'), { knownFailing: 'CG-M4a', skip: true }),
+  sym('C8-3', 'C8', 'impact', { symbol: 'CodeGraphActionErrorComponent', depth: 1, pathMatches: '\\.html$' }, under('src/renderer/app/features/code-graph/components/', 'index-progress/index-progress.component.html', 'empty-state/empty-state.component.html', 'graph-toolbar/graph-toolbar.component.html')),
   sym('C8-4', 'C8', 'impact', { symbol: 'ReviewReceiptSink' }, ['src/main/shared/ports/review-receipt.port.ts', 'src/main/shared/ports/index.ts', F + 'cross-agent/index.ts', F + 'cross-agent/application/review-dual.use-case.ts', F + 'sdd/index.ts']),
 
   // B — real tasks (reference plans in T-904)

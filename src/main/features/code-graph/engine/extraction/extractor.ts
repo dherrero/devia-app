@@ -21,6 +21,8 @@ export interface LanguageExtractor {
   language: CodeGraphLanguage;
   extensions: string[];
   extract(relPath: string, source: string, tree: Tree): FileExtraction;
+  /** Languages without a grammar (Angular templates): read the text directly, no parser is created. */
+  extractText?(relPath: string, source: string): FileExtraction;
 }
 
 export function nodeText(source: string, node: Node): string {
@@ -113,7 +115,7 @@ export class ExtractionBuilder {
   constructor(
     readonly relPath: string,
     readonly language: CodeGraphLanguage,
-    root: Node,
+    root: { endPosition: { row: number } },
   ) {
     this.file = {
       id: makeNodeId(relPath, 'file', relPath, 1),
@@ -170,12 +172,18 @@ export class ExtractionBuilder {
     return node;
   }
 
-  addRef(fromNodeId: string, referenceName: string, kind: EdgeKind, at: Node, metadata?: RefMetadata): void {
+  addRef(
+    fromNodeId: string,
+    referenceName: string,
+    kind: EdgeKind,
+    at: { startPosition: { row: number; column: number } },
+    metadata?: RefMetadata,
+  ): void {
     const ref: UnresolvedRef = {
       fromNodeId,
       referenceName,
       referenceKind: kind,
-      line: lineOf(at),
+      line: at.startPosition.row + 1,
       col: at.startPosition.column,
       filePath: this.relPath,
       language: this.language,

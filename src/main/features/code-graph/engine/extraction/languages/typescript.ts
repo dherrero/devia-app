@@ -161,7 +161,7 @@ function declare(node: Node, kind: NodeKind, ctx: Ctx): boolean {
   addDocAndDecorators(init, node, wrapper, ctx);
   const facts = declarationFacts(node, kind, fnValue, ctx);
   if (exportDefault) facts['exportDefault'] = true;
-  if (Object.keys(facts).length > 0) init.metadata = facts;
+  if (Object.keys(facts).length > 0) init.metadata = { ...init.metadata, ...facts };
 
   const symbol = b.addSymbol(init, parent);
   ctx.owners.set(node.id, symbol);
@@ -170,6 +170,8 @@ function declare(node: Node, kind: NodeKind, ctx: Ctx): boolean {
   if (SCOPE_KINDS.has(kind)) b.enterScope(node, symbol);
   if (kind === 'method' && classHasHeritage(node)) b.addRef(symbol.id, name, 'overrides', nameNode ?? node);
   if (kind === 'class') addHeritage(node, symbol, ctx);
+  const templateUrl = init.metadata?.['templateUrl'];
+  if (kind === 'class' && typeof templateUrl === 'string') b.addRef(symbol.id, templateUrl, 'references', node, { templateUrl: 'true' });
   if (kind === 'interface') addInterfaceExtends(node, symbol, ctx);
   if (kind === 'enum' && body) addEnumMembers(body, symbol, ctx);
   return true;
@@ -624,8 +626,30 @@ function addDocAndDecorators(init: SymbolInit, node: Node, wrapper: Node, ctx: C
     return name ? [name] : [];
   });
   if (names.length > 0) init.decorators = names;
+  const component = decorators.map((d) => componentMeta(d, ctx.source)).find((m) => m !== undefined);
+  if (component) init.metadata = { ...init.metadata, ...component };
   const doc = jsDocOf(decorators[0] && decorators[0].startIndex < wrapper.startIndex ? decorators[0] : wrapper, ctx.source);
   if (doc) init.docstring = doc;
+}
+
+/** `@Component({ selector, templateUrl })` string literals; anything computed is ignored (CG-M4a). */
+function componentMeta(decorator: Node, source: string): RefMetadata | undefined {
+  const call = decorator.namedChild(0);
+  if (call?.type !== 'call_expression') return undefined;
+  const fn = call.childForFieldName('function');
+  if (!fn || (nodeText(source, fn) !== 'Component' && nodeText(source, fn) !== 'Directive')) return undefined;
+  const arg = call.childForFieldName('arguments')?.namedChildren.find((c) => c?.type === 'object');
+  if (!arg) return undefined;
+  const meta: RefMetadata = {};
+  for (const pair of arg.namedChildren) {
+    if (pair?.type !== 'pair') continue;
+    const key = pair.childForFieldName('key');
+    const value = pair.childForFieldName('value');
+    if (!key || !value || (value.type !== 'string' && value.type !== 'template_string')) continue;
+    const name = nodeText(source, key).replace(/['"]/g, '');
+    if (name === 'selector' || name === 'templateUrl') meta[name] = unquote(nodeText(source, value));
+  }
+  return Object.keys(meta).length > 0 ? meta : undefined;
 }
 
 /** The node whose siblings hold the doc comment and whose parent carries `export`. */

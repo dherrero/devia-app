@@ -322,6 +322,16 @@ describe('typescriptExtractor', () => {
     expect(nodeOf(ex, 'property', 'f.nested.c').metadata).toMatchObject({ literalOf: 'Store', literalPath: 'nested.c' });
   });
 
+  it('captures selector and templateUrl from @Component, ignoring non-literal values', async () => {
+    const ex = await extractSource(
+      'src/a.component.ts',
+      "const SEL = 'x-y';\n@Component({ selector: 'ds-a', templateUrl: './a.component.html' })\nexport class A {}\n@Component({ selector: SEL, template: '' })\nexport class B {}\n",
+    );
+    expect(nodeOf(ex, 'class', 'A').metadata).toMatchObject({ selector: 'ds-a', templateUrl: './a.component.html' });
+    expect(nodeOf(ex, 'class', 'B').metadata?.['selector']).toBeUndefined();
+    expect(refNamed(ex, 'references', './a.component.html').metadata).toEqual({ templateUrl: 'true' });
+  });
+
   it('never throws on garbage input', async () => {
     const ex = await extractSource('src/junk.ts', '}{ class ( => @@ import from ;;; <<>>');
     expect(ex.errors.length).toBeGreaterThan(0);

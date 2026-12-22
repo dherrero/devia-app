@@ -63,6 +63,18 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   else map.set(key, [value]);
 }
 
+/** `ds-a`, `[appX]`, `button[dsBtn], ds-b` → `ds-a`, `appX`, `dsBtn`, `ds-b`; complex selectors are skipped. */
+export function selectorKeys(selector: string): string[] {
+  const keys: string[] = [];
+  for (const part of selector.split(',')) {
+    const p = part.trim();
+    const attr = /^[a-z][\w-]*\[([\w-]+)\]$|^\[([\w-]+)\]$/i.exec(p);
+    if (attr) keys.push((attr[1] ?? attr[2]) as string);
+    else if (/^[a-z][\w-]*$/i.test(p)) keys.push(p);
+  }
+  return keys;
+}
+
 export class SymbolIndex {
   readonly byId = new Map<string, NodeSummary>();
   readonly fileNodes = new Map<string, NodeSummary>();
@@ -75,6 +87,8 @@ export class SymbolIndex {
   private readonly importsOf = new Map<string, Set<string>>();
   private readonly exportsOf = new Map<string, Set<string>>();
   private readonly byDir = new Map<string, string[]>();
+  /** Angular component selectors (`@Component({ selector })`) → the classes that declare them. */
+  private readonly bySelectorKey = new Map<string, NodeSummary[]>();
   /**
    * Told the file of every class an inherited-member lookup walks through (the owner and each
    * supertype): their `extends`/`implements` decide the answer, so a sync must re-resolve the
@@ -88,6 +102,8 @@ export class SymbolIndex {
     files: Iterable<string>,
   ) {
     for (const n of nodes) {
+      const selector = n.kind === 'class' ? n.metadata?.['selector'] : undefined;
+      if (typeof selector === 'string') for (const key of selectorKeys(selector)) push(this.bySelectorKey, key, n);
       this.byId.set(n.id, n);
       if (n.kind === 'file') this.fileNodes.set(n.filePath, n);
       push(this.byFile, n.filePath, n);
@@ -238,6 +254,11 @@ export class SymbolIndex {
   }
 
   /** `seg` as a member of `owner`, including Dart named constructors, Go methods declared in sibling files and inherited members. */
+  /** Components whose selector is this element or attribute name (`ds-a`, `appTooltip`). */
+  bySelector(key: string): NodeSummary[] {
+    return this.bySelectorKey.get(key) ?? [];
+  }
+
   memberOf(owner: NodeSummary, seg: string): NodeSummary[] {
     const direct = this.directMembers(owner, seg);
     if (direct.length > 0) return direct;

@@ -47,10 +47,7 @@ export function createHarness(): Harness {
       const lang = languageForPath(rel);
       if (!lang) continue;
       const extractor = required(extractorFor(lang), `extractor for ${lang}`);
-      const parser = await createParser(lang, grammarVariantForPath(rel));
-      const tree = required(parser.parse(source), 'tree');
-      try {
-        const ex = extractor.extract(rel, source, tree);
+      const store = (ex: ReturnType<typeof extractor.extract>): void => {
         q.transaction(() => {
           q.upsertFile({
             path: rel,
@@ -67,6 +64,15 @@ export function createHarness(): Harness {
           q.insertEdges(ex.edges);
           q.insertUnresolved(ex.unresolved);
         });
+      };
+      if (extractor.extractText) {
+        store(extractor.extractText(rel, source));
+        continue;
+      }
+      const parser = await createParser(lang, grammarVariantForPath(rel));
+      const tree = required(parser.parse(source), 'tree');
+      try {
+        store(extractor.extract(rel, source, tree));
       } finally {
         tree.delete();
         parser.delete();

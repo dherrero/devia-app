@@ -15,7 +15,7 @@ import { CONFIG_HASHES_KEY, isResolutionConfig, resolutionConfigHashes } from '.
  * Java/Go/Dart/Python ones and type parameter bounds, v4 Python private upper-case constants,
  * v5 supertype-chain resolution deps and the S-44 review shadowing fixes.
  */
-export const EXTRACTION_VERSION = 8;
+export const EXTRACTION_VERSION = 9;
 export const GRAPH_DB_FILE = 'graph.db';
 export const BUILDING_DB_FILE = 'graph.db.building';
 

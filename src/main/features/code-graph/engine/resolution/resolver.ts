@@ -616,6 +616,8 @@ class ResolutionRun {
     ref: UnresolvedRef,
     from: NodeSummary,
   ): GraphEdge | undefined {
+    if (ref.metadata?.['selector'] === 'true') return this.resolveSelector(ref, from);
+    if (ref.metadata?.['templateUrl'] === 'true') return this.resolveTemplateUrl(ref, from);
     if (ref.referenceKind === 'overrides')
       return typeof ref.metadata?.['literalOf'] === 'string'
         ? this.resolveLiteralMember(ref, from)
@@ -636,6 +638,24 @@ class ResolutionRun {
     edge.line = ref.line;
     edge.provenance = resolution.heuristic ? 'heuristic' : 'static';
     return edge;
+  }
+
+  /** A tag/attribute in an Angular template → the one component that declares that selector. */
+  private resolveSelector(ref: UnresolvedRef, from: NodeSummary): GraphEdge | undefined {
+    const hits = this.index.bySelector(ref.referenceName);
+    const [target] = hits;
+    if (hits.length !== 1 || !target || target.filePath === from.filePath) return undefined;
+    this.reads?.files.add(target.filePath);
+    return { source: from.id, target: target.id, kind: 'references', line: ref.line, provenance: 'static' };
+  }
+
+  /** `templateUrl: './x.component.html'` → the indexed template file, relative to the class's file. */
+  private resolveTemplateUrl(ref: UnresolvedRef, from: NodeSummary): GraphEdge | undefined {
+    const dir = from.filePath.includes('/') ? from.filePath.slice(0, from.filePath.lastIndexOf('/')) : '';
+    const target = this.index.fileNodes.get(path.posix.normalize(dir === '' ? ref.referenceName : `${dir}/${ref.referenceName}`));
+    if (!target) return undefined;
+    this.reads?.files.add(target.filePath);
+    return { source: from.id, target: target.id, kind: 'references', line: ref.line, provenance: 'static' };
   }
 
   /** A typed object-literal key → the member of its declared type with the same path (CG-M2). */
