@@ -10,7 +10,7 @@ import { exploreSymbols } from '../engine/graph/explore';
 import { getExploreOutputBudget } from '../engine/graph/explore-budget';
 import { getNodeDetail } from '../engine/graph/node-detail';
 import { PathRefusedError } from '../engine/graph/source-reader';
-import { lookupSymbol } from '../engine/graph/symbol-lookup';
+import { lookupSymbol, reexportTarget } from '../engine/graph/symbol-lookup';
 import { getCallees, getCallers, getImpact, type TraversalHit } from '../engine/graph/traversal';
 import type { SyncOptions, SyncResult } from '../engine/indexer/sync';
 import { splitIdentifier } from '../engine/search/query-parser';
@@ -427,14 +427,34 @@ function notFoundText(q: GraphQueries, symbol: string): string {
   return `${head}\n${similarLine(q, symbol)}`;
 }
 
+function matchLine(q: GraphQueries, n: GraphNode): string {
+  const target = reexportTarget(q, n);
+  return `${n.qualifiedName} (${n.kind}) — ${location(n)}${target ? ` [re-export of ${target.filePath}#${target.name}]` : ''}`;
+}
+
+/** A re-export match explains that its dependents import it through this file. */
+function annotate(q: GraphQueries, n: GraphNode, text: string): string {
+  const target = reexportTarget(q, n);
+  if (!target) return text;
+  const [head, ...rest] = text.split('\n');
+  const note = `This is a re-export of ${target.filePath}#${target.name}. Dependents below import it through this file; for the declaration's own dependents run the same tool on ${target.filePath}#${target.name}.`;
+  return [head, note, ...rest].join('\n');
+}
+
 /** Runs `section` for the first matches and lists the rest by location. */
 function perMatch(q: GraphQueries, symbol: string, section: (n: GraphNode) => string): string {
   const byId = q.nodeById(symbol);
   const nodes = byId ? [byId] : lookupSymbol(q, symbol);
   if (nodes.length === 0) return notFoundText(q, symbol);
   const parts: string[] = [];
-  if (nodes.length > 1) parts.push(`\`${symbol}\` — ${nodes.length} matches`);
-  parts.push(...nodes.slice(0, MAX_EXPANDED).map(section));
+  if (nodes.length > 1) {
+    const shown = nodes.slice(0, MAX_EXPANDED);
+    const base = symbol.slice(symbol.lastIndexOf('#') + 1);
+    parts.push(
+      [`\`${symbol}\` — ${nodes.length} matches: use \`path#${base}\` to pick one`, ...shown.map((n) => `- ${matchLine(q, n)}`)].join('\n'),
+    );
+  }
+  parts.push(...nodes.slice(0, MAX_EXPANDED).map((n) => annotate(q, n, section(n))));
   const rest = nodes.slice(MAX_EXPANDED);
   if (rest.length > 0) {
     parts.push(

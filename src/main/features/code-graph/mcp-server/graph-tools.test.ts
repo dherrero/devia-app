@@ -35,6 +35,9 @@ const FILES: Record<string, string> = {
   'src/calc.ts':
     "import { add } from './math';\n\nexport class Calculator {\n  sum(xs: number[]): number {\n    return sumAll(xs);\n  }\n}\n\nexport function sumAll(xs: number[]): number {\n  return xs.reduce((acc, x) => add(acc, x), 0);\n}\n\nexport function total(xs: number[]): number {\n  return sumAll(xs);\n}\n",
   'src/calc.test.ts': "import { total } from './calc';\n\nexport function checkTotal(): boolean {\n  return total([1, 2]) === 3;\n}\n",
+  'src/hint/a.ts': 'export interface Cfg {\n  a: number;\n}\n',
+  'src/hint/types.ts': "export type { Cfg } from './a';\n",
+  'src/hint/u.ts': "import type { Cfg } from './types';\nexport const u: Cfg = { a: 1 };\n",
   'src/ui/a.ts': "export function render(): string {\n  return 'a';\n}\n",
   'src/ui/b.ts': "export function render(): string {\n  return 'b';\n}\n",
   'src/chain.ts': chain(0, 5),
@@ -213,6 +216,20 @@ describe('callGraphTool on an indexed multi-language project', () => {
     expect(t).toMatch(/### Depth 1\n- sumAll \(src\/calc\.ts:9\)/);
     const two = text(await callGraphTool(ctx, 'graph_callees', { symbol: 'total', depth: 2 }));
     expect(two).toMatch(/### Depth 2\n- add \(src\/math\.ts:1\)/);
+  });
+
+  it('graph_impact on two same-name symbols prints one header with path#name for each', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'render' }));
+    expect(t).toContain('`render` — 2 matches: use `path#render` to pick one');
+    expect(t).toMatch(/- render \(function\) — src\/ui\/a\.ts:1/);
+    expect(t).toMatch(/- render \(function\) — src\/ui\/b\.ts:1/);
+  });
+
+  it('a re-export match is annotated with its target', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'Cfg' }));
+    expect(t).toContain('[re-export of src/hint/a.ts#Cfg]');
+    expect(t).toContain('This is a re-export of src/hint/a.ts#Cfg.');
+    expect(t).toContain('src/hint/u.ts');
   });
 
   it('graph_callers shows the first 8 overloads fully and the rest as file:line', async () => {
