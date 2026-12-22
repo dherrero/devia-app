@@ -243,6 +243,17 @@ export function getImpact(
   const cache = new NodeCache(db);
   const visited = new Set<string>([root.id]);
   let frontier = [root.id];
+  const barrels = new Map<string, boolean>();
+  /** A file with named re-exports (`export { X } from`): a pass-through, not a user of X. */
+  const isBarrel = (id: string): boolean => {
+    let v = barrels.get(id);
+    if (v === undefined) {
+      const n = cache.get(id);
+      v = n?.kind === 'file' && db.nodesInFile(n.filePath).some((m) => m.kind === 'export' && typeof m.metadata?.['source'] === 'string');
+      barrels.set(id, v);
+    }
+    return v;
+  };
   if (root.kind === 'file') {
     for (const n of db.nodesInFile(root.filePath)) {
       if (visited.has(n.id)) continue;
@@ -256,21 +267,36 @@ export function getImpact(
   let truncated = false;
 
   for (let depth = 1; depth <= maxDepth && frontier.length > 0; depth++) {
-    const candidates = db
-      .edgesToMany(frontier, IMPACT_KINDS)
-      .map((e) => e.source);
-    // An import edge targets the file node, so an exported symbol is reached
-    // through the imports of its own file.
+    // A barrel reached as a dependent does not drag in all its importers: each one depends on the
+    // symbols it names, which have their own edges (CG-M5). Any other file keeps expanding.
+    const reachedFiles: string[] = [];
+    const others: string[] = [];
+    for (const id of frontier) (id !== root.id && isBarrel(id) ? reachedFiles : others).push(id);
+    const candidates = [
+      ...db.edgesToMany(others, IMPACT_KINDS),
+      ...(reachedFiles.length > 0 ? db.edgesToMany(reachedFiles, IMPACT_KINDS.filter((k) => k !== 'imports')) : []),
+    ].map((e) => e.source);
+    // A named import links the importing file to the symbol it declares (CG-M5), so those files
+    // are already `candidates`. File-level imports only matter for importers that reach the
+    // exported symbol WITHOUT naming it: `import * as ns`, side effects, languages without
+    // named bindings. An importer that names other symbols of the same file is not affected.
     const fileIds = new Set<string>();
     for (const id of frontier) {
       const n = cache.get(id);
-      if (!n || n.kind === 'file' || !n.isExported) continue;
+      if (!n || n.kind === 'file' || n.kind === 'export' || !n.isExported) continue;
       const fid = cache.fileNodeId(n.filePath);
       if (fid !== undefined) fileIds.add(fid);
     }
-    if (fileIds.size > 0)
-      for (const e of db.edgesToMany([...fileIds], ['imports']))
-        candidates.push(e.source);
+    if (fileIds.size > 0) {
+      const importers = db.edgesToMany([...fileIds], ['imports']);
+      const namedPairs = new Set<string>();
+      for (const e of db.edgesFromMany(importers.map((i) => i.source), ['references'])) {
+        const target = cache.get(e.target);
+        const owner = target ? cache.fileNodeId(target.filePath) : undefined;
+        if (owner !== undefined && fileIds.has(owner)) namedPairs.add(`${e.source}\0${owner}`);
+      }
+      for (const e of importers) if (!namedPairs.has(`${e.source}\0${e.target}`)) candidates.push(e.source);
+    }
 
     const level: GraphNode[] = [];
     for (const id of candidates) {

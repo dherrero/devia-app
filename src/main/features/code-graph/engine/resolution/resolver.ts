@@ -334,8 +334,30 @@ class ResolutionRun {
     id: number,
     writes: BatchWrites,
   ): void {
-    const outcome = this.importOutcome(ref);
+    this.reads = { files: new Set(), names: new Set() };
+    let outcome: ImportOutcome;
+    let reexported: ExportTarget | undefined;
+    try {
+      outcome = this.importOutcome(ref);
+      const meta = ref.metadata ?? {};
+      const source = outcome.targets[0];
+      if (meta['reexport'] === true && meta['star'] !== true && typeof meta['imported'] === 'string' && source !== undefined)
+        reexported = this.findExport(source, meta['imported'], 0, new Set());
+    } finally {
+      this.recordReads(ref.filePath, this.reads, writes);
+      this.reads = undefined;
+    }
     const sourceFile = this.index.fileNodes.get(ref.filePath);
+    // CG-M5: a named import also links the importing file to the symbol it really declares
+    // (through every re-export), so impact can tell importers of one symbol from importers of the file.
+    if (sourceFile) {
+      if (reexported?.kind === 'symbol' && reexported.node.filePath !== ref.filePath)
+        writes.edges.push({ source: sourceFile.id, target: reexported.node.id, kind: 'references', provenance: 'static' });
+      for (const [, binding] of outcome.binds) {
+        if (binding.kind !== 'symbol' || binding.node.filePath === ref.filePath) continue;
+        writes.edges.push({ source: sourceFile.id, target: binding.node.id, kind: 'references', provenance: 'static' });
+      }
+    }
     for (const t of outcome.targets) {
       const targetFile = this.index.fileNodes.get(t);
       if (t === ref.filePath || !targetFile || !sourceFile) continue;
@@ -509,6 +531,7 @@ class ResolutionRun {
     const key = `${file}\0${name}`;
     if (depth > MAX_EXPORT_DEPTH || seen.has(key)) return undefined;
     seen.add(key);
+    this.reads?.files.add(file);
     const nodes = this.index.nodesInFile(file);
     const topLevel = (n: NodeSummary): boolean =>
       !NON_TARGETS.has(n.kind) && !isConstructor(n) && this.index.isTopLevel(n);

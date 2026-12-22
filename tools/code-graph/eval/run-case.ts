@@ -15,7 +15,8 @@ export function runCase(q: GraphQueries, c: EvalCase): string[] {
   const str = (k: string): string => String(a[k] ?? '');
   const excludeTests = a['excludeTests'] === true;
   const keepFile = (f: string): boolean => !(excludeTests && isTestPath(f)) && !(a['testsOnly'] === true && !isTestPath(f));
-  const root = (): { id: string; filePath: string } | undefined => lookupSymbol(q, str('symbol'))[0];
+  // A re-export (`export` node) is not the declaration: impact/callers start from the real symbol.
+  const root = (): { id: string; filePath: string } | undefined => lookupSymbol(q, str('symbol')).find((n) => n.kind !== 'export' && n.kind !== 'import');
 
   switch (c.tool) {
     case 'search': {

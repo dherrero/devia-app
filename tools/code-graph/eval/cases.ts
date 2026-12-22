@@ -121,7 +121,7 @@ export const EVAL_CASES: EvalCase[] = [
   sym('C8-1', 'C8', 'text', { query: 'card:answered' }, ['src/shared/contracts/ipc-channels.ts', 'src/shared/contracts/events.ts', 'src/main/shell/preload.ts', 'src/main/shell/composition-root.ts', F + 'claude-runner/ipc/claude.ipc.ts'], { knownFailing: 'CG-M3a', skip: true }),
   sym('C8-2', 'C8', 'impact', { symbol: 'GRAPH_RENDERER_FACTORY', depth: 1 }, under('src/renderer/app/features/code-graph/', 'services/graph-renderer.ts', 'components/graph-canvas/graph-canvas.component.ts', 'components/graph-canvas/graph-canvas.spec.ts', 'code-graph-page.component.spec.ts', 'services/graph-renderer.spec.ts')),
   sym('C8-3', 'C8', 'text', { query: '<ds-cg-action-error' }, under('src/renderer/app/features/code-graph/components/', 'index-progress/index-progress.component.html', 'empty-state/empty-state.component.html', 'graph-toolbar/graph-toolbar.component.html'), { knownFailing: 'CG-M4a', skip: true }),
-  sym('C8-4', 'C8', 'impact', { symbol: 'ReviewReceiptSink' }, ['src/main/shared/ports/review-receipt.port.ts', 'src/main/shared/ports/index.ts', F + 'cross-agent/index.ts', F + 'cross-agent/application/review-dual.use-case.ts', F + 'sdd/index.ts'], { knownFailing: 'CG-M5' }),
+  sym('C8-4', 'C8', 'impact', { symbol: 'ReviewReceiptSink' }, ['src/main/shared/ports/review-receipt.port.ts', 'src/main/shared/ports/index.ts', F + 'cross-agent/index.ts', F + 'cross-agent/application/review-dual.use-case.ts', F + 'sdd/index.ts']),
 
   // B — real tasks (reference plans in T-904)
   // B1: the last miss is an untyped `as never` stub (no declared type, so no node by design).
@@ -130,7 +130,7 @@ export const EVAL_CASES: EvalCase[] = [
     F + 'claude-runner/application/error-context.ts', F + 'claude-runner/application/run-instruction.use-case.ts', F + 'cli-adapters/domain/runtime-agent-def.ts', F + 'workspace/application/set-config.use-case.ts',
     F + 'workspace/infrastructure/fs-config-repository.ts', F + 'workspace/ipc/workspace.ipc.ts', 'src/main/shared/config-change-bus.ts', 'src/main/shared/ports/config-repository.port.ts',
     'src/renderer/app/core/services/app-state.service.ts', 'src/renderer/types/devia.d.ts', 'src/shared/contracts/devia-bridge.ts', 'src/shared/domain/config.ts', 'src/shared/domain/remote-control.ts',
-  ], { knownFailing: 'CG-M5' }),
+  ], { knownFailing: 'CG-M8' }),
   sym('B3', 'B', 'text', { query: 'routines:run-now' }, [
     'src/shared/contracts/ipc-channels.ts', 'src/shared/contracts/devia-bridge.ts', 'src/main/shell/preload.ts', F + 'routines/ipc/routines.ipc.ts', F + 'routines/application/routine-scheduler.ts',
     'src/renderer/app/core/services/electron-api.service.ts', 'src/renderer/app/features/routines/routines-page.component.ts', 'src/renderer/app/features/routines/routines-page.component.html',
