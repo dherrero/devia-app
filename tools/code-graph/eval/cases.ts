@@ -72,25 +72,25 @@ export const EVAL_CASES: EvalCase[] = [
       'routines/application/routine-runner.test.ts', 'routines/application/routines.integration.test.ts', 'telegram-controller/application/command-router.test.ts', 'telegram-controller/application/telegram-controller.test.ts'),
   ]),
 
-  // C5 — cross-layer string flows (need graph_text, CG-M3a)
-  sym('C5-1', 'C5', 'text', { query: 'session-import:scan' }, [
+  // C5 — cross-layer string flows (graph_text, CG-M3a)
+  sym('C5-1', 'C5', 'text', { query: 'session-import:scan|sessionImportScan|scanSessionImport', regex: true }, [
     'src/shared/contracts/ipc-channels.ts', 'src/shared/contracts/devia-bridge.ts', 'src/main/shell/preload.ts', F + 'session-import/ipc/session-import.ipc.ts',
     'src/renderer/app/core/services/electron-api.service.ts', 'src/renderer/app/app.component.ts', 'src/renderer/app/features/session-import/session-import-modal.component.ts',
-  ], { knownFailing: 'CG-M3a', skip: true }),
-  sym('C5-2', 'C5', 'text', { query: 'bases:read-json' }, [
+  ]),
+  sym('C5-2', 'C5', 'text', { query: 'bases:read-json|basesReadJson|readBasesJson|ReadBasesJsonUseCase', regex: true }, [
     'src/shared/contracts/ipc-channels.ts', 'src/shared/contracts/devia-bridge.ts', 'src/main/shell/preload.ts', F + 'workspace/ipc/workspace.ipc.ts', F + 'workspace/index.ts',
     F + 'workspace/application/read-bases-json.use-case.ts', 'src/renderer/app/core/services/electron-api.service.ts', 'src/renderer/app/features/settings/bases-editor-modal/bases-editor-modal.component.ts',
-  ], { knownFailing: 'CG-M3a', skip: true }),
-  sym('C5-3', 'C5', 'text', { query: 'autoresume:cancelled' }, [
+  ]),
+  sym('C5-3', 'C5', 'text', { query: 'autoresume:cancelled|AutoResumeCancelledEvent|onAutoResumeCancelled', regex: true }, [
     F + 'claude-runner/ipc/claude.ipc.ts', 'src/shared/contracts/events.ts', 'src/shared/contracts/devia-bridge.ts', 'src/main/shell/preload.ts', 'src/renderer/types/devia.d.ts',
     'src/renderer/app/core/services/electron-api.service.ts', 'src/renderer/app/core/services/app-state.service.ts',
-  ], { knownFailing: 'CG-M3a', skip: true }),
-  sym('C5-4', 'C5', 'text', { query: 'BasesStore' }, under(F, 'workspace/domain/ports.ts', 'workspace/infrastructure/fs-bases-store.ts', 'workspace/application/list-bases.use-case.ts', 'workspace/application/new-from-base.use-case.ts', 'workspace/application/read-bases-json.use-case.ts', 'workspace/application/write-bases-json.use-case.ts', 'workspace/index.ts'), { knownFailing: 'CG-M3a', skip: true }),
-  sym('C5-5', 'C5', 'text', { query: 'routines:run-started' }, [
+  ]),
+  sym('C5-4', 'C5', 'text', { query: 'BasesStore' }, under(F, 'workspace/domain/ports.ts', 'workspace/infrastructure/fs-bases-store.ts', 'workspace/application/list-bases.use-case.ts', 'workspace/application/new-from-base.use-case.ts', 'workspace/application/read-bases-json.use-case.ts', 'workspace/application/write-bases-json.use-case.ts', 'workspace/index.ts')),
+  sym('C5-5', 'C5', 'text', { query: 'routines:run-started|routinesRunStarted|onRunStarted|onRoutineRunStarted|RoutineRunStartedEvent|RoutineRunStartedPayload', regex: true }, [
     F + 'routines/application/routine-runner.ts', F + 'routines/index.ts', F + 'routines/ipc/routines.ipc.ts', 'src/main/shell/preload.ts', 'src/shared/domain/routine.ts',
     'src/shared/contracts/events.ts', 'src/shared/contracts/devia-bridge.ts', 'src/shared/contracts/ipc-channels.ts', 'src/renderer/app/core/services/electron-api.service.ts',
     'src/renderer/app/features/routines/services/routine-runs.service.ts',
-  ], { knownFailing: 'CG-M3a', skip: true }),
+  ]),
 
   // C6 — structure
   sym('C6-1', 'C6', 'files', { path: F + 'snapshot', excludeTests: true }, under(F + 'snapshot/', 'index.ts', 'ipc/snapshot.ipc.ts', 'application/snapshot-create.use-case.ts', 'application/snapshot-list.use-case.ts', 'application/snapshot-restore.use-case.ts', 'application/snapshot-retention.use-case.ts', 'infrastructure/snapshot-store.ts')),
@@ -118,7 +118,7 @@ export const EVAL_CASES: EvalCase[] = [
   { qid: 'C7-4', category: 'C7', tool: 'search', args: { query: 'Store', kinds: ['class'], nameMatches: 'Store$', pathPrefix: 'src/main', exportedOnly: true, excludeTests: true, limit: 200 }, scoreBy: 'symbol', expected: ['SnapshotStore', 'MemoryStore', 'ConfigActiveProjectStore', 'FsBasesStore', 'CodeGraphStore', 'FsRoutineStore', 'InMemoryChatSessionStore', 'ConfirmationStore', 'InMemoryPinnedStore', 'KanbanStore', 'FsSessionStore', 'FsStateStore', 'NotificationStore', 'RunModeStore'] },
 
   // C8 — hard cases
-  sym('C8-1', 'C8', 'text', { query: 'card:answered' }, ['src/shared/contracts/ipc-channels.ts', 'src/shared/contracts/events.ts', 'src/main/shell/preload.ts', 'src/main/shell/composition-root.ts', F + 'claude-runner/ipc/claude.ipc.ts'], { knownFailing: 'CG-M3a', skip: true }),
+  sym('C8-1', 'C8', 'text', { query: 'card:answered' }, ['src/shared/contracts/ipc-channels.ts', 'src/shared/contracts/events.ts', 'src/main/shell/preload.ts', 'src/main/shell/composition-root.ts', F + 'claude-runner/ipc/claude.ipc.ts']),
   sym('C8-2', 'C8', 'impact', { symbol: 'GRAPH_RENDERER_FACTORY', depth: 1 }, under('src/renderer/app/features/code-graph/', 'services/graph-renderer.ts', 'components/graph-canvas/graph-canvas.component.ts', 'components/graph-canvas/graph-canvas.spec.ts', 'code-graph-page.component.spec.ts', 'services/graph-renderer.spec.ts')),
   sym('C8-3', 'C8', 'text', { query: '<ds-cg-action-error' }, under('src/renderer/app/features/code-graph/components/', 'index-progress/index-progress.component.html', 'empty-state/empty-state.component.html', 'graph-toolbar/graph-toolbar.component.html'), { knownFailing: 'CG-M4a', skip: true }),
   sym('C8-4', 'C8', 'impact', { symbol: 'ReviewReceiptSink' }, ['src/main/shared/ports/review-receipt.port.ts', 'src/main/shared/ports/index.ts', F + 'cross-agent/index.ts', F + 'cross-agent/application/review-dual.use-case.ts', F + 'sdd/index.ts']),
@@ -131,11 +131,11 @@ export const EVAL_CASES: EvalCase[] = [
     F + 'workspace/infrastructure/fs-config-repository.ts', F + 'workspace/ipc/workspace.ipc.ts', 'src/main/shared/config-change-bus.ts', 'src/main/shared/ports/config-repository.port.ts',
     'src/renderer/app/core/services/app-state.service.ts', 'src/renderer/types/devia.d.ts', 'src/shared/contracts/devia-bridge.ts', 'src/shared/domain/config.ts', 'src/shared/domain/remote-control.ts',
   ], { knownFailing: 'CG-M8' }),
-  sym('B3', 'B', 'text', { query: 'routines:run-now' }, [
+  sym('B3', 'B', 'text', { query: 'routines:run-now|routinesRunNow|runNow', regex: true }, [
     'src/shared/contracts/ipc-channels.ts', 'src/shared/contracts/devia-bridge.ts', 'src/main/shell/preload.ts', F + 'routines/ipc/routines.ipc.ts', F + 'routines/application/routine-scheduler.ts',
     'src/renderer/app/core/services/electron-api.service.ts', 'src/renderer/app/features/routines/routines-page.component.ts', 'src/renderer/app/features/routines/routines-page.component.html',
     'src/renderer/app/features/routines/services/routines-state.service.ts',
-  ], { knownFailing: 'CG-M3a', skip: true }),
+  ]),
   sym('B4', 'B', 'importers', { file: 'src/shared/domain/routine.ts', testsOnly: true }, [
     ...under(F + 'routines/', 'application/agent-routines.test.ts', 'application/due-selection.test.ts', 'application/routine-runner.test.ts', 'application/routine-scheduler.test.ts', 'application/routines.integration.test.ts', 'domain/agent-routine-policy.test.ts', 'infrastructure/fs-routine-store.test.ts', 'ipc/routines.ipc.test.ts'),
     'src/renderer/app/core/services/app-state.routines.spec.ts', 'src/renderer/app/features/routines/routines-page.component.spec.ts', 'src/renderer/app/features/routines/services/routine-runs.service.spec.ts', 'src/renderer/app/features/routines/services/routines-state.service.spec.ts', 'src/shared/domain/routine.test.ts',
@@ -149,5 +149,5 @@ export const EVAL_CASES: EvalCase[] = [
     F + 'git/domain/ports.ts', F + 'git/ipc/git.ipc.ts', F + 'telegram-controller/application/command-router.ts', 'src/main/shell/composition-root.ts', 'src/renderer/app/core/services/app-state.service.ts',
     'src/renderer/app/features/chat/chat-panel/chat-panel.component.ts', 'src/renderer/app/features/chat/panes/chat-panes-container.component.ts', 'src/renderer/app/layout/statusbar/statusbar.component.ts',
     'src/renderer/app/layout/statusbar/statusbar.component.html', 'src/shared/contracts/ipc-channels.ts',
-  ], { knownFailing: 'CG-M3a', skip: true }),
+  ]),
 ];

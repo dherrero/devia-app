@@ -22,7 +22,7 @@ const REV = process.env['CODE_GRAPH_EVAL_REV'] ?? baseline.rev;
 const REPO = path.resolve(__dirname, '../../..');
 const EPS = 0.001;
 
-async function indexedRev(): Promise<string> {
+async function indexedRev(): Promise<{ dataDir: string; src: string }> {
   const base = path.join(os.tmpdir(), `devia-graph-eval-${REV}`);
   const src = path.join(base, 'src');
   const dataDir = path.join(base, 'data');
@@ -33,12 +33,12 @@ async function indexedRev(): Promise<string> {
     execFileSync('tar', ['-x', '-C', src], { input: tar });
     await indexProject({ root: src, dataDir });
   }
-  return dataDir;
+  return { dataDir, src };
 }
 
 describe.skipIf(!ENABLED)('code graph engine regression eval', () => {
   it('scores the S-98 battery against the baseline', { timeout: 600_000 }, async () => {
-    const dataDir = await indexedRev();
+    const { dataDir, src } = await indexedRev();
     const db = openGraphDb(path.join(dataDir, GRAPH_DB_FILE), { readonly: true });
     const q = new GraphQueries(db);
     const rows: { qid: string; f1: number; tp: number; fp: number; fn: number; status: string }[] = [];
@@ -49,7 +49,7 @@ describe.skipIf(!ENABLED)('code graph engine regression eval', () => {
           rows.push({ qid: c.qid, f1: 0, tp: 0, fp: 0, fn: c.expected.length, status: `skipped (${c.knownFailing ?? 'no tool'})` });
           continue;
         }
-        const s = score(c.expected, runCase(q, c));
+        const s = score(c.expected, await runCase(q, c, src));
         const prev = (baseline.cases as Record<string, number>)[c.qid];
         let status = 'ok';
         if (c.knownFailing !== undefined) {

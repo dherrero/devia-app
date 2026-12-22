@@ -1,7 +1,7 @@
 # Code Graph (S-44)
 
 Status: implemented
-Verified: e4c593788ae81220f686b5b8bb299dac642a8f03
+Verified: a2fb45cb9d4d156cb7d77273d37d626ead768121
 
 ## Purpose
 
@@ -18,8 +18,9 @@ Devia's own, fully local code graph of the user's project: served to every agent
 - Symbol-level imports (CG-M5): a named import (also through any chain of re-exports, depth ≤ 5) and a named re-export (`export { X } from`) add a `references` edge from the importing FILE node to the declared symbol, next to the file→file `imports` edge (which the view and sync keep using). `getImpact` reaches importers of a symbol through those edges; file-level imports only add importers that do not name any symbol of the file (`import * as ns`, side effects), and a barrel (file with named re-exports) reached as a dependent no longer drags in all its importers. `export * from` barrels still do.
 - Same-name matches (CG-M8): when a symbol name has several matches, `graph_impact`/`graph_callers`/`graph_callees`/`graph_node` print `` `X` — N matches: use `path#X` to pick one `` with one line per match; a match that is a re-export (`reexportTarget` in `symbol-lookup.ts`) is tagged `[re-export of path#name]` and its section starts with a note saying its dependents import through that file and that the declaration's own dependents come from running the tool on `path#name`.
 - `graph_affected` takes `depth` (1-4, default 2; 1 = direct importers/tests only) and prints `- path (hop N)` sorted by hop (`AffectedResult.hops`: changed file 0, naming-convention sibling test 1); `graph_impact` splits `Files to touch (direct, depth 1)` from `Files reached transitively (depth ≥ 2)`.
+- `graph_text` (CG-M3a, `engine/graph/text-search.ts`): bounded text search over project files (`.ts .js .py .java .go .dart .html .scss .css .json .md .yml`) for what the graph does not index: string literals, IPC channel names, templates. Literal by default, `regex`, `ignoreCase`, `glob`, `context` 0-2, `includeTests` (off), `limit` ≤ 200. Pure Node (no grep/rg process); reuses discovery (`.gitignore`, symlinks outside the root skipped, > 1 MB / minified skipped), `isPathContained` per file, NUL files skipped, lines cut at 2000 chars before matching, a 3 s deadline per call (`timedOut`) and a 10 s per-root file-list cache.
 - Sync (`syncProject`) re-extracts added/modified/deleted files plus dependents and must equal a full reindex (`sync-parity.test.ts`); returns `fullIndexRequired` when `EXTRACTION_VERSION`, the root or a resolution config (`tsconfig*`/`jsconfig*`, `go.mod`, `pubspec.yaml`) changed. Watcher (`fs.watch` recursive, per-directory fallback capped at 2000 dirs ⇒ `watchDegraded`) runs only for the project open in `/graph` (max 5 watched); HEAD polled every 20 s for `staleReason: 'commit'`.
-- MCP server `devia-code-graph` (`mcp-server/server.ts`, stdio, no SDK; args `--devia-dir <deviaDir> --project <abs>`): tools `graph_explore` (primary: a bag of exact symbol names → their source plus the call path), `graph_search`, `graph_node`, `graph_callers`, `graph_callees`, `graph_impact`, `graph_affected`, `graph_files`, `graph_status`. Symbols accept `name`, `Class.method` or `file.ts#name`. Output capped at `MAX_OUTPUT_CHARS` 24 000 except `graph_explore` (file-count budget); a sync before answering with a 2 s soft deadline and a hard 5 s ceiling (`SYNC_CEILING_MS`).
+- MCP server `devia-code-graph` (`mcp-server/server.ts`, stdio, no SDK; args `--devia-dir <deviaDir> --project <abs>`): tools `graph_explore` (primary: a bag of exact symbol names → their source plus the call path), `graph_search`, `graph_node`, `graph_callers`, `graph_callees`, `graph_impact`, `graph_affected`, `graph_text`, `graph_files`, `graph_status`. Symbols accept `name`, `Class.method` or `file.ts#name`. Output capped at `MAX_OUTPUT_CHARS` 24 000 except `graph_explore` (file-count budget); a sync before answering with a 2 s soft deadline and a hard 5 s ceiling (`SYNC_CEILING_MS`).
 - Gating: `codeGraphMcpServer(projectAbs)` returns a config only when that checkout has `graph.db` AND `agentAccess !== false`, decided at run start; the prompt block (`codeGraphProtocol`, ~47 words) is gated on that run's delivery.
 - Worktrees: graphs are per checkout; an isolated pane's worktree gets its own graph seeded from the base with `VACUUM INTO` in a short-lived worker, then synced in the background; dropped when the worktree is removed. A worktree without a graph gets no server (never the base's).
 - Usage metric (S-48): each `tools/call` is appended to `<dataDir>/tool-usage.jsonl`; the toolbar chip shows totals and warns when the graph is on but unused.
@@ -33,7 +34,7 @@ Devia's own, fully local code graph of the user's project: served to every agent
 - Does NOT replace reading code or grep: `graph_*` answers structure, flow and impact only.
 - When to use which:
   - Graph: tests to run after a change (`graph_affected`), importers/dependents (`graph_impact`), call chains (`graph_callers`/`graph_callees`), a bag of symbols' source (`graph_explore`).
-  - grep: string literals and IPC channel names, HTML templates and JSON; a missing caller can be a graph gap, not proof of none.
+  - grep: string literals and IPC channel names, HTML templates and JSON: use `graph_text`; a missing caller can be a graph gap, not proof of none.
 - Scale target is ~50k nodes per DB; the view caps children per expansion (500), visible elements (`VISIBLE_ELEMENT_CAP` 8000) and edges per page (5000).
 - The oracle test (`tools/code-graph/oracle.test.ts`) is skipped without `CODEGRAPH_ORACLE_BIN`.
 

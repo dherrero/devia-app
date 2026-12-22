@@ -10,6 +10,7 @@ import { exploreSymbols } from '../engine/graph/explore';
 import { getExploreOutputBudget } from '../engine/graph/explore-budget';
 import { getNodeDetail } from '../engine/graph/node-detail';
 import { PathRefusedError } from '../engine/graph/source-reader';
+import { searchText } from '../engine/graph/text-search';
 import { lookupSymbol, reexportTarget } from '../engine/graph/symbol-lookup';
 import { getCallees, getCallers, getImpact, type TraversalHit } from '../engine/graph/traversal';
 import type { SyncOptions, SyncResult } from '../engine/indexer/sync';
@@ -83,9 +84,11 @@ export const ARG_LIMITS = {
   symbolChars: 500,
   pathChars: 1024,
   patternChars: 256,
+  textResults: 200,
   affectedFiles: 200,
   kinds: NODE_KINDS.length,
 } as const;
+const DEFAULT_TEXT_LIMIT = 50;
 const SOURCE_EXT = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|pyw|java|go|dart)$/;
 
 export const NO_GRAPH_TEXT =
@@ -114,7 +117,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_explore',
     description:
-      'Read the source of a bag of exact symbol names plus the call path between them. Pass names separated by spaces. It does not search text, string literals or HTML: use grep for those.',
+      'Read the source of a bag of exact symbol names plus the call path between them. Pass names separated by spaces. It does not search text, string literals or HTML: use graph_text for those.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -194,6 +197,24 @@ export const GRAPH_TOOLS: McpToolDef[] = [
     },
   },
   {
+    name: 'graph_text',
+    description:
+      'Bounded text search over the project files, for what the symbol graph does not index: string literals, IPC channel names, HTML templates, JSON. Literal by default; set regex for a pattern. Matches are lines, not symbols: pass a symbol name found there to graph_node/graph_callers.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        pattern: { type: 'string', description: 'Text to find (max 256 characters).' },
+        glob: { type: 'string', description: 'Restrict to paths matching this glob, e.g. "src/**/*.html".' },
+        regex: { type: 'boolean', description: 'Treat pattern as a regular expression.' },
+        ignoreCase: { type: 'boolean', description: 'Case-insensitive match.' },
+        context: { type: 'number', description: 'Lines of context around each match, 0-2.' },
+        includeTests: { type: 'boolean', description: 'Also search test files (off by default).' },
+        limit: { type: 'number', description: `Max matches shown (default ${DEFAULT_TEXT_LIMIT}, max ${ARG_LIMITS.textResults}).` },
+      },
+      required: ['pattern'],
+    },
+  },
+  {
     name: 'graph_files',
     description:
       'Indexed source files with language and symbol counts, grouped by directory.',
@@ -223,6 +244,7 @@ const USAGE: Record<string, string> = {
   graph_callees: `Usage: graph_callees { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_CALL_DEPTH} }`,
   graph_impact: `Usage: graph_impact { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_IMPACT_DEPTH} }`,
   graph_affected: `Usage: graph_affected { "files": ["src/a.ts", "src/b.py"], "depth"?: 1-${MAX_IMPACT_DEPTH} } (paths relative to the project root; depth 1 = direct importers only)`,
+  graph_text: 'Usage: graph_text { "pattern": "card:answered", "glob"?: "src/**", "regex"?: false, "ignoreCase"?: false, "context"?: 0-2, "includeTests"?: false, "limit"?: 1-200 }',
   graph_files: 'Usage: graph_files { "path"?: "src/dir", "pattern"?: "*.ts" | "src/**/*.test.ts" }',
   graph_status: 'Usage: graph_status {}',
 };
@@ -361,9 +383,14 @@ interface RunEnv {
   notes: string[];
 }
 
+interface ToolOutput {
+  text: string;
+  maxChars?: number;
+}
+
 interface Tool<T> {
   parse(args: Args, ctx: GraphToolContext): Parsed<T>;
-  run(q: GraphQueries, value: T, env: RunEnv): { text: string; maxChars?: number };
+  run(q: GraphQueries, value: T, env: RunEnv): ToolOutput | Promise<ToolOutput>;
 }
 
 function plural(n: number, word: string): string {
@@ -698,6 +725,60 @@ const affectedTool: Tool<AffectedArgs> = {
   },
 };
 
+interface TextArgs {
+  pattern: string;
+  glob?: string;
+  regex: boolean;
+  ignoreCase: boolean;
+  context: number;
+  includeTests: boolean;
+  limit: number;
+}
+
+const bool = (v: unknown): Parsed<boolean> => (v === undefined || v === null ? good(false) : typeof v === 'boolean' ? good(v) : bad);
+
+const textTool: Tool<TextArgs> = {
+  parse(args) {
+    const pattern = requiredString(args, 'pattern', ARG_LIMITS.patternChars);
+    const glob = optionalString(args['glob']);
+    const regex = bool(args['regex']);
+    const ignoreCase = bool(args['ignoreCase']);
+    const includeTests = bool(args['includeTests']);
+    const context = optionalNumber(args['context']);
+    const limit = optionalNumber(args['limit']);
+    if (!pattern.ok) return pattern;
+    if (!glob.ok || !regex.ok || !ignoreCase.ok || !includeTests.ok || !context.ok || !limit.ok) return bad;
+    const g = glob.value?.trim();
+    if (g !== undefined && g.length > ARG_LIMITS.pathChars) return tooLong('glob', ARG_LIMITS.pathChars);
+    if (g?.split('/').includes('..')) return bad;
+    return good({
+      pattern: pattern.value,
+      ...(g ? { glob: g } : {}),
+      regex: regex.value,
+      ignoreCase: ignoreCase.value,
+      context: Math.min(2, Math.max(0, Math.floor(context.value ?? 0))),
+      includeTests: includeTests.value,
+      limit: Math.min(ARG_LIMITS.textResults, Math.max(1, Math.floor(limit.value ?? DEFAULT_TEXT_LIMIT))),
+    });
+  },
+  async run(q, v, { ctx }) {
+    const r = await searchText(ctx.project, v.pattern, { ...v }, q.testFilePaths());
+    if (r.invalidPattern !== undefined) return { text: `Invalid regular expression: ${r.invalidPattern}.\n${USAGE['graph_text'] ?? ''}` };
+    const files = new Set(r.hits.map((h) => h.file));
+    const lines = [`## Text matches for "${v.pattern}" (${r.total} in ${plural(files.size, 'file')} shown)`];
+    if (r.total === 0) lines.push(`No matches in ${plural(r.filesScanned, 'file')}${v.glob ? ` under \`${v.glob}\`` : ''}.`);
+    for (const h of r.hits) {
+      lines.push(`- ${h.file}:${h.line}: ${h.text}`);
+      for (const b of h.before ?? []) lines.push(`    ${b}`);
+      for (const a of h.after ?? []) lines.push(`    ${a}`);
+    }
+    if (r.truncated) lines.push(`Incomplete: ${r.total - r.hits.length} more matches; narrow with glob.`);
+    if (r.timedOut) lines.push('Incomplete: the search hit its time limit before scanning every file; narrow with glob.');
+    lines.push('Matches are text, not symbols: use graph_node/graph_callers on a symbol name found above.');
+    return { text: lines.join('\n') };
+  },
+};
+
 function isProcessAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -751,6 +832,7 @@ const TOOLS: Record<string, Tool<unknown>> = {
   graph_callees: erase(callTool('Callees')),
   graph_impact: erase(impactTool),
   graph_affected: erase(affectedTool),
+  graph_text: erase(textTool),
   graph_files: erase(filesTool),
   graph_status: erase(statusTool),
 };
@@ -795,7 +877,7 @@ export async function callGraphTool(ctx: GraphToolContext, name: string, rawArgs
     const db = openGraphDb(ctx.dbPath, { readonly: true });
     let out: { text: string; maxChars?: number };
     try {
-      out = tool.run(new GraphQueries(db), parsed.value, { ctx, notes });
+      out = await tool.run(new GraphQueries(db), parsed.value, { ctx, notes });
     } finally {
       db.close();
     }

@@ -100,7 +100,7 @@ const NO_SYNC = async (): Promise<SyncResult> => ({
 });
 
 describe('GRAPH_TOOLS', () => {
-  it('lists the nine graph tools with exact names', () => {
+  it('lists the ten graph tools with exact names', () => {
     expect(GRAPH_TOOLS.map((t) => t.name)).toEqual([
       'graph_explore',
       'graph_search',
@@ -109,6 +109,7 @@ describe('GRAPH_TOOLS', () => {
       'graph_callees',
       'graph_impact',
       'graph_affected',
+      'graph_text',
       'graph_files',
       'graph_status',
     ]);
@@ -132,7 +133,7 @@ describe('GRAPH_TOOLS', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_explore/);
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_impact/);
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_affected/);
-    expect(SERVER_INSTRUCTIONS).toMatch(/grep for string literals/);
+    expect(SERVER_INSTRUCTIONS).toMatch(/graph_text for string literals/);
     expect(SERVER_INSTRUCTIONS).toMatch(/tests to run/);
   });
 });
@@ -311,6 +312,23 @@ describe('callGraphTool on an indexed multi-language project', () => {
     const t = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'deepX', depth: 3 }));
     expect(t).toMatch(/Files to touch \(direct, depth 1\) \(2\):\n- src\/deep\/x\.ts\n- src\/deep\/y\.ts\n/);
     expect(t).toMatch(/Files reached transitively \(depth ≥ 2\) \(1\):\n- src\/deep\/z\.ts/);
+  });
+
+  it('graph_text finds a literal and ends with the symbols hint', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_text', { pattern: 'dup', glob: 'src/many/**' }));
+    expect(t).toContain('## Text matches for "dup"');
+    expect(t).toContain('src/many/');
+    expect(t.trimEnd().split('\n').pop()).toBe('Matches are text, not symbols: use graph_node/graph_callers on a symbol name found above.');
+  });
+
+  it('graph_text rejects a pattern longer than 256 chars', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_text', { pattern: 'x'.repeat(257) }));
+    expect(t).toContain('`pattern` is too long (max 256 characters)');
+  });
+
+  it('graph_text reports an invalid regex without throwing, and refuses ..', async () => {
+    expect(text(await callGraphTool(ctx, 'graph_text', { pattern: '(', regex: true }))).toContain('Invalid regular expression');
+    expect(text(await callGraphTool(ctx, 'graph_text', { pattern: 'x', glob: '../**' }))).toContain('Usage: graph_text');
   });
 
   it('graph_affected accepts an absolute path inside the project', async () => {

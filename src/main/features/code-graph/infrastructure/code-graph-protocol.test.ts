@@ -17,9 +17,9 @@ describe('codeGraphProtocol', () => {
     expect(text.split(/\s+/).length).toBeLessThanOrEqual(90);
   });
 
-  it('names grep for literals, templates and injected deps', () => {
+  it('names graph_text for literals and templates', () => {
     const text = codeGraphProtocol({ serverRegistered: true }) ?? '';
-    expect(text).toMatch(/grep for string literals/);
+    expect(text).toMatch(/`graph_text` for string literals/);
     expect(text).toMatch(/HTML templates/);
   });
 

@@ -2,6 +2,7 @@ import { GraphQueries } from '../../../src/main/features/code-graph/engine/db/qu
 import { getAffected } from '../../../src/main/features/code-graph/engine/graph/affected';
 import { lookupSymbol } from '../../../src/main/features/code-graph/engine/graph/symbol-lookup';
 import { getCallees, getCallers, getImpact } from '../../../src/main/features/code-graph/engine/graph/traversal';
+import { searchText } from '../../../src/main/features/code-graph/engine/graph/text-search';
 import { searchSymbols } from '../../../src/main/features/code-graph/engine/search/search';
 import type { NodeKind } from '../../../src/shared/domain/code-graph';
 import type { EvalCase } from './cases';
@@ -10,7 +11,7 @@ const isTestPath = (p: string): boolean => /\.(test|spec)\.[cm]?[jt]sx?$/.test(p
 const uniq = (xs: string[]): string[] => [...new Set(xs)];
 
 /** Runs one case against the engine (no MCP, no LLM) and returns what it answered. */
-export function runCase(q: GraphQueries, c: EvalCase): string[] {
+export async function runCase(q: GraphQueries, c: EvalCase, projectRoot: string): Promise<string[]> {
   const a = c.args;
   const str = (k: string): string => String(a[k] ?? '');
   const excludeTests = a['excludeTests'] === true;
@@ -51,6 +52,10 @@ export function runCase(q: GraphQueries, c: EvalCase): string[] {
     case 'files': {
       const prefix = str('path').replace(/\/?$/, '/');
       return q.filePaths().filter((f) => f.startsWith(prefix) && keepFile(f));
+    }
+    case 'text': {
+      const r = await searchText(projectRoot, str('query'), { glob: typeof a['glob'] === 'string' ? a['glob'] : 'src/**', regex: a['regex'] === true, limit: 200 }, q.testFilePaths());
+      return uniq(r.hits.map((h) => h.file).filter(keepFile));
     }
     case 'importers':
       return uniq(q.importingFilePaths(str('file')).filter(keepFile));
