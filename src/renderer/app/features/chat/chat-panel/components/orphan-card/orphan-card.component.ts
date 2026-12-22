@@ -34,6 +34,8 @@ export class OrphanCardComponent {
   readonly freeform = output<void>();
   /** S-81: the user decided the orphaned plan (the same decisions as the live plan card). */
   readonly planDecided = output<PlanApproveResult>();
+  /** S-102: the user wants to review the diff of an orphaned review. */
+  readonly openReview = output<void>();
   /** Discard the card without telling the agent. */
   readonly dismiss = output<void>();
 
@@ -48,6 +50,8 @@ export class OrphanCardComponent {
   );
 
   protected readonly isPlan = computed(() => this.card().tool === 'plan_approve');
+
+  protected readonly isReview = computed(() => this.card().tool === 'request_review');
 
   protected readonly isConfirm = computed(() => this.card().tool === 'confirm');
 }
