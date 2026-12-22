@@ -215,6 +215,21 @@ describe('writeTempMcpConfig', () => {
     expect(fs.existsSync(tempConfig.path)).toBe(false);
   });
 
+  it('writes alwaysLoad only for servers that ask for it', () => {
+    const result = expectPresent(writeTempMcpConfig(
+      [
+        { id: 'a', name: 'A', command: 'a', args: [], enabled: true, alwaysLoad: true },
+        { id: 'b', name: 'B', command: 'b', args: [], enabled: true },
+      ],
+      tmp,
+      {},
+    ));
+    const parsed = JSON.parse(fs.readFileSync(result.path, 'utf-8')) as { mcpServers: Record<string, { alwaysLoad?: boolean }> };
+    expect(parsed.mcpServers['a']?.alwaysLoad).toBe(true);
+    expect(parsed.mcpServers['b']).not.toHaveProperty('alwaysLoad');
+    result.cleanup();
+  });
+
   it('cleanup is idempotent — second call is a no-op', () => {
     const result = writeTempMcpConfig(
       [{ id: 'a', name: 'A', command: 'a-cmd', args: [], enabled: true }],

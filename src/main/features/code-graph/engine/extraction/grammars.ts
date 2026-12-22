@@ -29,6 +29,8 @@ function extensionOf(relPath: string): string {
 }
 
 export function languageForPath(relPath: string): CodeGraphLanguage | undefined {
+  // Only Angular component templates: landing pages and index.html stay out of the graph.
+  if (/\.component\.html$/i.test(relPath)) return 'html';
   return EXTENSION_MAP[extensionOf(relPath)];
 }
 
@@ -44,6 +46,8 @@ const WASM_FILES: Readonly<Record<CodeGraphLanguage, string>> = {
   java: 'tree-sitter-java.wasm',
   go: 'tree-sitter-go.wasm',
   dart: 'tree-sitter-dart.wasm',
+  // Angular templates are read as text (extractText): no grammar is ever loaded for them.
+  html: '',
 };
 const TSX_WASM = 'tree-sitter-tsx.wasm';
 const SOURCE_WASM_SUBPATH = path.join(
@@ -108,6 +112,7 @@ function ensureInit(): Promise<void> {
 }
 
 export function loadGrammar(lang: CodeGraphLanguage, variant?: 'tsx'): Promise<Language> {
+  if (lang === 'html') return Promise.reject(new Error('html has no grammar: it is read as text'));
   const file = variant === 'tsx' && (lang === 'typescript' || lang === 'javascript') ? TSX_WASM : WASM_FILES[lang];
   const cached = languageCache.get(file);
   if (cached) return cached;

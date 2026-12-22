@@ -7,6 +7,7 @@ const RULES: Record<CodeGraphLanguage, ReadonlyArray<RegExp>> = {
   java: [/Tests?\.java$/, /(?:^|\/)src\/test\//],
   go: [/_test\.go$/],
   dart: [/_test\.dart$/, /(?:^|\/)test\//],
+  html: [],
 };
 
 export function isTestFile(relPath: string, lang: CodeGraphLanguage): boolean {

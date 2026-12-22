@@ -417,6 +417,40 @@ function mulberry32(seed: number): () => number {
   };
 }
 
+describe('sync parity with Angular templates (CG-M4a)', () => {
+  it('matches a fresh index when a component appears, changes selector or disappears', async () => {
+    project.writeAll({
+      'app/b.component.ts': "@Component({ selector: 'ds-b', templateUrl: './b.component.html' })\nexport class B {}\n",
+      'app/b.component.html': '<ds-a></ds-a>\n<p>x</p>\n',
+    });
+    await fullIndex(project.root, dataDir);
+    project.write('app/a.component.ts', "@Component({ selector: 'ds-a', template: '' })\nexport class A {}\n");
+    await syncAndCompare('add the component the template already used');
+    project.write('app/a.component.ts', "@Component({ selector: 'ds-a2', template: '' })\nexport class A {}\n");
+    await syncAndCompare('rename its selector');
+    project.write('app/b.component.html', '<ds-a2></ds-a2>\n');
+    await syncAndCompare('template follows the new selector');
+    project.remove('app/a.component.ts');
+    await syncAndCompare('delete the component');
+  });
+});
+
+describe('sync parity with template expressions (CG-M4b)', () => {
+  it('matches a fresh index when the type behind a template expression changes', async () => {
+    project.writeAll({
+      'app/types.ts': 'export interface Cfg {\n  level: number;\n}\nexport interface Other {\n  level: string;\n}\n',
+      'app/c.component.ts':
+        "import { Cfg } from './types';\n@Component({ selector: 'ds-c', templateUrl: './c.component.html' })\nexport class C {\n  cfg = signal<Cfg>({ level: 1 });\n}\n",
+      'app/c.component.html': '{{ cfg().level }}\n',
+    });
+    await fullIndex(project.root, dataDir);
+    project.write('app/c.component.ts', "import { Other } from './types';\n@Component({ selector: 'ds-c', templateUrl: './c.component.html' })\nexport class C {\n  cfg = signal<Other>({ level: 'x' });\n}\n");
+    await syncAndCompare('the signal now carries another type');
+    project.write('app/types.ts', 'export interface Cfg {\n  level: number;\n}\nexport interface Other {\n  grade: string;\n}\n');
+    await syncAndCompare('the member the template reads disappears');
+  });
+});
+
 describe('sync parity with names declared in many files', () => {
   const COMMON: Record<string, string> = {
     ...Object.fromEntries(

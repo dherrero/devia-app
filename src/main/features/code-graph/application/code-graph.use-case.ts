@@ -8,7 +8,7 @@ import { isSupported } from '../engine/indexer/extract-file';
 import { isResolutionConfig } from '../engine/indexer/resolution-config';
 import { CodeGraphStore, type ProjectDoc } from '../infrastructure/code-graph-store';
 import { createFileWatcher, type WatcherHandle } from '../infrastructure/file-watcher';
-import { gitHeadCommit } from '../infrastructure/git-head';
+import { gitChangedFileCount, gitHeadCommit } from '../infrastructure/git-head';
 import { computeStaleness } from '../infrastructure/staleness';
 
 export interface CodeGraphUseCaseDeps {
@@ -16,6 +16,8 @@ export interface CodeGraphUseCaseDeps {
   runIndex?: (opts: Pick<RunIndexOptions, 'root' | 'dataDir' | 'onProgress'>) => IndexRun;
   sync?: (opts: SyncOptions) => Promise<SyncResult>;
   headCommit?: (projectAbs: string) => Promise<string | undefined>;
+  /** Files that differ between a commit and HEAD (undefined: unknown). Decides sync vs full re-index. */
+  changedSince?: (projectAbs: string, fromCommit: string) => Promise<number | undefined>;
   now?: () => number;
   openDb?: typeof openGraphDb;
   createWatcher?: (
@@ -35,6 +37,8 @@ export type SyncNowResult = SyncResult | { fullIndexRequired: true } | { missing
 
 export const DEFAULT_AUTO_UPDATE = true;
 export const MAX_WATCHED_PROJECTS = 5;
+/** A graph behind HEAD by more files than this is rebuilt instead of synced. */
+export const FULL_REINDEX_FILES = 200;
 export const HEAD_POLL_MS = 20_000;
 const BUSY_RETRY_MS = 1000;
 
@@ -84,6 +88,7 @@ export class CodeGraphUseCase {
   private readonly runIndex: NonNullable<CodeGraphUseCaseDeps['runIndex']>;
   private readonly sync: NonNullable<CodeGraphUseCaseDeps['sync']>;
   private readonly headCommit: NonNullable<CodeGraphUseCaseDeps['headCommit']>;
+  private readonly changedSince: NonNullable<CodeGraphUseCaseDeps['changedSince']>;
   private readonly now: () => number;
   private readonly openDb: typeof openGraphDb;
   private readonly store: CodeGraphStore;
@@ -97,6 +102,7 @@ export class CodeGraphUseCase {
     this.runIndex = deps.runIndex ?? runIndexInWorker;
     this.sync = deps.sync ?? syncProject;
     this.headCommit = deps.headCommit ?? gitHeadCommit;
+    this.changedSince = deps.changedSince ?? gitChangedFileCount;
     this.now = deps.now ?? Date.now;
     this.openDb = deps.openDb ?? openGraphDb;
     this.createWatcher = deps.createWatcher ?? createFileWatcher;
@@ -287,6 +293,7 @@ export class CodeGraphUseCase {
     const existing = this.watches.get(projectAbs);
     if (existing) {
       existing.touchedAt = this.now();
+      void this.pollHead(existing); // a run is starting: catch up with HEAD now, not in 20 s
       return true;
     }
     if (!this.store.exists(projectAbs)) return false;
@@ -296,6 +303,7 @@ export class CodeGraphUseCase {
     try {
       const entry = this.openWatch(projectAbs);
       entry.held = true;
+      void this.pollHead(entry); // opening Devia or a first run: a graph behind HEAD syncs at once
       return true;
     } catch (err) {
       console.warn('[code-graph] background watcher not started:', err instanceof Error ? err.message : String(err));
@@ -480,7 +488,16 @@ export class CodeGraphUseCase {
       if (head === entry.lastHeadHandled) return;
       entry.lastHeadHandled = head;
       this.emit(entry, await this.status(p));
-      if (this.store.loadDoc(p)?.autoUpdate ?? DEFAULT_AUTO_UPDATE) this.enqueue(entry, [], true);
+      if (!(this.store.loadDoc(p)?.autoUpdate ?? DEFAULT_AUTO_UPDATE)) return;
+      // Far behind (the app was closed for weeks): re-extracting hundreds of files and their
+      // dependents through sync is several times slower than indexing from scratch (measured: 420
+      // changed files, 85 s vs 12 s), so index in the background; the old graph answers meanwhile.
+      const behind = await this.changedSince(p, built);
+      if (behind !== undefined && behind > FULL_REINDEX_FILES && !this.jobs.has(p)) {
+        void this.index(p, () => undefined).catch(() => undefined);
+        return;
+      }
+      this.enqueue(entry, [], true);
     } catch {
       // the next tick retries
     } finally {

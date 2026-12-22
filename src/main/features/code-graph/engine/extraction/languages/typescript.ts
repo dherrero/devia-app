@@ -17,7 +17,7 @@ import {
   type SymbolInit,
 } from '../extractor';
 import { FACT_RETURNS, FACT_TYPE, FACT_TYPE_PARAMS, FIELD_FACT_PREFIX } from '../type-facts';
-import { FUNCTION_LIKE, LocalScopes, typeFact, typeParamsFact } from './typescript-types';
+import { FUNCTION_LIKE, LocalScopes, objectTypeFacts, typeFact, typeParamsFact } from './typescript-types';
 
 // Upstream codegraph: src/extraction/languages/typescript.ts and javascript.ts.
 //
@@ -93,6 +93,7 @@ const HANDLERS: Readonly<Record<string, Handler>> = {
   export_statement: visitExport,
   lexical_declaration: visitVariables,
   variable_declaration: visitVariables,
+  object: visitObjectLiteral,
   call_expression: visitCall,
   new_expression: visitNew,
   jsx_opening_element: visitJsx,
@@ -160,14 +161,17 @@ function declare(node: Node, kind: NodeKind, ctx: Ctx): boolean {
   addDocAndDecorators(init, node, wrapper, ctx);
   const facts = declarationFacts(node, kind, fnValue, ctx);
   if (exportDefault) facts['exportDefault'] = true;
-  if (Object.keys(facts).length > 0) init.metadata = facts;
+  if (Object.keys(facts).length > 0) init.metadata = { ...init.metadata, ...facts };
 
   const symbol = b.addSymbol(init, parent);
   ctx.owners.set(node.id, symbol);
   if (fnValue) ctx.owners.set(fnValue.id, symbol);
   for (const decorator of init.decorators ?? []) b.addRef(symbol.id, decorator, 'decorates', node);
   if (SCOPE_KINDS.has(kind)) b.enterScope(node, symbol);
+  if (kind === 'method' && classHasHeritage(node)) b.addRef(symbol.id, name, 'overrides', nameNode ?? node);
   if (kind === 'class') addHeritage(node, symbol, ctx);
+  const templateUrl = init.metadata?.['templateUrl'];
+  if (kind === 'class' && typeof templateUrl === 'string') b.addRef(symbol.id, templateUrl, 'references', node, { templateUrl: 'true' });
   if (kind === 'interface') addInterfaceExtends(node, symbol, ctx);
   if (kind === 'enum' && body) addEnumMembers(body, symbol, ctx);
   return true;
@@ -223,6 +227,74 @@ function visitVariables(node: Node, ctx: Ctx): boolean {
     if (classValue) addHeritage(classValue, symbol, ctx);
   }
   return true;
+}
+
+const MAX_LITERAL_DEPTH = 3;
+
+/** The type a literal is declared to have at its use site: `: T`, `as … as T`, `satisfies T`, a typed return. */
+function literalType(obj: Node, source: string): string | undefined {
+  let n: Node = obj;
+  let p: Node | null = obj.parent;
+  let viaCast: string | undefined;
+  while (p && (p.type === 'parenthesized_expression' || p.type === 'as_expression' || p.type === 'satisfies_expression' || p.type === 'non_null_expression')) {
+    if (p.type === 'as_expression' || p.type === 'satisfies_expression') viaCast = typeFact(p.namedChildren[p.namedChildren.length - 1], source) ?? viaCast;
+    n = p;
+    p = p.parent;
+  }
+  if (viaCast) return viaCast;
+  if (!p) return undefined;
+  if (p.type === 'variable_declarator' && p.childForFieldName('value')?.id === n.id) return typeFact(p.childForFieldName('type'), source);
+  if (p.type === 'arrow_function' && p.childForFieldName('body')?.id === n.id) return typeFact(p.childForFieldName('return_type'), source);
+  if (p.type === 'return_statement') {
+    let fn: Node | null = p.parent;
+    while (fn && !FUNCTION_LIKE.has(fn.type)) fn = fn.parent;
+    return fn ? typeFact(fn.childForFieldName('return_type'), source) : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * An object literal with a DECLARED type becomes `property` nodes (one per key, nested up to
+ * 3 levels) carrying `literalOf`/`literalPath`; the resolver links each to the member of that
+ * type with the same path. Untyped literals produce nothing (silence beats a wrong edge).
+ */
+function visitObjectLiteral(node: Node, ctx: Ctx): boolean {
+  const type = literalType(node, ctx.source);
+  if (!type) return true;
+  const owned = ctx.owners.get(node.id);
+  const parent = owned ?? ctx.b.scopeAt(node).node;
+  addLiteralMembers(node, parent, type, '', ctx, 0, owned !== undefined);
+  return true;
+}
+
+function addLiteralMembers(obj: Node, parent: GraphNode, type: string, prefix: string, ctx: Ctx, depth: number, ownedByVariable: boolean): void {
+  if (depth >= MAX_LITERAL_DEPTH) return;
+  const { b, source } = ctx;
+  for (const m of obj.namedChildren) {
+    if (!m) continue;
+    let nameNode: Node | null = null;
+    let value: Node | null = null;
+    if (m.type === 'pair') {
+      nameNode = m.childForFieldName('key');
+      value = m.childForFieldName('value');
+    } else if (m.type === 'method_definition') {
+      // A module-level variable's methods are already `o.m` members (parentSymbol).
+      if (ownedByVariable && depth === 0) continue;
+      nameNode = m.childForFieldName('name');
+    } else if (m.type === 'shorthand_property_identifier') {
+      nameNode = m;
+    }
+    if (!nameNode || (nameNode.type !== 'property_identifier' && nameNode.type !== 'identifier' && nameNode.type !== 'shorthand_property_identifier' && nameNode.type !== 'string')) continue;
+    const key = nameNode.type === 'string' ? unquote(nodeText(source, nameNode)) : nodeText(source, nameNode);
+    if (key === '') continue;
+    const path = prefix === '' ? key : `${prefix}.${key}`;
+    const symbol = b.addSymbol(
+      { kind: 'property', name: key, syntax: m, signature: headerText(source, m, null), isExported: parent.isExported, metadata: { literalOf: type, literalPath: path } },
+      parent,
+    );
+    b.addRef(symbol.id, key, 'overrides', nameNode, { literalOf: type, literalPath: path });
+    if (value?.type === 'object') addLiteralMembers(value, symbol, type, path, ctx, depth + 1, false);
+  }
 }
 
 function visitImport(node: Node, ctx: Ctx): boolean {
@@ -358,11 +430,28 @@ function declarationFacts(node: Node, kind: NodeKind, fnValue: Node | undefined,
   if (kind === 'function' || kind === 'method' || kind === 'component') {
     const returns = typeFact((fnValue ?? node).childForFieldName('return_type'), source);
     if (returns) facts[FACT_RETURNS] = returns;
+  } else if (kind === 'type_alias') {
+    // `type Deps = { sessions: SessionStore }`: members become field facts of the alias itself.
+    for (const m of objectTypeFacts(node.childForFieldName('value'), source)) facts[`${FIELD_FACT_PREFIX}${m.path}`] = m.fact;
   } else if (kind === 'property') {
+    // `signal<T>()`, `model<T>()`, `input<T>()`, `input.required<T>()`: calling the property returns T.
+    const signal = signalType(node.childForFieldName('value'), source);
+    if (signal) facts[FACT_RETURNS] = signal;
     const type = typeFact(node.childForFieldName('type'), source) ?? ctx.locals.exprFact(node.childForFieldName('value'));
     if (type) facts[FACT_TYPE] = type;
   }
   return facts;
+}
+
+const SIGNAL_FACTORIES: ReadonlySet<string> = new Set(['signal', 'model', 'model.required', 'input', 'input.required']);
+
+/** `T` of `signal<T>(…)` and friends (Angular signals), when written with an explicit type argument. */
+function signalType(value: Node | null, source: string): string | undefined {
+  if (value?.type !== 'call_expression') return undefined;
+  const fn = value.childForFieldName('function');
+  if (!fn || !SIGNAL_FACTORIES.has(nodeText(source, fn).replace(/\s+/g, ''))) return undefined;
+  const arg = value.childForFieldName('type_arguments')?.namedChildren[0];
+  return arg ? typeFact(arg, source) : undefined;
 }
 
 /**
@@ -375,7 +464,10 @@ function declareBindings(node: Node, ctx: Ctx): void {
     if (props.length === 0) return;
     const cls = node.parent?.parent ? ctx.owners.get(node.parent.parent.id) : undefined;
     if (!cls) return;
-    for (const p of props) if (p.fact) cls.metadata = { ...cls.metadata, [`${FIELD_FACT_PREFIX}${p.name}`]: p.fact };
+    for (const p of props) {
+      if (p.fact) cls.metadata = { ...cls.metadata, [`${FIELD_FACT_PREFIX}${p.name}`]: p.fact };
+      for (const m of p.members) cls.metadata = { ...cls.metadata, [`${FIELD_FACT_PREFIX}${p.name}.${m.path}`]: m.fact };
+    }
   } else if (node.type === 'catch_clause') {
     const param = node.childForFieldName('parameter');
     if (param) ctx.locals.declarePattern(param, typeFact(node.childForFieldName('type'), ctx.source), node);
@@ -475,6 +567,12 @@ function markExportedLocals(ctx: Ctx): void {
   }
 }
 
+/** A method of a class that extends/implements something: it may override or implement a member. */
+function classHasHeritage(method: Node): boolean {
+  const cls = method.parent?.parent;
+  return cls !== null && cls !== undefined && cls.namedChildren.some((c) => c?.type === 'class_heritage');
+}
+
 function addHeritage(node: Node, symbol: GraphNode, ctx: Ctx): void {
   const heritage = node.namedChildren.find((c) => c?.type === 'class_heritage');
   if (!heritage) return;
@@ -542,8 +640,30 @@ function addDocAndDecorators(init: SymbolInit, node: Node, wrapper: Node, ctx: C
     return name ? [name] : [];
   });
   if (names.length > 0) init.decorators = names;
+  const component = decorators.map((d) => componentMeta(d, ctx.source)).find((m) => m !== undefined);
+  if (component) init.metadata = { ...init.metadata, ...component };
   const doc = jsDocOf(decorators[0] && decorators[0].startIndex < wrapper.startIndex ? decorators[0] : wrapper, ctx.source);
   if (doc) init.docstring = doc;
+}
+
+/** `@Component({ selector, templateUrl })` string literals; anything computed is ignored (CG-M4a). */
+function componentMeta(decorator: Node, source: string): RefMetadata | undefined {
+  const call = decorator.namedChild(0);
+  if (call?.type !== 'call_expression') return undefined;
+  const fn = call.childForFieldName('function');
+  if (!fn || (nodeText(source, fn) !== 'Component' && nodeText(source, fn) !== 'Directive')) return undefined;
+  const arg = call.childForFieldName('arguments')?.namedChildren.find((c) => c?.type === 'object');
+  if (!arg) return undefined;
+  const meta: RefMetadata = {};
+  for (const pair of arg.namedChildren) {
+    if (pair?.type !== 'pair') continue;
+    const key = pair.childForFieldName('key');
+    const value = pair.childForFieldName('value');
+    if (!key || !value || (value.type !== 'string' && value.type !== 'template_string')) continue;
+    const name = nodeText(source, key).replace(/['"]/g, '');
+    if (name === 'selector' || name === 'templateUrl') meta[name] = unquote(nodeText(source, value));
+  }
+  return Object.keys(meta).length > 0 ? meta : undefined;
 }
 
 /** The node whose siblings hold the doc comment and whose parent carries `export`. */

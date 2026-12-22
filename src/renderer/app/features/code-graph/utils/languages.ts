@@ -8,6 +8,7 @@ export const LANGUAGE_NAMES: Record<CodeGraphLanguage, string> = {
   java: 'Java',
   go: 'Go',
   dart: 'Dart',
+  html: 'Angular templates',
 };
 
 export const SUPPORTED_LANGUAGE_NAMES: readonly string[] = ['TypeScript/JavaScript', 'Python', 'Java', 'Dart', 'Go'];

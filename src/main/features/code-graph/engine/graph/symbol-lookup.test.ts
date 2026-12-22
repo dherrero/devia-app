@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { lookupSymbol } from './symbol-lookup';
-import { mkNode, openTempDb, seedGraph, type SeededDb } from './test-graph';
+import { lookupSymbol, reexportTarget } from './symbol-lookup';
+import { mkEdge, mkNode, openTempDb, seedGraph, type SeededDb } from './test-graph';
 
 let t: SeededDb;
 beforeEach(() => {
@@ -183,5 +183,36 @@ describe('lookupSymbol', () => {
     expect(ids(lookupSymbol(t.q, 'src/a.ts'))).toEqual(['f']);
     expect(ids(lookupSymbol(t.q, 'a'))).toEqual(['s']);
     expect(ids(lookupSymbol(t.q, 'a.ts', { kind: 'file' }))).toEqual(['f']);
+  });
+});
+
+describe('reexportTarget', () => {
+  const decl = mkNode('decl', { kind: 'interface', name: 'Cfg', qualifiedName: 'Cfg', filePath: 'src/a.ts', isExported: true });
+  const file = (id: string, filePath: string) => mkNode(id, { kind: 'file', name: filePath, qualifiedName: filePath, filePath });
+  const reexport = (id: string, filePath: string, source: string) =>
+    mkNode(id, { kind: 'export', name: 'Cfg', qualifiedName: 'Cfg', filePath, isExported: true, metadata: { source, imported: 'Cfg' } });
+
+  it('returns the declaration for export { X } from', () => {
+    seedGraph(
+      t.q,
+      [decl, file('F:types', 'src/types.d.ts'), reexport('exp', 'src/types.d.ts', './a'), file('F:a', 'src/a.ts')],
+      [mkEdge('F:types', 'decl', 'references')],
+    );
+    expect(reexportTarget(t.q, t.q.nodeById('exp')!)?.id).toBe('decl');
+  });
+
+  it('returns undefined for a plain declaration', () => {
+    seedGraph(t.q, [decl], []);
+    expect(reexportTarget(t.q, t.q.nodeById('decl')!)).toBeUndefined();
+  });
+
+  it('follows a two-step re-export chain', () => {
+    seedGraph(
+      t.q,
+      [decl, file('F:b', 'src/b.ts'), reexport('exp1', 'src/b.ts', './a'), file('F:c', 'src/c.ts'), reexport('exp2', 'src/c.ts', './b')],
+      // the resolver already points every re-export file at the final declaration
+      [mkEdge('F:b', 'decl', 'references'), mkEdge('F:c', 'decl', 'references')],
+    );
+    expect(reexportTarget(t.q, t.q.nodeById('exp2')!)?.id).toBe('decl');
   });
 });

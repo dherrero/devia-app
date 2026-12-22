@@ -334,8 +334,30 @@ class ResolutionRun {
     id: number,
     writes: BatchWrites,
   ): void {
-    const outcome = this.importOutcome(ref);
+    this.reads = { files: new Set(), names: new Set() };
+    let outcome: ImportOutcome;
+    let reexported: ExportTarget | undefined;
+    try {
+      outcome = this.importOutcome(ref);
+      const meta = ref.metadata ?? {};
+      const source = outcome.targets[0];
+      if (meta['reexport'] === true && meta['star'] !== true && typeof meta['imported'] === 'string' && source !== undefined)
+        reexported = this.findExport(source, meta['imported'], 0, new Set());
+    } finally {
+      this.recordReads(ref.filePath, this.reads, writes);
+      this.reads = undefined;
+    }
     const sourceFile = this.index.fileNodes.get(ref.filePath);
+    // CG-M5: a named import also links the importing file to the symbol it really declares
+    // (through every re-export), so impact can tell importers of one symbol from importers of the file.
+    if (sourceFile) {
+      if (reexported?.kind === 'symbol' && reexported.node.filePath !== ref.filePath)
+        writes.edges.push({ source: sourceFile.id, target: reexported.node.id, kind: 'references', provenance: 'static' });
+      for (const [, binding] of outcome.binds) {
+        if (binding.kind !== 'symbol' || binding.node.filePath === ref.filePath) continue;
+        writes.edges.push({ source: sourceFile.id, target: binding.node.id, kind: 'references', provenance: 'static' });
+      }
+    }
     for (const t of outcome.targets) {
       const targetFile = this.index.fileNodes.get(t);
       if (t === ref.filePath || !targetFile || !sourceFile) continue;
@@ -509,6 +531,7 @@ class ResolutionRun {
     const key = `${file}\0${name}`;
     if (depth > MAX_EXPORT_DEPTH || seen.has(key)) return undefined;
     seen.add(key);
+    this.reads?.files.add(file);
     const nodes = this.index.nodesInFile(file);
     const topLevel = (n: NodeSummary): boolean =>
       !NON_TARGETS.has(n.kind) && !isConstructor(n) && this.index.isTopLevel(n);
@@ -593,8 +616,13 @@ class ResolutionRun {
     ref: UnresolvedRef,
     from: NodeSummary,
   ): GraphEdge | undefined {
+    if (ref.metadata?.['tpl'] === 'true') return this.resolveTemplateMember(ref, from);
+    if (ref.metadata?.['selector'] === 'true') return this.resolveSelector(ref, from);
+    if (ref.metadata?.['templateUrl'] === 'true') return this.resolveTemplateUrl(ref, from);
     if (ref.referenceKind === 'overrides')
-      return this.resolveOverride(ref, from);
+      return typeof ref.metadata?.['literalOf'] === 'string'
+        ? this.resolveLiteralMember(ref, from)
+        : this.resolveOverride(ref, from);
     const resolution = this.resolveName(
       ref.referenceName,
       from,
@@ -611,6 +639,60 @@ class ResolutionRun {
     edge.line = ref.line;
     edge.provenance = resolution.heuristic ? 'heuristic' : 'static';
     return edge;
+  }
+
+  /** A tag/attribute in an Angular template → the one component that declares that selector. */
+  private resolveSelector(ref: UnresolvedRef, from: NodeSummary): GraphEdge | undefined {
+    const hits = this.index.bySelector(ref.referenceName);
+    const [target] = hits;
+    if (hits.length !== 1 || !target || target.filePath === from.filePath) return undefined;
+    this.reads?.files.add(target.filePath);
+    return { source: from.id, target: target.id, kind: 'references', line: ref.line, provenance: 'static' };
+  }
+
+  /** A member read by a template expression → the member of the component (or of a type reached from it). */
+  private resolveTemplateMember(ref: UnresolvedRef, from: NodeSummary): GraphEdge | undefined {
+    const cls = this.index.templateOwner(from.filePath);
+    const ownerType = ref.metadata?.['ownerType'];
+    if (!cls || typeof ownerType !== 'string') return undefined;
+    this.reads?.files.add(cls.filePath);
+    const owner = ownerType === '=this' ? { node: cls, env: EMPTY_ENV } : this.types.typeOf(ownerType, cls);
+    if (!owner) return undefined;
+    this.reads?.names.add(ref.referenceName);
+    const hits = this.index.memberOf(owner.node, ref.referenceName);
+    const [target] = hits;
+    if (hits.length !== 1 || !target) return undefined;
+    this.reads?.files.add(target.filePath);
+    return { source: from.id, target: target.id, kind: 'references', line: ref.line, provenance: 'static' };
+  }
+
+  /** `templateUrl: './x.component.html'` → the indexed template file, relative to the class's file. */
+  private resolveTemplateUrl(ref: UnresolvedRef, from: NodeSummary): GraphEdge | undefined {
+    const dir = from.filePath.includes('/') ? from.filePath.slice(0, from.filePath.lastIndexOf('/')) : '';
+    const target = this.index.fileNodes.get(path.posix.normalize(dir === '' ? ref.referenceName : `${dir}/${ref.referenceName}`));
+    if (!target) return undefined;
+    this.reads?.files.add(target.filePath);
+    return { source: from.id, target: target.id, kind: 'references', line: ref.line, provenance: 'static' };
+  }
+
+  /** A typed object-literal key → the member of its declared type with the same path (CG-M2). */
+  private resolveLiteralMember(ref: UnresolvedRef, from: NodeSummary): GraphEdge | undefined {
+    const type = ref.metadata?.['literalOf'];
+    const path = ref.metadata?.['literalPath'];
+    if (typeof type !== 'string' || typeof path !== 'string') return undefined;
+    let current = this.types.typeOf(type, from);
+    const segs = path.split('.');
+    for (const seg of segs.slice(0, -1)) {
+      if (!current) return undefined;
+      current = this.types.step(current, seg, false);
+    }
+    const last = segs[segs.length - 1];
+    if (!current || last === undefined) return undefined;
+    this.reads?.names.add(last);
+    const hits = this.index.memberOf(current.node, last).filter((n) => n.kind === 'method' || n.kind === 'property' || n.kind === 'field');
+    const [target] = hits;
+    if (hits.length !== 1 || !target) return undefined;
+    return { source: from.id, target: target.id, kind: 'implements', line: ref.line, provenance: 'heuristic' };
   }
 
   private resolveOverride(
@@ -711,6 +793,8 @@ class ResolutionRun {
       }
     }
 
+    // Inside an anonymous object type held by a field (`this.deps` of `deps: { a: A }`).
+    let anon: string | undefined;
     for (let i = 0; i < rest.length; i++) {
       const seg = rest[i] ?? '';
       const [only] = current;
@@ -718,6 +802,16 @@ class ResolutionRun {
       let owner = only;
       let ownerEnv = env;
       const segCall = i < rest.length - 1 ? false : call;
+      if (anon !== undefined) {
+        const t = i < rest.length - 1 ? this.types.step({ node: owner, env: ownerEnv, anon }, seg, false) : undefined;
+        if (!t) return undefined;
+        current = [t.node];
+        env = t.env;
+        anon = t.anon;
+        inferred = true;
+        this.reads?.names.add(seg);
+        continue;
+      }
       let hits = byNamespace(this.index.memberOf(owner, seg), segCall);
       if (hits.length === 0 && isValueNode(owner)) {
         // `x.m()` on a field/variable: the members of its declared type.
@@ -736,6 +830,7 @@ class ResolutionRun {
         if (t) {
           current = [t.node];
           env = t.env;
+          anon = t.anon;
           inferred = true;
           continue;
         }

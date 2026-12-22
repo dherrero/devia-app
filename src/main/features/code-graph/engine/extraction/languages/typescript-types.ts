@@ -29,6 +29,8 @@ export const FUNCTION_LIKE: ReadonlySet<string> = new Set([
 export interface ParameterProperty {
   name: string;
   fact: string | undefined;
+  /** Typed members of an inline `{ a: A; b: { c: C } }` annotation, as dotted paths (CG-M1). */
+  members: Array<{ path: string; fact: string }>;
 }
 
 /** The locals and parameters in scope at the walk's position (walk visits in document order). */
@@ -56,7 +58,11 @@ export class LocalScopes extends ScopeStack {
       this.declarePattern(pattern, fact, fn);
       const isProperty = p.children.some((c) => c?.type === 'accessibility_modifier' || c?.type === 'readonly');
       if (isConstructor && isProperty && pattern.type === 'identifier')
-        props.push({ name: nodeText(this.source, pattern), fact });
+        props.push({
+          name: nodeText(this.source, pattern),
+          fact,
+          members: objectTypeFacts(unwrapAnnotation(p.childForFieldName('type')), this.source),
+        });
     }
     return props;
   }
@@ -166,6 +172,43 @@ function staticName(node: Node, source: string): string | undefined {
   if (node.type !== 'member_expression' && node.type !== 'nested_identifier') return undefined;
   const text = nodeText(source, node).replace(/\s+/g, '');
   return /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(text) ? text : undefined;
+}
+
+function unwrapAnnotation(node: Node | null | undefined): Node | null {
+  let n = node ?? null;
+  while (n && (n.type === 'type_annotation' || n.type === 'parenthesized_type')) n = n.namedChildren[n.namedChildren.length - 1] ?? null;
+  return n;
+}
+
+const MAX_OBJECT_TYPE_DEPTH = 3;
+
+/**
+ * Typed members of an anonymous object type, as dotted paths (`sessions`, `a.b`): what lets a
+ * call through `this.deps.sessions.m()` find `sessions`' type. Methods and index signatures are
+ * skipped, and a member whose type is not a single known type contributes nothing.
+ */
+export function objectTypeFacts(
+  node: Node | null | undefined,
+  source: string,
+  prefix = '',
+  depth = 0,
+): Array<{ path: string; fact: string }> {
+  if (!node || node.type !== 'object_type' || depth >= MAX_OBJECT_TYPE_DEPTH) return [];
+  const out: Array<{ path: string; fact: string }> = [];
+  for (const m of node.namedChildren) {
+    if (m?.type !== 'property_signature') continue;
+    const nameNode = m.childForFieldName('name');
+    if (!nameNode || nameNode.type !== 'property_identifier') continue;
+    const path = `${prefix}${nodeText(source, nameNode)}`;
+    const type = unwrapAnnotation(m.childForFieldName('type'));
+    if (type?.type === 'object_type') {
+      out.push(...objectTypeFacts(type, source, `${path}.`, depth + 1));
+      continue;
+    }
+    const fact = typeFact(type, source);
+    if (fact) out.push({ path, fact });
+  }
+  return out;
 }
 
 /** A type annotation as a TypeExpr; undefined for anything without members worth following. */

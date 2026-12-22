@@ -299,6 +299,39 @@ describe('typescriptExtractor', () => {
     expect(refNamed(ex, 'extends', 'Base').fromNodeId).toBe(a.id);
   });
 
+  it('emits path facts for an object-typed parameter property', async () => {
+    const ex = await extractSource(
+      'src/uc.ts',
+      "export class Agg {\n  constructor(private readonly deps: { sessions: SessionStore; routines?: Lifecycle; n: { a: A } }, plain: { x: X }) {}\n}\n",
+    );
+    const meta = nodeOf(ex, 'class', 'Agg').metadata ?? {};
+    expect(meta['ft:deps.sessions']).toBe('SessionStore');
+    expect(meta['ft:deps.routines']).toBe('Lifecycle');
+    expect(meta['ft:deps.n.a']).toBe('A');
+    expect(meta).not.toHaveProperty('ft:deps');
+    expect(Object.keys(meta).some((k) => k.startsWith('ft:plain'))).toBe(false);
+  });
+
+  it('typed object literals become property nodes with literalOf; untyped ones do not', async () => {
+    const ex = await extractSource(
+      'src/lit.ts',
+      "export function f() {\n  const s: Store = { a: () => 1, b() { return 2; }, nested: { c: 1 } };\n  const u = { z: 1 };\n  return [s, u];\n}\n",
+    );
+    const props = ex.nodes.filter((n) => n.kind === 'property');
+    expect(props.map((n) => n.qualifiedName).sort()).toEqual(['f.a', 'f.b', 'f.nested', 'f.nested.c']);
+    expect(nodeOf(ex, 'property', 'f.nested.c').metadata).toMatchObject({ literalOf: 'Store', literalPath: 'nested.c' });
+  });
+
+  it('captures selector and templateUrl from @Component, ignoring non-literal values', async () => {
+    const ex = await extractSource(
+      'src/a.component.ts',
+      "const SEL = 'x-y';\n@Component({ selector: 'ds-a', templateUrl: './a.component.html' })\nexport class A {}\n@Component({ selector: SEL, template: '' })\nexport class B {}\n",
+    );
+    expect(nodeOf(ex, 'class', 'A').metadata).toMatchObject({ selector: 'ds-a', templateUrl: './a.component.html' });
+    expect(nodeOf(ex, 'class', 'B').metadata?.['selector']).toBeUndefined();
+    expect(refNamed(ex, 'references', './a.component.html').metadata).toEqual({ templateUrl: 'true' });
+  });
+
   it('never throws on garbage input', async () => {
     const ex = await extractSource('src/junk.ts', '}{ class ( => @@ import from ;;; <<>>');
     expect(ex.errors.length).toBeGreaterThan(0);
