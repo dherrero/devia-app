@@ -5,7 +5,7 @@ import type { RunId } from '../../../../shared/domain/agent';
 import type { QuestionPrompt } from '../../../../shared/contracts/events';
 import { normalizeAskUserQuestionInput } from '../../../../shared/domain/question-ask';
 import type { AssignQuestion } from '../../../../shared/domain/cross-agent';
-import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, type RemoteCard } from '../../../../shared/domain/remote-card';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, buildReviewCard, type RemoteCard } from '../../../../shared/domain/remote-card';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import {
   classifyUiDecision,
@@ -18,7 +18,7 @@ import {
   normalizeWaitInput,
   type AssignAgentsInput,
   type ConfirmInput,
-  type PlanApproveInput,
+  type PlanApproveInput, type RequestReviewInput,
   type ReviewDualInput,
   type SpawnAgentInput,
   renderConfirmResult,
@@ -716,6 +716,9 @@ export class RunInteraction {
         if (tool === 'plan_approve') {
           // S-83: the plan also reaches the chat; the decision's side effects (mode, follow-up) stay with the desktop.
           this.fanOutCard(callId, 'plan_approve', buildPlanCard(normalized as PlanApproveInput));
+        }
+        if (tool === 'request_review') {
+          this.fanOutCard(callId, 'request_review', buildReviewCard(normalized as RequestReviewInput));
         }
         if (blocking) {
           this.pendingUiCalls.set(callId, tool);

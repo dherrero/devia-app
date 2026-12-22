@@ -11,7 +11,15 @@
  */
 import { MAIN_AGENT, roleLabelEs, type AssignQuestion } from './cross-agent';
 import { normalizeAskUserQuestionInput } from './question-ask';
-import { renderConfirmResult, renderPlanApproveResult, type ConfirmInput, type PlanApproveInput, type UiToolName } from './ui-tools';
+import {
+  renderConfirmResult,
+  renderPlanApproveResult,
+  renderRequestReviewResult,
+  type ConfirmInput,
+  type PlanApproveInput,
+  type RequestReviewInput,
+  type UiToolName,
+} from './ui-tools';
 
 export interface RemoteCardOption {
   /** What the button says. */
@@ -30,9 +38,10 @@ export interface RemoteCardStep {
   other: boolean;
   /**
    * S-83: typed text is not the answer itself but a comment on this decision
-   * (a plan card: "keep planning" plus what to change). See `renderOtherAnswer`.
+   * (a plan card: "keep planning" plus what to change; a review: the comments).
+   * See `renderOtherAnswer`.
    */
-  otherAs?: 'keep_planning';
+  otherAs?: 'keep_planning' | 'review_comments';
 }
 
 export interface RemoteCard {
@@ -43,7 +52,7 @@ export interface RemoteCard {
 }
 
 /** Tools whose card a remote chat can answer on its own. */
-export const REMOTE_CARD_TOOLS: readonly UiToolName[] = ['ask_user', 'confirm', 'assign_agents', 'plan_approve'];
+export const REMOTE_CARD_TOOLS: readonly UiToolName[] = ['ask_user', 'confirm', 'assign_agents', 'plan_approve', 'request_review'];
 
 export function isRemoteCardTool(tool: UiToolName): boolean {
   return REMOTE_CARD_TOOLS.includes(tool);
@@ -129,11 +138,35 @@ export function buildPlanCard(input: PlanApproveInput): RemoteCard {
   };
 }
 
+/**
+ * `request_review` (S-102): the chat cannot show the diff, so it gets what changed
+ * and two ways out: accept it, or type the comments.
+ */
+export function buildReviewCard(input: RequestReviewInput): RemoteCard {
+  const files = (input.paths ?? []).map((p) => `- ${p}`).join('\n');
+  let question = ['🔍 Revisión de cambios', input.intro, files].filter(Boolean).join('\n\n');
+  if (question.length > PLAN_CARD_TEXT_LIMIT) {
+    question = `${question.slice(0, PLAN_CARD_TEXT_LIMIT)}…\n\n(Revisión recortada: completa en Devia.)`;
+  }
+  return {
+    tool: 'request_review',
+    steps: [
+      {
+        question,
+        options: [{ label: '✅ Dar por buena', answer: renderRequestReviewResult({ decision: 'approve' }) }],
+        multiSelect: false,
+        other: true,
+        otherAs: 'review_comments',
+      },
+    ],
+  };
+}
+
 /** What a typed answer means on this step: itself, unless the step reads it as a comment. */
 export function renderOtherAnswer(step: RemoteCardStep, text: string): string {
-  return step.otherAs === 'keep_planning'
-    ? renderPlanApproveResult({ decision: 'keep_planning', comment: text })
-    : text;
+  if (step.otherAs === 'keep_planning') return renderPlanApproveResult({ decision: 'keep_planning', comment: text });
+  if (step.otherAs === 'review_comments') return renderRequestReviewResult({ decision: 'send', prompt: text });
+  return text;
 }
 
 /** `assign_agents`: one step per role, one button per agent. */

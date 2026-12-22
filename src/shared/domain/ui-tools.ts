@@ -261,7 +261,7 @@ export interface RequestReviewInput {
 
 export interface RequestReviewResult {
   /** `empty`: nothing to review, answered without the user (S-28 T-335). */
-  decision: 'send' | 'cancel' | 'empty';
+  decision: 'send' | 'cancel' | 'empty' | 'approve';
   prompt?: string;
 }
 
@@ -795,6 +795,9 @@ export function renderPickResult(result: PickResult): string {
 export function renderRequestReviewResult(result: RequestReviewResult): string {
   if (result.decision === 'empty') {
     return 'There are no uncommitted changes to review. Continue with your work.';
+  }
+  if (result.decision === 'approve') {
+    return 'The user reviewed the changes and approved them without comments. Continue with your work.';
   }
   if (result.decision === 'cancel' || !result.prompt) {
     return 'The user closed the review without leaving comments. Continue with your work.';
