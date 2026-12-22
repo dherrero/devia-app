@@ -443,6 +443,68 @@ describe('CodeGraphUseCase.watch fix round 1', () => {
   });
 });
 
+describe('CodeGraphUseCase.keepWatching: a graph behind HEAD is brought up to date at once (T-888)', () => {
+  it('syncs without waiting for the poll interval when HEAD differs from builtAtCommit', async () => {
+    const env = setup();
+    await indexed(env);
+    store.saveDoc(project, { ...store.loadDoc(project)!, builtAtCommit: 'old' });
+    env.state.head = 'new';
+    env.uc.keepWatching(project);
+    await flush();
+    expect(env.syncCalls).toHaveLength(1);
+  });
+
+  it('rebuilds instead of syncing when HEAD is far ahead', async () => {
+    const indexRuns: number[] = [];
+    const env = setup({
+      changedSince: async () => 500,
+      runIndex: (o): IndexRun => ({
+        promise: Promise.resolve().then(() => {
+          indexRuns.push(1);
+          writeGraph(o.dataDir);
+          return { nodes: 0, edges: 0, files: 1, skipped: 0, skippedFiles: [], durationMs: 1, languages: {} };
+        }),
+        cancel: () => undefined,
+      }),
+    });
+    await indexed(env);
+    indexRuns.length = 0;
+    store.saveDoc(project, { ...store.loadDoc(project)!, builtAtCommit: 'old' });
+    env.state.head = 'new';
+    env.uc.keepWatching(project);
+    await flush();
+    await flush();
+    expect(indexRuns).toHaveLength(1);
+    // the only sync is the usual reconcile after an index, never a catch-up sync before it
+    expect(env.syncCalls.length).toBeLessThanOrEqual(1);
+  });
+
+  it('does nothing when HEAD equals builtAtCommit', async () => {
+    const env = setup();
+    await indexed(env);
+    store.saveDoc(project, { ...store.loadDoc(project)!, builtAtCommit: 'same' });
+    env.state.head = 'same';
+    env.uc.keepWatching(project);
+    await flush();
+    expect(env.syncCalls).toHaveLength(0);
+  });
+
+  it('checks again when a run starts on an already watched project, once per HEAD', async () => {
+    const env = setup();
+    await indexed(env);
+    store.saveDoc(project, { ...store.loadDoc(project)!, builtAtCommit: 'old' });
+    env.uc.keepWatching(project);
+    await flush();
+    expect(env.syncCalls).toHaveLength(0); // HEAD unknown yet
+    env.state.head = 'new';
+    env.uc.keepWatching(project);
+    await flush();
+    env.uc.keepWatching(project);
+    await flush();
+    expect(env.syncCalls).toHaveLength(1);
+  });
+});
+
 describe('CodeGraphUseCase.keepWatching (T-887)', () => {
   it('updates the graph on a disk change with no UI listener', async () => {
     const env = setup();
