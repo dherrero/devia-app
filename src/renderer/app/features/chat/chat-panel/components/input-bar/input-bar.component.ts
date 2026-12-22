@@ -22,6 +22,8 @@ import {
 import { TranslateModule } from '@ngx-translate/core';
 import type { VoiceState } from '../../services/voice-recorder';
 import { ChatScrollService } from '../../services/chat-scroll.service';
+import { caretRows } from './caret-rows';
+import { ComposerHistoryStore } from '../../../composer/composer-history.store';
 
 /**
  * Composer / input bar (HT-IN-01).
@@ -44,6 +46,12 @@ import { ChatScrollService } from '../../services/chat-scroll.service';
  * - `paste`   — bubbled `ClipboardEvent` so the parent can extract
  *               pasted files or fire the WSL warning.
  * - `filesPicked` — files chosen through the attach (paperclip) button.
+ *
+ * Keyboard recall (S-101), keyed by `historyKey` (the base project):
+ * - Ctrl+C with nothing selected clears the text and stashes it; ↑ on the
+ *   emptied input brings it back.
+ * - ↑/↓ walk the project's sent messages (newest first) when the caret is on
+ *   the first/last visual row (soft-wrapped rows count), so multi-line editing keeps its normal arrows.
  */
 @Component({
   selector: 'ds-input-bar',
@@ -60,6 +68,8 @@ export class InputBarComponent {
   readonly running = input(false);
   readonly micState = input<VoiceState>('idle');
   readonly micTooltip = input<string>('');
+  /** Base project the sent-message history belongs to. Empty = no history. */
+  readonly historyKey = input('');
 
   readonly submitted = output<void>();
   readonly stop = output<void>();
@@ -75,7 +85,13 @@ export class InputBarComponent {
   protected readonly LucideSquare = LucideSquare;
 
   private readonly scroll = inject(ChatScrollService);
+  private readonly history = inject(ComposerHistoryStore);
   private readonly inputEl = viewChild<ElementRef<HTMLTextAreaElement>>('inputEl');
+
+  /** Position in the history while browsing with ↑/↓ (`-1` = not browsing). */
+  private historyIndex = -1;
+  /** What the user was typing when they started browsing. */
+  private draftBeforeHistory = '';
 
   /** User-dragged textarea height (px). `null` = default content autosize
    *  (up to 6 lines); a number pins a taller writing area. */
@@ -91,6 +107,11 @@ export class InputBarComponent {
       void this.draft();
       void this.userHeightPx();
       requestAnimationFrame(() => this.autosize());
+    });
+    // The parent empties the draft on send (or a session reset): whatever we
+    // were browsing is over, so the next ↑ starts from the newest message.
+    effect(() => {
+      if (this.draft() === '') this.historyIndex = -1;
     });
   }
 
@@ -150,6 +171,8 @@ export class InputBarComponent {
 
   /** Re-engage follow + grow the textarea on user input. */
   protected onInput(): void {
+    // Editing a recalled message makes it the new draft: leave browse mode.
+    this.historyIndex = -1;
     this.scroll.reengageFollow();
     this.autosize();
   }
@@ -159,6 +182,70 @@ export class InputBarComponent {
     if (ev.shiftKey) return;
     ev.preventDefault();
     this.submitted.emit();
+  }
+
+  /** Ctrl+C clears the draft; ↑/↓ recall the stash and the sent history. */
+  protected onKeydown(ev: KeyboardEvent): void {
+    const ta = this.inputEl()?.nativeElement;
+    if (!ta || ev.isComposing) return;
+    const key = this.historyKey();
+    const collapsed = ta.selectionStart === ta.selectionEnd;
+
+    if (ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'c') {
+      // With a selection the browser copies as usual.
+      if (!collapsed || this.draft() === '') return;
+      ev.preventDefault();
+      this.history.stash(key, this.draft());
+      this.historyIndex = -1;
+      this.draft.set('');
+      return;
+    }
+
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || !collapsed) return;
+    if (ev.key === 'ArrowUp') this.recallPrevious(ev, ta, key);
+    else if (ev.key === 'ArrowDown') this.recallNext(ev, ta, key);
+  }
+
+  private recallPrevious(ev: KeyboardEvent, ta: HTMLTextAreaElement, key: string): void {
+    // First LOGICAL line (no '\n' before) and first VISUAL row (soft wrap).
+    if (ta.value.slice(0, ta.selectionStart).includes('\n') || !caretRows(ta).first) return;
+    if (this.draft().trim() === '' && this.history.hasStash(key)) {
+      ev.preventDefault();
+      this.show(ta, this.history.takeStash(key) ?? '');
+      return;
+    }
+    const list = this.history.entries(key);
+    if (list.length === 0) return;
+    ev.preventDefault();
+    if (this.historyIndex === -1) {
+      this.draftBeforeHistory = this.draft();
+      this.historyIndex = list.length - 1;
+    } else if (this.historyIndex > 0) {
+      this.historyIndex -= 1;
+    }
+    this.show(ta, list[this.historyIndex] ?? '');
+  }
+
+  private recallNext(ev: KeyboardEvent, ta: HTMLTextAreaElement, key: string): void {
+    if (this.historyIndex === -1) return;
+    if (ta.value.slice(ta.selectionEnd).includes('\n') || !caretRows(ta).last) return;
+    ev.preventDefault();
+    const list = this.history.entries(key);
+    if (this.historyIndex < list.length - 1) {
+      this.historyIndex += 1;
+      this.show(ta, list[this.historyIndex] ?? '');
+    } else {
+      this.historyIndex = -1;
+      this.show(ta, this.draftBeforeHistory);
+    }
+  }
+
+  /** Put `text` in the draft with the caret at the end. `historyIndex` is
+   *  left to the caller: ngModel writes the value on the next change
+   *  detection, so the caret move waits a frame. */
+  private show(ta: HTMLTextAreaElement, text: string): void {
+    this.draft.set(text);
+    requestAnimationFrame(() => ta.setSelectionRange(text.length, text.length));
   }
 
   protected onFilesPicked(el: HTMLInputElement): void {

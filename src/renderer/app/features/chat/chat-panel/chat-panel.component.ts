@@ -52,6 +52,7 @@ import { AttachmentsBarComponent } from './components/attachments-bar/attachment
 import { ModeBarComponent } from './components/mode-bar/mode-bar.component';
 import { InputBarComponent } from './components/input-bar/input-bar.component';
 import { ComposerDraftStore } from '../composer/composer-draft.store';
+import { ComposerHistoryStore } from '../composer/composer-history.store';
 import { detectModeIntent, type ModeIntent } from './utils/auto-mode.util';
 import type { ChatView } from './models/chat-view.model';
 
@@ -165,6 +166,7 @@ export class ChatPanelComponent {
   private readonly checkpoints = inject(CheckpointStateService);
   private readonly injector = inject(Injector);
   private readonly draftStore = inject(ComposerDraftStore);
+  private readonly historyStore = inject(ComposerHistoryStore);
   private readonly uiTools = inject(UiToolsService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -657,6 +659,8 @@ export class ChatPanelComponent {
     // added — the answered question renders inside the agent's bubble.
     const pendingQ = this.currentPendingQuestion();
     if (pendingQ && text) {
+      // S-101: an answer typed in the composer is still something the user sent.
+      this.historyStore.add(base, text);
       this.draft.set('');
       this.draftStore.clear(key);
       await this.state.answerQuestion(key, text);
@@ -666,6 +670,7 @@ export class ChatPanelComponent {
     // S-75: with an orphaned card waiting, the typed text is its answer.
     const orphan = this.currentOrphans().at(-1);
     if (orphan && text && !this.state.isRunning(key)) {
+      this.historyStore.add(base, text);
       this.draft.set('');
       this.draftStore.clear(key);
       await this.onAnswerOrphan(orphan.callId, text);
@@ -696,6 +701,8 @@ export class ChatPanelComponent {
     }
 
     const atts = this.attachments.drain();
+    // S-101: remember what the user sent so ↑ can recall it (per base project).
+    this.historyStore.add(base, text);
     this.draft.set('');
     this.draftStore.clear(key);
 
