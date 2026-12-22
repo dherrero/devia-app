@@ -1,7 +1,7 @@
 # Code Graph (S-44)
 
 Status: implemented
-Verified: 9854e20929a681b155fb1ad9e54710455428b60e
+Verified: eb55f97546c8a8f3990e9f6b98775ac4d663e275
 
 ## Purpose
 
@@ -67,6 +67,15 @@ Per-project toggles `autoUpdate` and `agentAccess` live in `project.json`, not i
 - Parts of the engine are adapted from codegraph (MIT); see `NOTICE` (each adapted file starts with an attribution line, kept in sync by `tools/notice-code-graph.test.ts`).
 - Perf budgets: full index ≤ 90 s, 1-file sync ≤ 500 ms, `graph_explore` ≤ 1 s, overview ≤ 300 ms, expand ≤ 200 ms, worker RSS ≤ 1.5 GB (`bestOf` + `perfBudget` in `engine/graph/test-graph.ts`).
 - Adding a language: vendor the wasm and list it in `NOTICE`; map extensions in `grammars.ts` and add it to `CODE_GRAPH_LANGUAGES`; write `engine/extraction/languages/<lang>.ts` (+ `<lang>-types.ts`); one `registerExtractor` line in `registry.ts`; a `LanguageResolver` in `engine/resolution/languages/`; test conventions in `discovery/test-detection.ts`; fixtures, `receiver-types.test.ts`/`sync-parity.test.ts` rows, an oracle fixture, bump `EXTRACTION_VERSION`.
+
+## Engine evaluation
+
+`npm run eval:graph` (about 15 s) runs the S-98 battery A/B as deterministic, offline engine calls (no MCP, no LLM) and scores F1 per case against the frozen ground truth in `tools/code-graph/eval/cases.ts`. It extracts the rev in `baseline.json` with `git archive` into `os.tmpdir()/devia-graph-eval-<rev>`, indexes it and prints `qid | f1 | tp/fp/fn | status` (also in `last-run.json`, git-ignored).
+
+- A case without `knownFailing` must not drop below its `baseline.json` F1.
+- A case with `knownFailing: 'CG-Mn'` MUST keep failing; when it passes the eval fails and asks you to remove the marker and raise the baseline. Cases whose tool does not exist yet are `skip: true`.
+- Add a case: append to `EVAL_CASES` (expected = files, or base symbol names with `scoreBy: 'symbol'`), then `CODE_GRAPH_EVAL_UPDATE=1 npm run eval:graph` to rewrite the baseline and commit it.
+- Another rev: `CODE_GRAPH_EVAL_REV=<sha>`.
 
 ## Tests
 
