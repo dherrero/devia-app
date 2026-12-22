@@ -22,6 +22,7 @@ import {
 import { TranslateModule } from '@ngx-translate/core';
 import type { VoiceState } from '../../services/voice-recorder';
 import { ChatScrollService } from '../../services/chat-scroll.service';
+import { caretRows } from './caret-rows';
 import { ComposerHistoryStore } from '../../../composer/composer-history.store';
 
 /**
@@ -50,7 +51,7 @@ import { ComposerHistoryStore } from '../../../composer/composer-history.store';
  * - Ctrl+C with nothing selected clears the text and stashes it; ↑ on the
  *   emptied input brings it back.
  * - ↑/↓ walk the project's sent messages (newest first) when the caret is on
- *   the first/last line, so multi-line editing keeps its normal arrows.
+ *   the first/last visual row (soft-wrapped rows count), so multi-line editing keeps its normal arrows.
  */
 @Component({
   selector: 'ds-input-bar',
@@ -206,7 +207,8 @@ export class InputBarComponent {
   }
 
   private recallPrevious(ev: KeyboardEvent, ta: HTMLTextAreaElement, key: string): void {
-    if (ta.value.slice(0, ta.selectionStart).includes('\n')) return; // not on the first line
+    // First LOGICAL line (no '\n' before) and first VISUAL row (soft wrap).
+    if (ta.value.slice(0, ta.selectionStart).includes('\n') || !caretRows(ta).first) return;
     if (this.draft().trim() === '' && this.history.hasStash(key)) {
       ev.preventDefault();
       this.show(ta, this.history.takeStash(key) ?? '');
@@ -226,7 +228,7 @@ export class InputBarComponent {
 
   private recallNext(ev: KeyboardEvent, ta: HTMLTextAreaElement, key: string): void {
     if (this.historyIndex === -1) return;
-    if (ta.value.slice(ta.selectionEnd).includes('\n')) return; // not on the last line
+    if (ta.value.slice(ta.selectionEnd).includes('\n') || !caretRows(ta).last) return;
     ev.preventDefault();
     const list = this.history.entries(key);
     if (this.historyIndex < list.length - 1) {
