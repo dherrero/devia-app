@@ -140,6 +140,10 @@ export const EVAL_CASES: EvalCase[] = [
     ...under(F + 'routines/', 'application/agent-routines.test.ts', 'application/due-selection.test.ts', 'application/routine-runner.test.ts', 'application/routine-scheduler.test.ts', 'application/routines.integration.test.ts', 'domain/agent-routine-policy.test.ts', 'infrastructure/fs-routine-store.test.ts', 'ipc/routines.ipc.test.ts'),
     'src/renderer/app/core/services/app-state.routines.spec.ts', 'src/renderer/app/features/routines/routines-page.component.spec.ts', 'src/renderer/app/features/routines/services/routine-runs.service.spec.ts', 'src/renderer/app/features/routines/services/routines-state.service.spec.ts', 'src/shared/domain/routine.test.ts',
   ]),
+  sym('B4-direct', 'B', 'affected', { files: ['src/shared/domain/routine.ts'], depth: 1 }, [
+    ...under(F + 'routines/', 'application/agent-routines.test.ts', 'application/due-selection.test.ts', 'application/routine-runner.test.ts', 'application/routine-scheduler.test.ts', 'application/routines.integration.test.ts', 'domain/agent-routine-policy.test.ts', 'infrastructure/fs-routine-store.test.ts', 'ipc/routines.ipc.test.ts'),
+    'src/renderer/app/core/services/app-state.routines.spec.ts', 'src/renderer/app/features/routines/routines-page.component.spec.ts', 'src/renderer/app/features/routines/services/routine-runs.service.spec.ts', 'src/renderer/app/features/routines/services/routines-state.service.spec.ts', 'src/shared/domain/routine.test.ts',
+  ]),
   sym('B5', 'B', 'impact', { symbol: 'RoutineRunsService', depth: 1 }, ['src/renderer/app/app.component.ts', 'src/renderer/app/layout/sidebar/sidebar.component.ts', 'src/renderer/app/layout/sidebar/sidebar.session-guard.spec.ts', 'src/renderer/app/features/routines/services/routine-runs.service.ts', 'src/renderer/app/features/routines/services/routine-runs.service.spec.ts']),
   sym('B6', 'B', 'text', { query: 'gitInfo' }, [
     F + 'git/domain/ports.ts', F + 'git/ipc/git.ipc.ts', F + 'telegram-controller/application/command-router.ts', 'src/main/shell/composition-root.ts', 'src/renderer/app/core/services/app-state.service.ts',

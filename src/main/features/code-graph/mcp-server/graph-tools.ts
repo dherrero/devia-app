@@ -183,11 +183,12 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_affected',
     description:
-      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run. Includes tests reached through imports (2 hops by default).',
+      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run. Includes tests reached through imports (2 hops by default; set depth 1 for direct importers only). Each line shows its hop count.',
     inputSchema: {
       type: 'object',
       properties: {
         files: { type: 'array', items: { type: 'string' }, description: 'Changed files, relative to the project root.' },
+        depth: depthProp(MAX_IMPACT_DEPTH, 2),
       },
       required: ['files'],
     },
@@ -221,7 +222,7 @@ const USAGE: Record<string, string> = {
   graph_callers: `Usage: graph_callers { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_CALL_DEPTH} }`,
   graph_callees: `Usage: graph_callees { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_CALL_DEPTH} }`,
   graph_impact: `Usage: graph_impact { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_IMPACT_DEPTH} }`,
-  graph_affected: 'Usage: graph_affected { "files": ["src/a.ts", "src/b.py"] } (paths relative to the project root)',
+  graph_affected: `Usage: graph_affected { "files": ["src/a.ts", "src/b.py"], "depth"?: 1-${MAX_IMPACT_DEPTH} } (paths relative to the project root; depth 1 = direct importers only)`,
   graph_files: 'Usage: graph_files { "path"?: "src/dir", "pattern"?: "*.ts" | "src/**/*.test.ts" }',
   graph_status: 'Usage: graph_status {}',
 };
@@ -522,7 +523,11 @@ const impactTool = symbolDepthTool(MAX_IMPACT_DEPTH, DEFAULT_IMPACT_DEPTH, (q, {
     const tests = q.testFilePaths();
     const code = impact.files.filter((f) => !tests.has(f));
     const testFiles = impact.files.filter((f) => tests.has(f));
-    lines.push(`Files to touch (${code.length}):`, ...code.map((f) => `- ${f}`));
+    const direct = new Set([impact.root.filePath, ...(impact.byDepth.find((l) => l.depth === 1)?.nodes ?? []).map((n) => n.filePath)]);
+    const near = code.filter((f) => direct.has(f));
+    const far = code.filter((f) => !direct.has(f));
+    lines.push(`Files to touch (direct, depth 1) (${near.length}):`, ...near.map((f) => `- ${f}`));
+    if (far.length > 0) lines.push(`Files reached transitively (depth ≥ 2) (${far.length}):`, ...far.map((f) => `- ${f}`));
     if (testFiles.length > 0) lines.push(`Tests that depend on it (${testFiles.length}):`, ...testFiles.map((f) => `- ${f}`));
     if (impact.byDepth.length === 0) lines.push(`Nothing depends on it within depth ${depth.depth}.`);
     for (const level of impact.byDepth) {
@@ -641,7 +646,12 @@ const filesTool: Tool<FilesArgs> = {
   },
 };
 
-const affectedTool: Tool<string[]> = {
+interface AffectedArgs {
+  files: string[];
+  depth: Depth;
+}
+
+const affectedTool: Tool<AffectedArgs> = {
   parse(args, ctx) {
     const files = args['files'];
     if (!Array.isArray(files) || files.length === 0) return bad;
@@ -653,14 +663,24 @@ const affectedTool: Tool<string[]> = {
     }
     if (!files.every((f): f is string => typeof f === 'string' && f.trim() !== '')) return bad;
     if (files.some((f) => f.trim().length > ARG_LIMITS.pathChars)) return tooLong('files[]', ARG_LIMITS.pathChars);
-    return good([...new Set(files.map((f) => projectRelative(ctx.project, f.trim()) || '.'))]);
+    const depth = optionalNumber(args['depth']);
+    if (!depth.ok) return bad;
+    return good({
+      files: [...new Set(files.map((f) => projectRelative(ctx.project, f.trim()) || '.'))],
+      depth: clampDepth(depth.value, 2, MAX_IMPACT_DEPTH),
+    });
   },
-  run(q, files) {
-    const r = getAffected(q, files);
+  run(q, { files, depth }) {
+    const r = getAffected(q, files, { depth: depth.depth });
+    const byHop = (items: string[]): string[] =>
+      [...items].sort((a, b) => (r.hops[a] ?? 0) - (r.hops[b] ?? 0) || (a < b ? -1 : a > b ? 1 : 0));
     const list = (title: string, items: string[]): string[] =>
-      items.length === 0 ? [`${title} (0): none`] : [`${title} (${items.length}):`, ...items.map((f) => `- ${f}`)];
+      items.length === 0
+        ? [`${title} (0): none`]
+        : [`${title} (${items.length}):`, ...byHop(items).map((f) => `- ${f} (hop ${r.hops[f] ?? 0})`)];
     const lines = [
-      `## Affected by changes to ${plural(files.length, 'file')}`,
+      `## Affected by changes to ${plural(files.length, 'file')} (depth ${depth.depth})`,
+      ...(depth.note ? [`(${depth.note})`] : []),
       ...list('Files affected', r.files),
       ...list('Tests to run', r.tests),
     ];

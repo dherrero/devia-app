@@ -47,7 +47,7 @@ export function runCase(q: GraphQueries, c: EvalCase): string[] {
       return uniq((res?.files ?? []).filter(keepFile));
     }
     case 'affected':
-      return uniq(getAffected(q, a['files'] as string[], { depth: 2, limit: 500 }).tests);
+      return uniq(getAffected(q, a['files'] as string[], { depth: Number(a['depth'] ?? 2), limit: 500 }).tests);
     case 'files': {
       const prefix = str('path').replace(/\/?$/, '/');
       return q.filePaths().filter((f) => f.startsWith(prefix) && keepFile(f));

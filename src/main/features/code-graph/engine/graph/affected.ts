@@ -12,6 +12,8 @@ export interface AffectedResult {
   files: string[];
   tests: string[];
   unknown: string[];
+  /** Fewest hops at which each returned file or test is reached (the changed file itself is 0). */
+  hops: Record<string, number>;
   /**
    * The result is incomplete: `files` was cut at `limit`, dependents of some
    * changed files were not explored, or an impact was capped at 300 nodes.
@@ -145,7 +147,15 @@ export function getAffected(
     else files.add(p);
   };
 
-  for (const p of changed) place(p);
+  const hops = new Map<string, number>();
+  const hop = (p: string, h: number): void => {
+    const known = hops.get(p);
+    if (known === undefined || h < known) hops.set(p, h);
+  };
+  for (const p of changed) {
+    place(p);
+    hop(p, 0);
+  }
   let truncated = false;
   for (const p of changed) {
     if (files.size > limit) {
@@ -157,12 +167,17 @@ export function getAffected(
       if (!impact) continue;
       if (impact.truncated) truncated = true;
       for (const f of impact.files) place(f);
+      for (const level of impact.byDepth) for (const n of level.nodes) hop(n.filePath, level.depth);
     }
   }
   if (includeTests) {
     for (const p of changed) {
       if (testSet.has(p)) continue;
-      for (const c of siblingCandidates(p)) if (testSet.has(c)) tests.add(c);
+      for (const c of siblingCandidates(p)) {
+        if (!testSet.has(c)) continue;
+        tests.add(c);
+        hop(c, 1);
+      }
     }
   }
 
@@ -171,10 +186,14 @@ export function getAffected(
     out = out.slice(0, limit);
     truncated = true;
   }
+  const outTests = includeTests ? [...tests] : [];
+  const hopsOut: Record<string, number> = {};
+  for (const f of [...out, ...outTests]) hopsOut[f] = hops.get(f) ?? 0;
   return {
     files: out,
-    tests: includeTests ? [...tests] : [],
+    tests: outTests,
     unknown: [...unknown],
+    hops: hopsOut,
     truncated,
   };
 }

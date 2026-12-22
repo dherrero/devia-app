@@ -38,6 +38,9 @@ const FILES: Record<string, string> = {
   'src/hint/a.ts': 'export interface Cfg {\n  a: number;\n}\n',
   'src/hint/types.ts': "export type { Cfg } from './a';\n",
   'src/hint/u.ts': "import type { Cfg } from './types';\nexport const u: Cfg = { a: 1 };\n",
+  'src/deep/x.ts': 'export function deepX(): number {\n  return 1;\n}\n',
+  'src/deep/y.ts': "import { deepX } from './x';\nexport function deepY(): number {\n  return deepX();\n}\n",
+  'src/deep/z.ts': "import { deepY } from './y';\nexport function deepZ(): number {\n  return deepY();\n}\n",
   'src/ui/a.ts': "export function render(): string {\n  return 'a';\n}\n",
   'src/ui/b.ts': "export function render(): string {\n  return 'b';\n}\n",
   'src/chain.ts': chain(0, 5),
@@ -247,7 +250,7 @@ describe('callGraphTool on an indexed multi-language project', () => {
     expect(t).toContain('c1 (function) — src/chain.ts:4');
     expect(t).not.toContain('c0 (function)');
     const add = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'add' }));
-    expect(add).toMatch(/Files to touch \(\d+\):\n(- .*\n)*- src\/calc\.ts/);
+    expect(add).toMatch(/Files to touch \(direct, depth 1\) \(\d+\):\n(- .*\n)*- src\/calc\.ts/);
     expect(add).toMatch(/Tests that depend on it \(1\):\n- src\/calc\.test\.ts/);
     expect(add).toContain('- src/calc.ts (file)');
   });
@@ -284,6 +287,30 @@ describe('callGraphTool on an indexed multi-language project', () => {
     expect(t).toMatch(/Files affected \(\d+\):\n(- .*\n)*- src\/calc\.ts/);
     expect(t).toMatch(/Tests to run \(1\):\n- src\/calc\.test\.ts/);
     expect(t).toMatch(/Not in the graph \(1\): notes\/readme\.md/);
+  });
+
+  it('graph_affected accepts depth and lists hop counts', async () => {
+    const two = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'] }));
+    expect(two).toContain('(depth 2)');
+    expect(two).toMatch(/- src\/math\.ts \(hop 0\)/);
+    expect(two).toMatch(/- src\/calc\.ts \(hop 1\)/);
+    expect(two).toMatch(/Tests to run \(1\):\n- src\/calc\.test\.ts \(hop 2\)/);
+    const one = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 1 }));
+    expect(one).toContain('(depth 1)');
+    expect(one).toContain('Tests to run (0): none');
+  });
+
+  it('graph_affected clamps depth 0 and above the maximum with a note', async () => {
+    const lo = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 0 }));
+    expect(lo).toContain('depth clamped to 1');
+    const hi = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 99 }));
+    expect(hi).toContain('depth clamped to 4');
+  });
+
+  it('graph_impact separates direct and transitive files', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'deepX', depth: 3 }));
+    expect(t).toMatch(/Files to touch \(direct, depth 1\) \(2\):\n- src\/deep\/x\.ts\n- src\/deep\/y\.ts\n/);
+    expect(t).toMatch(/Files reached transitively \(depth ≥ 2\) \(1\):\n- src\/deep\/z\.ts/);
   });
 
   it('graph_affected accepts an absolute path inside the project', async () => {
