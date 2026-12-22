@@ -187,7 +187,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_affected',
     description:
-      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run. Includes tests reached through imports (2 hops by default; set depth 1 for direct importers only). Each line shows its hop count, the output ends with a per-hop tally, and a "Depth limit" line says when a higher depth reaches more files.',
+      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run. Includes tests reached through imports (2 hops by default; set depth 1 for direct importers only). Angular templates (.html) are listed as dependents of their component. Each line shows its hop count, the output ends with a per-hop tally, and a "Depth limit" line says when a higher depth reaches more files.',
     inputSchema: {
       type: 'object',
       properties: {
