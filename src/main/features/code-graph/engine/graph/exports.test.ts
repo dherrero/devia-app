@@ -41,6 +41,19 @@ describe('getExports', () => {
     expect((getExports(h.q, 'src/p.ts') ?? []).map((e) => e.name)).toEqual(['pub']);
   });
 
+  it('includeInternal also lists module-private top-level declarations, marked internal', async () => {
+    await h.addFiles({
+      'src/p.ts': 'function priv(local: number) {\n  const inner = local;\n  return inner;\n}\nconst CONST_PRIV = 1;\nclass Hidden { method() {} }\nexport function pub() {}\n',
+    });
+    const r = getExports(h.q, 'src/p.ts', { includeInternal: true }) ?? [];
+    expect(r.map((e) => [e.name, e.internal === true])).toEqual([
+      ['priv', true],
+      ['CONST_PRIV', true],
+      ['Hidden', true],
+      ['pub', false],
+    ]);
+  });
+
   it('unknown file returns undefined', () => {
     expect(getExports(h.q, 'src/none.ts')).toBeUndefined();
   });

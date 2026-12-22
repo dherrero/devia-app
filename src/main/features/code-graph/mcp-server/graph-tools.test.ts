@@ -353,6 +353,14 @@ describe('callGraphTool on an indexed multi-language project', () => {
     expect(text(await callGraphTool(ctx, 'graph_exports', { file: 'src/nope.ts' }))).toContain('not an indexed file');
   });
 
+  it('graph_exports says it lists exported symbols only and can include internal ones', async () => {
+    const plain = text(await callGraphTool(ctx, 'graph_exports', { file: 'src/calc.ts' }));
+    expect(plain).toContain('Only exported symbols');
+    const all = text(await callGraphTool(ctx, 'graph_exports', { file: 'src/hint/u.ts', includeInternal: true }));
+    expect(all).not.toContain('Only exported symbols');
+    expect(text(await callGraphTool(ctx, 'graph_exports', { file: 'src/hint/u.ts', includeInternal: 'yes' }))).toContain('Usage');
+  });
+
   it('graph_affected accepts an absolute path inside the project', async () => {
     const t = text(await callGraphTool(ctx, 'graph_affected', { files: [fx.project.abs('src/math.ts')] }));
     expect(t).toContain('- src/calc.ts');

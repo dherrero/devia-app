@@ -218,10 +218,13 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_exports',
     description:
-      'Every symbol a file exports (declarations and re-exports, with signatures), ordered by line. Use it instead of reading a barrel/index file to list its API.',
+      'Every symbol a file exports (declarations and re-exports, with signatures), ordered by line. Use it instead of reading a barrel/index file to list its API. Only exported symbols by default; set includeInternal to see the file\'s private helpers too.',
     inputSchema: {
       type: 'object',
-      properties: { file: { type: 'string', description: 'File path relative to the project root, e.g. "src/main/features/queue/index.ts".' } },
+      properties: {
+        file: { type: 'string', description: 'File path relative to the project root, e.g. "src/main/features/queue/index.ts".' },
+        includeInternal: { type: 'boolean', description: 'Also list module-private top-level declarations, marked [internal] (default false).' },
+      },
       required: ['file'],
     },
   },
@@ -256,7 +259,7 @@ const USAGE: Record<string, string> = {
   graph_impact: `Usage: graph_impact { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_IMPACT_DEPTH} }`,
   graph_affected: `Usage: graph_affected { "files": ["src/a.ts", "src/b.py"], "depth"?: 1-${MAX_IMPACT_DEPTH} } (paths relative to the project root; depth 1 = direct importers only)`,
   graph_text: 'Usage: graph_text { "pattern": "card:answered", "glob"?: "src/**", "regex"?: false, "ignoreCase"?: false, "context"?: 0-2, "includeTests"?: false, "limit"?: 1-200 }',
-  graph_exports: 'Usage: graph_exports { "file": "src/api/index.ts" }',
+  graph_exports: 'Usage: graph_exports { "file": "src/api/index.ts", "includeInternal"?: true }',
   graph_files: 'Usage: graph_files { "path"?: "src/dir", "pattern"?: "*.ts" | "src/**/*.test.ts" }',
   graph_status: 'Usage: graph_status {}',
 };
@@ -815,24 +818,35 @@ const textTool: Tool<TextArgs> = {
   },
 };
 
-const exportsTool: Tool<string> = {
+interface ExportsArgs {
+  file: string;
+  includeInternal: boolean;
+}
+
+const exportsTool: Tool<ExportsArgs> = {
   parse(args, ctx) {
     const file = requiredString(args, 'file', ARG_LIMITS.pathChars);
+    const includeInternal = bool(args['includeInternal']);
     if (!file.ok) return file;
-    return good(projectRelative(ctx.project, file.value));
+    if (!includeInternal.ok) return bad;
+    return good({ file: projectRelative(ctx.project, file.value), includeInternal: includeInternal.value });
   },
-  run(q, file) {
-    const items = getExports(q, file);
+  run(q, { file, includeInternal }) {
+    const items = getExports(q, file, { includeInternal });
     if (!items) return { text: `\`${file}\` is not an indexed file. Check the path with graph_files.` };
-    const lines = [`## Exports of ${file} (${items.length})`];
+    const lines = [`## ${includeInternal ? 'Declarations' : 'Exports'} of ${file} (${items.length})`];
     for (const e of items) {
+      const tag = e.internal === true ? ' [internal]' : '';
       if (e.reexportedFrom !== undefined) {
         lines.push(`- ${e.name} (${e.kind}) — ${file}:${e.line} — re-export of ${e.reexportedFrom}${e.signature ? ` — ${e.signature}` : ''}`);
       } else {
-        lines.push(`- ${e.name} (${e.kind}) — ${file}:${e.line}${e.signature ? ` — ${e.signature}` : ''}`);
+        lines.push(`- ${e.name} (${e.kind})${tag} — ${file}:${e.line}${e.signature ? ` — ${e.signature}` : ''}`);
       }
     }
     if (items.length === 0) lines.push('Nothing exported.');
+    if (!includeInternal) {
+      lines.push('Only exported symbols are listed; pass "includeInternal": true to also list the file\'s module-private functions, classes and constants.');
+    }
     return { text: lines.join('\n'), truncationHint: 'Ordered by line; ask again with a narrower file.' };
   },
 };

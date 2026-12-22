@@ -9,14 +9,34 @@ export interface ExportedSymbol {
   signature?: string;
   /** Module specifier a re-export comes from (`./svc`); absent for declarations. */
   reexportedFrom?: string;
+  /** Module-private top-level declaration; only returned with `includeInternal`. */
+  internal?: boolean;
 }
+
+export interface ExportsOptions {
+  /** Also list top-level declarations that are not exported (marked `internal`). */
+  includeInternal?: boolean;
+}
+
+const DECLARATION_KINDS: ReadonlySet<NodeKind> = new Set<NodeKind>([
+  'function',
+  'class',
+  'interface',
+  'enum',
+  'type_alias',
+  'variable',
+  'constant',
+  'namespace',
+  'component',
+]);
 
 /**
  * What a file exports: its exported top-level declarations plus its re-exports
  * (`export { X } from`, `export type { X } from`, `export * from`), ordered by line.
+ * With `includeInternal`, module-private top-level declarations are listed too.
  * Undefined when the file is not indexed.
  */
-export function getExports(db: GraphQueries, filePath: string): ExportedSymbol[] | undefined {
+export function getExports(db: GraphQueries, filePath: string, opts: ExportsOptions = {}): ExportedSymbol[] | undefined {
   const nodes = db.nodesInFile(filePath);
   if (!nodes.some((n) => n.kind === 'file')) return undefined;
   const out = new Map<string, ExportedSymbol>();
@@ -31,8 +51,10 @@ export function getExports(db: GraphQueries, filePath: string): ExportedSymbol[]
       out.set(`${n.name}\0re`, item);
       continue;
     }
-    if (!n.isExported || n.qualifiedName !== n.name) continue;
+    if (n.qualifiedName !== n.name) continue;
+    if (!n.isExported && !(opts.includeInternal === true && DECLARATION_KINDS.has(n.kind))) continue;
     const item: ExportedSymbol = { name: n.name, kind: n.kind, line: n.startLine };
+    if (!n.isExported) item.internal = true;
     if (n.signature) item.signature = n.signature;
     out.set(`${n.name}\0decl`, item);
   }
