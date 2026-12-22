@@ -87,6 +87,7 @@ function createMockState() {
     // Public writables for test manipulation
     _selectedProject,
     _chats,
+    _pendingQuestions,
 
     // AppStateService surface consumed by ChatPanelComponent
     selectedProject: _selectedProject.asReadonly(),
@@ -861,6 +862,20 @@ describe('ChatPanelComponent — composer draft persistence (S-14)', () => {
     await comp.send();
 
     expect(TestBed.inject(ComposerHistoryStore).entries('/ws/project-a')).toEqual(['para el histórico']);
+  });
+
+  it('an answer typed for a pending question is also kept in the history (S-101)', async () => {
+    try { localStorage.removeItem('devia.composerHistory'); } catch { /* unavailable */ }
+    mount();
+    mockState._pendingQuestions.set(new Map([['/ws/project-a', { id: 'q1' }]]));
+    fixture.detectChanges();
+    comp.draft.set('abre PR');
+    fixture.detectChanges();
+
+    await comp.send();
+
+    expect(mockState.answerQuestion).toHaveBeenCalledWith('/ws/project-a', 'abre PR');
+    expect(TestBed.inject(ComposerHistoryStore).entries('/ws/project-a')).toEqual(['abre PR']);
   });
 
   it('a split pane keys its draft by runKey, isolated from the primary pane', () => {

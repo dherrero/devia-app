@@ -659,6 +659,8 @@ export class ChatPanelComponent {
     // added — the answered question renders inside the agent's bubble.
     const pendingQ = this.currentPendingQuestion();
     if (pendingQ && text) {
+      // S-101: an answer typed in the composer is still something the user sent.
+      this.historyStore.add(base, text);
       this.draft.set('');
       this.draftStore.clear(key);
       await this.state.answerQuestion(key, text);
@@ -668,6 +670,7 @@ export class ChatPanelComponent {
     // S-75: with an orphaned card waiting, the typed text is its answer.
     const orphan = this.currentOrphans().at(-1);
     if (orphan && text && !this.state.isRunning(key)) {
+      this.historyStore.add(base, text);
       this.draft.set('');
       this.draftStore.clear(key);
       await this.onAnswerOrphan(orphan.callId, text);
