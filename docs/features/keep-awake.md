@@ -19,7 +19,7 @@ S-103: Telegram remote control and scheduled routines only work while the comput
 
 ## Does NOT
 
-- Prevent a manual suspend, a shutdown, or lid-close sleep.
+- Prevent a shutdown or lid-close sleep, nor a manual suspend on macOS and Windows.
 - Keep the screen on or prevent screen lock.
 - Have an "auto" mode (only while an agent works).
 - Launch Devia at login, or keep it running after it is quit.
@@ -49,6 +49,7 @@ S-103: Telegram remote control and scheduled routines only work while the comput
 
 ## Gotchas
 
+- Linux: the inhibitor takes `sleep` in block mode, needed to stop a desktop's automatic suspend, so a manual suspend may also be refused while the switch is on (UNVERIFIED).
 - Refreshes come from `config:set` (`ConfigChangeBus`) and from routine changes plus run start/end (`RoutinesDeps.onChange`). A new source of truth for the default needs its own refresh call.
 - The PowerShell script carries no double quotes: Windows argv quoting would mangle them.
 
