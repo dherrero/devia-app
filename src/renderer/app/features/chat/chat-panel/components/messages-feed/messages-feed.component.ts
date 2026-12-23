@@ -100,6 +100,8 @@ export class MessagesFeedComponent implements OnDestroy {
   readonly answerOrphan = output<{ callId: string; answer: string }>();
   readonly planDecidedOrphan = output<{ callId: string; result: PlanApproveResult }>();
   readonly dismissOrphan = output<string>();
+  /** S-102: callId of the orphaned review to open in Cambios. */
+  readonly openReviewOrphan = output<string>();
 
   protected readonly LucideMessageSquare = LucideMessageSquare;
   /** T-683: finished assistant messages with nothing in them are not drawn. */

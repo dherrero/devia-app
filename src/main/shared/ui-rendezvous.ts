@@ -24,7 +24,13 @@ import type { UiToolName } from '../../shared/domain/ui-tools';
  */
 
 export const POLL_INTERVAL_MS = 100;
-export const DEFAULT_UI_TIMEOUT_MS = 5 * 60 * 1_000;
+/** When the runner stops a run whose card nobody answered. */
+export const CARD_STOP_TIMEOUT_MS = 5 * 60 * 1_000;
+/**
+ * How long the tool itself waits. Longer than the stop above on purpose (S-102): if the tool gave up
+ * first, the agent would be told "no answer" and keep talking instead of being stopped silently.
+ */
+export const DEFAULT_UI_TIMEOUT_MS = CARD_STOP_TIMEOUT_MS + 60_000;
 
 /** Root under `os.tmpdir()`. Exported so the startup sweep can find stale runs. */
 export const UI_RENDEZVOUS_ROOT = 'devia-ui';

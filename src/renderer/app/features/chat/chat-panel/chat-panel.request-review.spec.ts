@@ -45,9 +45,12 @@ function createMockState() {
     assistantStreams: signal(new Map()),
     workerMessagesFor: () => [],
     pendingQuestions: signal(new Map()),
-    // S-75 — the panel draws orphaned cards; this spec has none.
-    orphanCards: signal(new Map()),
-    openOrphansFor: () => [],
+    // S-75 — the panel draws orphaned cards; only the S-102 block adds any.
+    orphanCards: signal(new Map<string, unknown[]>()),
+    openOrphansFor(key: string): unknown[] {
+      return this.orphanCards().get(key) ?? [];
+    },
+    answerOrphan: vi.fn().mockResolvedValue(true),
     hasResumableSession: () => true,
     queue: signal(new Map()),
     gitInfo: signal(null),
@@ -125,19 +128,23 @@ const mockApi = {
 describe('ChatPanelComponent — request_review routing (S-25 F2.3)', () => {
   let fixture: ComponentFixture<ChatPanelComponent>;
   let comp: ChatPanelComponent;
+  let state: ReturnType<typeof createMockState>;
+  const toast = vi.fn();
 
   beforeEach(async () => {
     (globalThis as unknown as Record<string, unknown>)['IntersectionObserver'] =
       MockIntersectionObserver;
     sendUiToolResult.mockClear();
+    toast.mockClear();
+    state = createMockState();
     emitUiTool = () => undefined;
 
     await TestBed.configureTestingModule({
       imports: [ChatPanelComponent, TranslateModule.forRoot()],
       providers: [
-        { provide: AppStateService, useValue: createMockState() },
+        { provide: AppStateService, useValue: state },
         { provide: ElectronApiService, useValue: mockApi },
-        { provide: ToastService, useValue: { show: vi.fn() } },
+        { provide: ToastService, useValue: { show: toast } },
         { provide: DialogService, useValue: { confirm: vi.fn(() => of(true)) } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -227,5 +234,116 @@ describe('ChatPanelComponent — request_review routing (S-25 F2.3)', () => {
     fixture.detectChanges();
 
     expect(comp.pendingReview()).toBeNull();
+  });
+
+  describe('orphaned review (S-102)', () => {
+    function openOrphanReview(): void {
+      state.orphanCards.set(
+        new Map([
+          [
+            '/ws/proj-a',
+            [{ kind: 'pending_card', id: 'orphan-r9', callId: 'r9', tool: 'request_review', input: { paths: ['a.ts'] }, question: 'Mira', status: 'open', createdAt: 1 }],
+          ],
+        ]),
+      );
+      comp.onOpenOrphanReview('r9');
+      fixture.detectChanges();
+    }
+
+    it('opens Cambios as a review narrowed to the paths of the card', () => {
+      openOrphanReview();
+
+      expect(comp.view()).toBe('changes');
+      expect(comp.pendingReview()?.callId).toBe('r9');
+      expect(comp.pendingReviewPaths()).toEqual(['a.ts']);
+    });
+
+    it('sends the comments as the answer of the orphan, not as a tool result', () => {
+      openOrphanReview();
+      comp.onReviewResolved('revisa x');
+
+      expect(state.answerOrphan).toHaveBeenCalledOnce();
+      const [key, callId, answer] = state.answerOrphan.mock.calls[0] as [string, string, string];
+      expect([key, callId]).toEqual(['/ws/proj-a', 'r9']);
+      expect(answer).toContain('revisa x');
+      expect(sendUiToolResult).not.toHaveBeenCalled();
+      expect(comp.pendingReview()).toBeNull();
+    });
+
+    it('keeps the card when the view is closed without comments', () => {
+      openOrphanReview();
+      comp.onReviewResolved(null);
+
+      expect(state.answerOrphan).not.toHaveBeenCalled();
+      expect(comp.pendingReview()).toBeNull();
+      expect(state.openOrphansFor('/ws/proj-a')).toHaveLength(1);
+    });
+
+    it('keeps the card and says so when there is nothing left to review', () => {
+      openOrphanReview();
+      comp.onNothingToReview();
+
+      expect(state.answerOrphan).not.toHaveBeenCalled();
+      expect(sendUiToolResult).not.toHaveBeenCalled();
+      expect(toast).toHaveBeenCalledWith('orphan_card.review_nothing', { kind: 'info' });
+      expect(comp.view()).toBe('chat');
+      expect(state.openOrphansFor('/ws/proj-a')).toHaveLength(1);
+    });
+
+    it('does not lose the comments when the session is busy', async () => {
+      state.answerOrphan.mockResolvedValueOnce(false);
+      state.isRunning = () => true;
+      openOrphanReview();
+      comp.onReviewResolved('revisa x');
+      await fixture.whenStable();
+
+      expect(comp.draft()).toBe('revisa x');
+      expect(toast).toHaveBeenCalledWith('orphan_card.busy', { kind: 'info' });
+    });
+
+    it('does not drag the user back to Cambios after they leave it', () => {
+      openOrphanReview();
+      comp.view.set('chat');
+      fixture.detectChanges();
+      emitUiTool({ project: '/ws/other', callId: 'z', tool: 'confirm', input: { action: 'x' }, expectsAnswer: true });
+      fixture.detectChanges();
+
+      expect(comp.view()).toBe('chat');
+      expect(comp.pendingReview()).toBeNull();
+    });
+
+    it('does not drag the user back during a live review either', () => {
+      requestReview();
+      comp.view.set('chat');
+      fixture.detectChanges();
+      emitUiTool({ project: '/ws/other', callId: 'z', tool: 'confirm', input: { action: 'x' }, expectsAnswer: true });
+      fixture.detectChanges();
+
+      expect(comp.view()).toBe('chat');
+    });
+
+    it('a live review replaces the orphan one with a freshly loaded diff', () => {
+      openOrphanReview();
+      const before = (fixture.nativeElement as HTMLElement).querySelector('ds-diff-viewer');
+      requestReview();
+      const after = (fixture.nativeElement as HTMLElement).querySelector('ds-diff-viewer');
+
+      expect(comp.pendingReview()?.callId).toBe('r1');
+      expect(after).not.toBe(before);
+
+      comp.onReviewResolved(null);
+      fixture.detectChanges();
+      expect(comp.pendingReview()).toBeNull();
+    });
+
+    it('adds the comments after what was already typed when the session is busy', async () => {
+      state.answerOrphan.mockResolvedValueOnce(false);
+      openOrphanReview();
+      comp.draft.set('a medias');
+      comp.onReviewResolved('revisa x');
+      await fixture.whenStable();
+
+      expect(comp.draft()).toBe('a medias\n\nrevisa x');
+    });
   });
 });

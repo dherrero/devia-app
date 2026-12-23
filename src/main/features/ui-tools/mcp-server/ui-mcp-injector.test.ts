@@ -73,8 +73,10 @@ describe('serverConfig', () => {
   });
 
   it('raises the codex per-call tool timeout only for runs that wait long (S-59)', () => {
-    // A plain run keeps codex's default: nothing new in its config.
-    expect(injector.serverConfig(UI_DIR, TOOLS).toolTimeoutSec).toBeUndefined();
+    // A run with nothing that waits keeps codex's default: nothing new in its config.
+    expect(injector.serverConfig(UI_DIR, ['todo']).toolTimeoutSec).toBeUndefined();
+    // S-102: a card waits past Devia's own 5-minute stop, so codex must not answer first.
+    expect(injector.serverConfig(UI_DIR, ['ask_user']).toolTimeoutSec).toBe(420);
     // devia_wait lasts up to 7200 s: the cap plus the server's own margin.
     expect(injector.serverConfig(UI_DIR, [...TOOLS, 'wait']).toolTimeoutSec).toBe(7_200 + 120);
     // A worker run waits as long as its own timeout (it was cut at 60 s before).

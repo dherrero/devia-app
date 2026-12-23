@@ -49,7 +49,7 @@ import { composeSystemPrompt } from '../../prompt-packs/application/compose-syst
 import { buildSkillRegistryHint } from '../../../shared/skill-registry-hint';
 import { ASK_USER_QUESTION_TOOL, RunInteraction } from './run-interaction';
 import { UI_SERVER_ID, type UiServerHarness } from '../../ui-tools';
-import { uiRunDir } from '../../../shared/ui-rendezvous';
+import { uiRunDir, CARD_STOP_TIMEOUT_MS, DEFAULT_UI_TIMEOUT_MS } from '../../../shared/ui-rendezvous';
 import type { UiToolName } from '../../../../shared/domain/ui-tools';
 import {
   resolveAdvertisedUiTools,
@@ -83,7 +83,6 @@ import type { RunFile, RunFileSource } from '../../../shared/run-gateway';
  * `isRunning === true` indefinitely, blocking all subsequent instructions for
  * the same project.
  */
-const QUESTION_TIMEOUT_MS = 5 * 60 * 1_000; // 5 minutes
 
 /** Devia's memory server id (its `mem_*` tools). */
 const MEMORY_SERVER_ID = 'devia-memory';
@@ -1005,7 +1004,7 @@ export class RunInstructionUseCase {
         ...(readDirs.length > 0 && { readDirs }),
         isolateExternalMcp: cfg.memory.blockExternalMemory,
       },
-      ui: { rendezvousDir: uiDir, toolTimeoutMs: QUESTION_TIMEOUT_MS },
+      ui: { rendezvousDir: uiDir, toolTimeoutMs: DEFAULT_UI_TIMEOUT_MS },
     });
     let basePlan = buildBasePlan();
     let delivery = mapper.resolveDelivery(basePlan);
@@ -1246,7 +1245,7 @@ export class RunInstructionUseCase {
       ...(!isRemote && (this.deps.remoteRelayConnected?.() ?? false) && { fanOut: true }),
       advertised: uiAdvertised,
       files: fileGate,
-      timeoutMs: QUESTION_TIMEOUT_MS,
+      timeoutMs: CARD_STOP_TIMEOUT_MS,
       ...(this.deps.reviewDual !== undefined && uiAdvertised.includes('review_dual') && {
         reviewDual: (input: { taskId: string; baseSha?: string }): Promise<string> =>
           this.deps.reviewDual!({

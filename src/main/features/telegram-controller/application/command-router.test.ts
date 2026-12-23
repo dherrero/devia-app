@@ -1441,6 +1441,26 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
     expect(t.submitted).toEqual([{ project: PROJECT, text: 'Mi respuesta a tu pregunta «¿Cuál?»: B' }]);
   });
 
+  const timedOut = { type: 'end', project: PROJECT, runId: 'r1' as never, code: 1, error: 'Cancelado: no respondiste a la pregunta en 5 minutos.', cancelReason: 'question_timeout' } as RunEndEvent;
+
+  it('S-102: a run stopped waiting for a card says nothing, the card is what stays', async () => {
+    const t = await setup(true);
+    t.ask();
+    await flush();
+    const before = t.replies.length;
+    t.gateway.publish(timedOut);
+    await flush();
+    expect(t.replies.slice(before)).toEqual([]);
+    expect(t.edits.at(-1)?.text).toContain('El agente se detuvo');
+  });
+
+  it('S-102: without a card in the chat the timeout is still reported', async () => {
+    const t = await setup(true);
+    t.gateway.publish(timedOut);
+    await flush();
+    expect(t.replies.at(-1)).toContain('Error');
+  });
+
   it('S-81: a busy rejection does not close or orphan the live card', async () => {
     const t = await setup(true);
     t.ask();

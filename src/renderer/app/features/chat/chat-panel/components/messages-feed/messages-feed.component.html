@@ -60,6 +60,7 @@
                       (answer)="answerOrphan.emit({ callId: orphan.callId, answer: $event })"
                       (freeform)="freeform.emit()"
                       (planDecided)="planDecidedOrphan.emit({ callId: orphan.callId, result: $event })"
+                      (openReview)="openReviewOrphan.emit(orphan.callId)"
                       (dismiss)="dismissOrphan.emit(orphan.callId)" />
     }
   </div>

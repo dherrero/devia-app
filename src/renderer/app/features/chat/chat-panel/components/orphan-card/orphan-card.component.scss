@@ -26,6 +26,7 @@
   color: var(--dv-warn);
 }
 
+.orphan-open-review,
 .orphan-dismiss {
   padding: 0;
   border: 0;
@@ -36,4 +37,5 @@
   cursor: pointer;
 }
 
+.orphan-open-review:hover,
 .orphan-dismiss:hover { color: var(--dv-fg); }

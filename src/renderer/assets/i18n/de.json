@@ -217,7 +217,11 @@
     "confirm_no": "Nein, abbrechen",
     "plan_hint": "Wechsle vor dem Genehmigen in den Anwendungsmodus, damit der Agent Änderungen vornehmen kann.",
     "reply_prefix": "Meine Antwort auf deine Frage",
-    "busy": "Der Agent arbeitet gerade. Antworte, wenn er fertig ist."
+    "busy": "Der Agent arbeitet gerade. Antworte, wenn er fertig ist.",
+    "review_title": "Überprüfung der Änderungen",
+    "review_ok": "Passt so",
+    "open_review": "Änderungen öffnen",
+    "review_nothing": "Keine Änderungen zu prüfen. Die Karte bleibt hier."
   },
   "tool_summary": {
     "reading": "lese…",

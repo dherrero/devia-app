@@ -180,7 +180,11 @@
     "confirm_no": "No, cancel·la",
     "plan_hint": "Canvia al mode aplicar abans d'aprovar perquè l'agent pugui fer canvis.",
     "reply_prefix": "La meva resposta a la teva pregunta",
-    "busy": "L'agent està treballant ara mateix. Respon quan acabi."
+    "busy": "L'agent està treballant ara mateix. Respon quan acabi.",
+    "review_title": "Revisió de canvis",
+    "review_ok": "Donar per bona",
+    "open_review": "Obrir Canvis",
+    "review_nothing": "No hi ha canvis per revisar. La targeta es queda aquí."
   },
   "tool_summary": {
     "reading": "llegint…",

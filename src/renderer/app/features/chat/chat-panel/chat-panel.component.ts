@@ -10,6 +10,7 @@ import {
   input,
   signal,
   viewChild,
+  untracked,
 } from '@angular/core';
 import { ButtonComponent, DialogService, IconComponent, TooltipDirective } from '@devia/ui';
 import { firstValueFrom } from 'rxjs';
@@ -226,6 +227,7 @@ export class ChatPanelComponent {
 
     effect(() => {
       this.sessionKey();
+      this.reviewingOrphan.set(null);
       this.view.set('chat');
     });
 
@@ -235,6 +237,14 @@ export class ChatPanelComponent {
     // worse than the switch.
     effect(() => {
       if (this.pendingReview()) this.view.set('changes');
+    });
+
+    // S-102: an orphaned review lasts while the user is looking at it. Leaving Cambios, or a
+    // live review taking over, ends it (the card stays). Only reacts to those two changes.
+    effect(() => {
+      const left = this.view() !== 'changes';
+      const taken = this.pendingReview()?.orphan === false;
+      if (left || taken) untracked(() => this.reviewingOrphan.set(null));
     });
 
     // Right-rail file tree → "open this file in Cambios". The tree sets
@@ -769,9 +779,39 @@ export class ChatPanelComponent {
    * The Cambios view IS the card for this tool: there is no separate widget,
    * the whole diff review is the interaction.
    */
-  readonly pendingReview = computed(() =>
-    this.uiTools.requestsFor(this.sessionKey()).find((r) => r.tool === 'request_review') ?? null,
-  );
+  readonly pendingReview = computed<{ callId: string; input: unknown; orphan: boolean } | null>(() => {
+    // `equal` below: a new object for the same review must not re-run the switch to Cambios.
+    const live = this.uiTools.requestsFor(this.sessionKey()).find((r) => r.tool === 'request_review');
+    if (live) return { callId: live.callId, input: live.input, orphan: false };
+    const callId = this.reviewingOrphan();
+    const card = callId === null ? undefined : this.currentOrphans().find((c) => c.callId === callId);
+    return card ? { callId: card.callId, input: card.input, orphan: true } : null;
+  }, { equal: (a, b) => a?.callId === b?.callId && a?.orphan === b?.orphan });
+
+  /** S-102: the orphaned review opened in Cambios, if any. A live review takes priority. */
+  private readonly reviewingOrphan = signal<string | null>(null);
+
+  onOpenOrphanReview(callId: string): void {
+    this.reviewingOrphan.set(callId);
+    this.view.set('changes');
+  }
+
+  /** The run is gone, so the comments resume the session; if that cannot happen now they stay in the composer. */
+  private async sendOrphanReview(callId: string, prompt: string): Promise<void> {
+    const key = this.sessionKey();
+    this.scroll.reengageFollow();
+    const sent = await this.state.answerOrphan(
+      key,
+      callId,
+      renderRequestReviewResult({ decision: 'send', prompt }),
+      (framed, display) => this.resumeWith(framed, display),
+    );
+    if (sent) return;
+    this.draft.update((typed) => (typed.trim() ? `${typed}\n\n${prompt}` : prompt));
+    if (this.state.isRunning(key)) {
+      this.toast.show(this.translate.instant('orphan_card.busy'), { kind: 'info' });
+    }
+  }
 
   /** The fixed step panel has steps for this pane: the thread's copy is hidden. */
   readonly hasLiveSteps = computed(
@@ -787,6 +827,12 @@ export class ChatPanelComponent {
   onReviewResolved(prompt: string | null): void {
     const request = this.pendingReview();
     if (!request) return;
+    if (request.orphan) {
+      // Closing without comments keeps the card: nothing was decided.
+      this.reviewingOrphan.set(null);
+      if (prompt) void this.sendOrphanReview(request.callId, prompt);
+      return;
+    }
     this.uiTools.resolve(
       this.sessionKey(),
       request.callId,
@@ -804,13 +850,18 @@ export class ChatPanelComponent {
   onNothingToReview(): void {
     const request = this.pendingReview();
     if (!request) return;
-    this.uiTools.resolve(
-      this.sessionKey(),
-      request.callId,
-      renderRequestReviewResult({ decision: 'empty' }),
-    );
+    // Nothing was sent for an orphan, so it must not say the agent was told to carry on.
+    const notice = request.orphan ? 'orphan_card.review_nothing' : 'diff_viewer.review_nothing';
+    if (request.orphan) this.reviewingOrphan.set(null);
+    else {
+      this.uiTools.resolve(
+        this.sessionKey(),
+        request.callId,
+        renderRequestReviewResult({ decision: 'empty' }),
+      );
+    }
     this.view.set('chat');
-    this.toast.show(this.translate.instant('diff_viewer.review_nothing'), { kind: 'info' });
+    this.toast.show(this.translate.instant(notice), { kind: 'info' });
   }
 
   /**

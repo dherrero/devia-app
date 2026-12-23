@@ -59,8 +59,8 @@ const REMOTE_ALLOWED: readonly UiToolName[] = ['todo', 'notify', 'skill', 'send_
  * S-76: when the chat relay can draw inline buttons, a remote run also gets the
  * cards a single tap can answer. S-83: `plan_approve` joins them (the runner
  * switches the mode and queues the follow-up itself). `request_review` and `pick`
- * stay withheld: each needs the desktop (open the diff, browse files), so a
- * button could only pretend to answer them.
+ * stay withheld from a REMOTE run: each needs the desktop (open the diff, browse
+ * files). A desktop run's review is still copied to the chat (S-102).
  */
 const REMOTE_CARD_ALLOWED: readonly UiToolName[] = ['ask_user', 'confirm', 'plan_approve'];
 
