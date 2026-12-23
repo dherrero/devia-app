@@ -4,6 +4,7 @@ export type {
   ProjectRecord,
 } from './project-registry.port';
 export type { SessionStore } from './session-store.port';
+export type { SessionRetentionStore, StoredSessionRef } from './session-retention-store.port';
 export type { PinnedStore } from './pinned-store.port';
 export type { StateStore } from './state-store.port';
 export type { AttachmentEnricher } from './attachment-enricher.port';

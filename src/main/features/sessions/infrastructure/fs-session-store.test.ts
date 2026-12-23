@@ -7,6 +7,8 @@ import type { ConfigRepository } from '../../../shared/ports';
 import type { DeviaConfig } from '../../../../shared/domain/config';
 import type { PersistedSession } from '../../../../shared/domain/session';
 import { parsePersistedSession } from '../../../../shared/domain/session';
+import { aggregateSessionStats } from '../../../../shared/domain/session-stats';
+import * as rendezvous from '../../../shared/ui-rendezvous';
 
 // ── parsePersistedSession unit tests ─────────────────────────────────────────
 describe('parsePersistedSession', () => {
@@ -263,3 +265,101 @@ describe.skipIf(process.platform === 'win32' || (process.getuid?.() ?? 1) === 0)
     });
   },
 );
+
+// ── S-104: retention ───────────────────────────────────────────────────────
+describe('retention', () => {
+  const ID_A = '11111111-1111-1111-1111-111111111111';
+  const ID_B = '22222222-2222-2222-2222-222222222222';
+
+  const stats = { agentId: 'claude', model: 'm', costUsd: 0.5, turnCount: 1, updatedAt: 1, compactions: [] };
+  const fileOf = (id: string): string => {
+    const [dirName] = fs.readdirSync(path.join(dataDir, 'projects'));
+    return path.join(dataDir, 'projects', dirName!, `session-${id}.json`);
+  };
+  const age = (file: string, ms: number): void => fs.utimesSync(file, new Date(ms), new Date(ms));
+  const total = () => aggregateSessionStats(store.collectAllStats());
+  const archive = () => path.join(dataDir, 'session-stats-archive.json');
+
+  it('lists the sessions of every project, skipping anything that is not a session file', () => {
+    store.save('one', makeSession(ID_A, 'one'));
+    store.save('two', makeSession(ID_B, 'two'));
+    const root = path.join(dataDir, 'projects');
+    const oneDir = path.dirname(fileOf(ID_A));
+    fs.writeFileSync(path.join(oneDir, `session-${ID_B}.json.corrupt`), 'x');
+    fs.writeFileSync(path.join(oneDir, 'session-notes.json'), '{}');
+    fs.symlinkSync(fileOf(ID_A), path.join(oneDir, 'session-33333333-3333-3333-3333-333333333333.json'));
+    fs.symlinkSync(workspace, path.join(root, 'linked-project'));
+    fs.writeFileSync(path.join(workspace, `session-${ID_A}.json`), JSON.stringify(makeSession(ID_A)));
+
+    expect(store.listStored().map((r) => r.sessionId).sort()).toEqual([ID_A, ID_B]);
+  });
+
+  it('dates a session by the newest of updatedAt and the file time', () => {
+    store.save('one', { ...makeSession(ID_A), updatedAt: 5_000_000 });
+    const ref = store.listStored()[0]!;
+    age(fileOf(ID_A), 1_000_000);
+    expect(store.inspectStored(ref)).toEqual({ lastUsedAt: 5_000_000 });
+    age(fileOf(ID_A), 9_000_000);
+    expect(store.inspectStored(ref)).toEqual({ lastUsedAt: 9_000_000 });
+  });
+
+  it('leaves an unreadable session where it is', () => {
+    store.save('one', makeSession(ID_A));
+    const ref = store.listStored()[0]!;
+    fs.writeFileSync(fileOf(ID_A), '{ broken');
+    age(fileOf(ID_A), 1_000);
+
+    expect(store.inspectStored(ref)).toBeNull();
+    expect(store.deleteStored(ref)).toBe(false);
+    expect(fs.existsSync(fileOf(ID_A))).toBe(true);
+  });
+
+  it('deletes a session without lowering the cost total', () => {
+    store.save('one', { ...makeSession(ID_A), stats });
+    store.save('one', { ...makeSession(ID_B), stats: { ...stats, costUsd: 0.25 } });
+    const before = total();
+    const file = fileOf(ID_A);
+
+    expect(store.deleteStored(store.listStored().find((r) => r.sessionId === ID_A)!)).toBe(true);
+
+    expect(fs.existsSync(file)).toBe(false);
+    expect(total()).toEqual(before);
+    expect(total().grandTotalCostUsd).toBe(0.75);
+  });
+
+  it('does not count an archived cost twice while the session still exists', () => {
+    store.save('one', { ...makeSession(ID_A), stats });
+    fs.writeFileSync(archive(), JSON.stringify({ [ID_A]: stats }));
+    expect(total().grandTotalCostUsd).toBe(0.5);
+  });
+
+  it.each(['{ broken', '[]'])('keeps the session when the cost archive is unreadable: %s', (content) => {
+    store.save('one', { ...makeSession(ID_A), stats });
+    fs.writeFileSync(archive(), content);
+
+    expect(store.deleteStored(store.listStored()[0]!)).toBe(false);
+    expect(fs.existsSync(fileOf(ID_A))).toBe(true);
+    expect(fs.readFileSync(archive(), 'utf8')).toBe(content);
+  });
+
+  it('keeps the session when the cost archive cannot be written', () => {
+    store.save('one', { ...makeSession(ID_A), stats });
+    const spy = vi.spyOn(rendezvous, 'writeJsonAtomic').mockImplementation(() => { throw new Error('ENOSPC'); });
+
+    expect(store.deleteStored(store.listStored()[0]!)).toBe(false);
+    expect(fs.existsSync(fileOf(ID_A))).toBe(true);
+    spy.mockRestore();
+  });
+
+  it('refuses a reference that points outside the sessions folder', () => {
+    store.save('one', makeSession(ID_A));
+    const outside = path.join(dataDir, `session-${ID_A}.json`);
+    fs.writeFileSync(outside, JSON.stringify(makeSession(ID_A)));
+
+    for (const projectDir of ['..', '.', '../projects', '']) {
+      expect(store.deleteStored({ projectDir, sessionId: ID_A })).toBe(false);
+    }
+    expect(store.deleteStored({ projectDir: 'x', sessionId: '../../x' })).toBe(false);
+    expect(fs.existsSync(outside)).toBe(true);
+  });
+});
