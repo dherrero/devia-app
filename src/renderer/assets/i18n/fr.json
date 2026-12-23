@@ -648,6 +648,8 @@
     "preparing": "Préparation des agents"
   },
   "sdd": {
+    "show_archived": "Afficher les archivés",
+    "archived_tag": "archivé",
     "notifications": "Notifications",
     "notifications_with_count": "Notifications, {{count}} non lues"
   },

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import {
   ButtonComponent, IconComponent, InputComponent, SelectComponent, TooltipDirective,
+  CheckboxComponent,
 } from '@devia/ui';
 import type { SelectOption } from '@devia/ui';
 import { LucideDownload, LucideLayoutDashboard, LucidePlus, LucideUpload, LucideX } from '@lucide/angular';
@@ -20,6 +21,7 @@ import type { KanbanPriorityFilter } from '../../utils/kanban-filters';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CheckboxComponent,
     ButtonComponent, IconComponent, InputComponent, SelectComponent,
     TooltipDirective, FormsModule, TranslateModule,
   ],
@@ -37,6 +39,8 @@ export class KanbanBoardHeaderComponent {
   readonly project = input.required<string>();
   readonly isEmpty = input.required<boolean>();
   readonly hasSpecs = input.required<boolean>();
+  readonly canCreate = input.required<boolean>();
+  readonly canExport = input.required<boolean>();
   readonly specFilterOptions = input.required<SelectOption[]>();
   readonly priorityFilterOptions = input.required<SelectOption[]>();
   readonly columnCount = input.required<number>();
@@ -45,6 +49,7 @@ export class KanbanBoardHeaderComponent {
   readonly search = model('');
   readonly specFilter = model('');
   readonly priorityFilter = model<KanbanPriorityFilter>('all');
+  readonly showArchived = model(false);
 
   readonly createToggled = output<void>();
   readonly exportClicked = output<void>();

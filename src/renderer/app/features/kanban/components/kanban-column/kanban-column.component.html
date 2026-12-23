@@ -13,6 +13,7 @@
      (cdkDropListDropped)="dropped.emit($event)">
   @for (card of cards(); track card.id) {
     <ds-kanban-card cdkDrag
+                    [cdkDragDisabled]="readOnly()"
                     [card]="card"
                     [showSpecTag]="showSpecTag()"
                     [specTitle]="specTitles()[card.specId] ?? card.specId"
@@ -25,23 +26,25 @@
     </div>
   }
 </div>
-<footer class="dsk-quick-add">
-  @if (quickAddOpen()) {
-    <div class="dsk-task-form">
-      <dv-input class="dsk-task-form-input"
-             size="sm"
-             [ngModel]="quickTitle"
-             (ngModelChange)="quickTitle = $event"
-             [ngModelOptions]="{ standalone: true }"
-             placeholder="Titulo de la tarjeta"
-             (keydown.enter)="$event.preventDefault(); quickCreated.emit(quickTitle)"
-             (keydown.escape)="quickAddCancelled.emit()" />
-      <span class="dsk-task-form-hint">Enter para crear · Esc para cancelar</span>
-    </div>
-  } @else {
-    <button class="dsk-quick-add-btn" type="button" (click)="startQuickAdd()">
-      <dv-icon [icon]="LucidePlus" size="sm" />
-      Añadir tarjeta
-    </button>
-  }
-</footer>
+@if (!readOnly()) {
+  <footer class="dsk-quick-add">
+    @if (quickAddOpen()) {
+      <div class="dsk-task-form">
+        <dv-input class="dsk-task-form-input"
+               size="sm"
+               [ngModel]="quickTitle"
+               (ngModelChange)="quickTitle = $event"
+               [ngModelOptions]="{ standalone: true }"
+               placeholder="Titulo de la tarjeta"
+               (keydown.enter)="$event.preventDefault(); quickCreated.emit(quickTitle)"
+               (keydown.escape)="quickAddCancelled.emit()" />
+        <span class="dsk-task-form-hint">Enter para crear · Esc para cancelar</span>
+      </div>
+    } @else {
+      <button class="dsk-quick-add-btn" type="button" (click)="startQuickAdd()">
+        <dv-icon [icon]="LucidePlus" size="sm" />
+        Añadir tarjeta
+      </button>
+    }
+  </footer>
+}

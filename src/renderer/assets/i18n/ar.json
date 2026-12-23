@@ -1120,5 +1120,9 @@
     "run_pr": "طلب الدمج",
     "created_by_agent": "أنشأه وكيل",
     "pr_chip": "يفتح طلب دمج"
+  },
+  "sdd": {
+    "show_archived": "إظهار المؤرشفة",
+    "archived_tag": "مؤرشفة"
   }
 }

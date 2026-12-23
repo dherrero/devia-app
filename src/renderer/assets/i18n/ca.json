@@ -648,6 +648,8 @@
     "preparing": "Preparant agents"
   },
   "sdd": {
+    "show_archived": "Mostra els arxivats",
+    "archived_tag": "arxivat",
     "notifications": "Notificacions",
     "notifications_with_count": "Notificacions, {{count}} sense llegir"
   },

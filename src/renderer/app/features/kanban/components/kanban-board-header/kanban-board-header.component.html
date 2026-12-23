@@ -27,12 +27,18 @@
                (ngModelChange)="specFilter.set($event)"
                [options]="specFilterOptions()"
                [ariaLabel]="'sdd.all_specs' | translate" />
+    <dv-checkbox class="dsk-show-archived"
+                 [ngModel]="showArchived()"
+                 (ngModelChange)="showArchived.set($event)"
+                 [label]="'sdd.show_archived' | translate" />
     <span class="dsk-stats">{{ columnCount() }} columnas &middot; {{ totalCards() }} tarjetas</span>
-    <dv-button variant="secondary" type="button" (clicked)="createToggled.emit()">
-      <dv-icon [icon]="LucidePlus" size="sm" />{{ 'sdd.new_task' | translate }}
-    </dv-button>
+    @if (canCreate()) {
+      <dv-button variant="secondary" type="button" (clicked)="createToggled.emit()">
+        <dv-icon [icon]="LucidePlus" size="sm" />{{ 'sdd.new_task' | translate }}
+      </dv-button>
+    }
   }
-  @if (hasSpecs()) {
+  @if (canExport()) {
     <dv-button iconOnly
                variant="ghost"
                size="sm"

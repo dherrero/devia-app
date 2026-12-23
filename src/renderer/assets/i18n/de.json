@@ -817,6 +817,8 @@
     "preparing": "Agenten werden vorbereitet"
   },
   "sdd": {
+    "show_archived": "Archivierte anzeigen",
+    "archived_tag": "archiviert",
     "notifications": "Benachrichtigungen",
     "notifications_with_count": "Benachrichtigungen, {{count}} ungelesen",
     "bootstrap_title": "Projekt in Devia einrichten",

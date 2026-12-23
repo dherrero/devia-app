@@ -1060,6 +1060,8 @@
     "cancel": "Cancel"
   },
   "sdd": {
+    "show_archived": "Show archived",
+    "archived_tag": "archived",
     "bootstrap_title": "Set up project in Devia",
     "bootstrap_intent": "What do you have in mind for «{{name}}»?",
     "intent_label": "What do you want to build?",
