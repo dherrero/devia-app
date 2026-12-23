@@ -80,6 +80,11 @@
     "auto_apply_toast": "Modalità Apply attivata automaticamente. Puoi cambiarla quando vuoi."
   },
   "statusbar": {
+    "keep_awake_on": "Mantieni attivo il computer: attivato",
+    "keep_awake_off": "Mantieni attivo il computer: disattivato",
+    "keep_awake_warn_routines": "Le attività pianificate non verranno eseguite se il computer va in sospensione o si spegne.",
+    "keep_awake_warn_routines_remote": "Le attività pianificate non verranno eseguite se il computer va in sospensione o si spegne. Devia potrebbe anche smettere di rispondere da remoto.",
+    "keep_awake_warn_remote": "Devia potrebbe smettere di rispondere da remoto se il computer va in sospensione o si spegne.",
     "uncommitted": "Modifiche non committate",
     "clean": "Working tree pulito",
     "pull": "Torna a {{branch}} e pull",

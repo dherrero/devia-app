@@ -118,6 +118,11 @@
     "auto_apply_toast": "Modo Apply activado automáticamente. Puedes cambiarlo cuando quieras."
   },
   "statusbar": {
+    "keep_awake_on": "Equipo siempre despierto: activado",
+    "keep_awake_off": "Equipo siempre despierto: desactivado",
+    "keep_awake_warn_routines": "Tus tareas programadas no se ejecutarán si el equipo se suspende o se apaga.",
+    "keep_awake_warn_routines_remote": "Tus tareas programadas no se ejecutarán si el equipo se suspende o se apaga. Devia también puede dejar de responder en remoto.",
+    "keep_awake_warn_remote": "Devia puede dejar de responder en remoto si el equipo se suspende o se apaga.",
     "uncommitted": "Cambios sin commitear",
     "clean": "Working tree limpio",
     "pull": "Volver a {{branch}} y hacer pull",
