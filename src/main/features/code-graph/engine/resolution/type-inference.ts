@@ -27,6 +27,11 @@ export interface TypeRef {
   node: NodeSummary;
   /** Generic arguments of `node` (its type parameter name → bound type). */
   env: Env;
+  /**
+   * Inside an anonymous object type held by a field of `node` (`this.deps` in
+   * `constructor(private deps: { a: A })`): the dotted path walked so far. Never cached.
+   */
+  anon?: string;
 }
 
 export interface InferenceHost {
@@ -152,6 +157,7 @@ export class TypeInference {
         this.noteFile(t.node.filePath);
         const expr = fact(t.node, key);
         if (expr !== undefined) return this.typeOf(expr, t.node, t.env);
+        if (hasFactsUnder(t.node, key + '.')) return { node: t.node, env: t.env, anon: name };
         for (const s of this.host.index.supertypesOf(t.node)) next.push({ node: s, env: EMPTY_ENV });
       }
       level = next;
@@ -165,6 +171,7 @@ export class TypeInference {
    */
   step(owner: TypeRef, name: string, call: boolean): TypeRef | undefined {
     this.noteName(name);
+    if (owner.anon !== undefined) return call ? undefined : this.anonStep(owner, owner.anon, name);
     const hits = byNamespace(this.host.index.memberOf(owner.node, name), call);
     if (hits.length > 1) return undefined;
     const [hit] = hits;
@@ -176,10 +183,21 @@ export class TypeInference {
       return cls && isClassLike(cls) ? { node: cls, env: EMPTY_ENV } : undefined;
     }
     if (call) {
-      return CALLABLE_KINDS.has(hit.kind) ? this.returnType(hit, env) : undefined;
+      // A signal-like property (`checkpoint = model<T>()`): calling it returns its declared `returns`.
+      return CALLABLE_KINDS.has(hit.kind) || isValueNode(hit) ? this.returnType(hit, env) : undefined;
     }
     if (isValueNode(hit)) return this.valueType(hit, env);
     if (isClassLike(hit)) return { node: hit, env: EMPTY_ENV };
+    return undefined;
+  }
+
+  /** One member step inside an anonymous object type: `deps` → `deps.sessions` → its declared type. */
+  private anonStep(owner: TypeRef, anon: string, name: string): TypeRef | undefined {
+    const path = `${FIELD_FACT_PREFIX}${anon}.${name}`;
+    this.noteFile(owner.node.filePath);
+    const expr = fact(owner.node, path);
+    if (expr !== undefined) return this.typeOf(expr, owner.node, owner.env);
+    if (hasFactsUnder(owner.node, `${path}.`)) return { node: owner.node, env: owner.env, anon: `${anon}.${name}` };
     return undefined;
   }
 
@@ -259,7 +277,9 @@ export class TypeInference {
       }
     }
     this.noteName(lastSegment(parsed.name));
-    const hits = this.host.lookup(parsed.name, ctx, false, this.noter).filter(isClassLike);
+    const hits = this.host
+      .lookup(parsed.name, ctx, false, this.noter)
+      .filter((n) => isClassLike(n) || (n.kind === 'type_alias' && hasFactsUnder(n, FIELD_FACT_PREFIX)));
     const [node] = hits;
     if (hits.length !== 1 || !node) return undefined;
     this.noteFile(node.filePath);
@@ -274,6 +294,10 @@ export class TypeInference {
     return { node, env: bindings };
   }
 
+}
+
+function hasFactsUnder(n: NodeSummary, prefix: string): boolean {
+  return n.metadata !== undefined && Object.keys(n.metadata).some((k) => k.startsWith(prefix));
 }
 
 function lastSegment(name: string): string {

@@ -5,6 +5,7 @@ export const CODE_GRAPH_LANGUAGES = [
   'java',
   'go',
   'dart',
+  'html',
 ] as const;
 export type CodeGraphLanguage = (typeof CODE_GRAPH_LANGUAGES)[number];
 

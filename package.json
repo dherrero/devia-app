@@ -32,6 +32,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.app.json",
     "lint": "eslint \"src/main/**/*.ts\" \"src/shared/**/*.ts\" \"src/renderer/**/*.ts\" \"src/renderer/**/*.html\" \"tools/**/*.ts\"",
     "test": "npm run test:main && npm run test:renderer && npm run test:libs",
+    "eval:graph": "cross-env CODE_GRAPH_EVAL=1 vitest run --config vitest.config.ts tools/code-graph/eval/eval.test.ts",
     "test:main": "vitest run --config vitest.config.ts",
     "test:renderer": "cross-env NODE_OPTIONS=--no-experimental-webstorage vitest run --config vitest.angular.config.ts",
     "test:libs": "cross-env NODE_OPTIONS=--no-experimental-webstorage vitest run --config src/libs/ui/vitest.config.ts --passWithNoTests",

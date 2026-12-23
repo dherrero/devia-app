@@ -377,12 +377,14 @@ export class RunForwarder {
    * stop, so nothing more leaves the machine — its pending files are only
    * announced as not sent and audited `failed:stopped`.
    */
-  async finish(code: number | null, error?: string, stopped = error === 'stopped', userError?: UserFacingError): Promise<void> {
+  async finish(code: number | null, error?: string, stopped = error === 'stopped', userError?: UserFacingError, quiet = false): Promise<void> {
     // The agent's reply is always labelled with the project it ran in, so the
     // chat stays unambiguous across projects (E-DSK-14).
     const label = `*[${leaf(this.project)}]*`;
     const body = this.latest.trim() || '_(sin texto de respuesta)_';
-    const footer = stopped
+    const footer = quiet
+      ? ''
+      : stopped
       ? '\n\n⏹️ *Detenido*'
       : error
         ? `\n\n❌ *Error*${userError ? `\n${plainText(userError.title)}\n${plainText(userError.cause)}` : ''} (${error})`
@@ -393,7 +395,8 @@ export class RunForwarder {
     this.rejected = [];
     const attached = pending.length > 0 && !stopped ? `\n📎 ${pending.length} archivo(s) a continuación` : '';
     try {
-      await this.reply(`${label}\n${body}${footer}${attached}`);
+      // Quiet with nothing written and nothing to announce: no message at all.
+      if (!quiet || this.latest.trim() || attached) await this.reply(`${label}\n${body}${footer}${attached}`);
     } catch {
       /* the files still go: the text failing doesn't make them unwanted */
     }
@@ -687,6 +690,9 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       if (text !== null) void owner.say(text).catch(() => { /* best effort */ });
       return;
     }
+    // S-102: stopped while waiting for a card that stays in the chat: the card says it all.
+    // Read before `orphan` marks the card.
+    const quiet = event.type === 'end' && event.cancelReason === 'question_timeout' && cardResolver.waiting(event.project);
     if (event.type === 'end') {
       pendingAsks.delete(event.project);
       // S-81: a run that ended on its own (timeout, idle, plain exit) leaves its cards tappable;
@@ -719,7 +725,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       forwarders.delete(event.project);
       const done = forwarder;
       const tail = (tails.get(event.project) ?? Promise.resolve())
-        .then(() => done.finish(event.code, event.error, stoppedByUser(event), event.userError))
+        .then(() => done.finish(event.code, event.error, stoppedByUser(event), event.userError, quiet))
         .catch(() => { /* a failed reply must not break the chain */ })
         .then(() => (event.userError?.code === 'login_expired' && remoteRun ? sendLoginLink({ project: event.project, instruction: remoteRun.text, msg: remoteRun.msg }) : undefined))
         .catch(() => { /* the error was already reported */ })

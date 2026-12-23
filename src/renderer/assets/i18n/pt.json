@@ -180,7 +180,11 @@
     "confirm_no": "Não, cancelar",
     "plan_hint": "Mude para o modo aplicar antes de aprovar para que o agente possa fazer alterações.",
     "reply_prefix": "A minha resposta à sua pergunta",
-    "busy": "O agente está a trabalhar neste momento. Responda quando terminar."
+    "busy": "O agente está a trabalhar neste momento. Responda quando terminar.",
+    "review_title": "Revisão das alterações",
+    "review_ok": "Está bom",
+    "open_review": "Abrir Alterações",
+    "review_nothing": "Não há alterações para rever. O cartão fica aqui."
   },
   "tool_summary": {
     "reading": "a ler…",

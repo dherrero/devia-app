@@ -63,6 +63,22 @@ describe('getAffected on real extractor + resolver output', () => {
     expect(r.truncated).toBe(false);
   });
 
+  it('hops marks the changed file 0, a direct importer 1 and a test two hops away 2', () => {
+    const r = getAffected(h.q, ['lib/a.ts']);
+    expect(r.hops).toMatchObject({ 'lib/a.ts': 0, 'lib/b.ts': 1, 'lib/c.ts': 2, 'lib/b.spec.ts': 2 });
+  });
+
+  it('depth 1 excludes tests two hops away', () => {
+    const r = getAffected(h.q, ['lib/a.ts'], { depth: 1 });
+    expect(r.tests).not.toContain('lib/b.spec.ts');
+    expect(r.hops['lib/b.spec.ts']).toBeUndefined();
+  });
+
+  it('limit keeps hops of the returned files only', () => {
+    const r = getAffected(h.q, ['lib/a.ts'], { limit: 2 });
+    expect(Object.keys(r.hops).filter((f) => !r.files.includes(f) && !r.tests.includes(f))).toEqual([]);
+  });
+
   it('depth 1 excludes the second hop', () => {
     const r = getAffected(h.q, ['lib/a.ts'], { depth: 1 });
     expect(r.files).toEqual(['lib/a.ts', 'lib/b.ts']);
@@ -81,6 +97,7 @@ describe('getAffected on real extractor + resolver output', () => {
       files: ['lib/lonely.ts'],
       tests: [],
       unknown: [],
+      hops: { 'lib/lonely.ts': 0 },
       truncated: false,
     });
   });
@@ -96,6 +113,7 @@ describe('getAffected on real extractor + resolver output', () => {
       files: [],
       tests: [],
       unknown: [],
+      hops: {},
       truncated: false,
     });
   });

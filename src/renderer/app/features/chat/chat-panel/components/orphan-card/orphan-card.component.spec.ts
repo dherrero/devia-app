@@ -1,7 +1,7 @@
 /**
  * S-75 — ds-orphan-card: a card whose agent was stopped by question_timeout.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { OrphanCardComponent } from './orphan-card.component';
@@ -90,5 +90,16 @@ describe('OrphanCardComponent', () => {
     (el.querySelector('.orphan-dismiss') as HTMLElement).click();
     expect(dismissed).toBe(1);
     expect(answers).toEqual([]);
+  });
+
+  it('S-102: only a review offers to open Cambios', () => {
+    render(card());
+    expect(el.querySelector('.orphan-open-review')).toBeNull();
+
+    const opened = vi.fn();
+    fixture.componentInstance.openReview.subscribe(opened);
+    render(card({ tool: 'request_review', input: { intro: 'Mira' } }));
+    (el.querySelector('.orphan-open-review') as HTMLElement).click();
+    expect(opened).toHaveBeenCalledOnce();
   });
 });

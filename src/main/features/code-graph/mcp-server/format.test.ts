@@ -72,3 +72,15 @@ describe('compileGlob', () => {
     expect(performance.now() - start).toBeLessThan(5000);
   });
 });
+
+describe('capOutput hint', () => {
+  const long = Array.from({ length: 200 }, (_, i) => `line ${i}`).join('\n');
+  it('capOutput appends the hint after the marker', () => {
+    const out = capOutput(long, 300, 'Use graph_exports.');
+    expect(out.trimEnd().split('\n').pop()).toMatch(/narrow the query\. Use graph_exports\.$/);
+    expect(out.length).toBeLessThanOrEqual(300);
+  });
+  it('capOutput without hint is unchanged', () => {
+    expect(capOutput(long, 300).trimEnd().split('\n').pop()).toMatch(/narrow the query$/);
+  });
+});

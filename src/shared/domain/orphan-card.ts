@@ -1,7 +1,7 @@
 import type { QuestionAskEvent, QuestionPrompt } from '../contracts/events';
 import type { CancelReason } from './agent-event';
 import { normalizeAskUserQuestionInput } from './question-ask';
-import type { UiToolName } from './ui-tools';
+import { normalizeRequestReviewInput, type UiToolName } from './ui-tools';
 
 /**
  * A blocking card (question, confirm, pick, plan approval, review) whose run was
@@ -69,7 +69,7 @@ export function frameOrphanAnswer(card: OrphanCard, answer: string, labels: Orph
   return card.tool === 'confirm' ? `${base}\n\n${labels.confirmNote}` : base;
 }
 
-const QUESTION_FIELDS = ['action', 'question', 'title', 'prompt', 'message', 'summary'] as const;
+const QUESTION_FIELDS = ['action', 'question', 'title', 'prompt', 'message', 'summary', 'intro'] as const;
 
 /** What a tool card asked, in one line: its first readable text field, else the tool name. */
 export function orphanQuestionText(tool: UiToolName, input: unknown): string {
@@ -89,6 +89,9 @@ export interface OrphanQuestionLabels {
   no: string;
   /** Appended to a plan: the agent was left in plan mode and cannot write until the mode changes. */
   planHint: string;
+  /** Heading of a review card, and the one-tap "accept the changes" option. */
+  reviewTitle: string;
+  reviewOk: string;
 }
 
 /**
@@ -115,6 +118,11 @@ export function orphanToQuestionEvent(card: OrphanCard, project: string, labels:
       context: ['```', text(input['action']) || card.question, '```', ...(detail ? ['', detail] : [])].join('\n'),
       options: [{ label: labels.yes }, { label: labels.no }],
     };
+  } else if (card.tool === 'request_review') {
+    // The stored `question` is the intro (or, on older cards, the tool name): the card gets a heading.
+    const { intro, paths } = normalizeRequestReviewInput(card.input);
+    const context = [intro, paths?.map((p) => `- \`${p}\``).join('\n')].filter(Boolean).join('\n\n');
+    prompt = { id: 'q1', question: labels.reviewTitle, ...(context && { context }), options: [{ label: labels.reviewOk }] };
   } else if (card.tool === 'plan_approve') {
     prompt = { id: 'q1', question: card.question, context: `${text(input['plan'])}\n\n_${labels.planHint}_` };
   } else {

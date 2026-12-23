@@ -35,6 +35,12 @@ const FILES: Record<string, string> = {
   'src/calc.ts':
     "import { add } from './math';\n\nexport class Calculator {\n  sum(xs: number[]): number {\n    return sumAll(xs);\n  }\n}\n\nexport function sumAll(xs: number[]): number {\n  return xs.reduce((acc, x) => add(acc, x), 0);\n}\n\nexport function total(xs: number[]): number {\n  return sumAll(xs);\n}\n",
   'src/calc.test.ts': "import { total } from './calc';\n\nexport function checkTotal(): boolean {\n  return total([1, 2]) === 3;\n}\n",
+  'src/hint/a.ts': 'export interface Cfg {\n  a: number;\n}\n',
+  'src/hint/types.ts': "export type { Cfg } from './a';\n",
+  'src/hint/u.ts': "import type { Cfg } from './types';\nexport const u: Cfg = { a: 1 };\n",
+  'src/deep/x.ts': 'export function deepX(): number {\n  return 1;\n}\n',
+  'src/deep/y.ts': "import { deepX } from './x';\nexport function deepY(): number {\n  return deepX();\n}\n",
+  'src/deep/z.ts': "import { deepY } from './y';\nexport function deepZ(): number {\n  return deepY();\n}\n",
   'src/ui/a.ts': "export function render(): string {\n  return 'a';\n}\n",
   'src/ui/b.ts': "export function render(): string {\n  return 'b';\n}\n",
   'src/chain.ts': chain(0, 5),
@@ -94,7 +100,7 @@ const NO_SYNC = async (): Promise<SyncResult> => ({
 });
 
 describe('GRAPH_TOOLS', () => {
-  it('lists the nine graph tools with exact names', () => {
+  it('lists the eleven graph tools with exact names', () => {
     expect(GRAPH_TOOLS.map((t) => t.name)).toEqual([
       'graph_explore',
       'graph_search',
@@ -103,6 +109,8 @@ describe('GRAPH_TOOLS', () => {
       'graph_callees',
       'graph_impact',
       'graph_affected',
+      'graph_text',
+      'graph_exports',
       'graph_files',
       'graph_status',
     ]);
@@ -114,16 +122,20 @@ describe('GRAPH_TOOLS', () => {
       expect(props).not.toContain('projectPath');
       expect(t.description).not.toMatch(/use Read|run grep/i);
     }
-    expect(GRAPH_TOOLS.find((t) => t.name === 'graph_explore')?.description).toMatch(/first/i);
-    expect(GRAPH_TOOLS.find((t) => t.name === 'graph_explore')?.description).toMatch(/grep/);
+    expect(GRAPH_TOOLS.find((t) => t.name === 'graph_explore')?.description).toMatch(/does not search text/);
   });
 
-  it('keeps the server instructions under 120 words and names graph_explore first', () => {
-    expect(SERVER_INSTRUCTIONS.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(120);
+  it('graph_tools descriptions do not promise to replace grep', () => {
+    for (const t of GRAPH_TOOLS) expect(t.description).not.toMatch(/instead of grep|replaces? (grep|find)/i);
+  });
+
+  it('keeps the server instructions under 170 words and names graph_explore first', () => {
+    expect(SERVER_INSTRUCTIONS.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(170);
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_explore/);
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_impact/);
     expect(SERVER_INSTRUCTIONS).toMatch(/graph_affected/);
-    expect(SERVER_INSTRUCTIONS).not.toMatch(/use Read|run grep/i);
+    expect(SERVER_INSTRUCTIONS).toMatch(/graph_text for string literals/);
+    expect(SERVER_INSTRUCTIONS).toMatch(/tests to run/);
   });
 });
 
@@ -211,6 +223,20 @@ describe('callGraphTool on an indexed multi-language project', () => {
     expect(two).toMatch(/### Depth 2\n- add \(src\/math\.ts:1\)/);
   });
 
+  it('graph_impact on two same-name symbols prints one header with path#name for each', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'render' }));
+    expect(t).toContain('`render` — 2 matches: use `path#render` to pick one');
+    expect(t).toMatch(/- render \(function\) — src\/ui\/a\.ts:1/);
+    expect(t).toMatch(/- render \(function\) — src\/ui\/b\.ts:1/);
+  });
+
+  it('a re-export match is annotated with its target', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'Cfg' }));
+    expect(t).toContain('[re-export of src/hint/a.ts#Cfg]');
+    expect(t).toContain('This is a re-export of src/hint/a.ts#Cfg.');
+    expect(t).toContain('src/hint/u.ts');
+  });
+
   it('graph_callers shows the first 8 overloads fully and the rest as file:line', async () => {
     const t = text(await callGraphTool(ctx, 'graph_callers', { symbol: 'dup' }));
     expect(t).toContain('`dup` — 10 matches');
@@ -226,7 +252,7 @@ describe('callGraphTool on an indexed multi-language project', () => {
     expect(t).toContain('c1 (function) — src/chain.ts:4');
     expect(t).not.toContain('c0 (function)');
     const add = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'add' }));
-    expect(add).toMatch(/Files to touch \(\d+\):\n(- .*\n)*- src\/calc\.ts/);
+    expect(add).toMatch(/Files to touch \(direct, depth 1\) \(\d+\):\n(- .*\n)*- src\/calc\.ts/);
     expect(add).toMatch(/Tests that depend on it \(1\):\n- src\/calc\.test\.ts/);
     expect(add).toContain('- src/calc.ts (file)');
   });
@@ -263,6 +289,76 @@ describe('callGraphTool on an indexed multi-language project', () => {
     expect(t).toMatch(/Files affected \(\d+\):\n(- .*\n)*- src\/calc\.ts/);
     expect(t).toMatch(/Tests to run \(1\):\n- src\/calc\.test\.ts/);
     expect(t).toMatch(/Not in the graph \(1\): notes\/readme\.md/);
+  });
+
+  it('graph_affected accepts depth and lists hop counts', async () => {
+    const two = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'] }));
+    expect(two).toContain('(depth 2)');
+    expect(two).toMatch(/- src\/math\.ts \(hop 0\)/);
+    expect(two).toMatch(/- src\/calc\.ts \(hop 1\)/);
+    expect(two).toMatch(/Tests to run \(1\):\n- src\/calc\.test\.ts \(hop 2\)/);
+    const one = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 1 }));
+    expect(one).toContain('(depth 1)');
+    expect(one).toContain('Tests to run (0): none');
+  });
+
+  it('graph_affected counts files per hop', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/deep/x.ts'], depth: 2 }));
+    expect(t).toContain('By hop: 1: 1 file, 2: 1 file');
+  });
+
+  it('graph_affected warns when the depth cut hides more dependents, and only then', async () => {
+    const cut = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/deep/x.ts'], depth: 1 }));
+    expect(cut).toMatch(/Depth limit: 1 more file reached at hop 2; re-run with depth 2/);
+    const full = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/deep/x.ts'], depth: 2 }));
+    expect(full).not.toContain('Depth limit');
+    const none = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 4 }));
+    expect(none).not.toContain('Depth limit');
+  });
+
+  it('graph_affected clamps depth 0 and above the maximum with a note', async () => {
+    const lo = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 0 }));
+    expect(lo).toContain('depth clamped to 1');
+    const hi = text(await callGraphTool(ctx, 'graph_affected', { files: ['src/math.ts'], depth: 99 }));
+    expect(hi).toContain('depth clamped to 4');
+  });
+
+  it('graph_impact separates direct and transitive files', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_impact', { symbol: 'deepX', depth: 3 }));
+    expect(t).toMatch(/Files to touch \(direct, depth 1\) \(2\):\n- src\/deep\/x\.ts\n- src\/deep\/y\.ts\n/);
+    expect(t).toMatch(/Files reached transitively \(depth ≥ 2\) \(1\):\n- src\/deep\/z\.ts/);
+  });
+
+  it('graph_text finds a literal and ends with the symbols hint', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_text', { pattern: 'dup', glob: 'src/many/**' }));
+    expect(t).toContain('## Text matches for "dup"');
+    expect(t).toContain('src/many/');
+    expect(t.trimEnd().split('\n').pop()).toBe('Matches are text, not symbols: use graph_node/graph_callers on a symbol name found above.');
+  });
+
+  it('graph_text rejects a pattern longer than 256 chars', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_text', { pattern: 'x'.repeat(257) }));
+    expect(t).toContain('`pattern` is too long (max 256 characters)');
+  });
+
+  it('graph_text reports an invalid regex without throwing, and refuses ..', async () => {
+    expect(text(await callGraphTool(ctx, 'graph_text', { pattern: '(', regex: true }))).toContain('Invalid regular expression');
+    expect(text(await callGraphTool(ctx, 'graph_text', { pattern: 'x', glob: '../**' }))).toContain('Usage: graph_text');
+  });
+
+  it('graph_exports lists declarations and re-exports of a file', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_exports', { file: 'src/hint/types.ts' }));
+    expect(t).toContain('## Exports of src/hint/types.ts (1)');
+    expect(t).toContain('- Cfg (interface) — src/hint/types.ts:1 — re-export of ./a');
+    expect(text(await callGraphTool(ctx, 'graph_exports', { file: 'src/nope.ts' }))).toContain('not an indexed file');
+  });
+
+  it('graph_exports says it lists exported symbols only and can include internal ones', async () => {
+    const plain = text(await callGraphTool(ctx, 'graph_exports', { file: 'src/calc.ts' }));
+    expect(plain).toContain('Only exported symbols');
+    const all = text(await callGraphTool(ctx, 'graph_exports', { file: 'src/hint/u.ts', includeInternal: true }));
+    expect(all).not.toContain('Only exported symbols');
+    expect(text(await callGraphTool(ctx, 'graph_exports', { file: 'src/hint/u.ts', includeInternal: 'yes' }))).toContain('Usage');
   });
 
   it('graph_affected accepts an absolute path inside the project', async () => {
@@ -608,5 +704,49 @@ describe('callGraphTool sync ceiling', () => {
     expect(text(third)).toContain('`beta` (function)');
     expect(text(third)).not.toContain('⚠');
     expect(sync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('graph_files sort=importers', () => {
+  let fx: Fixture;
+  let ctx: GraphToolContext;
+
+  beforeAll(async () => {
+    fx = await buildFixture({
+      'tsconfig.json': '{ "compilerOptions": { "strict": true } }\n',
+      'src/a.ts': 'export function a(): number {\n  return 1;\n}\n',
+      'src/b.ts': "import { a } from './a';\nexport function b(): number {\n  return a();\n}\n",
+      'src/c.ts': "import { a } from './a';\nimport { b } from './b';\nexport function c(): number {\n  return a() + b();\n}\n",
+      'src/a.test.ts': "import { a } from './a';\nexport function t(): number {\n  return a();\n}\n",
+      'src/lonely.ts': 'export const lonely = 1;\n',
+    });
+    ctx = ctxFor(fx, { sync: NO_SYNC });
+  }, 60_000);
+
+  afterAll(() => fx.dispose());
+
+  it('ranks production files by how many distinct production files import them', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_files', { sort: 'importers' }));
+    expect(t).toContain('by importers');
+    const lines = t.split('\n').filter((l) => l.startsWith('- '));
+    expect(lines[0]).toMatch(/^- src\/a\.ts — 2 importers/);
+    expect(lines[1]).toMatch(/^- src\/b\.ts — 1 importer\b/);
+    expect(t).not.toContain('a.test.ts');
+    expect(t).not.toContain('lonely.ts');
+  });
+
+  it('honours limit and path, and rejects an unknown sort', async () => {
+    const one = text(await callGraphTool(ctx, 'graph_files', { sort: 'importers', limit: 1 }));
+    expect(one.split('\n').filter((l) => l.startsWith('- '))).toHaveLength(1);
+    const none = text(await callGraphTool(ctx, 'graph_files', { sort: 'importers', path: 'nowhere' }));
+    expect(none).toContain('No indexed files');
+    const bad = await callGraphTool(ctx, 'graph_files', { sort: 'banana' });
+    expect(text(bad)).toContain('Usage');
+  });
+
+  it('keeps the default listing unchanged', async () => {
+    const t = text(await callGraphTool(ctx, 'graph_files', {}));
+    expect(t).toContain('## Indexed files');
+    expect(t).toContain('### src/');
   });
 });

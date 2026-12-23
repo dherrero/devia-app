@@ -83,6 +83,12 @@ export interface McpServerConfig {
    */
   toolTimeoutSec?: number;
   /**
+   * Claude-only (per-run `--mcp-config` file): ship this server's tools in the
+   * turn-1 prompt instead of deferring them behind ToolSearch (Claude CLI
+   * `alwaysLoad`). Without it each first use costs an extra ToolSearch call.
+   */
+  alwaysLoad?: boolean;
+  /**
    * PI / Codex / OpenCode tool exposure. Controls whether the agent
    * declares the server's tools directly in the prompt or only on
    * demand (codemode / deferred).  See PI docs:

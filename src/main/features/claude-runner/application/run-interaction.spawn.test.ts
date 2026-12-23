@@ -314,14 +314,14 @@ describe('RunInteraction — devia_assign_agents', () => {
       expect(answerOf('c1')).toContain('saved for this project');
     });
 
-    it('never kills the run for an unanswered question: a phone user may take long', async () => {
+    it('S-102: stops the run when the question is left unanswered, as any other card', async () => {
       const assign = { prepare: vi.fn(async () => ({ kind: 'ask' as const, question, mainAgentId: 'claude' })), finish: vi.fn() };
       interaction = remote(assign);
       interaction.attach(handle);
       interaction.start();
       request('c1');
-      await tick(60_000);
-      expect(handle.kill).not.toHaveBeenCalled();
+      await tick(301_000);
+      expect(handle.kill).toHaveBeenCalledWith('question_timeout');
     });
 
     it('still saves a late reply that arrives after the agent moved on', async () => {
@@ -435,13 +435,13 @@ describe('RunInteraction — remote ask_user and confirm (S-76)', () => {
     expect(answerOf('q1')).toBe('A');
   });
 
-  it('arms no kill timer while the phone user thinks', async () => {
+  it('S-102: stops the run while the card waits in the chat', async () => {
     interaction = build({ timeoutMs: 500 });
     interaction.attach(handle);
     interaction.start();
     request('q1', 'ask_user', { question: '¿Cuál?', options: [{ label: 'A' }] });
     await tick(60_000);
-    expect(handle.kill).not.toHaveBeenCalled();
+    expect(handle.kill).toHaveBeenCalledWith('question_timeout');
   });
 
   it('publishes the card once even though the request file is seen on many polls', async () => {
@@ -623,14 +623,14 @@ describe('RunInteraction — cards on both surfaces (S-77)', () => {
     expect(grantConfirmation).toHaveBeenCalledTimes(1);
   });
 
-  it('arms no kill timer for a card that also waits in the chat', async () => {
+  it('S-102: stops the run for a card that also waits in the chat', async () => {
     interaction = build({ timeoutMs: 500 });
     interaction.attach(handle);
     interaction.start();
     request('q1', 'ask_user', ASK);
     request('c1', 'confirm', { action: 'x' });
     await tick(60_000);
-    expect(handle.kill).not.toHaveBeenCalled();
+    expect(handle.kill).toHaveBeenCalledWith('question_timeout');
   });
 
   it('without a relay (no fanOut) nothing is published and the timer stays', async () => {
@@ -691,14 +691,14 @@ describe('RunInteraction — cards on both surfaces (S-77)', () => {
     expect(onCardAnswered).toHaveBeenCalledWith('q1', 'run-1', 'desktop', 'Tenis');
   });
 
-  it('S-77: a Telegram-started run arms no kill timer for a card that waits on both surfaces', async () => {
+  it('S-102: a Telegram-started run is stopped in time too', async () => {
     interaction = build({ isRemote: true, fanOut: false, timeoutMs: 500 });
     interaction.attach(handle);
     interaction.start();
     request('q1', 'ask_user', ASK);
     request('c1', 'confirm', { action: 'x' });
     await tick(60_000);
-    expect(handle.kill).not.toHaveBeenCalled();
+    expect(handle.kill).toHaveBeenCalledWith('question_timeout');
   });
 
   it('S-77: a Telegram-started run with no relay that can ask is told to ask in plain text', async () => {

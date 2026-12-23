@@ -1,5 +1,6 @@
 import type { CodeGraphLanguage } from '../../../../../shared/domain/code-graph';
 import type { LanguageExtractor } from './extractor';
+import { angularTemplateExtractor } from './languages/angular-template';
 import { goExtractor } from './languages/go';
 import { dartExtractor } from './languages/dart';
 import { javaExtractor } from './languages/java';
@@ -22,3 +23,4 @@ registerExtractor(pythonExtractor);
 registerExtractor(javaExtractor);
 registerExtractor(goExtractor);
 registerExtractor(dartExtractor);
+registerExtractor(angularTemplateExtractor);

@@ -22,3 +22,28 @@ export function gitHeadCommit(cwd: string): Promise<string | undefined> {
     }
   });
 }
+
+const DIFF_TIMEOUT_MS = 10_000;
+
+/**
+ * How many files differ between `from` and the working tree's HEAD; undefined for non-git folders,
+ * an unknown commit (history rewritten) or any error.
+ */
+export function gitChangedFileCount(cwd: string, from: string): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    if (!SHA.test(from)) return resolve(undefined);
+    try {
+      execFile(
+        'git',
+        ['diff', '--name-only', from, 'HEAD'],
+        { cwd, timeout: DIFF_TIMEOUT_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024 },
+        (err, stdout) => {
+          if (err) return resolve(undefined);
+          resolve(stdout.split('\n').filter((l) => l !== '').length);
+        },
+      );
+    } catch {
+      resolve(undefined);
+    }
+  });
+}

@@ -5,8 +5,8 @@ export const MAX_OUTPUT_CHARS = 24_000;
 
 const FENCE = /^(`{3,})/;
 
-function truncationMarker(more: number): string {
-  return `… output truncated (${more} more lines) — narrow the query`;
+function truncationMarker(more: number, hint?: string): string {
+  return `… output truncated (${more} more lines) — narrow the query${hint ? `. ${hint}` : ''}`;
 }
 
 /** Fence still open after `lines`, so a cut inside a code block can be closed. */
@@ -22,13 +22,13 @@ function openFence(lines: string[]): string | undefined {
 }
 
 /** Cuts `text` at a line boundary so the result, marker included, fits in `max` characters. */
-export function capOutput(text: string, max: number = MAX_OUTPUT_CHARS): string {
+export function capOutput(text: string, max: number = MAX_OUTPUT_CHARS, hint?: string): string {
   if (text.length <= max) return text;
   const lines = text.split('\n');
   let kept = 0;
   let used = 0;
   // Room for the marker, a closing fence and their newlines.
-  const reserve = truncationMarker(lines.length).length + 16;
+  const reserve = truncationMarker(lines.length, hint).length + 16;
   for (const line of lines) {
     const cost = line.length + 1;
     if (used + cost > max - reserve) break;
@@ -38,7 +38,7 @@ export function capOutput(text: string, max: number = MAX_OUTPUT_CHARS): string 
   const out = lines.slice(0, kept);
   const fence = openFence(out);
   if (fence !== undefined) out.push(fence);
-  out.push(truncationMarker(lines.length - kept));
+  out.push(truncationMarker(lines.length - kept, hint));
   return out.join('\n');
 }
 

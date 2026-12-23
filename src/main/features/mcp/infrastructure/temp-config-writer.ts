@@ -19,6 +19,7 @@ interface ClaudeMcpServerEntry {
   command: string;
   args: string[];
   env?: Record<string, string>;
+  alwaysLoad?: boolean;
 }
 interface ClaudeMcpConfigFile {
   mcpServers: Record<string, ClaudeMcpServerEntry>;
@@ -48,6 +49,7 @@ export function writeTempMcpConfig(
       args: s.args,
     };
     if (Object.keys(env).length > 0) entry.env = env;
+    if (s.alwaysLoad === true) entry.alwaysLoad = true;
     file.mcpServers[s.id] = entry;
   }
 

@@ -1,7 +1,8 @@
 import * as path from 'node:path';
 
 import type { McpServerConfig } from '../../../../shared/domain/mcp';
-import { UI_LIMITS, type UiToolName } from '../../../../shared/domain/ui-tools';
+import { DEFAULT_UI_TIMEOUT_MS } from '../../../shared/ui-rendezvous';
+import { UI_LIMITS, isBlockingUiTool, isServerHandledUiTool, type UiToolName } from '../../../../shared/domain/ui-tools';
 
 /** The server waits `seconds + 60 s`; codex must outlast that, so the CLI limit gets twice the margin. */
 const WAIT_TOOL_MARGIN_SEC = 120;
@@ -73,10 +74,14 @@ export class UiMcpInjector {
 
   /**
    * Codex cuts any MCP tool call at 60 s by default (S-59). Only the runs that
-   * advertise a long-waiting tool raise it, so every other config stays as it was.
+   * advertise a waiting tool raise it, so every other config stays as it was. Cards count
+   * too (S-102): codex answering at 60 s would reach the agent before Devia stops the run.
    */
   private toolTimeoutSec(tools: readonly UiToolName[], harness: UiServerHarness): number | undefined {
     const candidates: number[] = [];
+    if (tools.some((t) => isBlockingUiTool(t) && !isServerHandledUiTool(t) && t !== 'wait')) {
+      candidates.push(DEFAULT_UI_TIMEOUT_MS / 1000 + 60);
+    }
     if (tools.includes('wait')) candidates.push(UI_LIMITS.waitMaxSeconds + WAIT_TOOL_MARGIN_SEC);
     if ((tools.includes('spawn_agent') || tools.includes('review_dual')) && harness.workerToolTimeoutMs !== undefined) {
       candidates.push(Math.ceil(harness.workerToolTimeoutMs / 1000));

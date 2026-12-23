@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard } from '../../../../shared/domain/remote-card';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, buildReviewCard } from '../../../../shared/domain/remote-card';
 import { buildAssignQuestion, parseAssignReply } from '../../../../shared/domain/cross-agent';
 import type { InlineKeyboard } from '../infrastructure/telegram-client';
 import {
@@ -464,5 +464,17 @@ describe('plan cards (S-83)', () => {
     await t.resolver.orphan('proj');
     await t.resolver.handleCallback(t.tap(100, t.dataOf(2)).cb);
     expect(t.resumed[0]?.mode).toBe('plan');
+  });
+});
+describe('card resolver — orphaned review (S-102)', () => {
+  it('a comment typed after the run ended resumes the session with it', async () => {
+    const t = setup();
+    await t.resolver.present({ project: 'proj', callId: 'r1', tool: 'request_review', card: buildReviewCard({ intro: 'Mira' }) });
+    await t.resolver.orphan('proj');
+    await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
+    await t.resolver.takeText('proj', 'revisa x');
+    expect(t.answers).toEqual([]);
+    expect(t.resumed).toHaveLength(1);
+    expect(t.resumed[0]?.text).toContain('revisa x');
   });
 });

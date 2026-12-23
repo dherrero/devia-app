@@ -1130,6 +1130,25 @@ export class GraphQueries {
     return this.importPaths('target', 'source', path);
   }
 
+  /**
+   * How many distinct production files import each file (self-imports and test importers
+   * excluded). Files nobody imports are absent. An import through a barrel is attributed by
+   * the resolver to whatever its edge targets, so a barrel and the file it re-exports can
+   * both be counted for the same importer.
+   */
+  importerCounts(): Map<string, number> {
+    const rows = this.stmt(
+      `SELECT t.file_path AS p, COUNT(DISTINCT s.file_path) AS c
+       FROM edges e
+       JOIN nodes s ON s.id = e.source
+       JOIN nodes t ON t.id = e.target
+       JOIN files f ON f.path = s.file_path
+       WHERE e.kind = 'imports' AND s.file_path <> t.file_path AND f.is_test = 0
+       GROUP BY t.file_path`,
+    ).all() as unknown as { p: string; c: number }[];
+    return new Map(rows.map((r) => [r.p, r.c]));
+  }
+
   private importPaths(own: 'source' | 'target', other: 'source' | 'target', path: string): string[] {
     const rows = this.stmt(
       `SELECT DISTINCT o.file_path AS p

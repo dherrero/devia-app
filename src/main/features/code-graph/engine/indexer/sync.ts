@@ -17,6 +17,7 @@ import { makeNodeId } from '../extraction/node-id';
 import { fileStem } from '../resolution/resolver';
 import { detectChanges, type ChangeSet } from './change-detection';
 import { extractFile, isSupported, ParserPool, writeExtraction, type FileOutcome } from './extract-file';
+import { selectorKeys } from '../resolution/name-matcher';
 import { EXTRACTION_VERSION, GRAPH_DB_FILE, removeBuildingFiles } from './orchestrator';
 import { resolveGraph } from './post-index';
 import { isResolutionConfig, resolutionConfigHashes, sameConfigHashes, storedConfigHashes } from './resolution-config';
@@ -298,6 +299,13 @@ function findDependents(
   for (const n of oldNodes) if (n.kind !== 'file') names.add(n.name);
   for (const o of outcomes.values())
     if (o.kind === 'ok') for (const n of o.extraction.nodes) if (n.kind !== 'file') names.add(n.name);
+  // Angular templates refer to components by selector, which a failed ref keeps as its name tail.
+  for (const o of outcomes.values())
+    if (o.kind === 'ok')
+      for (const n of o.extraction.nodes) {
+        const sel = n.metadata?.['selector'];
+        if (typeof sel === 'string') for (const key of selectorKeys(sel)) names.add(key);
+      }
   for (const n of stableNames(q, changed, outcomes)) names.delete(n);
   for (const p of paths) {
     names.add(fileStem(p));

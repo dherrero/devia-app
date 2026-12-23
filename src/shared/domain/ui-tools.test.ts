@@ -355,6 +355,9 @@ describe('result renderers', () => {
 
   it('renders a cancelled review as neutral, not an error', () => {
     expect(renderRequestReviewResult({ decision: 'cancel' })).toContain('without leaving comments');
+    expect(renderRequestReviewResult({ decision: 'approve' })).toBe(
+      'The user reviewed the changes and approved them without comments. Continue with your work.',
+    );
     expect(renderRequestReviewResult({ decision: 'empty' })).toContain('no uncommitted changes');
     expect(renderRequestReviewResult({ decision: 'send', prompt: 'revisa: x' })).toContain(
       'revisa: x',

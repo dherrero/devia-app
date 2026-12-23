@@ -122,10 +122,13 @@ describe('LegacyMapper is equivalent to the pre-S-30 pipeline (T-354)', () => {
   it.each(Object.entries(golden.nativeConfig))('%s: same Devia MCP servers in its native config', (agentId, expected) => {
     const project = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-equiv-'));
     try {
+      const ui = new UiMcpInjector().serverConfig(INPUT.uiDir, INPUT.uiTools);
+      delete ui.toolTimeoutSec;
       const servers = [
         new KanbanMcpInjector(() => INPUT.deviaDir).serverConfig(INPUT.cwd),
         new MemoryMcpInjector(() => INPUT.deviaDir).serverConfig(INPUT.cwd, agentId),
-        new UiMcpInjector().serverConfig(INPUT.uiDir, INPUT.uiTools),
+        // S-102 raised codex's per-call timeout for cards after the golden was taken (see ui-mcp-injector.test).
+        ui,
       ];
       new NativeConfigMcpDelivery(undefined, () => project).deliver(agentId, project, servers);
       const actual: Record<string, unknown> = {};

@@ -10,7 +10,9 @@ import { exploreSymbols } from '../engine/graph/explore';
 import { getExploreOutputBudget } from '../engine/graph/explore-budget';
 import { getNodeDetail } from '../engine/graph/node-detail';
 import { PathRefusedError } from '../engine/graph/source-reader';
-import { lookupSymbol } from '../engine/graph/symbol-lookup';
+import { getExports } from '../engine/graph/exports';
+import { searchText } from '../engine/graph/text-search';
+import { lookupSymbol, reexportTarget } from '../engine/graph/symbol-lookup';
 import { getCallees, getCallers, getImpact, type TraversalHit } from '../engine/graph/traversal';
 import type { SyncOptions, SyncResult } from '../engine/indexer/sync';
 import { splitIdentifier } from '../engine/search/query-parser';
@@ -83,9 +85,11 @@ export const ARG_LIMITS = {
   symbolChars: 500,
   pathChars: 1024,
   patternChars: 256,
+  textResults: 200,
   affectedFiles: 200,
   kinds: NODE_KINDS.length,
 } as const;
+const DEFAULT_TEXT_LIMIT = 50;
 const SOURCE_EXT = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|pyw|java|go|dart)$/;
 
 export const NO_GRAPH_TEXT =
@@ -114,7 +118,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_explore',
     description:
-      'PRIMARY TOOL: call it FIRST, instead of grep/find, for how code works, a flow, a bug or the code you are about to change. Pass a bag of exact symbol names separated by spaces; one call returns their source grouped by file plus the call path between them.',
+      'Read the source of a bag of exact symbol names plus the call path between them. Pass names separated by spaces. It does not search text, string literals or HTML: use graph_text for those.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -129,7 +133,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_search',
     description:
-      'Find symbol definitions when you only know part of a name. Replaces grep/find for locating code: each hit has kind, signature and path:line (no source).',
+      'Find symbol definitions when you only know part of a name. Each hit has kind, signature and path:line (no source).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -153,7 +157,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_callers',
     description:
-      'Who calls a symbol, grouped by depth, including calls through base methods it overrides (marked "via dispatch"). Replaces grep for call sites.',
+      'Who calls a symbol, grouped by depth, including calls through base methods it overrides (marked "via dispatch").',
     inputSchema: {
       type: 'object',
       properties: { symbol: sym('The called symbol.'), depth: depthProp(MAX_CALL_DEPTH, 1) },
@@ -163,7 +167,7 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_callees',
     description:
-      'What a symbol calls, grouped by depth, including overriding implementations (marked "via dispatch"). Replaces reading a body to follow a flow.',
+      'What a symbol calls, grouped by depth, including overriding implementations (marked "via dispatch").',
     inputSchema: {
       type: 'object',
       properties: { symbol: sym('The calling symbol.'), depth: depthProp(MAX_CALL_DEPTH, 1) },
@@ -183,19 +187,51 @@ export const GRAPH_TOOLS: McpToolDef[] = [
   {
     name: 'graph_affected',
     description:
-      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run.',
+      'Which other files and which tests depend on the given project files. Use it before changing public code and after editing, to pick what to re-check and which tests to run. Includes tests reached through imports (2 hops by default; set depth 1 for direct importers only). Angular templates (.html) are listed as dependents of their component. Each line shows its hop count, the output ends with a per-hop tally, and a "Depth limit" line says when a higher depth reaches more files.',
     inputSchema: {
       type: 'object',
       properties: {
         files: { type: 'array', items: { type: 'string' }, description: 'Changed files, relative to the project root.' },
+        depth: depthProp(MAX_IMPACT_DEPTH, 2),
       },
       required: ['files'],
     },
   },
   {
+    name: 'graph_text',
+    description:
+      'Bounded text search over the project files, for what the symbol graph does not index: string literals, IPC channel names, HTML templates, JSON. Literal by default; set regex for a pattern. Matches are lines, not symbols: pass a symbol name found there to graph_node/graph_callers.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        pattern: { type: 'string', description: 'Text to find (max 256 characters).' },
+        glob: { type: 'string', description: 'Restrict to paths matching this glob, e.g. "src/**/*.html".' },
+        regex: { type: 'boolean', description: 'Treat pattern as a regular expression.' },
+        ignoreCase: { type: 'boolean', description: 'Case-insensitive match.' },
+        context: { type: 'number', description: 'Lines of context around each match, 0-2.' },
+        includeTests: { type: 'boolean', description: 'Also search test files (off by default).' },
+        limit: { type: 'number', description: `Max matches shown (default ${DEFAULT_TEXT_LIMIT}, max ${ARG_LIMITS.textResults}).` },
+      },
+      required: ['pattern'],
+    },
+  },
+  {
+    name: 'graph_exports',
+    description:
+      'Every symbol a file exports (declarations and re-exports, with signatures), ordered by line. Use it instead of reading a barrel/index file to list its API. Only exported symbols by default; set includeInternal to see the file\'s private helpers too.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: { type: 'string', description: 'File path relative to the project root, e.g. "src/main/features/queue/index.ts".' },
+        includeInternal: { type: 'boolean', description: 'Also list module-private top-level declarations, marked [internal] (default false).' },
+      },
+      required: ['file'],
+    },
+  },
+  {
     name: 'graph_files',
     description:
-      'Indexed source files with language and symbol counts, grouped by directory. Replaces find/ls for project structure.',
+      'Indexed source files with language and symbol counts, grouped by directory. With sort "importers" it instead ranks production files by how many other production files import them (most-depended-on modules, hubs); combine with path to rank one area.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -204,6 +240,8 @@ export const GRAPH_TOOLS: McpToolDef[] = [
           type: 'string',
           description: 'Glob: * stays within a path segment, ** spans segments. Without a "/" it matches the file name.',
         },
+        sort: { type: 'string', enum: ['path', 'importers'], description: '"importers" ranks production files by distinct production importers (default "path").' },
+        limit: { type: 'number', description: 'With sort importers: how many files to show (default 20, max 200).' },
       },
     },
   },
@@ -221,8 +259,10 @@ const USAGE: Record<string, string> = {
   graph_callers: `Usage: graph_callers { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_CALL_DEPTH} }`,
   graph_callees: `Usage: graph_callees { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_CALL_DEPTH} }`,
   graph_impact: `Usage: graph_impact { "symbol": "name | Class.method | file.ts#name", "depth"?: 1-${MAX_IMPACT_DEPTH} }`,
-  graph_affected: 'Usage: graph_affected { "files": ["src/a.ts", "src/b.py"] } (paths relative to the project root)',
-  graph_files: 'Usage: graph_files { "path"?: "src/dir", "pattern"?: "*.ts" | "src/**/*.test.ts" }',
+  graph_affected: `Usage: graph_affected { "files": ["src/a.ts", "src/b.py"], "depth"?: 1-${MAX_IMPACT_DEPTH} } (paths relative to the project root; depth 1 = direct importers only)`,
+  graph_text: 'Usage: graph_text { "pattern": "card:answered", "glob"?: "src/**", "regex"?: false, "ignoreCase"?: false, "context"?: 0-2, "includeTests"?: false, "limit"?: 1-200 }',
+  graph_exports: 'Usage: graph_exports { "file": "src/api/index.ts", "includeInternal"?: true }',
+  graph_files: 'Usage: graph_files { "path"?: "src/dir", "pattern"?: "*.ts" | "src/**/*.test.ts", "sort"?: "path" | "importers", "limit"?: 1-200 (with sort importers, default 20) }',
   graph_status: 'Usage: graph_status {}',
 };
 
@@ -360,9 +400,16 @@ interface RunEnv {
   notes: string[];
 }
 
+interface ToolOutput {
+  text: string;
+  maxChars?: number;
+  /** Appended to the truncation marker when the output is cut. */
+  truncationHint?: string;
+}
+
 interface Tool<T> {
   parse(args: Args, ctx: GraphToolContext): Parsed<T>;
-  run(q: GraphQueries, value: T, env: RunEnv): { text: string; maxChars?: number };
+  run(q: GraphQueries, value: T, env: RunEnv): ToolOutput | Promise<ToolOutput>;
 }
 
 function plural(n: number, word: string): string {
@@ -427,14 +474,34 @@ function notFoundText(q: GraphQueries, symbol: string): string {
   return `${head}\n${similarLine(q, symbol)}`;
 }
 
+function matchLine(q: GraphQueries, n: GraphNode): string {
+  const target = reexportTarget(q, n);
+  return `${n.qualifiedName} (${n.kind}) — ${location(n)}${target ? ` [re-export of ${target.filePath}#${target.name}]` : ''}`;
+}
+
+/** A re-export match explains that its dependents import it through this file. */
+function annotate(q: GraphQueries, n: GraphNode, text: string): string {
+  const target = reexportTarget(q, n);
+  if (!target) return text;
+  const [head, ...rest] = text.split('\n');
+  const note = `This is a re-export of ${target.filePath}#${target.name}. Dependents below import it through this file; for the declaration's own dependents run the same tool on ${target.filePath}#${target.name}.`;
+  return [head, note, ...rest].join('\n');
+}
+
 /** Runs `section` for the first matches and lists the rest by location. */
 function perMatch(q: GraphQueries, symbol: string, section: (n: GraphNode) => string): string {
   const byId = q.nodeById(symbol);
   const nodes = byId ? [byId] : lookupSymbol(q, symbol);
   if (nodes.length === 0) return notFoundText(q, symbol);
   const parts: string[] = [];
-  if (nodes.length > 1) parts.push(`\`${symbol}\` — ${nodes.length} matches`);
-  parts.push(...nodes.slice(0, MAX_EXPANDED).map(section));
+  if (nodes.length > 1) {
+    const shown = nodes.slice(0, MAX_EXPANDED);
+    const base = symbol.slice(symbol.lastIndexOf('#') + 1);
+    parts.push(
+      [`\`${symbol}\` — ${nodes.length} matches: use \`path#${base}\` to pick one`, ...shown.map((n) => `- ${matchLine(q, n)}`)].join('\n'),
+    );
+  }
+  parts.push(...nodes.slice(0, MAX_EXPANDED).map((n) => annotate(q, n, section(n))));
   const rest = nodes.slice(MAX_EXPANDED);
   if (rest.length > 0) {
     parts.push(
@@ -502,7 +569,11 @@ const impactTool = symbolDepthTool(MAX_IMPACT_DEPTH, DEFAULT_IMPACT_DEPTH, (q, {
     const tests = q.testFilePaths();
     const code = impact.files.filter((f) => !tests.has(f));
     const testFiles = impact.files.filter((f) => tests.has(f));
-    lines.push(`Files to touch (${code.length}):`, ...code.map((f) => `- ${f}`));
+    const direct = new Set([impact.root.filePath, ...(impact.byDepth.find((l) => l.depth === 1)?.nodes ?? []).map((n) => n.filePath)]);
+    const near = code.filter((f) => direct.has(f));
+    const far = code.filter((f) => !direct.has(f));
+    lines.push(`Files to touch (direct, depth 1) (${near.length}):`, ...near.map((f) => `- ${f}`));
+    if (far.length > 0) lines.push(`Files reached transitively (depth ≥ 2) (${far.length}):`, ...far.map((f) => `- ${f}`));
     if (testFiles.length > 0) lines.push(`Tests that depend on it (${testFiles.length}):`, ...testFiles.map((f) => `- ${f}`));
     if (impact.byDepth.length === 0) lines.push(`Nothing depends on it within depth ${depth.depth}.`);
     for (const level of impact.byDepth) {
@@ -568,28 +639,44 @@ const exploreTool: Tool<string> = {
   run(q, query, { ctx }) {
     const result = exploreSymbols(q, ctx.project, query);
     const budget = getExploreOutputBudget(q.counts().files).maxChars;
-    return { text: result.markdown, maxChars: Math.max(MAX_OUTPUT_CHARS, budget) };
+    return {
+      text: result.markdown,
+      maxChars: Math.max(MAX_OUTPUT_CHARS, budget),
+      truncationHint: "For one file's full export list use graph_exports; for one symbol use graph_node.",
+    };
   },
 };
 
 interface FilesArgs {
   prefix: string;
   pattern?: string;
+  sort: 'path' | 'importers';
+  limit: number;
 }
+
+const DEFAULT_RANK_LIMIT = 20;
 
 const filesTool: Tool<FilesArgs> = {
   parse(args, ctx) {
     const p = optionalString(args['path']);
     const pattern = optionalString(args['pattern']);
-    if (!p.ok || !pattern.ok) return bad;
+    const sort = optionalString(args['sort']);
+    const limit = optionalNumber(args['limit']);
+    if (!p.ok || !pattern.ok || !sort.ok || !limit.ok) return bad;
+    if (sort.value !== undefined && sort.value !== 'path' && sort.value !== 'importers') return bad;
     const dir = p.value?.trim() ?? '';
     const pat = pattern.value?.trim();
     if (dir.length > ARG_LIMITS.pathChars) return tooLong('path', ARG_LIMITS.pathChars);
     if (pat !== undefined && pat.length > ARG_LIMITS.patternChars) return tooLong('pattern', ARG_LIMITS.patternChars);
     const prefix = dir === '' ? '' : projectRelative(ctx.project, dir);
-    return good(pat ? { prefix, pattern: pat } : { prefix });
+    const base = {
+      prefix,
+      sort: sort.value === 'importers' ? ('importers' as const) : ('path' as const),
+      limit: Math.min(MAX_FILES_LISTED, Math.max(1, Math.floor(limit.value ?? DEFAULT_RANK_LIMIT))),
+    };
+    return good(pat ? { ...base, pattern: pat } : base);
   },
-  run(q, { prefix, pattern }) {
+  run(q, { prefix, pattern, sort, limit }) {
     const matches = pattern === undefined ? undefined : compileGlob(pattern);
     const byName = pattern !== undefined && !pattern.includes('/');
     const rows = q.fileRecords().filter((r) => {
@@ -600,6 +687,18 @@ const filesTool: Tool<FilesArgs> = {
     const where = `${prefix !== '' ? ` under \`${prefix}\`` : ''}${pattern !== undefined ? ` matching \`${pattern}\`` : ''}`;
     if (rows.length === 0) {
       return { text: `No indexed files${where || ' in this project'}. Check the path with graph_files without arguments.` };
+    }
+    if (sort === 'importers') {
+      const counts = q.importerCounts();
+      const ranked = rows
+        .filter((r) => !r.isTest && (counts.get(r.path) ?? 0) > 0)
+        .sort((a, b) => (counts.get(b.path) ?? 0) - (counts.get(a.path) ?? 0) || (a.path < b.path ? -1 : 1));
+      const top = ranked.slice(0, limit);
+      const out = [`## Indexed files${where} by importers — top ${top.length} of ${plural(ranked.length, 'imported production file')}`];
+      for (const r of top) out.push(`- ${r.path} — ${plural(counts.get(r.path) ?? 0, 'importer')} (${r.language})`);
+      if (top.length === 0) out.push('No production file here is imported by another production file.');
+      out.push('Counts are distinct production files that import the file (tests excluded); a barrel and the files it re-exports can both count the same importer.');
+      return { text: out.join('\n') };
     }
     const shown = rows.slice(0, MAX_FILES_LISTED);
     const lines = [`## Indexed files${where} — ${plural(rows.length, 'file')}`];
@@ -621,7 +720,12 @@ const filesTool: Tool<FilesArgs> = {
   },
 };
 
-const affectedTool: Tool<string[]> = {
+interface AffectedArgs {
+  files: string[];
+  depth: Depth;
+}
+
+const affectedTool: Tool<AffectedArgs> = {
   parse(args, ctx) {
     const files = args['files'];
     if (!Array.isArray(files) || files.length === 0) return bad;
@@ -633,14 +737,24 @@ const affectedTool: Tool<string[]> = {
     }
     if (!files.every((f): f is string => typeof f === 'string' && f.trim() !== '')) return bad;
     if (files.some((f) => f.trim().length > ARG_LIMITS.pathChars)) return tooLong('files[]', ARG_LIMITS.pathChars);
-    return good([...new Set(files.map((f) => projectRelative(ctx.project, f.trim()) || '.'))]);
+    const depth = optionalNumber(args['depth']);
+    if (!depth.ok) return bad;
+    return good({
+      files: [...new Set(files.map((f) => projectRelative(ctx.project, f.trim()) || '.'))],
+      depth: clampDepth(depth.value, 2, MAX_IMPACT_DEPTH),
+    });
   },
-  run(q, files) {
-    const r = getAffected(q, files);
+  run(q, { files, depth }) {
+    const r = getAffected(q, files, { depth: depth.depth });
+    const byHop = (items: string[]): string[] =>
+      [...items].sort((a, b) => (r.hops[a] ?? 0) - (r.hops[b] ?? 0) || (a < b ? -1 : a > b ? 1 : 0));
     const list = (title: string, items: string[]): string[] =>
-      items.length === 0 ? [`${title} (0): none`] : [`${title} (${items.length}):`, ...items.map((f) => `- ${f}`)];
+      items.length === 0
+        ? [`${title} (0): none`]
+        : [`${title} (${items.length}):`, ...byHop(items).map((f) => `- ${f} (hop ${r.hops[f] ?? 0})`)];
     const lines = [
-      `## Affected by changes to ${plural(files.length, 'file')}`,
+      `## Affected by changes to ${plural(files.length, 'file')} (depth ${depth.depth})`,
+      ...(depth.note ? [`(${depth.note})`] : []),
       ...list('Files affected', r.files),
       ...list('Tests to run', r.tests),
     ];
@@ -649,12 +763,117 @@ const affectedTool: Tool<string[]> = {
         `Not in the graph (${r.unknown.length}): ${r.unknown.join(', ')} — not indexed (unsupported language, ignored or not a source file), so their dependents are unknown.`,
       );
     }
+    const perHop = new Map<number, number>();
+    for (const f of [...r.files, ...r.tests]) {
+      const h = r.hops[f] ?? 0;
+      if (h > 0) perHop.set(h, (perHop.get(h) ?? 0) + 1);
+    }
+    if (perHop.size > 0) {
+      lines.push(`By hop: ${[...perHop].sort((a, b) => a[0] - b[0]).map(([h, n]) => `${h}: ${plural(n, 'file')}`).join(', ')}`);
+    }
     if (r.truncated) {
       lines.push(
         'Incomplete: the file list was capped, or the dependents of some changed files were not fully explored; more files may be affected.',
       );
     }
+    if (depth.depth < MAX_IMPACT_DEPTH && perHop.has(depth.depth)) {
+      const known = new Set([...r.files, ...r.tests]);
+      const deeper = getAffected(q, files, { depth: depth.depth + 1 });
+      const more = [...deeper.files, ...deeper.tests].filter((f) => !known.has(f)).length;
+      if (more > 0) {
+        lines.push(
+          `Depth limit: ${plural(more, 'more file')} reached at hop ${depth.depth + 1}; re-run with depth ${depth.depth + 1} (max ${MAX_IMPACT_DEPTH}) for the full closure.`,
+        );
+      }
+    }
     return { text: lines.join('\n') };
+  },
+};
+
+interface TextArgs {
+  pattern: string;
+  glob?: string;
+  regex: boolean;
+  ignoreCase: boolean;
+  context: number;
+  includeTests: boolean;
+  limit: number;
+}
+
+const bool = (v: unknown): Parsed<boolean> => (v === undefined || v === null ? good(false) : typeof v === 'boolean' ? good(v) : bad);
+
+const textTool: Tool<TextArgs> = {
+  parse(args) {
+    const pattern = requiredString(args, 'pattern', ARG_LIMITS.patternChars);
+    const glob = optionalString(args['glob']);
+    const regex = bool(args['regex']);
+    const ignoreCase = bool(args['ignoreCase']);
+    const includeTests = bool(args['includeTests']);
+    const context = optionalNumber(args['context']);
+    const limit = optionalNumber(args['limit']);
+    if (!pattern.ok) return pattern;
+    if (!glob.ok || !regex.ok || !ignoreCase.ok || !includeTests.ok || !context.ok || !limit.ok) return bad;
+    const g = glob.value?.trim();
+    if (g !== undefined && g.length > ARG_LIMITS.pathChars) return tooLong('glob', ARG_LIMITS.pathChars);
+    if (g?.split('/').includes('..')) return bad;
+    return good({
+      pattern: pattern.value,
+      ...(g ? { glob: g } : {}),
+      regex: regex.value,
+      ignoreCase: ignoreCase.value,
+      context: Math.min(2, Math.max(0, Math.floor(context.value ?? 0))),
+      includeTests: includeTests.value,
+      limit: Math.min(ARG_LIMITS.textResults, Math.max(1, Math.floor(limit.value ?? DEFAULT_TEXT_LIMIT))),
+    });
+  },
+  async run(q, v, { ctx }) {
+    const r = await searchText(ctx.project, v.pattern, { ...v }, q.testFilePaths());
+    if (r.invalidPattern !== undefined) return { text: `Invalid regular expression: ${r.invalidPattern}.\n${USAGE['graph_text'] ?? ''}` };
+    const files = new Set(r.hits.map((h) => h.file));
+    const lines = [`## Text matches for "${v.pattern}" (${r.total} in ${plural(files.size, 'file')} shown)`];
+    if (r.total === 0) lines.push(`No matches in ${plural(r.filesScanned, 'file')}${v.glob ? ` under \`${v.glob}\`` : ''}.`);
+    for (const h of r.hits) {
+      lines.push(`- ${h.file}:${h.line}: ${h.text}`);
+      for (const b of h.before ?? []) lines.push(`    ${b}`);
+      for (const a of h.after ?? []) lines.push(`    ${a}`);
+    }
+    if (r.truncated) lines.push(`Incomplete: ${r.total - r.hits.length} more matches; narrow with glob.`);
+    if (r.timedOut) lines.push('Incomplete: the search hit its time limit before scanning every file; narrow with glob.');
+    lines.push('Matches are text, not symbols: use graph_node/graph_callers on a symbol name found above.');
+    return { text: lines.join('\n') };
+  },
+};
+
+interface ExportsArgs {
+  file: string;
+  includeInternal: boolean;
+}
+
+const exportsTool: Tool<ExportsArgs> = {
+  parse(args, ctx) {
+    const file = requiredString(args, 'file', ARG_LIMITS.pathChars);
+    const includeInternal = bool(args['includeInternal']);
+    if (!file.ok) return file;
+    if (!includeInternal.ok) return bad;
+    return good({ file: projectRelative(ctx.project, file.value), includeInternal: includeInternal.value });
+  },
+  run(q, { file, includeInternal }) {
+    const items = getExports(q, file, { includeInternal });
+    if (!items) return { text: `\`${file}\` is not an indexed file. Check the path with graph_files.` };
+    const lines = [`## ${includeInternal ? 'Declarations' : 'Exports'} of ${file} (${items.length})`];
+    for (const e of items) {
+      const tag = e.internal === true ? ' [internal]' : '';
+      if (e.reexportedFrom !== undefined) {
+        lines.push(`- ${e.name} (${e.kind}) — ${file}:${e.line} — re-export of ${e.reexportedFrom}${e.signature ? ` — ${e.signature}` : ''}`);
+      } else {
+        lines.push(`- ${e.name} (${e.kind})${tag} — ${file}:${e.line}${e.signature ? ` — ${e.signature}` : ''}`);
+      }
+    }
+    if (items.length === 0) lines.push('Nothing exported.');
+    if (!includeInternal) {
+      lines.push('Only exported symbols are listed; pass "includeInternal": true to also list the file\'s module-private functions, classes and constants.');
+    }
+    return { text: lines.join('\n'), truncationHint: 'Ordered by line; ask again with a narrower file.' };
   },
 };
 
@@ -711,6 +930,8 @@ const TOOLS: Record<string, Tool<unknown>> = {
   graph_callees: erase(callTool('Callees')),
   graph_impact: erase(impactTool),
   graph_affected: erase(affectedTool),
+  graph_text: erase(textTool),
+  graph_exports: erase(exportsTool),
   graph_files: erase(filesTool),
   graph_status: erase(statusTool),
 };
@@ -720,11 +941,11 @@ const TOOLS: Record<string, Tool<unknown>> = {
 const ok = (text: string): GraphToolResult => ({ content: [{ type: 'text', text }] });
 const failure = (text: string): GraphToolResult => ({ content: [{ type: 'text', text }], isError: true });
 
-function withNotes(body: string, notes: string[], maxChars: number): string {
+function withNotes(body: string, notes: string[], maxChars: number, hint?: string): string {
   const unique = [...new Set(notes)];
-  if (unique.length === 0) return capOutput(body, maxChars);
+  if (unique.length === 0) return capOutput(body, maxChars, hint);
   const tail = unique.map((n) => `⚠ ${n}`).join('\n');
-  return `${capOutput(body, maxChars - tail.length - 1)}\n${tail}`;
+  return `${capOutput(body, maxChars - tail.length - 1, hint)}\n${tail}`;
 }
 
 function accessGuidance(ctx: GraphToolContext): string | undefined {
@@ -753,13 +974,13 @@ export async function callGraphTool(ctx: GraphToolContext, name: string, rawArgs
     const notes = await ensureFresh(ctx);
     if (!fs.existsSync(ctx.dbPath)) return ok(NO_GRAPH_TEXT);
     const db = openGraphDb(ctx.dbPath, { readonly: true });
-    let out: { text: string; maxChars?: number };
+    let out: ToolOutput;
     try {
-      out = tool.run(new GraphQueries(db), parsed.value, { ctx, notes });
+      out = await tool.run(new GraphQueries(db), parsed.value, { ctx, notes });
     } finally {
       db.close();
     }
-    return ok(withNotes(out.text, notes, out.maxChars ?? MAX_OUTPUT_CHARS));
+    return ok(withNotes(out.text, notes, out.maxChars ?? MAX_OUTPUT_CHARS, out.truncationHint));
   } catch (e) {
     if (e instanceof PathRefusedError || (e as { code?: unknown }).code === 'PATH_REFUSED') {
       return failure(`PATH_REFUSED: ${(e as Error).message}. Only paths inside the project root are accepted.`);

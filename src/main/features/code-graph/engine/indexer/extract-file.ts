@@ -76,6 +76,12 @@ export async function extractFile(file: DiscoveredFile, pool: ParserPool): Promi
     isTest,
   };
   try {
+    if (extractor.extractText) {
+      const extraction = extractor.extractText(file.relPath, buf.toString('utf8'));
+      row.nodeCount = extraction.nodes.length;
+      if (extraction.errors.length > 0) row.errors = extraction.errors;
+      return { kind: 'ok', row, extraction };
+    }
     const parser = await pool.get(lang, grammarVariantForPath(file.relPath));
     const source = buf.toString('utf8');
     const tree = parser.parse(source);

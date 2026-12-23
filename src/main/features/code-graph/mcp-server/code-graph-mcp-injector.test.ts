@@ -79,6 +79,10 @@ describe('buildCodeGraphFeature().codeGraphMcpServer (gating)', () => {
     expect(server).toEqual(new CodeGraphMcpInjector(() => deviaDir).serverConfig(project, 'claude'));
   });
 
+  it('injector marks devia-code-graph tools as always loaded', () => {
+    expect(new CodeGraphMcpInjector(() => deviaDir).serverConfig(project, 'claude').alwaysLoad).toBe(true);
+  });
+
   it('looks up the exact path it is given: a worktree without its own graph gets nothing, even if the base has one', () => {
     withGraph(project);
     expect(built().codeGraphMcpServer(worktree, 'claude')).toBeNull();

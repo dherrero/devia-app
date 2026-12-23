@@ -107,3 +107,21 @@ export function lookupSymbol(
 
   return rank(candidatesFor(db, q).filter(keep), q, opts.near);
 }
+
+/**
+ * The declaration a re-export node points at (`export { X } from './x'`): the symbol named like
+ * the re-export that its file references from ANOTHER file (the resolver links a barrel file to
+ * the final declaration through every re-export, CG-M5). Undefined for anything else.
+ */
+export function reexportTarget(db: GraphQueries, node: GraphNode): GraphNode | undefined {
+  if (node.kind !== 'export' || typeof node.metadata?.['source'] !== 'string') return undefined;
+  const imported = typeof node.metadata['imported'] === 'string' ? node.metadata['imported'] : node.name;
+  const fileNode = db.nodesInFile(node.filePath).find((n) => n.kind === 'file');
+  if (!fileNode) return undefined;
+  const hits = db
+    .edgesFromMany([fileNode.id], ['references'])
+    .map((e) => db.nodeById(e.target))
+    .filter((n): n is GraphNode => n !== undefined && n.name === imported && n.filePath !== node.filePath);
+  const [only] = hits;
+  return hits.length === 1 ? only : undefined;
+}

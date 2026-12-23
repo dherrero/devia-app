@@ -102,6 +102,8 @@ export interface CardResolver {
   handleCallback(cb: IncomingCallback): Promise<void>;
   /** A typed message answers a pending card of `project`. True when it was consumed. */
   takeText(project: string, text: string): Promise<boolean>;
+  /** Whether a live (not yet orphaned) card of `project` is waiting in the chat. */
+  waiting(project: string): boolean;
   /** The run ended or was stopped: its cards can no longer be answered. */
   expire(project: string): Promise<void>;
   /** S-81: the run ended without being stopped by the user: keep its cards tappable, a tap resumes the session. */
@@ -403,5 +405,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     );
   };
 
-  return { present, handleCallback, takeText, expire, orphan, settleAnswered };
+  const waiting = (project: string): boolean => [...pending.values()].some((p) => p.project === project && !p.orphaned);
+
+  return { present, handleCallback, takeText, expire, orphan, settleAnswered, waiting };
 }

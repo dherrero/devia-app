@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, composeRemoteAnswer, isRemoteCardTool, renderOtherAnswer, PLAN_CARD_TEXT_LIMIT } from './remote-card';
+import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, buildReviewCard, composeRemoteAnswer, isRemoteCardTool, renderOtherAnswer, PLAN_CARD_TEXT_LIMIT } from './remote-card';
 import { buildAssignQuestion } from './cross-agent';
-import { classifyUiDecision } from './ui-tools';
+import { classifyUiDecision, renderRequestReviewResult } from './ui-tools';
 
 describe('buildAskUserCard', () => {
   it('maps the agent options to buttons whose answer is the label', () => {
@@ -112,5 +112,31 @@ describe('buildPlanCard (S-83)', () => {
     const q = buildPlanCard({ title: 't', plan: 'x'.repeat(10000) }).steps[0]!.question;
     expect(q.length).toBeLessThanOrEqual(PLAN_CARD_TEXT_LIMIT + 200);
     expect(q).toContain('…');
+  });
+});
+
+describe('buildReviewCard (S-102)', () => {
+  it('shows intro and files with one tap to accept and a free-text comment', () => {
+    const card = buildReviewCard({ intro: 'Mira el store', paths: ['a.ts'] });
+    expect(card.tool).toBe('request_review');
+    expect(card.steps).toHaveLength(1);
+    const step = card.steps[0]!;
+    expect(step.question).toContain('🔍 Revisión de cambios');
+    expect(step.question).toContain('Mira el store');
+    expect(step.question).toContain('a.ts');
+    expect(step.options).toEqual([{ label: '✅ Dar por buena', answer: renderRequestReviewResult({ decision: 'approve' }) }]);
+    expect(step.other).toBe(true);
+    expect(isRemoteCardTool('request_review')).toBe(true);
+  });
+
+  it('reads a typed answer as the review comments', () => {
+    const step = buildReviewCard({}).steps[0]!;
+    expect(renderOtherAnswer(step, 'revisa x')).toBe(renderRequestReviewResult({ decision: 'send', prompt: 'revisa x' }));
+  });
+
+  it('cuts a text too long for one chat message', () => {
+    const { question } = buildReviewCard({ intro: 'x'.repeat(5000) }).steps[0]!;
+    expect(question.length).toBeLessThan(PLAN_CARD_TEXT_LIMIT + 100);
+    expect(question).toContain('recortada');
   });
 });

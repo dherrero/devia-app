@@ -9,6 +9,11 @@
 }
 <div class="orphan-foot" role="note">
   <p class="orphan-notice">{{ 'orphan_card.notice' | translate }}</p>
+  @if (isReview()) {
+    <button type="button" class="orphan-open-review" (click)="openReview.emit()">
+      {{ 'orphan_card.open_review' | translate }}
+    </button>
+  }
   <button type="button" class="orphan-dismiss" (click)="dismiss.emit()">
     {{ 'orphan_card.dismiss' | translate }}
   </button>
