@@ -1,3 +1,5 @@
+import { IPC } from '../../../shared/contracts/ipc-channels';
+import type { PruneSessionsUseCase } from './application/prune-sessions.use-case';
 import type { Feature, FeatureContext } from '../../shared/feature';
 import type {
   ProjectRegistry,
@@ -18,6 +20,8 @@ import { DeleteSessionUseCase } from './application/delete-session.use-case';
 import { registerSessionsIpc } from './ipc/sessions.ipc';
 
 export { FsSessionStore } from './infrastructure/fs-session-store';
+export { PruneSessionsUseCase } from './application/prune-sessions.use-case';
+export { loadRetentionDays, readProtectedSessionIds } from './infrastructure/retention-guards';
 
 export interface SessionsDeps {
   registry: ProjectRegistry;
@@ -29,6 +33,8 @@ export interface SessionsDeps {
   prepareHandoff?: (identity: string, sessionId: string, messages: unknown[], ownerAgentId: string | null) => void;
   /** S-53: lets a session agent chosen before the session existed land in its first save. */
   sessionAgents?: { resolveForSave(projectPath: string, sessionId: string, existing: string | undefined): string | undefined };
+  /** S-104: startup cleanup of old sessions. */
+  prune?: Pick<PruneSessionsUseCase, 'execute'>;
   /** S-3 F2.2: worktree validation + recreation for the adopt recovery chain. */
   worktrees?: {
     isLive: (workdir: string) => boolean;
@@ -73,6 +79,13 @@ export function buildSessionsFeature(deps: SessionsDeps): Feature {
     id: 'sessions',
     register(ctx: FeatureContext) {
       registerSessionsIpc(ctx, { loadChats, loadActiveStats, aggregateStats, saveChat, listSessions, switchSession, adoptSession, deleteSession });
+    },
+    // After the first paint, i.e. while the splash is still up.
+    async onReady(ctx: FeatureContext) {
+      const result = await deps.prune?.execute();
+      if (!result?.deleted) return;
+      console.log(`[sessions] deleted ${result.deleted} old session(s)`);
+      ctx.send(IPC.sessionsPruned, { deleted: result.deleted });
     },
   };
 }

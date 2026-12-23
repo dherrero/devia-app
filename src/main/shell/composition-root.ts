@@ -24,7 +24,13 @@ import {
 import { buildClaudeRunnerFeature, InMemoryProjectRegistry } from '../features/claude-runner';
 import { buildCliAdaptersFeature } from '../features/cli-adapters';
 import { purgeOldRawLogs } from '../features/cli-adapters/infrastructure/raw-stream-logger';
-import { buildSessionsFeature, FsSessionStore } from '../features/sessions';
+import {
+  buildSessionsFeature,
+  FsSessionStore,
+  loadRetentionDays,
+  PruneSessionsUseCase,
+  readProtectedSessionIds,
+} from '../features/sessions';
 import { buildSessionImportFeature } from '../features/session-import';
 import { buildSessionStats } from '../../shared/domain/session-stats';
 import type { StatsSourceMessage } from '../../shared/domain/session-stats';
@@ -143,6 +149,9 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const registry     = new InMemoryProjectRegistry();     // claude-runner owns
   const pinnedStore  = new InMemoryPinnedStore();         // pinned owns
   const sessionStore = new FsSessionStore(config);        // sessions owns
+  // S-104: which sessions were active when the app started, taken before any
+  // save can drop projects whose folder is temporarily missing.
+  let activeAtStartup: ReadonlySet<string> | null = null;
   const runGateway   = new RunGateway();                  // E-DSK-14 (runner ↔ remote)
   const configChanges = new ConfigChangeBus();            // saved-config changes: workspace publishes, claude-runner reacts (S-45)
   const runModes     = new RunModeStore();                // run mode per session, shared app ↔ Telegram
@@ -680,6 +689,12 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       sessions: sessionStore,
       state: stateStore,
       sessionAgents,
+      prune: new PruneSessionsUseCase({
+        store: sessionStore,
+        days: () => loadRetentionDays(config.configPath()),
+        protectedIds: () => activeAtStartup,
+        isInUse: (id) => registry.isRunning(id) || [...registry.values()].some((r) => r.activeSessionId === id),
+      }),
       // S-2 F0.4: a switch with parked items would dispatch them into the
       // newly chosen session — sessions consults the queue through this port.
       queue: { pendingCount: (identity) => queueBuilt.service.view(identity).items.length },
@@ -749,6 +764,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   ctx.ipc.handle(IPC.appVersion, () => app.getVersion());
 
   // ── Phase 4: hydrate persisted state, then register IPC handlers. ────────
+  activeAtStartup = readProtectedSessionIds(path.join(config.deviaDir(), 'state.json'));
   stateStore.load();
   // Put each project back in the run mode its active session was left in.
   seedRunModes(registry, sessionStore, runModes);

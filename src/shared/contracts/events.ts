@@ -280,6 +280,11 @@ export interface DiffSnapshotEvent {
   diff: DiffFile[];
 }
 
+/** S-104: old sessions were deleted at startup; session lists are stale. */
+export interface SessionsPrunedEvent {
+  deleted: number;
+}
+
 /**
  * Emitted by the main process once agent detection completes at startup.
  * The renderer uses this to populate its agent cache and release the splash
@@ -305,6 +310,7 @@ export interface WorkerChangedEvent {
 export interface RendererEvents {
   'process:start': ProcessStartEvent;
   'session:handoff': SessionHandoffEvent;
+  'sessions:pruned': SessionsPrunedEvent;
   'session:reset': SessionResetEvent;
   'autoresume:scheduled': AutoResumeScheduledEvent;
   'autoresume:cancelled': AutoResumeCancelledEvent;

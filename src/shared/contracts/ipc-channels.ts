@@ -43,6 +43,8 @@ export const IPC = {
   sessionsList:    'sessions:list',
   sessionSwitch:   'session:switch',
   sessionDelete:   'session:delete',
+  /** S-104: main → renderer, the startup cleanup removed old sessions. */
+  sessionsPruned:  'sessions:pruned',
   /** S-2 F3.1: main → renderer notification of a cross-agent session handoff. */
   sessionHandoff:  'session:handoff',
   /** S-2 F5.1: load an existing session under an additional pane's identity. */
