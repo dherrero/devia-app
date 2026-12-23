@@ -174,6 +174,7 @@ export class ElectronApiService {
   onProcessStart   = this.api.onProcessStart.bind(this.api);
   onSessionHandoff = this.api.onSessionHandoff.bind(this.api);
   onSessionReset   = this.api.onSessionReset.bind(this.api);
+  onSessionsPruned = this.api.onSessionsPruned.bind(this.api);
   onAutoResumeScheduled = this.api.onAutoResumeScheduled.bind(this.api);
   onAutoResumeCancelled = this.api.onAutoResumeCancelled.bind(this.api);
   onProcessEnd     = this.api.onProcessEnd.bind(this.api);

@@ -170,6 +170,7 @@ const mockApi: Partial<ElectronApiService> = {
   // S-70: the checkpoint state service subscribes on construction.
   onCheckpointSuggested: vi.fn(),
   onSessionReset: vi.fn(),
+  onSessionsPruned: vi.fn(),
   decideCheckpoint: vi.fn().mockResolvedValue({ suggest: false, contextPercent: null }),
 };
 

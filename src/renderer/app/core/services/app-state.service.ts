@@ -1765,6 +1765,11 @@ export class AppStateService implements OnDestroy {
   // ── IPC bridge ────────────────────────────────────────────────────────
   private wireBridgeEvents() {
     this.api.onConfigChanged((cfg) => this.config.set(cfg));
+    // S-104: sessions removed by the startup cleanup must leave the panel.
+    this.api.onSessionsPruned(() => {
+      const project = this.selectedProject();
+      if (project) void this.refreshSessions(project);
+    });
     // S-53: a project/session agent (or the global default) changed — ask main again.
     this.api.onEffectiveAgentChanged(() => this.effectiveAgentTick.update((n) => n + 1));
     this.api.onNotificationClick((e) => void this.navigateToProject(e.project));

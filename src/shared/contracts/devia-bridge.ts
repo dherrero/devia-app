@@ -50,6 +50,7 @@ import type {
   CodeGraphStatusChangedPayload,
   SessionHandoffEvent,
   SessionResetEvent,
+  SessionsPrunedEvent,
   AutoResumeScheduledEvent,
   AutoResumeCancelledEvent,
   ProcessEndEvent,
@@ -466,6 +467,8 @@ export interface DeviaBridge {
   /** E-DSK-14: a session reset was triggered from Telegram (`/clean`); the
    *  renderer must clear the visible thread itself. */
   onSessionReset(cb: (e: SessionResetEvent) => void): void;
+  /** S-104: the startup cleanup deleted old sessions. */
+  onSessionsPruned(cb: (e: SessionsPrunedEvent) => void): void;
   /** The run hit the account's usage limit; Devia will continue it at `fireAt`. */
   onAutoResumeScheduled(cb: (e: AutoResumeScheduledEvent) => void): void;
   onAutoResumeCancelled(cb: (e: AutoResumeCancelledEvent) => void): void;

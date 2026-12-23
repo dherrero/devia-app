@@ -153,6 +153,7 @@ const bridge: DeviaBridge = {
   onProcessStart:   (cb) => { ipcRenderer.on('process:start',     (_e, d) => cb(d)); },
   onSessionHandoff: (cb) => { ipcRenderer.on('session:handoff',   (_e, d) => cb(d)); },
   onSessionReset:   (cb) => { ipcRenderer.on('session:reset',      (_e, d) => cb(d)); },
+  onSessionsPruned: (cb) => { ipcRenderer.on('sessions:pruned',    (_e, d) => cb(d)); },
   onAutoResumeScheduled: (cb) => { ipcRenderer.on('autoresume:scheduled', (_e, d) => cb(d)); },
   onAutoResumeCancelled: (cb) => { ipcRenderer.on('autoresume:cancelled', (_e, d) => cb(d)); },
   onProcessEnd:     (cb) => { ipcRenderer.on('process:end',       (_e, d) => cb(d)); },
