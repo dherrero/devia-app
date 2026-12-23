@@ -45,6 +45,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/queue.md](features/queue.md) | Per-project instruction queue |
 | [features/pinned-projects.md](features/pinned-projects.md) | Sidebar pinning |
 | [features/routines.md](features/routines.md) | Scheduled and recurring AI runs, kanban cycle |
+| [features/keep-awake.md](features/keep-awake.md) | Footer switch that keeps the computer from suspending |
 | [features/clone.md](features/clone.md) | Clone a repo into the workspace |
 | [features/project-tree.md](features/project-tree.md) | File tree in the right rail |
 | [features/file-editor.md](features/file-editor.md) | Edit one project file from the tree (CodeMirror 6) |
