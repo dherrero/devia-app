@@ -65,6 +65,45 @@ class LongSelectHostComponent {
   }));
 }
 
+@Component({
+  template: `<dv-select label="Spec" [options]="options" />`,
+  imports: [SelectComponent],
+})
+class TonedSelectHostComponent {
+  options: SelectOption[] = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B', tone: 'warn' },
+  ];
+}
+
+describe('SelectComponent — option tone (S-105)', () => {
+  it('paints a warn option and the trigger when it is selected', async () => {
+    await TestBed.configureTestingModule({ imports: [TonedSelectHostComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(TonedSelectHostComponent);
+    fixture.detectChanges();
+    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector('[role="combobox"]');
+    const value = () => fixture.nativeElement.querySelector('.dv-select__value') as HTMLElement;
+    const open = async () => {
+      trigger.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return Array.from(document.querySelectorAll<HTMLButtonElement>('.dv-select__option'));
+    };
+
+    let options = await open();
+    expect(options.map((o) => o.classList.contains('dv-select__option--warn'))).toEqual([false, true]);
+
+    options[1]!.click();
+    fixture.detectChanges();
+    expect(value().classList.contains('dv-select__value--warn')).toBe(true);
+
+    options = await open();
+    options[0]!.click();
+    fixture.detectChanges();
+    expect(value().classList.contains('dv-select__value--warn')).toBe(false);
+  });
+});
+
 describe('SelectComponent — long lists (T-677)', () => {
   const panelOptions = (): HTMLButtonElement[] =>
     Array.from(document.querySelectorAll<HTMLButtonElement>('.dv-select__option'));

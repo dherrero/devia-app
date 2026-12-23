@@ -156,6 +156,11 @@
   background: var(--dv-acc-lo);
 }
 
+.dv-select__value--warn,
+.dv-select__option--warn {
+  color: var(--dv-warn);
+}
+
 .dv-select__option-label {
   @include dv.dv-truncate;
   flex: 1;
