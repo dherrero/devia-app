@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterKanbanCards, pickInProgressSpec, type KanbanCardWithPriority } from './kanban-filters';
+import { activeBoard, filterKanbanCards, pickInProgressSpec, type KanbanCardWithPriority } from './kanban-filters';
 import type { KanbanSpec } from '../../../../types/devia';
 
 const specs: KanbanSpec[] = [
@@ -69,5 +69,21 @@ describe('pickInProgressSpec (S-65)', () => {
   it('ignores in-progress tasks whose spec no longer exists', () => {
     expect(pickInProgressSpec([task('S-99', 'in_progress')], specs)).toBe('');
     expect(pickInProgressSpec([task('S-99', 'in_progress'), task('S-1', 'in_progress')], specs)).toBe('S-1');
+  });
+});
+
+describe('activeBoard (S-105)', () => {
+  it('drops archived specs and their tasks', () => {
+    const view = {
+      projectPath: 'p',
+      specs: [specs[0]!, { ...specs[1]!, archivedAt: 1 }],
+      tasks: cards,
+    };
+
+    const active = activeBoard(view);
+
+    expect(active.projectPath).toBe('p');
+    expect(active.specs.map((s) => s.id)).toEqual(['S-1']);
+    expect(active.tasks.map((t) => t.id)).toEqual(['T-1']);
   });
 });

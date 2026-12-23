@@ -11,6 +11,7 @@ import type {
   ProjectClassification,
   SddNotification,
 } from '../../../../types/devia';
+import { activeBoard } from '../utils/kanban-filters';
 
 const MAX_NOTIFICATIONS = 200;
 
@@ -36,7 +37,12 @@ export class KanbanStateService {
   private readonly translate = inject(TranslateService);
   private readonly appState = inject(AppStateService);
 
-  readonly board = signal<KanbanBoardView | null>(null);
+  /** Archived specs included; only the board modal reads it. */
+  readonly fullBoard = signal<KanbanBoardView | null>(null);
+  readonly board = computed(() => {
+    const full = this.fullBoard();
+    return full && activeBoard(full);
+  });
   readonly notifications = signal<SddNotification[]>([]);
   readonly unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
 
@@ -52,9 +58,9 @@ export class KanbanStateService {
 
   constructor() {
     this.api.onKanbanChanged((e) => {
-      if (e.projectPath === this.currentProject) this.board.set(e.board);
+      if (e.projectPath === this.currentProject) this.fullBoard.set(e.board);
       // Planning is done once the board has real tasks — stop gating the icon.
-      if (e.board.tasks.length > 0) this.unmarkPlanning(e.projectPath);
+      if (activeBoard(e.board).tasks.length > 0) this.unmarkPlanning(e.projectPath);
     });
     this.api.onAgentWake((e) => this.handleWake(e));
     this.api.onSddNotification((e) => {
@@ -89,14 +95,14 @@ export class KanbanStateService {
   /** Called by AppStateService when the active project changes. */
   async onProjectSelected(project: string | null): Promise<void> {
     this.currentProject = project;
-    this.board.set(null);
+    this.fullBoard.set(null);
     if (!project) return;
     await Promise.all([this.loadBoard(project), this.refreshNotifications(project)]);
   }
 
   async loadBoard(project: string): Promise<void> {
     const board = await this.api.kanbanBoard(project);
-    if (this.currentProject === project) this.board.set(board);
+    if (this.currentProject === project) this.fullBoard.set(board);
   }
 
   async refreshNotifications(project?: string): Promise<void> {
@@ -143,7 +149,7 @@ export class KanbanStateService {
     }
     if (this.currentProject === project) {
       this.currentProject = null;
-      this.board.set(null);
+      this.fullBoard.set(null);
     }
     this.notifications.update((list) =>
       list.filter((n) => n.projectPath !== project && !n.projectPath.startsWith(prefix)),
