@@ -170,11 +170,6 @@ export interface TelegramControllerDeps {
   now?: () => number;
   /** Album debounce window in ms (default 700). Lowered in tests. */
   mediaGroupMs?: number;
-  /** Called when the bot connects (poller running) and when it stops. The
-   *  feature wires these to a `powerSaveBlocker` so the OS doesn't idle-sleep
-   *  the app — and freeze the long-poll — while the remote control is live. */
-  onActive?: () => void;
-  onInactive?: () => void;
   /** Opens an outbound file for upload (default: `O_RDONLY | O_NOFOLLOW`) —
    *  overridable in tests. */
   openFile?: OpenOutboundFile;
@@ -284,7 +279,6 @@ export class TelegramController {
       onAuthError: () => this.setStatus({ state: 'auth-error' }),
     });
     this.poller.start();
-    this.deps.onActive?.();
     this.setStatus(username !== undefined ? { state: 'connected', botUsername: username } : { state: 'connected' });
 
     // Greet the chat so the user knows the bot came online. Only here (the
@@ -298,7 +292,6 @@ export class TelegramController {
     this.poller?.stop();
     this.poller = null;
     this.client = null;
-    this.deps.onInactive?.();
     this.setStatus({ state: 'disabled' });
   }
 
