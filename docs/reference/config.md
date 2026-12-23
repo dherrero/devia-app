@@ -17,6 +17,7 @@ File: `~/.devia-app/devia-app.config.json`, type `DeviaConfig` in `src/shared/do
 | `autoContinueSessions` | `Record<agentId, boolean>?` | resume after usage limit ([../features/auto-continue.md](../features/auto-continue.md)) |
 | `lastProjectPath` | `string?` | workspace-relative path reopened at launch |
 | `memory` | `{enabled, blockExternalMemory, engramImported, engramImportedAt?}`; defaults `true`, `true`, `false` | memory feature; `blockExternalMemory` renamed from `blockEngram` (migrated) |
+| `sessionRetention` | `{enabled, days}`; default `true`, `30` | delete sessions unused for `days` (1–3650) at startup; a malformed value deletes nothing ([../features/sessions.md](../features/sessions.md)) |
 | `starterKits` | `StarterKitsConfig?` | per-kit `{enabled, projects[], introSeen}`; absent = no decision yet |
 | `remoteControl` | `{allowShell:false, mirrorDesktop:false, allowFileSend:true, telegram:{enabled:false, botToken:'', chatId:''}}` | Telegram remote control ([../features/telegram-controller.md](../features/telegram-controller.md)) |
 | `uiTools` | `{enabled: Partial<Record<UiToolName, boolean>>}?` | can only NARROW the advertised `devia-ui` tools |

@@ -15,6 +15,15 @@ export const DEFAULT_SESSION_RETENTION: Readonly<SessionRetentionSettings> = Obj
   days: 30,
 });
 
+/** What Settings shows: a setting the cleanup would ignore reads as off. */
+export function normalizeSessionRetention(raw: unknown): SessionRetentionSettings {
+  const days = retentionDays(raw);
+  if (days !== null) return { enabled: true, days };
+  const stored = (raw as Partial<SessionRetentionSettings> | null | undefined)?.days;
+  const usable = retentionDays({ enabled: true, days: stored }) ?? DEFAULT_SESSION_RETENTION.days;
+  return { enabled: false, days: usable };
+}
+
 /**
  * Days after which an unused session is deleted. An absent setting means the
  * default; a malformed one never falls back to deleting.
