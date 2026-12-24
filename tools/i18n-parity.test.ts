@@ -3,6 +3,8 @@ import * as path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { flatten, placeholdersOf } from './i18n-keys';
+
 /**
  * i18n parity gate (S-27 I0.1).
  *
@@ -31,7 +33,7 @@ const DIR = path.resolve(__dirname, '..', 'src', 'renderer', 'assets', 'i18n');
 const REFERENCE = 'en';
 
 /** Whole-document parity. Grows one language per S-27 batch. */
-const COMPLETE_LANGUAGES: readonly string[] = ['es'];
+const COMPLETE_LANGUAGES: readonly string[] = ['ca', 'de', 'es', 'fr', 'it', 'pt'];
 
 /** Enforced in EVERY language, finished or not. */
 const PROTECTED_NAMESPACES: readonly string[] = [
@@ -59,7 +61,7 @@ const PROTECTED_NAMESPACES: readonly string[] = [
  * file cannot appear without someone classifying it — an unclassified file
  * would otherwise be silently exempt from the whole-document check.
  */
-const KNOWN_INCOMPLETE: readonly string[] = ['ar', 'ca', 'de', 'fr', 'hi', 'it', 'pt', 'ru', 'zh'];
+const KNOWN_INCOMPLETE: readonly string[] = ['ar', 'hi', 'ru', 'zh'];
 
 function leafKeys(value: unknown, prefix = ''): string[] {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return [prefix];
@@ -125,6 +127,19 @@ describe('i18n parity — complete languages (whole document)', () => {
     const extra = keysOf(lang).filter((key) => !expected.has(key));
 
     expect(report(extra)).toEqual([]);
+  });
+});
+
+describe('i18n parity — placeholders', () => {
+  const reference = flatten(JSON.parse(readFileSync(path.join(DIR, `${REFERENCE}.json`), 'utf8')));
+
+  it.each(others)('%s keeps the placeholders of the reference in every key', (lang) => {
+    const translated = flatten(JSON.parse(readFileSync(path.join(DIR, `${lang}.json`), 'utf8')));
+    const broken = Object.entries(translated).filter(
+      ([key, text]) => placeholdersOf(text).join() !== placeholdersOf(reference[key] ?? '').join(),
+    );
+
+    expect(report(broken.map(([key]) => key))).toEqual([]);
   });
 });
 
