@@ -1984,8 +1984,8 @@ export class AppStateService implements OnDestroy {
         // and stamps `cancelReason` on the system message so the bubble can
         // hide the Retry button for user-initiated cancels.
         const cancelText =
-          e.cancelReason === 'user' ? 'Cancelado por ti.' :
-          e.cancelReason === 'idle' ? 'Cancelado por inactividad (5 min sin salida).' :
+          e.cancelReason === 'user' ? this.translate.instant('main.run.cancelledUser') :
+          e.cancelReason === 'idle' ? this.translate.instant('main.run.cancelledIdle') :
           e.cancelReason === 'guard' ? this.translate.instant('app_state.guard_stopped') :
           null;
         // REV-TS-CLI-11-04: classification is stored as a typed field on the

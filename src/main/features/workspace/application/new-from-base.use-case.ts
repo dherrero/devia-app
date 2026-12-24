@@ -24,7 +24,7 @@ export class NewFromBaseUseCase {
   execute(baseName: string, name: string, parentPath: string): NewFromBaseResult {
     const { workspaceRoot } = this.deps.config.get();
     if (!workspaceRoot) {
-      throw new Error('Workspace no configurado');
+      throw new Error(mainText('main.workspace.notConfigured'));
     }
 
     const map = this.deps.bases.read();

@@ -908,7 +908,9 @@
     "guard_repeat": "⚠ La guardia {{rule}} continua a scattare in questa esecuzione; non verrà segnalata di nuovo.",
     "no_retry_prompt": "Nessun prompt da ritentare",
     "session_delete_failed": "Impossibile eliminare la sessione: {{error}}",
-    "guard_stopped": "Fermato da una guardia: la chiamata era già stata emessa e può essere stata eseguita."
+    "guard_stopped": "Fermato da una guardia: la chiamata era già stata emessa e può essere stata eseguita.",
+    "plan_run": "Esegui il piano approvato: {{title}}",
+    "plan_run_yolo": "Esegui il piano approvato (senza chiedere): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "Terminale integrato ({{shortcut}})",
@@ -1789,7 +1791,12 @@
       "enterpriseMcp": "La configurazione MCP è gestita dall'azienda: Devia non inietta i propri server MCP (kanban/memoria/domande) in questa esecuzione; l'agente segue la politica MCP dell'organizzazione e non potrà aprire schede di domanda: chiederà in testo semplice.",
       "sessionNotFound": "Sessione precedente non trovata; ne viene avviata una nuova",
       "cannotResume": "L'agente non può riprendere le sessioni; il contesto della conversazione non viene conservato",
-      "modelUnsupported": "L'agente non consente di scegliere il modello; usa il suo predefinito"
+      "modelUnsupported": "L'agente non consente di scegliere il modello; usa il suo predefinito",
+      "imageOutside": "Il percorso dell'immagine è fuori dal workspace: {{path}}",
+      "attachSave": "Impossibile salvare gli allegati: {{detail}}",
+      "unknownCode": "sconosciuto",
+      "planNotEnforced": "{{agent}} non impone la modalità plan: può comunque modificare i file.",
+      "mcpUnsupported": "Sono configurati server MCP ma {{agent}} non li supporta; ignorati in questa esecuzione."
     },
     "attachment": {
       "totalTooBig": "gli allegati sommano {{total}}; il limite per messaggio è {{max}}",
@@ -1801,7 +1808,11 @@
       "notFound": "Eseguibile non trovato nel PATH.",
       "notExecutable": "Il file non è eseguibile.",
       "timeout": "Il rilevamento ha richiesto troppo tempo.",
-      "failed": "Rilevamento fallito."
+      "failed": "Rilevamento fallito.",
+      "timedOut": "La verifica dell'accesso è scaduta.",
+      "claudeNotLoggedIn": "Claude non ha effettuato l'accesso. Esegui `claude login` nel terminale.",
+      "cursorNotLoggedIn": "Cursor Agent non ha effettuato l'accesso. Esegui `cursor-agent login` nel terminale.",
+      "grokNoCredentials": "Grok non ha credenziali. Imposta GROK_API_KEY o salva apiKey in ~/.grok/user-settings.json."
     },
     "clone": {
       "urlRequired": "L'URL del repository è obbligatorio",
@@ -1827,7 +1838,9 @@
       "outside": "Percorso fuori dall'area di lavoro",
       "badName": "Nome non valido",
       "emptyName": "Nome vuoto",
-      "badJson": "JSON non valido: {{detail}}"
+      "badJson": "JSON non valido: {{detail}}",
+      "notConfigured": "Nessun workspace configurato",
+      "notFound": "{{path}} non esiste"
     },
     "docker": {
       "unknownAction": "Azione sconosciuta: {{action}}"
@@ -1852,7 +1865,8 @@
     },
     "sessions": {
       "badId": "L'id di sessione non è un UUID valido",
-      "missing": "La sessione non esiste"
+      "missing": "La sessione non esiste",
+      "noMessages": "(nessun messaggio)"
     },
     "skills": {
       "badRequest": "Richiesta non valida",
@@ -1871,7 +1885,8 @@
       "subPathMissing": "Il sottopercorso del repository non esiste: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone fallito ({{code}}): {{detail}}",
-      "nameRules": "Nome della skill non valido (solo lettere, numeri, \".\", \"_\" e \"-\", senza spazi, iniziando con lettera o numero)"
+      "nameRules": "Nome della skill non valido (solo lettere, numeri, \".\", \"_\" e \"-\", senza spazi, iniziando con lettera o numero)",
+      "unknownAgent": "Agente sconosciuto: {{agent}}"
     },
     "snapshot": {
       "emptyBlob": "Blob dello snapshot vuoto"
@@ -1887,6 +1902,9 @@
       "over50": "\"{{name}}\" supera il limite di 50 MB di Telegram",
       "over10": "\"{{name}}\" supera il limite di 10 MB per le foto",
       "albumSize": "Un album richiede da 2 a {{max}} file"
+    },
+    "agents": {
+      "unknownAdapter": "Adattatore sconosciuto"
     }
   },
   "upgrade": {

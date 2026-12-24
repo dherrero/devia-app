@@ -29,7 +29,7 @@ describe('legacy MCP strategies', () => {
   it('warns when the user configured servers an agent cannot load (UC-FIX-005)', () => {
     const out = resolveLegacyMcpDelivery('deepseek', 'DeepSeek', plan, { nativeMcp: nativeMcp([]) });
     expect(out.mcpServerIds).toEqual([]);
-    expect(out.notices[0]).toContain('not supported by DeepSeek');
+    expect(out.notices[0]).toContain('DeepSeek no los admite');
   });
 });
 

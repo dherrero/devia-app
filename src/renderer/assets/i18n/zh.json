@@ -908,7 +908,9 @@
     "guard_repeat": "⚠ 防护 {{rule}} 在本次运行中持续匹配；不再重复提示。",
     "no_retry_prompt": "没有可重试的提示词",
     "session_delete_failed": "无法删除会话：{{error}}",
-    "guard_stopped": "被防护停止：该调用已发出，可能已经执行。"
+    "guard_stopped": "被防护停止：该调用已发出，可能已经执行。",
+    "plan_run": "执行已批准的计划：{{title}}",
+    "plan_run_yolo": "执行已批准的计划（不询问）：{{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "集成终端 ({{shortcut}})",
@@ -1789,7 +1791,12 @@
       "enterpriseMcp": "MCP 配置由公司管理：本次运行 Devia 不注入其 MCP 服务器（看板/记忆/提问）；智能体遵循组织的 MCP 策略，无法打开提问卡片，将以纯文本提问。",
       "sessionNotFound": "找不到之前的会话；已开启新会话",
       "cannotResume": "智能体无法恢复会话；对话上下文不会保留",
-      "modelUnsupported": "智能体不支持选择模型；使用其默认模型"
+      "modelUnsupported": "智能体不支持选择模型；使用其默认模型",
+      "imageOutside": "图片路径位于 workspace 之外：{{path}}",
+      "attachSave": "无法保存附件：{{detail}}",
+      "unknownCode": "未知",
+      "planNotEnforced": "{{agent}} 不会强制执行 plan 模式：它仍可能修改文件。",
+      "mcpUnsupported": "已配置 MCP 服务器，但 {{agent}} 不支持；本次运行将忽略。"
     },
     "attachment": {
       "totalTooBig": "附件合计 {{total}}；每条消息上限为 {{max}}",
@@ -1801,7 +1808,11 @@
       "notFound": "在 PATH 中找不到可执行文件。",
       "notExecutable": "该文件不可执行。",
       "timeout": "检测超时。",
-      "failed": "检测失败。"
+      "failed": "检测失败。",
+      "timedOut": "登录检查超时。",
+      "claudeNotLoggedIn": "Claude 尚未登录。请在终端运行 `claude login`。",
+      "cursorNotLoggedIn": "Cursor Agent 尚未登录。请在终端运行 `cursor-agent login`。",
+      "grokNoCredentials": "Grok 没有凭据。请设置 GROK_API_KEY 或在 ~/.grok/user-settings.json 中保存 apiKey。"
     },
     "clone": {
       "urlRequired": "必须提供仓库 URL",
@@ -1827,7 +1838,9 @@
       "outside": "路径在工作区之外",
       "badName": "名称无效",
       "emptyName": "名称为空",
-      "badJson": "JSON 无效：{{detail}}"
+      "badJson": "JSON 无效：{{detail}}",
+      "notConfigured": "未配置 workspace",
+      "notFound": "{{path}} 不存在"
     },
     "docker": {
       "unknownAction": "未知操作：{{action}}"
@@ -1852,7 +1865,8 @@
     },
     "sessions": {
       "badId": "会话 id 不是有效的 UUID",
-      "missing": "会话不存在"
+      "missing": "会话不存在",
+      "noMessages": "（无消息）"
     },
     "skills": {
       "badRequest": "请求无效",
@@ -1871,7 +1885,8 @@
       "subPathMissing": "仓库子路径不存在：{{path}}",
       "cache": "缓存：{{path}}",
       "cloneFailed": "git clone 失败 ({{code}})：{{detail}}",
-      "nameRules": "skill 名称无效（仅限字母、数字、“.”“_”“-”，无空格，且以字母或数字开头）"
+      "nameRules": "skill 名称无效（仅限字母、数字、“.”“_”“-”，无空格，且以字母或数字开头）",
+      "unknownAgent": "未知智能体：{{agent}}"
     },
     "snapshot": {
       "emptyBlob": "快照数据为空"
@@ -1887,6 +1902,9 @@
       "over50": "“{{name}}”超过 Telegram 的 50 MB 限制",
       "over10": "“{{name}}”超过照片 10 MB 限制",
       "albumSize": "相册需要 2 到 {{max}} 个文件"
+    },
+    "agents": {
+      "unknownAdapter": "未知适配器"
     }
   },
   "upgrade": {

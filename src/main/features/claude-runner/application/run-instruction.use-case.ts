@@ -568,7 +568,7 @@ export class RunInstructionUseCase {
         saved = this.deps.attachments.saveAll(attachmentPayloads);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        handlers.onProcessEnd({ runId, code: 1, error: `Error guardando adjuntos: ${message}` });
+        handlers.onProcessEnd({ runId, code: 1, error: mainText('main.run.attachSave', { detail: message }) });
         return;
       }
     }
@@ -584,7 +584,7 @@ export class RunInstructionUseCase {
     const cfg = this.deps.config.get();
     if (!cfg.workspaceRoot) {
       console.log('[devia:run] early-exit: no workspaceRoot');
-      handlers.onProcessEnd({ runId, code: 1, error: 'Workspace no configurado' });
+      handlers.onProcessEnd({ runId, code: 1, error: mainText('main.workspace.notConfigured') });
       return;
     }
 
@@ -618,7 +618,7 @@ export class RunInstructionUseCase {
     const imagePaths: string[] = [];
     const escapingPath = findEscapingImagePath(imagePaths, cwd);
     if (escapingPath !== null) {
-      handlers.onProcessEnd({ runId, code: 1, error: `Image path is outside workspace: ${escapingPath}` });
+      handlers.onProcessEnd({ runId, code: 1, error: mainText('main.run.imageOutside', { path: escapingPath }) });
       return;
     }
 

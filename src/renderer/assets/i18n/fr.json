@@ -908,7 +908,9 @@
     "guard_repeat": "⚠ La garde {{rule}} continue de correspondre dans cette exécution ; elle ne sera plus annoncée.",
     "no_retry_prompt": "Aucun prompt à relancer",
     "session_delete_failed": "Impossible de supprimer la session : {{error}}",
-    "guard_stopped": "Arrêté par une garde : l'appel avait déjà été émis et a pu s'exécuter."
+    "guard_stopped": "Arrêté par une garde : l'appel avait déjà été émis et a pu s'exécuter.",
+    "plan_run": "Exécuter le plan approuvé : {{title}}",
+    "plan_run_yolo": "Exécuter le plan approuvé (sans demander) : {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "Terminal intégré ({{shortcut}})",
@@ -1789,7 +1791,12 @@
       "enterpriseMcp": "La configuration MCP est gérée par votre entreprise : Devia n'injecte pas ses serveurs MCP (kanban/mémoire/questions) dans cette exécution ; l'agent suit la politique MCP de l'organisation et ne pourra pas ouvrir de cartes de question : il demandera en texte brut.",
       "sessionNotFound": "Session précédente introuvable ; démarrage d'une nouvelle",
       "cannotResume": "L'agent ne peut pas reprendre de sessions ; le contexte de la conversation n'est pas conservé",
-      "modelUnsupported": "L'agent ne permet pas de choisir le modèle ; il utilise le sien par défaut"
+      "modelUnsupported": "L'agent ne permet pas de choisir le modèle ; il utilise le sien par défaut",
+      "imageOutside": "Le chemin de l'image est hors du workspace : {{path}}",
+      "attachSave": "Impossible d'enregistrer les pièces jointes : {{detail}}",
+      "unknownCode": "inconnu",
+      "planNotEnforced": "{{agent}} n'impose pas le mode plan : il peut tout de même modifier des fichiers.",
+      "mcpUnsupported": "Des serveurs MCP sont configurés mais {{agent}} ne les prend pas en charge ; ignorés pour cette exécution."
     },
     "attachment": {
       "totalTooBig": "les pièces jointes totalisent {{total}} ; la limite par message est de {{max}}",
@@ -1801,7 +1808,11 @@
       "notFound": "Binaire introuvable dans le PATH.",
       "notExecutable": "Le binaire n'est pas exécutable.",
       "timeout": "La détection a pris trop de temps.",
-      "failed": "La détection a échoué."
+      "failed": "La détection a échoué.",
+      "timedOut": "La vérification de connexion a expiré.",
+      "claudeNotLoggedIn": "Claude n'est pas connecté. Exécutez `claude login` dans votre terminal.",
+      "cursorNotLoggedIn": "Cursor Agent n'est pas connecté. Exécutez `cursor-agent login` dans votre terminal.",
+      "grokNoCredentials": "Grok n'a pas d'identifiants. Définissez GROK_API_KEY ou enregistrez apiKey dans ~/.grok/user-settings.json."
     },
     "clone": {
       "urlRequired": "L'URL du dépôt est obligatoire",
@@ -1827,7 +1838,9 @@
       "outside": "Chemin hors de l'espace de travail",
       "badName": "Nom non valide",
       "emptyName": "Nom vide",
-      "badJson": "JSON non valide : {{detail}}"
+      "badJson": "JSON non valide : {{detail}}",
+      "notConfigured": "Aucun workspace configuré",
+      "notFound": "{{path}} n'existe pas"
     },
     "docker": {
       "unknownAction": "Action inconnue : {{action}}"
@@ -1852,7 +1865,8 @@
     },
     "sessions": {
       "badId": "L'id de session n'est pas un UUID valide",
-      "missing": "La session n'existe pas"
+      "missing": "La session n'existe pas",
+      "noMessages": "(aucun message)"
     },
     "skills": {
       "badRequest": "Requête non valide",
@@ -1871,7 +1885,8 @@
       "subPathMissing": "Le sous-chemin du dépôt n'existe pas : {{path}}",
       "cache": "Cache : {{path}}",
       "cloneFailed": "Échec de git clone ({{code}}) : {{detail}}",
-      "nameRules": "Nom de skill non valide (uniquement lettres, chiffres, « . », « _ » et « - », sans espaces, commençant par une lettre ou un chiffre)"
+      "nameRules": "Nom de skill non valide (uniquement lettres, chiffres, « . », « _ » et « - », sans espaces, commençant par une lettre ou un chiffre)",
+      "unknownAgent": "Agent inconnu : {{agent}}"
     },
     "snapshot": {
       "emptyBlob": "Blob d'instantané vide"
@@ -1887,6 +1902,9 @@
       "over50": "« {{name}} » dépasse la limite de 50 Mo de Telegram",
       "over10": "« {{name}} » dépasse la limite de 10 Mo pour les photos",
       "albumSize": "Un album nécessite entre 2 et {{max}} fichiers"
+    },
+    "agents": {
+      "unknownAdapter": "Adaptateur inconnu"
     }
   },
   "upgrade": {

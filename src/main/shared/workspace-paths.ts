@@ -9,7 +9,7 @@ export interface ResolvedPath {
 
 export class WorkspaceNotConfiguredError extends Error {
   constructor() {
-    super('Workspace no configurado');
+    super(mainText('main.workspace.notConfigured'));
     this.name = 'WorkspaceNotConfiguredError';
   }
 }

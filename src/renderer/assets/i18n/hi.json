@@ -908,7 +908,9 @@
     "guard_repeat": "⚠ गार्ड {{rule}} इस रन में बार-बार मिल रहा है; दोबारा घोषित नहीं होगा।",
     "no_retry_prompt": "दोबारा चलाने के लिए कोई प्रॉम्प्ट नहीं",
     "session_delete_failed": "सेशन हटाया नहीं जा सका: {{error}}",
-    "guard_stopped": "गार्ड ने रोका: कॉल पहले ही भेजा जा चुका था और चल भी सकता है।"
+    "guard_stopped": "गार्ड ने रोका: कॉल पहले ही भेजा जा चुका था और चल भी सकता है।",
+    "plan_run": "स्वीकृत योजना चलाएँ: {{title}}",
+    "plan_run_yolo": "स्वीकृत योजना चलाएँ (बिना पूछे): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "एकीकृत टर्मिनल ({{shortcut}})",
@@ -1789,7 +1791,12 @@
       "enterpriseMcp": "MCP कॉन्फ़िगरेशन कंपनी प्रबंधित करती है: इस रन में Devia अपने MCP सर्वर (कानबन/मेमोरी/प्रश्न) नहीं जोड़ता; एजेंट संगठन की MCP नीति मानता है और प्रश्न कार्ड नहीं खोल सकेगा — वह सादे टेक्स्ट में पूछेगा।",
       "sessionNotFound": "पिछला सेशन नहीं मिला; नया शुरू हो रहा है",
       "cannotResume": "एजेंट सेशन फिर शुरू नहीं कर सकता; बातचीत का संदर्भ नहीं रखा जाता",
-      "modelUnsupported": "एजेंट मॉडल चुनने नहीं देता; उसका डिफ़ॉल्ट इस्तेमाल होगा"
+      "modelUnsupported": "एजेंट मॉडल चुनने नहीं देता; उसका डिफ़ॉल्ट इस्तेमाल होगा",
+      "imageOutside": "इमेज पथ workspace के बाहर है: {{path}}",
+      "attachSave": "अटैचमेंट सहेजे नहीं जा सके: {{detail}}",
+      "unknownCode": "अज्ञात",
+      "planNotEnforced": "{{agent}} plan मोड को लागू नहीं करता: वह फिर भी फ़ाइलें बदल सकता है।",
+      "mcpUnsupported": "MCP सर्वर कॉन्फ़िगर हैं पर {{agent}} उन्हें सपोर्ट नहीं करता; इस रन में अनदेखा किया गया।"
     },
     "attachment": {
       "totalTooBig": "अटैचमेंट का कुल आकार {{total}} है; प्रति संदेश सीमा {{max}} है",
@@ -1801,7 +1808,11 @@
       "notFound": "PATH में बाइनरी नहीं मिली।",
       "notExecutable": "बाइनरी निष्पादन योग्य नहीं।",
       "timeout": "पहचान में बहुत समय लगा।",
-      "failed": "पहचान विफल।"
+      "failed": "पहचान विफल।",
+      "timedOut": "साइन-इन जाँच का समय समाप्त हो गया।",
+      "claudeNotLoggedIn": "Claude में लॉग इन नहीं है। अपने टर्मिनल में `claude login` चलाएँ।",
+      "cursorNotLoggedIn": "Cursor Agent में लॉग इन नहीं है। अपने टर्मिनल में `cursor-agent login` चलाएँ।",
+      "grokNoCredentials": "Grok के पास क्रेडेंशियल नहीं हैं। GROK_API_KEY सेट करें या ~/.grok/user-settings.json में apiKey सहेजें।"
     },
     "clone": {
       "urlRequired": "रिपॉज़िटरी URL ज़रूरी है",
@@ -1827,7 +1838,9 @@
       "outside": "पथ वर्कस्पेस के बाहर है",
       "badName": "अमान्य नाम",
       "emptyName": "खाली नाम",
-      "badJson": "अमान्य JSON: {{detail}}"
+      "badJson": "अमान्य JSON: {{detail}}",
+      "notConfigured": "कोई workspace कॉन्फ़िगर नहीं है",
+      "notFound": "{{path}} मौजूद नहीं है"
     },
     "docker": {
       "unknownAction": "अज्ञात कार्रवाई: {{action}}"
@@ -1852,7 +1865,8 @@
     },
     "sessions": {
       "badId": "सेशन id मान्य UUID नहीं",
-      "missing": "सेशन मौजूद नहीं"
+      "missing": "सेशन मौजूद नहीं",
+      "noMessages": "(कोई संदेश नहीं)"
     },
     "skills": {
       "badRequest": "अमान्य अनुरोध",
@@ -1871,7 +1885,8 @@
       "subPathMissing": "रिपॉज़िटरी का उप-पथ मौजूद नहीं: {{path}}",
       "cache": "कैश: {{path}}",
       "cloneFailed": "git clone विफल ({{code}}): {{detail}}",
-      "nameRules": "अमान्य skill नाम (केवल अक्षर, अंक, \".\", \"_\" और \"-\", बिना स्पेस, अक्षर या अंक से शुरू)"
+      "nameRules": "अमान्य skill नाम (केवल अक्षर, अंक, \".\", \"_\" और \"-\", बिना स्पेस, अक्षर या अंक से शुरू)",
+      "unknownAgent": "अज्ञात एजेंट: {{agent}}"
     },
     "snapshot": {
       "emptyBlob": "खाली स्नैपशॉट blob"
@@ -1887,6 +1902,9 @@
       "over50": "\"{{name}}\" Telegram की 50 MB सीमा से बड़ी है",
       "over10": "\"{{name}}\" फ़ोटो की 10 MB सीमा से बड़ी है",
       "albumSize": "एल्बम में 2 से {{max}} फ़ाइलें होनी चाहिए"
+    },
+    "agents": {
+      "unknownAdapter": "अज्ञात अडैप्टर"
     }
   },
   "upgrade": {

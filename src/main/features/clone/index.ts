@@ -58,7 +58,7 @@ function streamProc(
       if (outTail) onOutput(outTail);
       if (errTail) onOutput(errTail);
       if (code === 0) resolve();
-      else reject(new Error(mainText('main.clone.exitCode', { code: code ?? 'desconocido' })));
+      else reject(new Error(mainText('main.clone.exitCode', { code: code ?? mainText('main.run.unknownCode') })));
     });
   });
 }

@@ -227,14 +227,14 @@ export class SkillInstaller {
     const name = (req.skillName ?? '').trim();
     if (!name) return failed(mainText('main.skills.nameRequired'));
     const mapping = agentById(req.agent);
-    if (!mapping) return failed(`Agente desconocido: ${req.agent}`);
+    if (!mapping) return failed(mainText('main.skills.unknownAgent', { agent: req.agent }));
 
     const dest = destinationFor(req.agent, req.scope, req.project);
     if (!dest) return failed(mainText('main.skills.noAgentDir', { agent: req.agent }));
     const target = path.join(dest, name);
 
     if (!fs.existsSync(target) && !isBrokenSymlink(target)) {
-      return failed(`No existe ${target}`);
+      return failed(mainText('main.workspace.notFound', { path: target }));
     }
 
     try {

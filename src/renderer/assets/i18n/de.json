@@ -908,7 +908,9 @@
     "guard_repeat": "⚠ Wächter {{rule}} schlägt in diesem Lauf weiter an; er wird nicht erneut gemeldet.",
     "no_retry_prompt": "Kein Prompt zum Wiederholen",
     "session_delete_failed": "Die Sitzung konnte nicht gelöscht werden: {{error}}",
-    "guard_stopped": "Von einem Wächter gestoppt: Der Aufruf war bereits abgesetzt und wurde möglicherweise ausgeführt."
+    "guard_stopped": "Von einem Wächter gestoppt: Der Aufruf war bereits abgesetzt und wurde möglicherweise ausgeführt.",
+    "plan_run": "Genehmigten Plan ausführen: {{title}}",
+    "plan_run_yolo": "Genehmigten Plan ausführen (ohne Rückfragen): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "Integriertes Terminal ({{shortcut}})",
@@ -1915,7 +1917,12 @@
       "enterpriseMcp": "Die MCP-Konfiguration wird von deinem Unternehmen verwaltet: Devia bindet seine MCP-Server (Kanban/Speicher/Fragen) in diesem Lauf nicht ein; der Agent folgt der MCP-Richtlinie der Organisation und kann keine Fragekarten öffnen — er fragt im Klartext.",
       "sessionNotFound": "Vorherige Sitzung nicht gefunden; es wird eine neue gestartet",
       "cannotResume": "Der Agent kann keine Sitzungen fortsetzen; der Gesprächskontext wird nicht übernommen",
-      "modelUnsupported": "Der Agent unterstützt keine Modellauswahl; es wird sein Standard verwendet"
+      "modelUnsupported": "Der Agent unterstützt keine Modellauswahl; es wird sein Standard verwendet",
+      "imageOutside": "Der Bildpfad liegt außerhalb des Workspace: {{path}}",
+      "attachSave": "Die Anhänge konnten nicht gespeichert werden: {{detail}}",
+      "unknownCode": "unbekannt",
+      "planNotEnforced": "{{agent}} erzwingt den Plan-Modus nicht: Dateien können trotzdem geändert werden.",
+      "mcpUnsupported": "Es sind MCP-Server konfiguriert, aber {{agent}} unterstützt sie nicht; in diesem Lauf ignoriert."
     },
     "attachment": {
       "totalTooBig": "die Anhänge ergeben {{total}}; das Limit pro Nachricht ist {{max}}",
@@ -1927,7 +1934,11 @@
       "notFound": "Programm nicht im PATH gefunden.",
       "notExecutable": "Die Datei ist nicht ausführbar.",
       "timeout": "Die Erkennung hat zu lange gedauert.",
-      "failed": "Die Erkennung ist fehlgeschlagen."
+      "failed": "Die Erkennung ist fehlgeschlagen.",
+      "timedOut": "Die Anmeldeprüfung hat das Zeitlimit überschritten.",
+      "claudeNotLoggedIn": "Claude ist nicht angemeldet. Führe `claude login` im Terminal aus.",
+      "cursorNotLoggedIn": "Cursor Agent ist nicht angemeldet. Führe `cursor-agent login` im Terminal aus.",
+      "grokNoCredentials": "Grok hat keine Zugangsdaten. Setze GROK_API_KEY oder speichere apiKey in ~/.grok/user-settings.json."
     },
     "clone": {
       "urlRequired": "Die Repository-URL ist erforderlich",
@@ -1953,7 +1964,9 @@
       "outside": "Pfad außerhalb des Arbeitsbereichs",
       "badName": "Ungültiger Name",
       "emptyName": "Leerer Name",
-      "badJson": "Ungültiges JSON: {{detail}}"
+      "badJson": "Ungültiges JSON: {{detail}}",
+      "notConfigured": "Kein Workspace konfiguriert",
+      "notFound": "{{path}} existiert nicht"
     },
     "docker": {
       "unknownAction": "Unbekannte Aktion: {{action}}"
@@ -1978,7 +1991,8 @@
     },
     "sessions": {
       "badId": "Die Sitzungs-ID ist keine gültige UUID",
-      "missing": "Die Sitzung existiert nicht"
+      "missing": "Die Sitzung existiert nicht",
+      "noMessages": "(keine Nachrichten)"
     },
     "skills": {
       "badRequest": "Ungültige Anfrage",
@@ -1997,7 +2011,8 @@
       "subPathMissing": "Der Unterpfad im Repository existiert nicht: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone fehlgeschlagen ({{code}}): {{detail}}",
-      "nameRules": "Ungültiger Skill-Name (nur Buchstaben, Zahlen, „.“, „_“ und „-“, keine Leerzeichen, Beginn mit Buchstabe oder Zahl)"
+      "nameRules": "Ungültiger Skill-Name (nur Buchstaben, Zahlen, „.“, „_“ und „-“, keine Leerzeichen, Beginn mit Buchstabe oder Zahl)",
+      "unknownAgent": "Unbekannter Agent: {{agent}}"
     },
     "snapshot": {
       "emptyBlob": "Leerer Snapshot-Blob"
@@ -2013,6 +2028,9 @@
       "over50": "„{{name}}“ überschreitet das 50-MB-Limit von Telegram",
       "over10": "„{{name}}“ überschreitet das 10-MB-Limit für Fotos",
       "albumSize": "Ein Album braucht zwischen 2 und {{max}} Dateien"
+    },
+    "agents": {
+      "unknownAdapter": "Unbekannter Adapter"
     }
   },
   "native": {

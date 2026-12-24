@@ -936,7 +936,9 @@
     "process_error": "Error: {{error}}",
     "no_retry_prompt": "No hay prompt para reintentar",
     "session_delete_failed": "No se pudo borrar la sesión: {{error}}",
-    "guard_stopped": "Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse."
+    "guard_stopped": "Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.",
+    "plan_run": "Ejecuta el plan aprobado: {{title}}",
+    "plan_run_yolo": "Ejecuta el plan aprobado (sin preguntar): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "Terminal integrada ({{shortcut}})",
@@ -2155,7 +2157,12 @@
       "enterpriseMcp": "Configuración MCP gestionada por la empresa: Devia no inyecta sus servidores MCP (kanban/memoria/preguntas) en este run; el agente usa la política MCP de la organización y no podrá abrir tarjetas de pregunta — preguntará en texto plano.",
       "sessionNotFound": "No se encontró la sesión anterior; se empieza una nueva",
       "cannotResume": "El agente no puede reanudar sesiones; no se conserva el contexto de la conversación",
-      "modelUnsupported": "El agente no permite elegir modelo; se usa el suyo por defecto"
+      "modelUnsupported": "El agente no permite elegir modelo; se usa el suyo por defecto",
+      "imageOutside": "La ruta de la imagen está fuera del workspace: {{path}}",
+      "attachSave": "No se pudieron guardar los adjuntos: {{detail}}",
+      "unknownCode": "desconocido",
+      "planNotEnforced": "{{agent}} no impone el modo plan: aún puede modificar archivos.",
+      "mcpUnsupported": "Hay servidores MCP configurados pero {{agent}} no los admite; se ignoran en esta ejecución."
     },
     "detection": {
       "geminiNoCredentials": "Gemini CLI no tiene credenciales. Define GEMINI_API_KEY o ejecuta `gemini` y completa el login.",
@@ -2163,7 +2170,11 @@
       "notFound": "No se encuentra el binario en el PATH.",
       "notExecutable": "El binario no es ejecutable.",
       "timeout": "La detección tardó demasiado.",
-      "failed": "La detección ha fallado."
+      "failed": "La detección ha fallado.",
+      "timedOut": "La comprobación de sesión agotó el tiempo.",
+      "claudeNotLoggedIn": "Claude no ha iniciado sesión. Ejecuta `claude login` en tu terminal.",
+      "cursorNotLoggedIn": "Cursor Agent no ha iniciado sesión. Ejecuta `cursor-agent login` en tu terminal.",
+      "grokNoCredentials": "Grok no tiene credenciales. Define GROK_API_KEY o guarda apiKey en ~/.grok/user-settings.json."
     },
     "clone": {
       "urlRequired": "La URL del repositorio es obligatoria",
@@ -2189,7 +2200,9 @@
       "outside": "Path fuera del workspace",
       "badName": "Nombre inválido",
       "emptyName": "Nombre vacío",
-      "badJson": "JSON inválido: {{detail}}"
+      "badJson": "JSON inválido: {{detail}}",
+      "notConfigured": "Workspace no configurado",
+      "notFound": "No existe {{path}}"
     },
     "docker": {
       "unknownAction": "Acción desconocida: {{action}}"
@@ -2214,7 +2227,8 @@
     },
     "sessions": {
       "badId": "Session id no es un UUID válido",
-      "missing": "La sesión no existe"
+      "missing": "La sesión no existe",
+      "noMessages": "(sin mensajes)"
     },
     "skills": {
       "badRequest": "Petición inválida",
@@ -2233,7 +2247,8 @@
       "subPathMissing": "La subruta del repo no existe: {{path}}",
       "cache": "Caché: {{path}}",
       "cloneFailed": "git clone falló ({{code}}): {{detail}}",
-      "nameRules": "Nombre de skill no válido (solo letras, números, \".\", \"_\" y \"-\", sin espacios, y debe empezar por letra o número)"
+      "nameRules": "Nombre de skill no válido (solo letras, números, \".\", \"_\" y \"-\", sin espacios, y debe empezar por letra o número)",
+      "unknownAgent": "Agente desconocido: {{agent}}"
     },
     "snapshot": {
       "emptyBlob": "Blob de snapshot vacío"
@@ -2249,6 +2264,9 @@
       "over50": "\"{{name}}\" supera el límite de 50 MB de Telegram",
       "over10": "\"{{name}}\" supera el límite de 10 MB para fotos",
       "albumSize": "Un álbum necesita entre 2 y {{max}} archivos"
+    },
+    "agents": {
+      "unknownAdapter": "Adaptador desconocido"
     }
   },
   "ui_kit": {

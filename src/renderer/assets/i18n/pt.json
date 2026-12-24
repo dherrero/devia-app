@@ -908,7 +908,9 @@
     "guard_repeat": "⚠ A guarda {{rule}} continua a coincidir nesta execução; não voltará a ser anunciada.",
     "no_retry_prompt": "Não há prompt para repetir",
     "session_delete_failed": "Não foi possível eliminar a sessão: {{error}}",
-    "guard_stopped": "Parado por uma guarda: a chamada já tinha sido emitida e pode ter sido executada."
+    "guard_stopped": "Parado por uma guarda: a chamada já tinha sido emitida e pode ter sido executada.",
+    "plan_run": "Executar o plano aprovado: {{title}}",
+    "plan_run_yolo": "Executar o plano aprovado (sem perguntar): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "Terminal integrado ({{shortcut}})",
@@ -1789,7 +1791,12 @@
       "enterpriseMcp": "A configuração MCP é gerida pela empresa: a Devia não injeta os seus servidores MCP (kanban/memória/perguntas) nesta execução; o agente segue a política MCP da organização e não poderá abrir cartões de pergunta — perguntará em texto simples.",
       "sessionNotFound": "Sessão anterior não encontrada; a iniciar uma nova",
       "cannotResume": "O agente não consegue retomar sessões; o contexto da conversa não é mantido",
-      "modelUnsupported": "O agente não permite escolher o modelo; usa o seu predefinido"
+      "modelUnsupported": "O agente não permite escolher o modelo; usa o seu predefinido",
+      "imageOutside": "O caminho da imagem está fora do workspace: {{path}}",
+      "attachSave": "Não foi possível guardar os anexos: {{detail}}",
+      "unknownCode": "desconhecido",
+      "planNotEnforced": "O {{agent}} não impõe o modo plan: pode mesmo assim modificar ficheiros.",
+      "mcpUnsupported": "Há servidores MCP configurados mas o {{agent}} não os suporta; ignorados nesta execução."
     },
     "attachment": {
       "totalTooBig": "os anexos somam {{total}}; o limite por mensagem é {{max}}",
@@ -1801,7 +1808,11 @@
       "notFound": "Binário não encontrado no PATH.",
       "notExecutable": "O binário não é executável.",
       "timeout": "A deteção demorou demasiado.",
-      "failed": "A deteção falhou."
+      "failed": "A deteção falhou.",
+      "timedOut": "A verificação de sessão excedeu o tempo.",
+      "claudeNotLoggedIn": "O Claude não tem sessão iniciada. Execute `claude login` no terminal.",
+      "cursorNotLoggedIn": "O Cursor Agent não tem sessão iniciada. Execute `cursor-agent login` no terminal.",
+      "grokNoCredentials": "O Grok não tem credenciais. Defina GROK_API_KEY ou guarde apiKey em ~/.grok/user-settings.json."
     },
     "clone": {
       "urlRequired": "O URL do repositório é obrigatório",
@@ -1827,7 +1838,9 @@
       "outside": "Caminho fora da área de trabalho",
       "badName": "Nome inválido",
       "emptyName": "Nome vazio",
-      "badJson": "JSON inválido: {{detail}}"
+      "badJson": "JSON inválido: {{detail}}",
+      "notConfigured": "Nenhum workspace configurado",
+      "notFound": "{{path}} não existe"
     },
     "docker": {
       "unknownAction": "Ação desconhecida: {{action}}"
@@ -1852,7 +1865,8 @@
     },
     "sessions": {
       "badId": "O id de sessão não é um UUID válido",
-      "missing": "A sessão não existe"
+      "missing": "A sessão não existe",
+      "noMessages": "(sem mensagens)"
     },
     "skills": {
       "badRequest": "Pedido inválido",
@@ -1871,7 +1885,8 @@
       "subPathMissing": "O subcaminho do repositório não existe: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone falhou ({{code}}): {{detail}}",
-      "nameRules": "Nome de skill inválido (apenas letras, números, \".\", \"_\" e \"-\", sem espaços, a começar por letra ou número)"
+      "nameRules": "Nome de skill inválido (apenas letras, números, \".\", \"_\" e \"-\", sem espaços, a começar por letra ou número)",
+      "unknownAgent": "Agente desconhecido: {{agent}}"
     },
     "snapshot": {
       "emptyBlob": "Blob de instantâneo vazio"
@@ -1887,6 +1902,9 @@
       "over50": "\"{{name}}\" excede o limite de 50 MB do Telegram",
       "over10": "\"{{name}}\" excede o limite de 10 MB para fotos",
       "albumSize": "Um álbum precisa de 2 a {{max}} ficheiros"
+    },
+    "agents": {
+      "unknownAdapter": "Adaptador desconhecido"
     }
   },
   "upgrade": {

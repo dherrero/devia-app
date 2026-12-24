@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import type { AgentDetector } from '../domain/ports';
 import type { DetectedAgent } from '../domain/runtime-agent-def';
 
@@ -16,7 +17,7 @@ export class TestAgentUseCase {
   async execute(agentId: string): Promise<DetectedAgent | { available: false; id?: never; message: string }> {
     const detected = await this.detector.detectOne(agentId);
     if (!detected) {
-      return { available: false, message: 'Adapter desconocido' };
+      return { available: false, message: mainText('main.agents.unknownAdapter') };
     }
     return detected;
   }

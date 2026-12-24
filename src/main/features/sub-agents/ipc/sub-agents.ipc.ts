@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import type { FeatureContext } from '../../../shared/feature';
 import type { ConfigRepository } from '../../../shared/ports';
 import { IPC } from '../../../../shared/contracts/ipc-channels';
@@ -51,7 +52,7 @@ export function registerSubAgentsIpc(
     (_e, projectPath: string, entry: SubAgent) => {
       const abs = toAbs(projectPath);
       if (!abs) {
-        return { ok: false, affectedFiles: [], error: 'Workspace no configurado' };
+        return { ok: false, affectedFiles: [], error: mainText('main.workspace.notConfigured') };
       }
       const result = deps.install.execute(abs, entry);
       if (result.ok) {
@@ -69,7 +70,7 @@ export function registerSubAgentsIpc(
     (_e, projectPath: string, name: string) => {
       const abs = toAbs(projectPath);
       if (!abs) {
-        return { ok: false, affectedFiles: [], error: 'Workspace no configurado' };
+        return { ok: false, affectedFiles: [], error: mainText('main.workspace.notConfigured') };
       }
       const result = deps.remove.execute(abs, name);
       if (result.ok) {

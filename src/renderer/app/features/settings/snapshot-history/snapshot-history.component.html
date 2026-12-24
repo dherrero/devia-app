@@ -22,7 +22,7 @@
           [ariaLabel]="'snapshot.search_label' | translate"
           [ngModel]="query()"
           (ngModelChange)="query.set($event)"
-          clearAriaLabel="Limpiar búsqueda"
+          [clearAriaLabel]="'ui_kit.search' | translate"
         />
         <dv-button-toggle-group
           [items]="filterItems()"

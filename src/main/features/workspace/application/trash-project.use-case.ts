@@ -33,7 +33,7 @@ export class TrashProjectUseCase {
   async execute(projectPath: string): Promise<true> {
     const { abs, root } = resolveInsideWorkspace(this.deps.config, projectPath);
     if (abs === root) throw new Error(mainText('main.workspace.trashRoot'));
-    if (!this.deps.fileSystem.exists(abs)) throw new Error('No existe');
+    if (!this.deps.fileSystem.exists(abs)) throw new Error(mainText('main.workspace.notFound', { path: abs }));
 
     const prefix = projectPath + '/';
     const affected = this.deps.projects.paths().filter(

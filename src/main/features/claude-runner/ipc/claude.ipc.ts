@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import type { EffectiveAgentResolver } from '../../../shared/effective-agent-resolver';
 import type { ConfigChangeBus } from '../../../shared/config-change-bus';
 import { Notification, powerMonitor } from 'electron';
@@ -457,7 +458,7 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
           augmented = deps.attachments.augmentInstruction(instruction, saved);
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : String(err);
-          ctx.send('process:end', { project: identity, code: 1, error: `Error guardando adjuntos: ${message}` });
+          ctx.send('process:end', { project: identity, code: 1, error: mainText('main.run.attachSave', { detail: message }) });
           return { queued: false };
         }
       }

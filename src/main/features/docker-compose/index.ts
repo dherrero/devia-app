@@ -126,7 +126,7 @@ export function buildComposeFeature(deps: ComposeDeps): Feature {
 
         const { workspaceRoot } = deps.config.get();
         if (!workspaceRoot) {
-          ctx.send('compose:end', { project, action, code: null, error: 'Workspace no configurado' });
+          ctx.send('compose:end', { project, action, code: null, error: mainText('main.workspace.notConfigured') });
           return;
         }
         const cwd = path.join(workspaceRoot, project);

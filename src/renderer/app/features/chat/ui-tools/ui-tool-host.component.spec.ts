@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UiToolRequestEvent } from '../../../../../shared/contracts/events';
@@ -127,6 +127,9 @@ describe('UiToolHostComponent (S-25 F2.0/F2.2)', () => {
 
   it('on accept-and-ask it resolves FIRST and then asks for the follow-up run', async () => {
     const { el, followUps, detect } = await mount();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('es', { app_state: { plan_run: 'Ejecuta: {{title}}' } });
+    translate.use('es');
     emit(planRequest());
     detect();
     buttonByText(el, 'approve_ask').click();
@@ -140,7 +143,7 @@ describe('UiToolHostComponent (S-25 F2.0/F2.2)', () => {
     // remembering what it proposed.
     expect(followUps[0]?.prompt).toContain('1. Uno');
     expect(followUps[0]?.prompt).toContain('a.ts');
-    expect(followUps[0]?.displayText).toContain('Refactor');
+    expect(followUps[0]?.displayText).toBe('Ejecuta: Refactor');
   });
 
   it('on accept-without-asking it queues the follow-up in apply-yolo mode', async () => {

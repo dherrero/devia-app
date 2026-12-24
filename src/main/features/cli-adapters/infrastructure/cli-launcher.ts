@@ -353,7 +353,7 @@ export class ChildProcessCliLauncher implements CliLauncher {
 
       if (code !== 0 && !isNaturalExit) {
         const tail = stderrBuf.trim().slice(-800)
-          || mainText('main.run.exitCode', { bin: def.bin, code: code ?? 'desconocido' });
+          || mainText('main.run.exitCode', { bin: def.bin, code: code ?? mainText('main.run.unknownCode') });
         const classified = classify(def.id, tail);
         const classification = classifyError(def.id, tail);
         logger.onFail(tail);

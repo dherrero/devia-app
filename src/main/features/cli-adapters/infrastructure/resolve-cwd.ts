@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import * as path from 'node:path';
 import { isPathContained } from '../../../shared/workspace-paths';
 
@@ -71,7 +72,7 @@ export function resolveAndValidateCwd(
 ): CwdValidationResult {
   try {
     if (!workspaceRoot) {
-      return { ok: false, error: 'Workspace root is not configured' };
+      return { ok: false, error: mainText('main.workspace.notConfigured') };
     }
 
     const normalizedRoot = path.resolve(workspaceRoot);
@@ -81,7 +82,7 @@ export function resolveAndValidateCwd(
     // isPathContained handles Windows case-insensitivity and the path.sep
     // suffix guard to prevent /home/user/proj from matching /home/user/projects-evil.
     if (!isPathContained(resolved, normalizedRoot)) {
-      return { ok: false, error: 'Project path is outside workspace' };
+      return { ok: false, error: mainText('main.workspace.outside') };
     }
 
     return { ok: true, resolvedPath: resolved };

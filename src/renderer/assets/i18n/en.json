@@ -936,7 +936,9 @@
     "process_error": "Error: {{error}}",
     "no_retry_prompt": "There is no prompt to retry",
     "session_delete_failed": "Could not delete the session: {{error}}",
-    "guard_stopped": "Stopped by a guard: the call had already been issued and may have run."
+    "guard_stopped": "Stopped by a guard: the call had already been issued and may have run.",
+    "plan_run": "Run the approved plan: {{title}}",
+    "plan_run_yolo": "Run the approved plan (without asking): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "Integrated terminal ({{shortcut}})",
@@ -2155,7 +2157,12 @@
       "enterpriseMcp": "MCP configuration is managed by your company: Devia does not inject its MCP servers (kanban/memory/questions) in this run; the agent follows the organisation's MCP policy and cannot open question cards — it will ask in plain text.",
       "sessionNotFound": "Previous session not found; starting a new one",
       "cannotResume": "The agent cannot resume sessions; conversation context is not carried over",
-      "modelUnsupported": "Model selection is not supported by the agent; using its default"
+      "modelUnsupported": "Model selection is not supported by the agent; using its default",
+      "imageOutside": "Image path is outside the workspace: {{path}}",
+      "attachSave": "The attachments could not be saved: {{detail}}",
+      "unknownCode": "unknown",
+      "planNotEnforced": "Plan mode is not enforced by {{agent}}: it may still modify files.",
+      "mcpUnsupported": "MCP servers are configured but {{agent}} does not support them; ignored for this run."
     },
     "detection": {
       "geminiNoCredentials": "Gemini CLI has no credentials. Set GEMINI_API_KEY or run `gemini` and complete the login.",
@@ -2163,7 +2170,11 @@
       "notFound": "Binary not found on PATH.",
       "notExecutable": "Binary is not executable.",
       "timeout": "Detection probe timed out.",
-      "failed": "Detection failed."
+      "failed": "Detection failed.",
+      "timedOut": "The sign-in check timed out.",
+      "claudeNotLoggedIn": "Claude is not logged in. Run `claude login` in your terminal.",
+      "cursorNotLoggedIn": "Cursor Agent is not logged in. Run `cursor-agent login` in your terminal.",
+      "grokNoCredentials": "Grok has no credentials. Set GROK_API_KEY or store apiKey in ~/.grok/user-settings.json."
     },
     "clone": {
       "urlRequired": "The repository URL is required",
@@ -2189,7 +2200,9 @@
       "outside": "Path outside the workspace",
       "badName": "Invalid name",
       "emptyName": "Empty name",
-      "badJson": "Invalid JSON: {{detail}}"
+      "badJson": "Invalid JSON: {{detail}}",
+      "notConfigured": "No workspace configured",
+      "notFound": "{{path}} does not exist"
     },
     "docker": {
       "unknownAction": "Unknown action: {{action}}"
@@ -2214,7 +2227,8 @@
     },
     "sessions": {
       "badId": "The session id is not a valid UUID",
-      "missing": "The session does not exist"
+      "missing": "The session does not exist",
+      "noMessages": "(no messages)"
     },
     "skills": {
       "badRequest": "Invalid request",
@@ -2233,7 +2247,8 @@
       "subPathMissing": "The repository sub-path does not exist: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone failed ({{code}}): {{detail}}",
-      "nameRules": "Invalid skill name (only letters, numbers, \".\", \"_\" and \"-\", no spaces, starting with a letter or number)"
+      "nameRules": "Invalid skill name (only letters, numbers, \".\", \"_\" and \"-\", no spaces, starting with a letter or number)",
+      "unknownAgent": "Unknown agent: {{agent}}"
     },
     "snapshot": {
       "emptyBlob": "Empty snapshot blob"
@@ -2249,6 +2264,9 @@
       "over50": "\"{{name}}\" is over Telegram's 50 MB limit",
       "over10": "\"{{name}}\" is over the 10 MB limit for photos",
       "albumSize": "An album needs between 2 and {{max}} files"
+    },
+    "agents": {
+      "unknownAdapter": "Unknown adapter"
     }
   },
   "ui_kit": {

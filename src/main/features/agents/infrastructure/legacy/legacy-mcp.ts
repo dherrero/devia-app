@@ -1,3 +1,4 @@
+import { mainText } from '../../../../shared/i18n/main-text';
 import type { AgentRunPlan, DeliveryResolution } from '../../domain';
 import type { MapperDeps } from '../mapper-deps';
 
@@ -55,7 +56,7 @@ export function resolveLegacyMcpDelivery(
     }
     case 'none': {
       // UC-FIX-005: the user configured servers this agent cannot load.
-      const notices = user.length > 0 ? [`MCP servers configured but not supported by ${agentName}; ignored for this run.`] : [];
+      const notices = user.length > 0 ? [mainText('main.run.mcpUnsupported', { agent: agentName })] : [];
       notices.forEach((n) => console.warn(`[devia:run] ${n}`));
       return resolved([], notices);
     }

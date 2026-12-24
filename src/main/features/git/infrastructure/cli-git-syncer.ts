@@ -16,7 +16,7 @@ export class CliGitSyncer implements GitSyncer {
 
   async sync(projectName: string): Promise<GitSyncResult> {
     const { workspaceRoot } = this.config.get();
-    if (!workspaceRoot) return { ok: false, message: 'Workspace no configurado.' };
+    if (!workspaceRoot) return { ok: false, message: mainText('main.workspace.notConfigured') };
 
     const cwd = path.join(workspaceRoot, projectName);
     if (!fs.existsSync(path.join(cwd, '.git'))) {
@@ -46,7 +46,7 @@ export class CliGitSyncer implements GitSyncer {
 
   async pull(projectName: string): Promise<GitSyncResult> {
     const { workspaceRoot } = this.config.get();
-    if (!workspaceRoot) return { ok: false, message: 'Workspace no configurado.' };
+    if (!workspaceRoot) return { ok: false, message: mainText('main.workspace.notConfigured') };
 
     // resolve (not join) so an absolute path is honoured as-is.
     const cwd = path.resolve(workspaceRoot, projectName);

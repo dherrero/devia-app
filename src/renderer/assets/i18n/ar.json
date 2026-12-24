@@ -908,7 +908,9 @@
     "guard_repeat": "⚠ ما زال الحارس {{rule}} يتطابق في هذا التشغيل؛ لن يُعلن مجددًا.",
     "no_retry_prompt": "لا يوجد طلب لإعادة المحاولة",
     "session_delete_failed": "تعذّر حذف الجلسة: {{error}}",
-    "guard_stopped": "أوقفه حارس: كان الاستدعاء قد صدر بالفعل وربما نُفذ."
+    "guard_stopped": "أوقفه حارس: كان الاستدعاء قد صدر بالفعل وربما نُفذ.",
+    "plan_run": "نفّذ الخطة المعتمدة: {{title}}",
+    "plan_run_yolo": "نفّذ الخطة المعتمدة (دون سؤال): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "الطرفية المدمجة ({{shortcut}})",
@@ -1789,7 +1791,12 @@
       "enterpriseMcp": "إعدادات MCP تديرها شركتك: لا تحقن Devia خوادم MCP الخاصة بها (كانبان/ذاكرة/أسئلة) في هذا التشغيل؛ يتبع الوكيل سياسة MCP للمؤسسة ولن يتمكن من فتح بطاقات الأسئلة، وسيسأل بنص عادي.",
       "sessionNotFound": "لم يُعثر على الجلسة السابقة؛ ستبدأ جلسة جديدة",
       "cannotResume": "لا يستطيع الوكيل استئناف الجلسات؛ لن يُحتفظ بسياق المحادثة",
-      "modelUnsupported": "لا يتيح الوكيل اختيار النموذج؛ سيُستخدم افتراضيه"
+      "modelUnsupported": "لا يتيح الوكيل اختيار النموذج؛ سيُستخدم افتراضيه",
+      "imageOutside": "مسار الصورة خارج مساحة العمل: {{path}}",
+      "attachSave": "تعذّر حفظ المرفقات: {{detail}}",
+      "unknownCode": "غير معروف",
+      "planNotEnforced": "لا يفرض {{agent}} وضع plan: قد يعدّل الملفات مع ذلك.",
+      "mcpUnsupported": "خوادم MCP مُعدّة لكن {{agent}} لا يدعمها؛ ستُتجاهل في هذا التشغيل."
     },
     "attachment": {
       "totalTooBig": "مجموع المرفقات {{total}}؛ الحد لكل رسالة {{max}}",
@@ -1801,7 +1808,11 @@
       "notFound": "لم يُعثر على الملف التنفيذي في PATH.",
       "notExecutable": "الملف غير قابل للتنفيذ.",
       "timeout": "استغرق الاكتشاف وقتًا طويلًا.",
-      "failed": "فشل الاكتشاف."
+      "failed": "فشل الاكتشاف.",
+      "timedOut": "انتهت مهلة التحقق من تسجيل الدخول.",
+      "claudeNotLoggedIn": "لم يُسجَّل دخول Claude. شغّل `claude login` في الطرفية.",
+      "cursorNotLoggedIn": "لم يُسجَّل دخول Cursor Agent. شغّل `cursor-agent login` في الطرفية.",
+      "grokNoCredentials": "لا توجد بيانات اعتماد لـ Grok. عيّن GROK_API_KEY أو احفظ apiKey في ~/.grok/user-settings.json."
     },
     "clone": {
       "urlRequired": "رابط المستودع مطلوب",
@@ -1827,7 +1838,9 @@
       "outside": "المسار خارج مساحة العمل",
       "badName": "اسم غير صالح",
       "emptyName": "اسم فارغ",
-      "badJson": "JSON غير صالح: {{detail}}"
+      "badJson": "JSON غير صالح: {{detail}}",
+      "notConfigured": "لم تُعدّ مساحة عمل",
+      "notFound": "{{path}} غير موجود"
     },
     "docker": {
       "unknownAction": "إجراء غير معروف: {{action}}"
@@ -1852,7 +1865,8 @@
     },
     "sessions": {
       "badId": "معرّف الجلسة ليس UUID صالحًا",
-      "missing": "الجلسة غير موجودة"
+      "missing": "الجلسة غير موجودة",
+      "noMessages": "(لا رسائل)"
     },
     "skills": {
       "badRequest": "طلب غير صالح",
@@ -1871,7 +1885,8 @@
       "subPathMissing": "المسار الفرعي في المستودع غير موجود: {{path}}",
       "cache": "الذاكرة المؤقتة: {{path}}",
       "cloneFailed": "فشل git clone ({{code}}): {{detail}}",
-      "nameRules": "اسم skill غير صالح (أحرف وأرقام و\".\" و\"_\" و\"-\" فقط، دون مسافات، ويبدأ بحرف أو رقم)"
+      "nameRules": "اسم skill غير صالح (أحرف وأرقام و\".\" و\"_\" و\"-\" فقط، دون مسافات، ويبدأ بحرف أو رقم)",
+      "unknownAgent": "وكيل غير معروف: {{agent}}"
     },
     "snapshot": {
       "emptyBlob": "بيانات اللقطة فارغة"
@@ -1887,6 +1902,9 @@
       "over50": "\"{{name}}\" يتجاوز حد Telegram البالغ 50 ميغابايت",
       "over10": "\"{{name}}\" يتجاوز حد الصور البالغ 10 ميغابايت",
       "albumSize": "يحتاج الألبوم من 2 إلى {{max}} ملفات"
+    },
+    "agents": {
+      "unknownAdapter": "محوّل غير معروف"
     }
   },
   "upgrade": {

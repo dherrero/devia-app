@@ -31,6 +31,8 @@ const EXCLUDED_FILES = [
   'features/mcp/catalog.ts',
 ];
 
+const isTextAttr = (name: string): boolean => TEXT_ATTRS.has(name.toLowerCase()) || /arialabel$/i.test(name);
+
 const LETTERS = /\p{L}{2,}/u;
 
 function isHuman(text: string): boolean {
@@ -85,11 +87,11 @@ function htmlFindings(source: string): string[] {
     const name = String(n['name'] ?? '').toLowerCase();
     if (name === 'svg' || name === 'style' || name === ':svg:svg' || name === 'code' || name === 'kbd') return;
     for (const attr of (n['attributes'] ?? []) as any[]) {
-      if (TEXT_ATTRS.has(String(attr.name).toLowerCase()) && isHuman(String(attr.value))) push(String(attr.value));
+      if (isTextAttr(String(attr.name)) && isHuman(String(attr.value))) push(String(attr.value));
     }
     for (const input of (n['inputs'] ?? []) as any[]) {
       const bound = String(input.name).toLowerCase();
-      if (TEXT_ATTRS.has(bound)) expression(input.value?.ast ?? input.value);
+      if (isTextAttr(bound)) expression(input.value?.ast ?? input.value);
     }
     for (const key of ['children', 'branches', 'cases', 'groups']) ((n[key] ?? []) as unknown[]).forEach(visit);
     for (const key of ['empty', 'placeholder', 'loading', 'error']) {
@@ -212,6 +214,20 @@ describe('renderer has no hard-coded text', () => {
   });
 });
 
+describe('renderer has no hard-coded Spanish', () => {
+  it('not even through a variable', () => {
+    const findings = sources(RENDERER)
+      .filter((file) => file.endsWith('.ts') && !EXCLUDED_FILES.some((excluded) => file.endsWith(path.join(excluded))))
+      .flatMap((file) =>
+        findSpanishText(readFileSync(file, 'utf8'))
+          .filter((text) => !AGENT_FACING_TEXT.some((allowed) => text.includes(allowed)))
+          .map((text) => `${path.relative(ROOT, file)}: ${text}`),
+      );
+
+    expect(findings).toEqual([]);
+  });
+});
+
 describe('UI library has no hard-coded Spanish', () => {
   it('components the app uses take their wording from DV_LABELS', () => {
     const used = ['atoms/spinner', 'chat-bubbles/ai-bubble', 'chat-bubbles/user-bubble', 'forms/select',
@@ -231,7 +247,7 @@ describe('UI library has no hard-coded Spanish', () => {
 
 /** Spanish by its letters, or by a few words English never uses (for the unaccented phrases). */
 const SPANISH_LETTERS = /[áéíóúñ¿¡ÁÉÍÓÚÑ]/;
-const SPANISH_PHRASE = /(^| )(el|la|los|las|del|que|para|por|una|con|sin|ya|hay) |^(No se|Sin |Cancelado|Ruta |Archivo |Nombre |Carpeta )/i;
+const SPANISH_PHRASE = /(^| )(el|la|los|las|del|que|para|por|una|con|sin|ya|hay) |^(No se|No existe|Sin |Cancelado|Ruta |Archivo |Nombre |Carpeta |Error [a-z]+ndo )|\(sin |\bdesconocido\b|\bno configurado\b|\bpor (ti|inactividad)\b/i;
 
 /** Text written in Spanish on purpose: prompts and notes read by agents, and dev logs. */
 const AGENT_FACING = [
@@ -246,7 +262,8 @@ const AGENT_FACING = [
   'domain/auto-mode.ts',
   'domain/language.ts',
 ];
-const AGENT_FACING_TEXT = ['## Mensaje actual del usuario', 'Traspaso de sesión'];
+// Text appended to a prompt, and the plain copy of a decided plan (the card itself is translated).
+const AGENT_FACING_TEXT = ['## Mensaje actual del usuario', 'Traspaso de sesión', 'Contexto del usuario:', 'Plan aprobado (sin preguntar)', 'modelo desconocido'];
 
 export function findSpanishText(source: string): string[] {
   const file = ts.createSourceFile('x.ts', source, ts.ScriptTarget.Latest, true);

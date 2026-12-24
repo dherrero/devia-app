@@ -71,7 +71,7 @@ export class CliGitBrancher implements GitBrancher {
 
   async checkout(projectName: string, ref: BranchCheckoutRef): Promise<CheckoutResult> {
     const { workspaceRoot } = this.config.get();
-    if (!workspaceRoot) return { ok: false, message: 'Workspace no configurado.' };
+    if (!workspaceRoot) return { ok: false, message: mainText('main.workspace.notConfigured') };
     const cwd = this.resolveCwd(projectName);
     if (!cwd) return { ok: false, message: mainText('main.git.notRepo') };
 
