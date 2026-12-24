@@ -12,6 +12,7 @@ import type {
   GitInfo,
 } from '../../../../shared/domain/git';
 import { parseUnifiedDiff } from './diff-parser';
+import { mainText } from '../../../shared/i18n/main-text';
 
 // Cap any single file at this many lines so a giant generated artefact
 // (lockfile, build output) can't freeze the UI.
@@ -116,7 +117,7 @@ export class CliGitInspector implements GitInspector {
         if (stat.size > 1024 * 1024) {
           files.push({
             path: rel, status: 'added',
-            lines: [{ type: 'hunk', text: `(${(stat.size / 1024).toFixed(0)} KB — sin previsualización)` }],
+            lines: [{ type: 'hunk', text: mainText('main.git.noPreview', { size: (stat.size / 1024).toFixed(0) }) }],
           });
           continue;
         }
@@ -136,7 +137,7 @@ export class CliGitInspector implements GitInspector {
         type: 'add', newLineNo: i + 1, text,
       }));
       if (rawLines.length > MAX_LINES_PER_FILE) {
-        lines.push({ type: 'hunk', text: `(${rawLines.length - MAX_LINES_PER_FILE} líneas más, recortado)` });
+        lines.push({ type: 'hunk', text: mainText('main.git.moreLines', { count: rawLines.length - MAX_LINES_PER_FILE }) });
       }
       files.push({ path: rel, status: 'added', lines });
     }
@@ -245,7 +246,7 @@ export class CliGitInspector implements GitInspector {
         if (stat.size > 1024 * 1024) {
           files.push({
             path: rel, status: 'added',
-            lines: [{ type: 'hunk', text: `(${(stat.size / 1024).toFixed(0)} KB — sin previsualización)` }],
+            lines: [{ type: 'hunk', text: mainText('main.git.noPreview', { size: (stat.size / 1024).toFixed(0) }) }],
           });
           continue;
         }
@@ -265,7 +266,7 @@ export class CliGitInspector implements GitInspector {
         type: 'add', newLineNo: i + 1, text,
       }));
       if (rawLines.length > MAX_LINES_PER_FILE) {
-        lines.push({ type: 'hunk', text: `(${rawLines.length - MAX_LINES_PER_FILE} líneas más, recortado)` });
+        lines.push({ type: 'hunk', text: mainText('main.git.moreLines', { count: rawLines.length - MAX_LINES_PER_FILE }) });
       }
       files.push({ path: rel, status: 'added', lines });
     }

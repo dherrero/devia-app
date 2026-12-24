@@ -4,7 +4,7 @@
       <span class="modal-icon" aria-hidden="true"><dv-icon [icon]="LucideRefreshCw" size="sm" /></span>
       <h2 class="modal-title" id="update-title">{{ 'update_dialog.title' | translate }}</h2>
     </div>
-    <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Cerrar" (clicked)="close()">
+    <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.close' | translate" (clicked)="close()">
       <dv-icon [icon]="LucideX" size="sm" />
     </dv-button>
   </header>

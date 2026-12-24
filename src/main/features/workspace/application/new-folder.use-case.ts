@@ -4,6 +4,7 @@ import {
   resolveInsideWorkspace,
   validateLeafName,
 } from '../../../shared/workspace-paths';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Creates a plain navigation folder under the workspace (no git init). Used
@@ -22,7 +23,7 @@ export class NewFolderUseCase {
     const fullPath = parentPath ? `${parentPath}/${leaf}` : leaf;
     const { abs } = resolveInsideWorkspace(this.deps.config, fullPath);
     if (this.deps.fileSystem.exists(abs)) {
-      throw new Error('Ya existe una carpeta con ese nombre');
+      throw new Error(mainText('main.workspace.folderExists'));
     }
     this.deps.fileSystem.mkdirRecursive(abs);
     return fullPath;

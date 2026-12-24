@@ -68,6 +68,18 @@ describe('AppStateService — routine runs as background sessions (S-86)', () =>
     service['wireBridgeEvents']();
   });
 
+  it('shows a status marked as a notice in the reply, and hides the progress ones (T-90)', () => {
+    onStart({ project: 'proj-a', runId: RUN, agentId: 'claude' });
+    onOutput({ project: 'proj-a', runId: RUN, line: JSON.stringify({ type: 'status', label: 'streaming' }) });
+    onOutput({ project: 'proj-a', runId: RUN, line: JSON.stringify({ type: 'status', label: 'Ojo', notice: true }) });
+    onOutput({ project: 'proj-a', runId: RUN, line: text('Hecho') });
+    onEnd({ project: 'proj-a', runId: RUN, code: 0 });
+    const reply = (service.chats().get('proj-a') ?? []).find((m) => m.role === 'assistant');
+    expect(reply?.text).toContain('⚠️ Ojo');
+    expect(reply?.text).toContain('Hecho');
+    expect(reply?.text).not.toContain('streaming');
+  });
+
   it('never marks the key or the project as running, and keeps the project chat untouched', () => {
     service.registerBackgroundSession(KEY, 'proj-a', SESSION);
     onDispatched({ projectName: KEY, text: 'haz la revisión' });

@@ -41,7 +41,7 @@
             <span class="skill-item-status s-green"></span>
             <span>
               <span class="skill-item-name">{{ s.name }}</span>
-              <span class="skill-item-scope">project</span>
+              <span class="skill-item-scope">{{ 'modals.skills.badge_project' | translate }}</span>
             </span>
           </button>
         }
@@ -55,7 +55,7 @@
             <span class="skill-item-status s-green"></span>
             <span>
               <span class="skill-item-name">{{ s.name }}</span>
-              <span class="skill-item-scope">global</span>
+              <span class="skill-item-scope">{{ 'modals.skills.badge_global' | translate }}</span>
             </span>
           </button>
         }
@@ -75,10 +75,10 @@
             <div class="detail-name">{{ s.name }}</div>
             <div class="detail-ver">v1.0.0 · {{ s.scope }}</div>
           </div>
-          <span class="badge badge-success badge-dot">Activo</span>
+          <span class="badge badge-success badge-dot">{{ 'modals.skills.active' | translate }}</span>
         </div>
 
-        <p class="detail-desc">{{ s.description || 'Sin descripción.' }}</p>
+        <p class="detail-desc">{{ s.description || ('common.no_description' | translate) }}</p>
         <code class="detail-path" [title]="s.absolutePath">{{ s.absolutePath }}</code>
 
         <div>
@@ -91,7 +91,7 @@
         </div>
 
         <div>
-          <div class="section-title">Comandos</div>
+          <div class="section-title">{{ 'modals.skills.commands' | translate }}</div>
           <div class="cmd-list">
             <div class="cmd-row">
               <span class="cmd-name">/{{ s.name }}</span>

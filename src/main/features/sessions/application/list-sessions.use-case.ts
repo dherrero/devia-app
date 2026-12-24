@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import type { ProjectRegistry, SessionStore } from '../../../shared/ports';
 import type { SessionMeta } from '../../../../shared/domain/session';
 import { summarizeSessionStats } from '../../../../shared/domain/session-stats';
@@ -31,12 +32,12 @@ export class ListSessionsUseCase {
 }
 
 function previewOf(messages: unknown[]): string {
-  if (!Array.isArray(messages)) return '(sin mensajes)';
+  if (!Array.isArray(messages)) return mainText('main.sessions.noMessages');
   const firstUser = messages.find((m): m is { role: string; text?: string } =>
     !!m && typeof m === 'object' && (m as { role?: unknown }).role === 'user',
   );
   const text = (firstUser?.text ?? '').replace(/\s+/g, ' ').trim();
-  if (!text) return '(sin mensajes)';
+  if (!text) return mainText('main.sessions.noMessages');
   return text.length > 60 ? text.slice(0, 57) + '…' : text;
 }
 

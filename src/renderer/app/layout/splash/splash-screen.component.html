@@ -9,7 +9,7 @@
       {{ 'splash.preparing' | translate }}<span class="splash__dots" aria-hidden="true"></span>
     </p>
 
-    <div class="splash__progress" role="progressbar" aria-label="Cargando" aria-valuetext="Indeterminado">
+    <div class="splash__progress" role="progressbar" [attr.aria-label]="'common.loading' | translate" [attr.aria-valuetext]="'common.indeterminate' | translate">
       <div class="splash__progress-bar"></div>
     </div>
   </div>

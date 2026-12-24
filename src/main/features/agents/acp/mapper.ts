@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import type { RuntimeAgentDef } from '../../cli-adapters/domain/runtime-agent-def';
 import type {
   AgentMapper,
@@ -59,7 +60,7 @@ export class AcpMapper implements AgentMapper {
     const viaUi = ids.includes(UI_SERVER_ID);
     const notices =
       plan.mode === 'plan' && this.profile.planEnforcement === 'none'
-        ? [`Plan mode is not enforced by ${this.def.name}: it may still modify files.`]
+        ? [mainText('main.run.planNotEnforced', { agent: this.def.name })]
         : [];
     return {
       mcpServerIds: ids,

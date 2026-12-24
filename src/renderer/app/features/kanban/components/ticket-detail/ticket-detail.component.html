@@ -24,15 +24,15 @@
         <section class="block-callout">
           <div class="block-title">
             <dv-icon [icon]="LucideHelpCircle" size="sm" />
-            <span>Bloqueado — el agente necesita tu respuesta</span>
+            <span>{{ 'sdd.ticket.blocked_banner' | translate }}</span>
           </div>
           <p class="block-text">{{ blockText(t) }}</p>
         </section>
       }
 
       <section>
-        <div class="section-lbl">Descripción</div>
-        <div class="body-text">{{ t.body || 'Sin descripción.' }}</div>
+        <div class="section-lbl">{{ 'sdd.ticket.description' | translate }}</div>
+        <div class="body-text">{{ t.body || ('common.no_description' | translate) }}</div>
       </section>
 
       @if (t.reviewReceipt; as rr) {
@@ -73,17 +73,17 @@
   <footer class="drawer-foot">
     <dv-button variant="danger-soft" size="sm" [disabled]="deleting()" (clicked)="confirmDelete()">
       <dv-icon [icon]="LucideTrash2" size="sm" />
-      Eliminar
+      {{ 'common.delete' | translate }}
     </dv-button>
     <div class="foot-actions">
       @if (t.column === 'blocked') {
         <dv-button variant="secondary" (clicked)="unblock()">
           <dv-icon [icon]="LucideUnlock" size="sm" />
-          Desbloquear
+          {{ 'sdd.ticket.unblock' | translate }}
         </dv-button>
       }
-      <dv-button variant="ghost" (clicked)="close()">Cerrar</dv-button>
-      <dv-button variant="primary" [disabled]="!hasChanges() || saving()" (clicked)="save()">Guardar</dv-button>
+      <dv-button variant="ghost" (clicked)="close()">{{ 'common.close' | translate }}</dv-button>
+      <dv-button variant="primary" [disabled]="!hasChanges() || saving()" (clicked)="save()">{{ 'common.save' | translate }}</dv-button>
     </div>
   </footer>
 } @else {

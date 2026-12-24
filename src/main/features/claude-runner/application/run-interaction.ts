@@ -5,6 +5,7 @@ import type { RunId } from '../../../../shared/domain/agent';
 import type { QuestionPrompt } from '../../../../shared/contracts/events';
 import { normalizeAskUserQuestionInput } from '../../../../shared/domain/question-ask';
 import type { AssignQuestion } from '../../../../shared/domain/cross-agent';
+import type { Translate } from '../../../../shared/domain/language';
 import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, buildReviewCard, type RemoteCard } from '../../../../shared/domain/remote-card';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import {
@@ -58,6 +59,8 @@ export interface RunInteractionContext {
   readonly uiDir: string;
   readonly mode: RunMode;
   readonly isRemote: boolean;
+  /** Language of the chat cards. Absent (tests) → the raw keys. */
+  readonly translate?: Translate;
   /**
    * S-77: a DESKTOP run whose relay is connected: `ask_user`, `confirm` and
    * `assign_agents` are drawn on the desktop AND published to the chat, and the
@@ -146,7 +149,10 @@ export class RunInteraction {
   private workerHeartbeat: ReturnType<typeof setInterval> | null = null;
   private ended = false;
 
+  private readonly t: Translate;
+
   constructor(private readonly ctx: RunInteractionContext) {
+    this.t = ctx.translate ?? ((key) => key);
     this.registerUiToolHandlers();
   }
 
@@ -352,7 +358,7 @@ export class RunInteraction {
         }
         this.pendingAssign.set(callId, prepared.question);
         this.pendingUiCalls.set(callId, 'assign_agents');
-        this.fanOutCard(callId, 'assign_agents', buildAssignCard(prepared.question, prepared.mainAgentId), {
+        this.fanOutCard(callId, 'assign_agents', buildAssignCard(prepared.question, prepared.mainAgentId, this.t), {
           question: prepared.question,
           mainAgentId: prepared.mainAgentId,
         });
@@ -709,14 +715,14 @@ export class RunInteraction {
         }
         this.audit(tool, callId, 'request');
         if (tool === 'confirm') {
-          this.fanOutCard(callId, 'confirm', buildConfirmCard(normalized as ConfirmInput, this.ctx.grantConfirmation !== undefined));
+          this.fanOutCard(callId, 'confirm', buildConfirmCard(normalized as ConfirmInput, this.ctx.grantConfirmation !== undefined, this.t));
         }
         if (tool === 'plan_approve') {
           // S-83: the plan also reaches the chat; the decision's side effects (mode, follow-up) stay with the desktop.
-          this.fanOutCard(callId, 'plan_approve', buildPlanCard(normalized as PlanApproveInput));
+          this.fanOutCard(callId, 'plan_approve', buildPlanCard(normalized as PlanApproveInput, this.t));
         }
         if (tool === 'request_review') {
-          this.fanOutCard(callId, 'request_review', buildReviewCard(normalized as RequestReviewInput));
+          this.fanOutCard(callId, 'request_review', buildReviewCard(normalized as RequestReviewInput, this.t));
         }
         if (blocking) {
           this.pendingUiCalls.set(callId, tool);

@@ -1,4 +1,5 @@
 import type { DiffFile } from '../../../../shared/domain/git';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Parses unified diff text (the output of `git diff --no-color`) into the
@@ -56,7 +57,7 @@ export function parseUnifiedDiff(text: string, maxLinesPerFile: number): DiffFil
     }
     if (current.lines.length >= maxLinesPerFile) {
       if (!truncated) {
-        current.lines.push({ type: 'hunk', text: '(diff recortado, demasiadas líneas)' });
+        current.lines.push({ type: 'hunk', text: mainText('main.git.diffCut') });
         truncated = true;
       }
       continue;

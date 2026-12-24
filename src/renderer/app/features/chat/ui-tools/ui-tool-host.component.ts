@@ -221,7 +221,7 @@ export class UiToolHostComponent {
     const yolo = result.decision === 'approve_and_run_yolo';
     this.followUp.emit({
       prompt: buildPlanFollowUpPrompt(plan, yolo),
-      displayText: `Ejecuta el plan aprobado${yolo ? ' (sin preguntar)' : ''}: ${plan.title}`,
+      displayText: this.translate.instant(yolo ? 'app_state.plan_run_yolo' : 'app_state.plan_run', { title: plan.title }),
       mode: yolo ? 'apply-yolo' : 'apply',
       ...(result.freshSession === true && { freshSession: true }),
     });

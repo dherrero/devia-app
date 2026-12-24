@@ -11,7 +11,7 @@ describe('classifyDetectionError', () => {
   it('AC1: ENOENT → "Binary not found on PATH."', () => {
     const err = makeErrno('ENOENT', 'spawn ENOENT C:\\Users\\ruben\\AppData\\Roaming\\npm\\codex.cmd');
     const { label, rawForLog } = classifyDetectionError(err);
-    expect(label).toBe('Binary not found on PATH.');
+    expect(label).toBe('No se encuentra el binario en el PATH.');
     expect(rawForLog).toContain('codex.cmd');
   });
 
@@ -23,33 +23,33 @@ describe('classifyDetectionError', () => {
 
   it('EACCES → "Binary is not executable."', () => {
     const err = makeErrno('EACCES', 'spawn EACCES /usr/local/bin/gemini');
-    expect(classifyDetectionError(err).label).toBe('Binary is not executable.');
+    expect(classifyDetectionError(err).label).toBe('El binario no es ejecutable.');
   });
 
   it('AC2: ETIMEDOUT → "Detection probe timed out."', () => {
     const err = makeErrno('ETIMEDOUT', 'connect ETIMEDOUT 127.0.0.1:11434');
-    expect(classifyDetectionError(err).label).toBe('Detection probe timed out.');
+    expect(classifyDetectionError(err).label).toBe('La detección tardó demasiado.');
   });
 
   it('ESPAWN → "Detection probe timed out."', () => {
     const err = makeErrno('ESPAWN', 'spawn error');
-    expect(classifyDetectionError(err).label).toBe('Detection probe timed out.');
+    expect(classifyDetectionError(err).label).toBe('La detección tardó demasiado.');
   });
 
   it('message containing "timed out" → "Detection probe timed out."', () => {
     const err = new Error('Process timed out after 3000 ms');
-    expect(classifyDetectionError(err).label).toBe('Detection probe timed out.');
+    expect(classifyDetectionError(err).label).toBe('La detección tardó demasiado.');
   });
 
   it('AC3: unclassified error → "Detection failed."', () => {
     const err = makeErrno('EUNKNOWN', 'something unexpected');
-    expect(classifyDetectionError(err).label).toBe('Detection failed.');
+    expect(classifyDetectionError(err).label).toBe('La detección ha fallado.');
   });
 
   it('non-Error value → "Detection failed."', () => {
-    expect(classifyDetectionError('string error').label).toBe('Detection failed.');
-    expect(classifyDetectionError(null).label).toBe('Detection failed.');
-    expect(classifyDetectionError(42).label).toBe('Detection failed.');
+    expect(classifyDetectionError('string error').label).toBe('La detección ha fallado.');
+    expect(classifyDetectionError(null).label).toBe('La detección ha fallado.');
+    expect(classifyDetectionError(42).label).toBe('La detección ha fallado.');
   });
 
   it('rawForLog for non-Error is a string representation', () => {

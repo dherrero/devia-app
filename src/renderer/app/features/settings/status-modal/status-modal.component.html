@@ -6,7 +6,7 @@
           </span>
           <h2 class="modal-title" id="status-title">{{ 'modals.status.title' | translate }}</h2>
         </div>
-        <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Cerrar" (clicked)="ref?.close()">
+        <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.close' | translate" (clicked)="ref?.close()">
           <dv-icon [icon]="LucideX" size="sm" />
         </dv-button>
       </header>
@@ -20,7 +20,7 @@
               <p class="empty-body">{{ 'modals.status.loaded' | translate:{ count: 0 } }}</p>
             </div>
           } @else {
-            <div class="summary-row" aria-label="Resumen">
+            <div class="summary-row" [attr.aria-label]="'modals.status.summary' | translate">
               <span class="status-pill accent">
                 <span class="pill-dot"></span>
                 {{ 'modals.status.running' | translate:{ count: d.runningCount } }}

@@ -1019,7 +1019,7 @@ describe('RunInstructionUseCase — MCP scope warning (UC-FIX-005)', () => {
       .filter((e) => e?.type === 'status');
 
     expect(statusEvents.length).toBeGreaterThanOrEqual(1);
-    const warn = statusEvents.find((e) => e?.label?.includes('MCP') && e.label.includes('ignored'));
+    const warn = statusEvents.find((e) => e?.label?.includes('MCP') && e.label.includes('se ignoran'));
     expect(warn).toBeDefined();
   });
 
@@ -1033,7 +1033,7 @@ describe('RunInstructionUseCase — MCP scope warning (UC-FIX-005)', () => {
     const warnEvents = outputMock.mock.calls
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .map((call: any[]) => { const line = call[0] as string; try { return JSON.parse(line) as { type: string; label?: string }; } catch { return null; } })
-      .filter((e) => e?.type === 'status' && e.label?.includes('MCP') && e.label?.includes('ignored'));
+      .filter((e) => e?.type === 'status' && e.label?.includes('MCP') && e.label?.includes('se ignoran'));
 
     expect(warnEvents).toHaveLength(0);
   });

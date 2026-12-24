@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { testTranslator } from '../shared/i18n/testing';
 import { buildContextMenuTemplate, pickSpellCheckerLanguages, type ContextMenuInput } from './context-menu';
 
 const allFlags = { canCut: true, canCopy: true, canPaste: true, canSelectAll: true } as ContextMenuInput['editFlags'];
@@ -18,12 +19,29 @@ function actions() {
   return { replaceMisspelling: vi.fn(), addToDictionary: vi.fn() };
 }
 
+const es = testTranslator('es').t;
+
 describe('buildContextMenuTemplate', () => {
+  it('takes every label of its own from the translator (S-107)', () => {
+    const template = buildContextMenuTemplate(
+      params({ isEditable: true, misspelledWord: 'asdasd' }),
+      actions(),
+      (key) => key,
+    );
+    expect(template.map((i) => i.label ?? i.type)).toEqual([
+      'native.menu.noSuggestions', 'native.menu.addToDictionary', 'separator',
+      'native.menu.cut', 'native.menu.copy', 'native.menu.paste', 'separator', 'native.menu.selectAll',
+    ]);
+    const selection = buildContextMenuTemplate(params({ selectionText: 'x' }), actions(), (key) => key);
+    expect(selection.map((i) => i.label)).toEqual(['native.menu.copy']);
+  });
+
   it('offers suggestions, add-to-dictionary and edit actions for a misspelled word', () => {
     const a = actions();
     const template = buildContextMenuTemplate(
       params({ isEditable: true, misspelledWord: 'ortografia', dictionarySuggestions: ['ortografía', 'ortógrafa'] }),
       a,
+      es,
     );
 
     expect(template.map((i) => i.label ?? i.type)).toEqual([
@@ -41,10 +59,11 @@ describe('buildContextMenuTemplate', () => {
     const many = buildContextMenuTemplate(
       params({ misspelledWord: 'x', dictionarySuggestions: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }),
       actions(),
+      es,
     );
     expect(many.filter((i) => i.click && i.label !== 'Añadir al diccionario')).toHaveLength(5);
 
-    const none = buildContextMenuTemplate(params({ misspelledWord: 'asdasd' }), actions());
+    const none = buildContextMenuTemplate(params({ misspelledWord: 'asdasd' }), actions(), es);
     expect(none[0]).toMatchObject({ label: 'Sin sugerencias', enabled: false });
   });
 
@@ -52,19 +71,20 @@ describe('buildContextMenuTemplate', () => {
     const template = buildContextMenuTemplate(
       params({ isEditable: true, editFlags: { ...allFlags, canCut: false, canCopy: false } }),
       actions(),
+      es,
     );
     expect(template.find((i) => i.role === 'cut')?.enabled).toBe(false);
     expect(template.find((i) => i.role === 'paste')?.enabled).toBe(true);
   });
 
   it('offers only copy for selected read-only text, and nothing otherwise', () => {
-    expect(buildContextMenuTemplate(params({ selectionText: 'hola' }), actions()).map((i) => i.role)).toEqual(['copy']);
-    expect(buildContextMenuTemplate(params(), actions())).toEqual([]);
-    expect(buildContextMenuTemplate(params({ selectionText: '   ' }), actions())).toEqual([]);
+    expect(buildContextMenuTemplate(params({ selectionText: 'hola' }), actions(), es).map((i) => i.role)).toEqual(['copy']);
+    expect(buildContextMenuTemplate(params(), actions(), es)).toEqual([]);
+    expect(buildContextMenuTemplate(params({ selectionText: '   ' }), actions(), es)).toEqual([]);
   });
 
   it('never ends on a separator', () => {
-    const template = buildContextMenuTemplate(params({ misspelledWord: 'x', dictionarySuggestions: ['y'] }), actions());
+    const template = buildContextMenuTemplate(params({ misspelledWord: 'x', dictionarySuggestions: ['y'] }), actions(), es);
     expect(template.at(-1)?.type).not.toBe('separator');
   });
 });

@@ -8,7 +8,7 @@
                             [items]="modeItems"
                             [value]="mode()"
                             (valueChange)="setMode($event === 'block' ? 'block' : 'warn')"
-                            ariaLabel="verification mode">
+                            [ariaLabel]="'modals.settings_ui.verification_mode' | translate">
     </dv-button-toggle-group>
     <p class="hint inline">
       {{ (mode() === 'block' ? 'modals.settings.verification_mode_block' : 'modals.settings.verification_mode_warn') | translate }}

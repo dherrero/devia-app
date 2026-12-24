@@ -15,6 +15,9 @@ import {
   renderWorkerReport,
   sanitizeRoleAgents,
 } from './cross-agent';
+import { testTranslator } from '../../main/shared/i18n/testing';
+
+const { t } = testTranslator();
 
 describe('parseWorkerReport', () => {
   it('reads the status from the first STATUS line', () => {
@@ -155,21 +158,21 @@ describe('Telegram text of the assignment question (S-56 T12)', () => {
   const q = buildAssignQuestion(['implementer', 'reviewer'], ['claude', 'pi', 'opencode'], 'claude');
 
   it('lists every role with lettered options, the main agent first', () => {
-    const text = renderAssignQuestionText(q, 'claude');
+    const text = renderAssignQuestionText(q, 'claude', t);
     expect(text).toContain('Elige si quieres el desarrollo en multi agente:');
     expect(text).toContain('1 Tareas de desarrollo: a) Agente principal (claude), b) pi, c) opencode');
     expect(text).toContain('2 Tareas de revisión: a) Agente principal (claude), b) pi, c) opencode');
   });
 
   it('tells the user how to answer, with an example built from the number of roles', () => {
-    expect(renderAssignQuestionText(q, 'claude')).toMatch(/Responde.*1\. b.*2\. a/s);
+    expect(renderAssignQuestionText(q, 'claude', t)).toMatch(/Responde.*1\. b.*2\. a/s);
     const one = buildAssignQuestion(['reviewer'], ['claude', 'pi'], 'claude');
-    expect(renderAssignQuestionText(one, 'claude')).toContain('1 Tareas de revisión:');
-    expect(renderAssignQuestionText(one, 'claude')).not.toContain('2.');
+    expect(renderAssignQuestionText(one, 'claude', t)).toContain('1 Tareas de revisión:');
+    expect(renderAssignQuestionText(one, 'claude', t)).not.toContain('2.');
   });
 
   it('is plain text: nothing Telegram Markdown would eat', () => {
-    expect(renderAssignQuestionText(q, 'claude')).not.toMatch(/[*_`[\]]/);
+    expect(renderAssignQuestionText(q, 'claude', t)).not.toMatch(/[*_`[\]]/);
   });
 
   it('a reply the text asks for is the one parseAssignReply reads', () => {
@@ -177,7 +180,7 @@ describe('Telegram text of the assignment question (S-56 T12)', () => {
   });
 
   it('retry text asks again for ONLY the roles that failed, keeping their own numbers', () => {
-    const text = renderAssignRetryText(q, 'claude', ['reviewer']);
+    const text = renderAssignRetryText(q, 'claude', ['reviewer'], t);
     expect(text).toContain('revisión');
     expect(text).not.toContain('Tareas de desarrollo');
     expect(text).toContain('2 Tareas de revisión: a) Agente principal (claude), b) pi, c) opencode');

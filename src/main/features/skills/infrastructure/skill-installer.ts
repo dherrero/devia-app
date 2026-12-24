@@ -21,6 +21,7 @@ import type { SnapshotCapturer } from '../../../shared/ports';
 import { auditSkillFiles, missingAcknowledgement, type AuditFinding } from '../../../../shared/domain/install-audit';
 import type { AgentAuditLog } from '../../security/audit-log';
 import { readSkillFiles } from './skill-file-reader';
+import { mainText } from '../../../shared/i18n/main-text';
 
 const OUTPUT_LINE_CAP = 500;
 
@@ -92,7 +93,7 @@ export class SkillInstaller {
     try {
       const names = (req.skillNames ?? []).map((n) => n.trim()).filter(Boolean);
       if (names.length === 0) {
-        return failed('No se indicó ninguna skill a instalar');
+        return failed(mainText('main.skills.noneSelected'));
       }
       // We enforce an explicit agent selection — silently installing to
       // every agent would be a surprise. The renderer already disables
@@ -100,7 +101,7 @@ export class SkillInstaller {
       // double-check here for defence in depth.
       const agents = req.agents;
       if (agents.length === 0) {
-        return failed('Selecciona al menos un agente destino');
+        return failed(mainText('main.skills.noTarget'));
       }
 
       // S-72: audit every picked skill BEFORE anything is cached, linked or snapshotted.
@@ -112,7 +113,7 @@ export class SkillInstaller {
       }
 
       const cacheKey = this.cache.keyFor(req.source ?? '');
-      pushLine(`Caché: ${this.cache.root()}/${cacheKey}`);
+      pushLine(mainText('main.skills.cache', { path: `${this.cache.root()}/${cacheKey}` }));
 
       // #270: collect every link path we're about to touch and
       // snapshot them BEFORE any write. Pre-existing entries (e.g.
@@ -150,14 +151,14 @@ export class SkillInstaller {
       const found = findSkillsByName(scanRoot, names);
       for (const name of names) {
         // T-693: a name like "[esto no es yaml valido" would become a folder and a symlink.
-        const nameError = skillNameError(name);
+        const nameError = skillNameError(name, mainText);
         if (nameError !== null) {
           pushLine(`! Skill "${name}" no instalada: ${nameError}`);
           continue;
         }
         const srcSkillDir = found.get(name);
         if (!srcSkillDir) {
-          pushLine(`! Skill "${name}" no encontrada en la fuente`);
+          pushLine(mainText('main.skills.notInSource', { name }));
           continue;
         }
         const cachedPath = this.cache.ensure(srcSkillDir, cacheKey, name);
@@ -204,7 +205,7 @@ export class SkillInstaller {
         return {
           ok: false, code: -1, blocked: true, findings,
           output: missing.map((f) => `! ${f.id}`),
-          error: 'La auditoría encontró hallazgos graves sin confirmar',
+          error: mainText('main.mcp.unconfirmedFindings'),
         };
       }
       const severe = findings.filter((f) => f.level === 'severe');
@@ -215,7 +216,7 @@ export class SkillInstaller {
       return null;
     } catch {
       trail('install-audit:failed', req.project);
-      return { ok: false, code: -1, blocked: true, output: [], error: 'No se pudo auditar la skill; no se instala' };
+      return { ok: false, code: -1, blocked: true, output: [], error: mainText('main.skills.auditFailedNoInstall') };
     }
   }
 
@@ -224,16 +225,16 @@ export class SkillInstaller {
       return failed(`Project path no existe: ${req.project}`);
     }
     const name = (req.skillName ?? '').trim();
-    if (!name) return failed('Falta el nombre del skill');
+    if (!name) return failed(mainText('main.skills.nameRequired'));
     const mapping = agentById(req.agent);
-    if (!mapping) return failed(`Agente desconocido: ${req.agent}`);
+    if (!mapping) return failed(mainText('main.skills.unknownAgent', { agent: req.agent }));
 
     const dest = destinationFor(req.agent, req.scope, req.project);
-    if (!dest) return failed(`Sin directorio para el agente ${req.agent}`);
+    if (!dest) return failed(mainText('main.skills.noAgentDir', { agent: req.agent }));
     const target = path.join(dest, name);
 
     if (!fs.existsSync(target) && !isBrokenSymlink(target)) {
-      return failed(`No existe ${target}`);
+      return failed(mainText('main.workspace.notFound', { path: target }));
     }
 
     try {

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, DialogRef, IconComponent, InputComponent } from '@devia/ui';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LucideFolderPlus, LucideX } from '@lucide/angular';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { AppStateService } from '../../../core/services/app-state.service';
@@ -27,6 +27,7 @@ export class NewFolderModalComponent implements AfterViewInit {
 
   readonly state = inject(AppStateService);
   private readonly api = inject(ElectronApiService);
+  private readonly translate = inject(TranslateService);
   readonly ref = inject(DialogRef, { optional: true });
   readonly LucideFolderPlus = LucideFolderPlus;
   readonly LucideX = LucideX;
@@ -52,7 +53,7 @@ export class NewFolderModalComponent implements AfterViewInit {
   async create() {
     const value = this.name().trim();
     if (!value) {
-      this.errorMessage.set('El nombre no puede estar vacio.');
+      this.errorMessage.set(this.translate.instant('modals.new_folder.name_empty'));
       return;
     }
     this.creating.set(true);

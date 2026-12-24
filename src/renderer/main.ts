@@ -1,4 +1,5 @@
 import { importProvidersFrom, provideZoneChangeDetection } from '@angular/core';
+import { provideUiKitLabels } from './app/core/i18n/ui-kit-labels';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { HttpClient, provideHttpClient } from '@angular/common/http';
 import { provideRouter, withHashLocation } from '@angular/router';
@@ -28,6 +29,7 @@ bootstrapApplication(AppComponent, {
   providers: [
     provideZoneChangeDetection(),
     provideHttpClient(),
+    provideUiKitLabels(),
     importProvidersFrom(DialogModule),
     provideRouter(routes, withHashLocation()),
     importProvidersFrom(

@@ -5,6 +5,7 @@ import type { Feature, FeatureContext } from '../../shared/feature';
 import type { BoardTransitionSink, ConfigRepository, ReviewReceiptSink, SddProjectPurger } from '../../shared/ports';
 import type { McpServerConfig } from '../../../shared/domain/mcp';
 import type { KanbanColumn, KanbanTask } from '../../../shared/domain/kanban';
+import type { Translate } from '../../shared/i18n/translator';
 import { resolveInsideWorkspace } from '../../shared/workspace-paths';
 import { KanbanStore } from './kanban/infrastructure/kanban-store';
 import type { KanbanUseCase } from './kanban/application/kanban.use-case';
@@ -36,6 +37,7 @@ import { registerVerificationIpc } from './ipc/verification.ipc';
  */
 export interface SddDeps {
   config: ConfigRepository;
+  translate: Translate;
 }
 
 export interface SddFeatureBuilt {
@@ -130,6 +132,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
     register(ctx: FeatureContext) {
       registerSddIpc(ctx, {
         config: deps.config,
+        translate: deps.translate,
         store,
         detector,
         notifications,

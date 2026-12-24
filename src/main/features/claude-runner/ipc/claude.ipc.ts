@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import type { EffectiveAgentResolver } from '../../../shared/effective-agent-resolver';
 import type { ConfigChangeBus } from '../../../shared/config-change-bus';
 import { Notification, powerMonitor } from 'electron';
@@ -17,10 +18,12 @@ import type { QueueService } from '../../queue';
 import type { ProcessTrackingRegistry } from '../domain/ports';
 import type { AgentAuditLog } from '../../security/audit-log';
 import type { RunId } from '../../../../shared/domain/agent';
+import type { Translate } from '../../../shared/i18n/translator';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 
 export interface ClaudeRunnerIpcDeps {
   runInstruction: RunInstructionUseCase;
+  translate: Translate;
   stopProject: StopProjectUseCase;
   stopAll: StopAllUseCase;
   resetSession: ResetSessionUseCase;
@@ -164,7 +167,9 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
     const win = ctx.getMainWindow();
     if (win && win.isFocused()) return;
     const leaf = project.split('/').pop() ?? project;
-    const body = error ? `Error en ${leaf}: ${error}` : `Claude terminó en ${leaf}`;
+    const body = error
+      ? deps.translate('native.notification.error', { project: leaf, error })
+      : deps.translate('native.notification.done', { project: leaf });
     const notification = new Notification({ title: 'Devia', body });
     notification.on('click', () => {
       const target = ctx.getMainWindow();
@@ -296,7 +301,6 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         ...(userError !== undefined && { userError }),
         ...(classifiedError !== undefined && {
           failoverReason: classifiedError.reason,
-          ...(classifiedError.hint !== undefined && { failoverHint: classifiedError.hint }),
           ...(classifiedError.retryAfterSeconds !== undefined && {
             retryAfterSeconds: classifiedError.retryAfterSeconds,
           }),
@@ -454,7 +458,7 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
           augmented = deps.attachments.augmentInstruction(instruction, saved);
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : String(err);
-          ctx.send('process:end', { project: identity, code: 1, error: `Error guardando adjuntos: ${message}` });
+          ctx.send('process:end', { project: identity, code: 1, error: mainText('main.run.attachSave', { detail: message }) });
           return { queued: false };
         }
       }

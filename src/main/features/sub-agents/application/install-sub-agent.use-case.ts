@@ -11,6 +11,7 @@ import { SubAgentReader, DEVIA_DIR, SUB_AGENTS_SUBDIR } from '../infrastructure/
 import { SubAgentWriter } from '../infrastructure/sub-agent-writer';
 import { renderSubAgentFile } from '../infrastructure/frontmatter';
 import type { SnapshotCapturer } from '../../../shared/ports';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Install / upsert a sub-agent for a project (#275).
@@ -37,13 +38,13 @@ export class InstallSubAgentUseCase {
     entry: SubAgent,
   ): SubAgentInstallResult {
     if (!projectPath || !safeIsDir(projectPath)) {
-      return { ok: false, affectedFiles: [], error: 'Proyecto inválido' };
+      return { ok: false, affectedFiles: [], error: mainText('main.subAgents.badProject') };
     }
     if (!NAME_PATTERN.test(entry.name)) {
       return {
         ok: false,
         affectedFiles: [],
-        error: 'Nombre inválido (sólo a-z0-9_-, ≤ 64 chars, empieza con alfanumérico)',
+        error: mainText('main.subAgents.badName'),
       };
     }
 

@@ -32,25 +32,25 @@
        so we render nothing here (avoids a duplicate set). Windows keeps them on
        the right; Linux uses the macOS-style order. -->
   @if (!isMac) {
-    <div class="window-controls" aria-label="Window controls">
+    <div class="window-controls" [attr.aria-label]="'common.window.controls' | translate">
       @if (isWindows) {
-        <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Minimize window" (clicked)="minimizeWindow()">
+        <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.window.minimize' | translate" (clicked)="minimizeWindow()">
           <dv-icon [icon]="LucideMinus" size="sm" />
         </dv-button>
-        <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Maximize or restore window" (clicked)="toggleMaximizeWindow()">
+        <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.window.maximize' | translate" (clicked)="toggleMaximizeWindow()">
           <dv-icon [icon]="LucideSquare" size="sm" />
         </dv-button>
-        <dv-button iconOnly variant="danger-soft" size="sm" ariaLabel="Close window" (clicked)="closeWindow()">
+        <dv-button iconOnly variant="danger-soft" size="sm" [ariaLabel]="'common.window.close' | translate" (clicked)="closeWindow()">
           <dv-icon [icon]="LucideX" size="sm" />
         </dv-button>
       } @else {
-        <dv-button iconOnly variant="danger-soft" size="sm" ariaLabel="Close window" (clicked)="closeWindow()">
+        <dv-button iconOnly variant="danger-soft" size="sm" [ariaLabel]="'common.window.close' | translate" (clicked)="closeWindow()">
           <dv-icon [icon]="LucideX" size="sm" />
         </dv-button>
-        <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Minimize window" (clicked)="minimizeWindow()">
+        <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.window.minimize' | translate" (clicked)="minimizeWindow()">
           <dv-icon [icon]="LucideMinus" size="sm" />
         </dv-button>
-        <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Maximize or restore window" (clicked)="toggleMaximizeWindow()">
+        <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.window.maximize' | translate" (clicked)="toggleMaximizeWindow()">
           <dv-icon [icon]="LucideSquare" size="sm" />
         </dv-button>
       }

@@ -14,6 +14,7 @@ import {
   MAX_PHOTO_BYTES,
   MAX_UPLOAD_BYTES,
 } from '../../../../shared/domain/outbound-file-policy';
+import { mainText } from '../../../shared/i18n/main-text';
 
 export interface TelegramUser {
   id: number;
@@ -242,7 +243,7 @@ function isEntityParseError(err: TelegramApiError): boolean {
 
 function assertUploadSize(file: TelegramUploadFile): void {
   if (file.data.byteLength > MAX_UPLOAD_BYTES) {
-    throw new TelegramApiError(`"${file.name}" supera el límite de 50 MB de Telegram`, {
+    throw new TelegramApiError(mainText('main.telegramFile.over50', { name: file.name }), {
       statusCode: 413,
     });
   }
@@ -474,16 +475,16 @@ export class TelegramClient {
   ): Promise<TelegramMessage[]> {
     const list: readonly MediaGroupItem[] = items;
     if (list.length < 2 || list.length > MAX_MEDIA_GROUP) {
-      throw new TelegramApiError(`Un álbum necesita entre 2 y ${MAX_MEDIA_GROUP} archivos`);
+      throw new TelegramApiError(mainText('main.telegramFile.albumSize', { max: MAX_MEDIA_GROUP }));
     }
     const visual = list.filter((i) => i.as === 'photo' || i.as === 'video').length;
     if (visual > 0 ? visual !== list.length : list.some((i) => i.as !== list[0]?.as)) {
-      throw new TelegramApiError('Un álbum solo admite fotos y vídeos juntos, o solo documentos, o solo audios');
+      throw new TelegramApiError(mainText('main.telegramFile.albumKinds'));
     }
     for (const { file, as } of list) {
       assertUploadSize(file);
       if (as === 'photo' && file.data.byteLength > MAX_PHOTO_BYTES) {
-        throw new TelegramApiError(`"${file.name}" supera el límite de 10 MB para fotos`, { statusCode: 413 });
+        throw new TelegramApiError(mainText('main.telegramFile.over10', { name: file.name }), { statusCode: 413 });
       }
     }
     const captions = list.map((i) => (i.caption?.trim() ? truncateCaption(i.caption) : undefined));
@@ -577,13 +578,13 @@ export class TelegramClient {
     const url = `${this.apiBase}/file/bot${this.token}/${filePath}`;
     const res = await this.fetchImpl(url, { method: 'GET', ...(signal !== undefined && { signal }) });
     if (!res.ok) {
-      throw new TelegramApiError(`No se pudo descargar el archivo (HTTP ${res.status})`, {
+      throw new TelegramApiError(mainText('main.telegramFile.download', { status: res.status }), {
         statusCode: res.status,
         authError: res.status === 401,
       });
     }
     if (!res.arrayBuffer) {
-      throw new TelegramApiError('El cliente fetch no admite descargas binarias');
+      throw new TelegramApiError(mainText('main.telegramFile.noBinary'));
     }
     return res.arrayBuffer();
   }

@@ -25,12 +25,12 @@
                     [attr.aria-label]="'statusbar.pull_behind' | translate:{ count: g.behind }"
                     (click)="onPull()">
               <dv-icon class="ic" [icon]="LucideArrowDownToLine" size="sm" [class.spinning]="state.pullingGit()" />
-              behind {{ g.behind }}
+              {{ 'statusbar.behind_count' | translate:{ count: g.behind } }}
             </button>
           }
           @if (g.ahead > 0) {
             <span class="group git-ab" [dvTooltip]="'statusbar.ahead' | translate:{ count: g.ahead }">
-              ahead {{ g.ahead }}
+              {{ 'statusbar.ahead_count' | translate:{ count: g.ahead } }}
             </span>
           }
           @if (g.changedCount > 0) {

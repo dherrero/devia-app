@@ -5,7 +5,9 @@ import {
   input,
   booleanAttribute,
   output,
+  inject,
 } from '@angular/core';
+import { DV_LABELS } from '../../labels';
 
 @Component({
   selector: 'dv-alert',
@@ -18,6 +20,7 @@ import {
   },
 })
 export class AlertComponent {
+  protected readonly labels = inject(DV_LABELS);
   readonly variant = input<'success' | 'warn' | 'danger' | 'info' | 'neutral'>(
     'neutral',
   );

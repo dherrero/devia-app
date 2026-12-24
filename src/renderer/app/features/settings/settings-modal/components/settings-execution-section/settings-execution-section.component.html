@@ -101,7 +101,7 @@
 
           @if (expandedAgentId() === a.id && selectedAgentId() === a.id && a.selectable) {
             <div class="agent-config">
-              <div class="agent-detail-title">Configuración de {{ a.name }}</div>
+              <div class="agent-detail-title">{{ 'modals.settings_ui.agent_config' | translate:{ name: a.name } }}</div>
 
               <div class="agent-config-grid">
                 <div class="field">

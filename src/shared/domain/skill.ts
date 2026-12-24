@@ -1,3 +1,4 @@
+import type { Translate } from './language';
 import type { AuditFinding } from './install-audit';
 /**
  * Cross-process domain types for the Skills feature.
@@ -135,10 +136,10 @@ export interface DiscoveredSkill {
 export const SKILL_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /** Returns the reason a skill name cannot be installed, or null when it can. */
-export function skillNameError(name: string): string | null {
+export function skillNameError(name: string, t: Translate): string | null {
   return SKILL_NAME_RE.test(name)
     ? null
-    : 'Nombre de skill no válido (solo letras, números, ".", "_" y "-", sin espacios, y debe empezar por letra o número)';
+    : t('main.skills.nameRules');
 }
 
 export interface DiscoverSkillsResult {

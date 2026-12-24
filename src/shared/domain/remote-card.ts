@@ -9,7 +9,8 @@
  *
  * Pure: shared by the main process and tests, no Node, no Electron.
  */
-import { MAIN_AGENT, roleLabelEs, type AssignQuestion } from './cross-agent';
+import { MAIN_AGENT, type AssignQuestion } from './cross-agent';
+import type { Translate } from './language';
 import { normalizeAskUserQuestionInput } from './question-ask';
 import {
   renderConfirmResult,
@@ -84,11 +85,11 @@ export function buildAskUserCard(input: unknown): RemoteCard {
  * answers are the exact strings `renderConfirmResult` produces, so the audit
  * log and the "always" grant read them the way they read a desktop answer.
  */
-export function buildConfirmCard(input: ConfirmInput, canAlways: boolean): RemoteCard {
+export function buildConfirmCard(input: ConfirmInput, canAlways: boolean, t: Translate): RemoteCard {
   const options: RemoteCardOption[] = [
-    { label: '✅ Sí', answer: renderConfirmResult({ decision: 'yes' }) },
-    ...(canAlways ? [{ label: '✅ Sí, siempre', answer: renderConfirmResult({ decision: 'always' }) }] : []),
-    { label: '❌ No', answer: renderConfirmResult({ decision: 'no' }) },
+    { label: t('telegram.card.yes'), answer: renderConfirmResult({ decision: 'yes' }) },
+    ...(canAlways ? [{ label: t('telegram.card.always'), answer: renderConfirmResult({ decision: 'always' }) }] : []),
+    { label: t('telegram.card.no'), answer: renderConfirmResult({ decision: 'no' }) },
   ];
   const detail = input.detail ? `\n${input.detail}` : '';
   const warning = input.danger === true ? '⚠️ ' : '';
@@ -107,17 +108,17 @@ export const PLAN_CARD_TEXT_LIMIT = 3200;
  * it reads a desktop decision. What the desktop does on top of the answer
  * (switch mode, queue the follow-up) is the runner's job, not the card's.
  */
-export function buildPlanCard(input: PlanApproveInput): RemoteCard {
+export function buildPlanCard(input: PlanApproveInput, t: Translate): RemoteCard {
   const steps = (input.steps ?? []).map((s, i) => `${i + 1}. ${s.text}`).join('\n');
   const parts = [
     `📋 ${input.title}`,
     input.plan,
-    ...(steps ? [`Pasos:\n${steps}`] : []),
-    ...(input.risks ? [`⚠️ Riesgos: ${input.risks}`] : []),
+    ...(steps ? [`${t('telegram.card.plan_steps')}\n${steps}`] : []),
+    ...(input.risks ? [t('telegram.card.plan_risks', { risks: input.risks })] : []),
   ];
   let question = parts.join('\n\n');
   if (question.length > PLAN_CARD_TEXT_LIMIT) {
-    question = `${question.slice(0, PLAN_CARD_TEXT_LIMIT)}…\n\n(Plan recortado: el completo está en Devia.)`;
+    question = `${question.slice(0, PLAN_CARD_TEXT_LIMIT)}…\n\n${t('telegram.card.plan_cut')}`;
   }
   return {
     tool: 'plan_approve',
@@ -126,9 +127,9 @@ export function buildPlanCard(input: PlanApproveInput): RemoteCard {
       {
         question,
         options: [
-          { label: '✅ Aprobar', answer: renderPlanApproveResult({ decision: 'approve_and_run' }) },
-          { label: '⚡ Aprobar sin preguntar', answer: renderPlanApproveResult({ decision: 'approve_and_run_yolo' }) },
-          { label: '✏️ Seguir planeando', answer: renderPlanApproveResult({ decision: 'keep_planning' }) },
+          { label: t('telegram.card.approve'), answer: renderPlanApproveResult({ decision: 'approve_and_run' }) },
+          { label: t('telegram.card.approve_yolo'), answer: renderPlanApproveResult({ decision: 'approve_and_run_yolo' }) },
+          { label: t('telegram.card.keep_planning'), answer: renderPlanApproveResult({ decision: 'keep_planning' }) },
         ],
         multiSelect: false,
         other: true,
@@ -142,18 +143,18 @@ export function buildPlanCard(input: PlanApproveInput): RemoteCard {
  * `request_review` (S-102): the chat cannot show the diff, so it gets what changed
  * and two ways out: accept it, or type the comments.
  */
-export function buildReviewCard(input: RequestReviewInput): RemoteCard {
+export function buildReviewCard(input: RequestReviewInput, t: Translate): RemoteCard {
   const files = (input.paths ?? []).map((p) => `- ${p}`).join('\n');
-  let question = ['🔍 Revisión de cambios', input.intro, files].filter(Boolean).join('\n\n');
+  let question = [t('telegram.card.review_title'), input.intro, files].filter(Boolean).join('\n\n');
   if (question.length > PLAN_CARD_TEXT_LIMIT) {
-    question = `${question.slice(0, PLAN_CARD_TEXT_LIMIT)}…\n\n(Revisión recortada: completa en Devia.)`;
+    question = `${question.slice(0, PLAN_CARD_TEXT_LIMIT)}…\n\n${t('telegram.card.review_cut')}`;
   }
   return {
     tool: 'request_review',
     steps: [
       {
         question,
-        options: [{ label: '✅ Dar por buena', answer: renderRequestReviewResult({ decision: 'approve' }) }],
+        options: [{ label: t('telegram.card.review_accept'), answer: renderRequestReviewResult({ decision: 'approve' }) }],
         multiSelect: false,
         other: true,
         otherAs: 'review_comments',
@@ -170,11 +171,11 @@ export function renderOtherAnswer(step: RemoteCardStep, text: string): string {
 }
 
 /** `assign_agents`: one step per role, one button per agent. */
-export function buildAssignCard(question: AssignQuestion, mainAgentId: string): RemoteCard {
+export function buildAssignCard(question: AssignQuestion, mainAgentId: string, t: Translate): RemoteCard {
   const steps = question.roles.map((role, index): RemoteCardStep => ({
-    question: `Tareas de ${roleLabelEs(role)}`,
+    question: t('telegram.card.role_tasks', { role: t(`telegram.role.${role}`) }),
     options: question.options.map((o) => ({
-      label: o.agentId === MAIN_AGENT ? `Agente principal (${mainAgentId})` : o.agentId,
+      label: o.agentId === MAIN_AGENT ? t('telegram.card.main_agent', { agent: mainAgentId }) : o.agentId,
       answer: `${index + 1}. ${o.key}`,
     })),
     multiSelect: false,

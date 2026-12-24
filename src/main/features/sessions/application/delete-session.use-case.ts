@@ -3,6 +3,7 @@ import type {
   SessionStore,
   StateStore,
 } from '../../../shared/ports';
+import { mainText } from '../../../shared/i18n/main-text';
 
 export interface DeleteSessionResult {
   wasActive: boolean;
@@ -29,7 +30,7 @@ export class DeleteSessionUseCase {
 
   execute(projectPath: string, sessionId: string): DeleteSessionResult {
     if (!this.deps.sessions.isValidSessionId(sessionId)) {
-      throw new Error('Session id no es un UUID válido');
+      throw new Error(mainText('main.sessions.badId'));
     }
 
     const record = this.deps.registry.find(projectPath);

@@ -8,7 +8,7 @@
           </div>
           <span class="modal-title" id="be-title">{{ 'modals.bases_editor.title' | translate }}</span>
         </div>
-        <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Cerrar" (clicked)="cancel()">
+        <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.close' | translate" (clicked)="cancel()">
           <dv-icon [icon]="LucideX" size="sm" />
         </dv-button>
       </div>
@@ -27,7 +27,7 @@
               class="json-editor"
               fill
               resize="none"
-              ariaLabel="Editor JSON de bases"
+              [ariaLabel]="'modals.bases_editor.editor_label' | translate"
               [valid]="isValid()"
               [invalid]="isInvalid()"
               [ngModel]="text()"
@@ -38,18 +38,18 @@
           </div>
           <div class="validation" aria-live="polite">
             @if (isEmpty()) {
-              <span class="val-neutral">El objeto est&aacute; vac&iacute;o</span>
+              <span class="val-neutral">{{ 'modals.bases_editor.empty_object' | translate }}</span>
             } @else if (parseError(); as err) {
               <span class="val-err">&#10005; SyntaxError: {{ err }}</span>
             } @else {
-              <span class="val-ok">&#10003; JSON v&aacute;lido &middot; {{ entryCount() }} entrada{{ entryCount() === 1 ? '' : 's' }}</span>
+              <span class="val-ok">{{ (entryCount() === 1 ? 'modals.bases_editor.valid_one' : 'modals.bases_editor.valid_many') | translate:{ count: entryCount() } }}</span>
             }
           </div>
         }
       </div>
 
       <div class="modal-footer">
-        <span class="footer-left">Tab: indentar - Ctrl+S: guardar</span>
+        <span class="footer-left">{{ 'modals.bases_editor.keys_hint' | translate }}</span>
         <div class="footer-actions">
           <dv-button variant="ghost" type="button" [disabled]="saving()" (clicked)="cancel()">
             {{ 'modals.bases_editor.cancel' | translate }}

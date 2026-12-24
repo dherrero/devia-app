@@ -14,6 +14,7 @@ import {
   type AttachmentPayload,
   type SavedAttachment,
 } from '../../../shared/domain/attachment';
+import { mainText } from '../../shared/i18n/main-text';
 
 const MIME_EXT: Record<string, string> = {
   'image/png': '.png',
@@ -50,7 +51,7 @@ export class FsAttachmentEnricher implements AttachmentEnricher {
   private assertSize(payload: AttachmentPayload): void {
     if (payload.buffer.byteLength > MAX_ATTACHMENT_BYTES) {
       throw new Error(
-        `"${payload.name}" ocupa ${formatBytes(payload.buffer.byteLength)}; el máximo por archivo es ${formatBytes(MAX_ATTACHMENT_BYTES)}`,
+        mainText('main.attachment.fileTooBig', { name: payload.name, size: formatBytes(payload.buffer.byteLength), max: formatBytes(MAX_ATTACHMENT_BYTES) }),
       );
     }
   }
@@ -71,7 +72,7 @@ export class FsAttachmentEnricher implements AttachmentEnricher {
     const total = payloads.reduce((n, p) => n + p.buffer.byteLength, 0);
     if (total > MAX_ATTACHMENTS_TOTAL_BYTES) {
       throw new Error(
-        `los adjuntos suman ${formatBytes(total)}; el máximo por envío es ${formatBytes(MAX_ATTACHMENTS_TOTAL_BYTES)}`,
+        mainText('main.attachment.totalTooBig', { total: formatBytes(total), max: formatBytes(MAX_ATTACHMENTS_TOTAL_BYTES) }),
       );
     }
     return payloads.map((p) => this.save(p));

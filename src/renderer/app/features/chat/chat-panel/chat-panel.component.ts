@@ -567,7 +567,7 @@ export class ChatPanelComponent {
       if (run) {
         const started = await this.runFollowUp({
           prompt: buildPlanFollowUpPrompt(plan, yolo),
-          displayText: `Ejecuta el plan aprobado${yolo ? ' (sin preguntar)' : ''}: ${plan.title}`,
+          displayText: this.translate.instant(yolo ? 'app_state.plan_run_yolo' : 'app_state.plan_run', { title: plan.title }),
           mode: yolo ? 'apply-yolo' : 'apply',
           ...(result.freshSession === true && { freshSession: true }),
         });
@@ -945,7 +945,7 @@ export class ChatPanelComponent {
     if (!key) return;
     const sent = await this.state.retryLastPrompt(key);
     if (!sent) {
-      this.toast.show('No hay instrucción anterior para reintentar.', { kind: 'warning' });
+      this.toast.show(this.translate.instant('chat.no_retry_instruction'), { kind: 'warning' });
     }
   }
 

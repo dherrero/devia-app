@@ -1,3 +1,4 @@
+import { testTranslator } from '../../../shared/i18n/testing';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -20,6 +21,7 @@ describe('RunInteraction — devia_spawn_agent', () => {
 
   const build = (over: Partial<RunInteractionContext> = {}): RunInteraction =>
     new RunInteraction({
+      translate: testTranslator().t,
       runId: 'run-1' as RunId,
       agentId: 'claude',
       projectName: 'proj-a',
@@ -166,6 +168,7 @@ describe('RunInteraction — devia_assign_agents', () => {
 
   const build = (assignAgents: RunInteractionContext['assignAgents'], over: Partial<RunInteractionContext> = {}): RunInteraction =>
     new RunInteraction({
+      translate: testTranslator().t,
       runId: 'run-1' as RunId,
       agentId: 'claude',
       projectName: 'proj-a',
@@ -377,6 +380,7 @@ describe('RunInteraction — remote ask_user and confirm (S-76)', () => {
 
   const build = (over: Partial<RunInteractionContext> = {}): RunInteraction =>
     new RunInteraction({
+      translate: testTranslator().t,
       runId: 'run-1' as RunId,
       agentId: 'claude',
       projectName: 'proj-a',
@@ -528,6 +532,7 @@ describe('RunInteraction — cards on both surfaces (S-77)', () => {
 
   const build = (over: Partial<RunInteractionContext> = {}): RunInteraction =>
     new RunInteraction({
+      translate: testTranslator().t,
       runId: 'run-1' as RunId,
       agentId: 'claude',
       projectName: 'proj-a',

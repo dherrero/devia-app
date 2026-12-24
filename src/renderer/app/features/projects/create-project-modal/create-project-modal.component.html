@@ -11,16 +11,16 @@
             }
           </div>
         </div>
-        <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Cerrar" [disabled]="busy()" (clicked)="ref?.close()">
+        <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.close' | translate" [disabled]="busy()" (clicked)="ref?.close()">
           <dv-icon [icon]="LucideX" size="sm" />
         </dv-button>
       </div>
 
     <div class="modal-body">
       <div>
-        <div class="section-lbl">Tipo de proyecto</div>
+        <div class="section-lbl">{{ 'modals.create_project.type_label' | translate }}</div>
 
-      <div class="type-cards" role="radiogroup" aria-label="Tipo de proyecto">
+      <div class="type-cards" role="radiogroup" [attr.aria-label]="'modals.create_project.type_label' | translate">
         <dv-option-card
           [label]="'modals.create_project.type_blank' | translate"
           [description]="'modals.create_project.type_blank_sub' | translate"
@@ -47,11 +47,11 @@
 
       @if (type() === 'base') {
         <div class="field">
-          <label>Base / plantilla<span class="req">*</span></label>
+          <label>{{ 'modals.create_project.base_label' | translate }}<span class="req">*</span></label>
           @if (bases().length > 0) {
             <dv-select
               class="dcp-input"
-              ariaLabel="Base / plantilla"
+              [ariaLabel]="'modals.create_project.base_label' | translate"
               [ngModel]="base()"
               (ngModelChange)="base.set($event)"
               [disabled]="busy()"
@@ -66,42 +66,42 @@
       @if (type() === 'import') {
         <div class="field">
           <dv-input
-                 label="URL del repositorio"
+                 [label]="'modals.create_project.repo_url' | translate"
                  required
                  type="url"
                  [ngModel]="repoUrl()" (ngModelChange)="onUrlChange($event)"
                  [placeholder]="'modals.create_project.url_placeholder' | translate"
                  [disabled]="busy()" />
-          <small>El nombre del proyecto se detecta autom&aacute;ticamente.</small>
+          <small>{{ 'modals.create_project.name_detected' | translate }}</small>
         </div>
       }
 
       <div class="field">
         <dv-input
-               label="Nombre del proyecto"
+               [label]="'modals.create_project.name_label' | translate"
                required
                [ngModel]="name()" (ngModelChange)="onNameChange($event)"
-               placeholder="mi-proyecto"
+               [placeholder]="'modals.create_project.name_placeholder' | translate"
                [disabled]="busy()"
                [error]="nameInvalid() ? ('modals.create_project.name_hint' | translate) : nameTaken() ? ('modals.create_project.name_taken' | translate) : null" />
       </div>
 
       <div class="field">
         <dv-textarea
-          [label]="type() === 'import' ? 'Contexto inicial' : 'Intención del proyecto'"
+          [label]="(type() === 'import' ? 'modals.create_project.context_label' : 'modals.create_project.intent_label') | translate"
           [required]="type() !== 'import'"
           [rows]="3"
           [ngModel]="intent()" (ngModelChange)="intent.set($event)"
           [disabled]="busy()"
-          [placeholder]="type() === 'import' ? 'Describe qué quieres hacer con este proyecto…' : '¿Qué quieres construir? El agente lo usará como punto de partida.'"
+          [placeholder]="(type() === 'import' ? 'modals.create_project.context_placeholder' : 'modals.create_project.intent_placeholder') | translate"
         />
         @if (type() === 'base' && intent().trim()) {
-          <small>El agente usar&aacute; esto como contexto inicial para el planning.</small>
+          <small>{{ 'modals.create_project.context_hint' | translate }}</small>
         }
       </div>
 
       @if (output().length > 0) {
-        <pre class="output-log" role="log" aria-live="polite" aria-label="Clone output">{{ outputText() }}</pre>
+        <pre class="output-log" role="log" aria-live="polite" [attr.aria-label]="'modals.create_project.clone_output' | translate">{{ outputText() }}</pre>
       }
       @if (errorMessage(); as msg) { <p class="err-callout">{{ msg }}</p> }
     </div>
@@ -110,11 +110,11 @@
       <dv-button variant="ghost" type="button" [disabled]="busy()" (clicked)="ref?.close()">{{ 'modals.create_project.cancel' | translate }}</dv-button>
       @if (busy()) {
         <dv-button variant="primary" type="button" disabled loading>
-          Creando...
+          {{ 'common.creating' | translate }}
         </dv-button>
       } @else if (errorMessage()) {
         <dv-button variant="primary" type="button" [disabled]="!canCreate()" (clicked)="run(type() !== 'import')">
-          Reintentar
+          {{ 'common.retry' | translate }}
         </dv-button>
       } @else {
         <dv-button [variant]="type() === 'import' ? 'primary' : 'secondary'" type="button" [disabled]="!canCreate()" (clicked)="run(false)">

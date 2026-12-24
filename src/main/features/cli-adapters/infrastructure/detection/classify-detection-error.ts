@@ -1,3 +1,4 @@
+import { mainText } from '../../../../shared/i18n/main-text';
 /**
  * UC-FIX-006: sanitise detection error messages before forwarding to the
  * renderer. Raw Node.js error messages (e.g. "spawn ENOENT C:\Users\…")
@@ -30,10 +31,10 @@ export function classifyDetectionError(err: unknown): ClassifiedDetectionError {
   const rawForLog = toRaw(err);
   const code = errnoCode(err);
 
-  if (code === 'ENOENT') return { label: 'Binary not found on PATH.', rawForLog };
-  if (code === 'EACCES') return { label: 'Binary is not executable.', rawForLog };
+  if (code === 'ENOENT') return { label: mainText('main.detection.notFound'), rawForLog };
+  if (code === 'EACCES') return { label: mainText('main.detection.notExecutable'), rawForLog };
   if (code === 'ETIMEDOUT' || code === 'ESPAWN' || rawForLog.toLowerCase().includes('timed out')) {
-    return { label: 'Detection probe timed out.', rawForLog };
+    return { label: mainText('main.detection.timeout'), rawForLog };
   }
-  return { label: 'Detection failed.', rawForLog };
+  return { label: mainText('main.detection.failed'), rawForLog };
 }

@@ -8,6 +8,7 @@ import type {
 import { SubAgentReader, DEVIA_DIR, SUB_AGENTS_SUBDIR } from '../infrastructure/sub-agent-reader';
 import { SubAgentWriter } from '../infrastructure/sub-agent-writer';
 import type { SnapshotCapturer } from '../../../shared/ports';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Remove a sub-agent from the project: drops the
@@ -26,7 +27,7 @@ export class RemoveSubAgentUseCase {
 
   execute(projectPath: string, name: string): SubAgentInstallResult {
     if (!projectPath || !safeIsDir(projectPath)) {
-      return { ok: false, affectedFiles: [], error: 'Proyecto inválido' };
+      return { ok: false, affectedFiles: [], error: mainText('main.subAgents.badProject') };
     }
     const sourceFile = path.join(
       projectPath, DEVIA_DIR, SUB_AGENTS_SUBDIR, `${name}.md`,

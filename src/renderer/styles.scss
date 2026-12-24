@@ -489,3 +489,9 @@ select:focus-visible {
   text-align: start;
   max-width: 260px;
 }
+
+// Paths, commands and code typed in an RTL layout keep their own direction.
+[dir="rtl"] input,
+[dir="rtl"] textarea {
+  unicode-bidi: plaintext;
+}

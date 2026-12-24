@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DV_LABELS } from '../../labels';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
@@ -50,12 +51,13 @@ let nextId = 0;
   },
 })
 export class DatepickerComponent implements ControlValueAccessor {
+  protected readonly labels = inject(DV_LABELS);
   private readonly host = inject(ElementRef<HTMLElement>);
 
   readonly label = input<string | null>(null);
   readonly inputId = input<string | null>(null);
   readonly ariaLabel = input<string | null>(null);
-  readonly placeholder = input<string>('Selecciona una fecha');
+  readonly placeholder = input<string>('');
   readonly hint = input<string | null>(null);
   readonly error = input<string | null>(null);
   readonly disabled = input(false, { transform: booleanAttribute });

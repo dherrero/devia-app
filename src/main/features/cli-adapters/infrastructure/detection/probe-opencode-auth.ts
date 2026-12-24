@@ -12,6 +12,7 @@
 import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 import type { AuthProbeResult } from '../../domain/runtime-agent-def';
+import { mainText } from '../../../../shared/i18n/main-text';
 
 function firstNonEmpty(...vals: (string | undefined)[]): string {
   for (const v of vals) {
@@ -51,7 +52,7 @@ function detect(env: NodeJS.ProcessEnv): AuthProbeResult {
     }
     return {
       status: 'missing',
-      message: 'OpenCode no tiene proveedor configurado. Ejecuta `opencode auth login` o define una API key (p. ej. ANTHROPIC_API_KEY).',
+      message: mainText('main.detection.opencodeNoProvider'),
     };
   } catch {
     return { status: 'unknown' };

@@ -1,3 +1,4 @@
+import { setMainTranslate } from '../shared/i18n/main-text';
 import { ipcMain, app, safeStorage, type BrowserWindow } from 'electron';
 import * as fs from 'node:fs';
 import { resolveInsideWorkspace } from '../shared/workspace-paths';
@@ -95,6 +96,8 @@ import { ensureWorktreeSync } from '../features/git/infrastructure/cli-git-workt
 import { resolveAndValidateCwd } from '../features/cli-adapters/infrastructure/resolve-cwd';
 import { RunModeStore } from '../shared/run-mode-store';
 import { ConfigChangeBus } from '../shared/config-change-bus';
+import { createLanguageFileLoader } from '../shared/i18n/load-language-file';
+import { createTranslator, type Translate } from '../shared/i18n/translator';
 import { seedRunModes } from '../shared/seed-run-modes';
 import type { RunMode } from '../../shared/domain/run-capabilities';
 import { auditSendFile } from '../shared/outbound-file-gate';
@@ -117,6 +120,8 @@ export interface BootstrapOptions {
 export interface BootstrapResult {
   readonly features: readonly Feature[];
   readonly ctx: FeatureContext;
+  /** Main-process i18n, for what the shell draws itself (context menu). */
+  readonly translate: Translate;
 }
 
 /**
@@ -155,6 +160,12 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   let activeAtStartup: ReadonlySet<string> | null = null;
   const runGateway   = new RunGateway();                  // E-DSK-14 (runner ↔ remote)
   const configChanges = new ConfigChangeBus();            // saved-config changes: workspace publishes, claude-runner reacts (S-45)
+  const translator   = createTranslator({               // main-process i18n (S-107), same JSON as the renderer
+    load: createLanguageFileLoader(app.getAppPath()),
+    configLanguage: () => config.get().language,
+    systemLocale: () => app.getLocale(),
+  });
+  setMainTranslate(translator.t);
   const runModes     = new RunModeStore();                // run mode per session, shared app ↔ Telegram
   const claudeLogin  = createClaudeLoginService();         // one login at a time, shared by the app and Telegram
 
@@ -342,7 +353,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // E-DSK-12: built before the array so its purger can be injected into
   // the workspace trash use case (clean SDD cache when a project is
   // deleted) without breaking feature isolation.
-  const sddBuilt = buildSddFeature({ config });
+  const sddBuilt = buildSddFeature({ config, translate: translator.t });
 
   // S-1: Devia internal memory + engram integration. Built before the array
   // so its `memoryMcpServer` callback can be handed to the Claude runner
@@ -393,6 +404,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   }, 3000).unref();
   const remoteShellRunner = createShellRunner(config);
   const commandRouter = createCommandRouter({
+      translator,
       gateway: runGateway,
       runModes,
       activeProject: new ConfigActiveProjectStore(config),
@@ -472,10 +484,12 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       claudeLogin,
   });
   const telegramBuilt = buildTelegramControllerFeature({
+    translator,
     config,
     onMessage: commandRouter,
     onCallback: (cb) => commandRouter.handleCallback(cb),
   });
+  configChanges.subscribe(() => telegramBuilt.controller.refreshLanguage());
 
   // S-56: workers of other agents for the Devia Method loop. Off by default (config);
   // `execute()` offers `devia_spawn_agent` only when it is on and 2+ agents are usable.
@@ -590,6 +604,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     uiToolsBuilt.feature,
     // Core: always required, never gated.
     buildWorkspaceFeature({
+      translate: translator.t,
       config, tech,
       projects: registry, sessions: sessionStore, pinned: pinnedStore, state: stateStore,
       sddPurger: sddBuilt.purger,
@@ -606,6 +621,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildClaudeRunnerFeature({
       mappers,
       config,
+      translate: translator.t,
       effectiveAgent,
       sessions: sessionStore, state: stateStore,
       attachments, outbox, tech, registry,
@@ -787,7 +803,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // Fire-and-forget — purge errors are swallowed inside the helper.
   purgeOldRawLogs();
 
-  return { features, ctx };
+  return { features, ctx, translate: translator.t };
 }
 
 export function beforeQuit(installed: readonly Feature[]): void {

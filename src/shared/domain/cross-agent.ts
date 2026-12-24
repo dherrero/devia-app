@@ -1,3 +1,5 @@
+import type { Translate } from './language';
+
 /**
  * Cross-agent workers (S-56): pure domain types and helpers. No Node, no Electron.
  *
@@ -146,33 +148,25 @@ export function parseAssignReply(text: string, question: AssignQuestion): Assign
   return retryRoles.length > 0 ? { ok: false, retryRoles } : { ok: true, map };
 }
 
-const ROLE_LABEL_ES: Record<WorkerRole, string> = { implementer: 'desarrollo', reviewer: 'revisión' };
-
-/** The role as the Spanish-speaking user reads it. */
-export function roleLabelEs(role: WorkerRole): string {
-  return ROLE_LABEL_ES[role];
-}
-
-function optionsLine(question: AssignQuestion, mainAgentId: string, role: WorkerRole): string {
+function optionsLine(question: AssignQuestion, mainAgentId: string, role: WorkerRole, t: Translate): string {
   const index = question.roles.indexOf(role);
   const options = question.options
-    .map((o) => `${o.key}) ${o.agentId === MAIN_AGENT ? `Agente principal (${mainAgentId})` : o.agentId}`)
+    .map((o) => `${o.key}) ${o.agentId === MAIN_AGENT ? t('telegram.card.main_agent', { agent: mainAgentId }) : o.agentId}`)
     .join(', ');
-  return `${index + 1} Tareas de ${ROLE_LABEL_ES[role]}: ${options}`;
+  return t('telegram.assign.line', { number: index + 1, role: t(`telegram.role.${role}`), options });
 }
 
 /**
- * The assignment question as plain Telegram text (S-56 T12): no Markdown
- * characters, one numbered line per role, options lettered with the main agent
+ * The assignment question as plain text (Telegram): no markdown, main agent
  * first. The user answers `1. b  2. a`, which `parseAssignReply` reads.
  */
-export function renderAssignQuestionText(question: AssignQuestion, mainAgentId: string): string {
-  const lines = question.roles.map((role) => optionsLine(question, mainAgentId, role));
+export function renderAssignQuestionText(question: AssignQuestion, mainAgentId: string, t: Translate): string {
+  const lines = question.roles.map((role) => optionsLine(question, mainAgentId, role, t));
   const example = question.roles.map((_, i) => `${i + 1}. ${i === 0 ? 'b' : 'a'}`).join('  ');
   return [
-    'Elige si quieres el desarrollo en multi agente:',
+    t('telegram.assign.intro'),
     ...lines,
-    `Responde con la letra de cada línea, por ejemplo: ${example}`,
+    t('telegram.assign.how', { example }),
   ].join('\n');
 }
 
@@ -181,12 +175,13 @@ export function renderAssignRetryText(
   question: AssignQuestion,
   mainAgentId: string,
   retryRoles: readonly WorkerRole[],
+  t: Translate,
 ): string {
-  const labels = retryRoles.map((role) => ROLE_LABEL_ES[role]).join(', ');
+  const roles = retryRoles.map((role) => t(`telegram.role.${role}`)).join(', ');
   const first = retryRoles[0] !== undefined ? question.roles.indexOf(retryRoles[0]) + 1 : 1;
   return [
-    `No entendí tu respuesta para: ${labels}. Responde solo esas líneas, por ejemplo: ${first}. b`,
-    ...retryRoles.map((role) => optionsLine(question, mainAgentId, role)),
+    t('telegram.assign.retry', { roles, first }),
+    ...retryRoles.map((role) => optionsLine(question, mainAgentId, role, t)),
   ].join('\n');
 }
 

@@ -95,9 +95,6 @@ export interface ProcessEndEvent {
    * during the migration window.
    */
   failoverReason?: FailoverReason;
-  /** Optional renderer hint surfaced by the matcher (e.g. "Run `claude
-   *  login`"). Only present when the matcher rule supplies one. */
-  failoverHint?: string;
   /** S-54: what to show the user (translated by the renderer); `error` stays the raw text. */
   userError?: UserFacingError;
   /** Parsed `Retry-After` value in seconds, when the upstream API

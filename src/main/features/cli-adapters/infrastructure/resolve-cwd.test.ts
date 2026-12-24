@@ -19,7 +19,7 @@ describe('resolveAndValidateCwd', () => {
     const result = resolveAndValidateCwd('../../etc/passwd', WORKSPACE);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toBe('Project path is outside workspace');
+      expect(result.error).toBe('Path fuera del workspace');
     }
   });
 
@@ -27,7 +27,7 @@ describe('resolveAndValidateCwd', () => {
     const result = resolveAndValidateCwd('/tmp/evil', WORKSPACE);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toBe('Project path is outside workspace');
+      expect(result.error).toBe('Path fuera del workspace');
     }
   });
 
@@ -44,7 +44,7 @@ describe('resolveAndValidateCwd', () => {
     const result = resolveAndValidateCwd('my-project', '');
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toBe('Workspace root is not configured');
+      expect(result.error).toBe('Workspace no configurado');
     }
   });
 
