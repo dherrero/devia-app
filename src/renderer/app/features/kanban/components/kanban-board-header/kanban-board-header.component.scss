@@ -23,6 +23,11 @@
   min-width: 12rem;
   flex: 1 1 12rem;
 }
+.dsk-show-archived {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
 .dsk-stats {
   font-family: var(--dv-mono);
   font-size: 0.75rem;

@@ -1121,5 +1121,9 @@
     "run_pr": "Pull Request",
     "created_by_agent": "由智能体创建",
     "pr_chip": "打开 PR"
+  },
+  "sdd": {
+    "show_archived": "显示已归档",
+    "archived_tag": "已归档"
   }
 }

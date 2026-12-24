@@ -1,4 +1,4 @@
-import type { KanbanCardView, KanbanSpec } from '../../../../types/devia';
+import type { KanbanBoardView, KanbanCardView, KanbanSpec } from '../../../../types/devia';
 
 export type KanbanPriority = 'high' | 'medium' | 'low' | 'none';
 export type KanbanPriorityFilter = KanbanPriority | 'all';
@@ -55,4 +55,14 @@ export function pickInProgressSpec(
     tasks.filter((t) => t.column === 'in_progress' && known.has(t.specId)).map((t) => t.specId),
   );
   return active.size === 1 ? [...active][0] : '';
+}
+
+/** The board without archived specs and their tasks. */
+export function activeBoard(view: KanbanBoardView): KanbanBoardView {
+  const archived = new Set(view.specs.filter((s) => s.archivedAt !== undefined).map((s) => s.id));
+  return {
+    ...view,
+    specs: view.specs.filter((s) => !archived.has(s.id)),
+    tasks: view.tasks.filter((t) => !archived.has(t.specId)),
+  };
 }

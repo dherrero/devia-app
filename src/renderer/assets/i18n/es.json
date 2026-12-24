@@ -1065,6 +1065,8 @@
     "cancel": "Cancelar"
   },
   "sdd": {
+    "show_archived": "Mostrar archivados",
+    "archived_tag": "archivado",
     "bootstrap_title": "Configurar proyecto en Devia",
     "bootstrap_intent": "¿Qué tienes pensado para el proyecto «{{name}}»?",
     "intent_label": "¿Qué quieres construir?",

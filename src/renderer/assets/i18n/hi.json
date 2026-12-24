@@ -1121,5 +1121,9 @@
     "run_pr": "Pull request",
     "created_by_agent": "एजेंट द्वारा बनाया गया",
     "pr_chip": "PR खोलता है"
+  },
+  "sdd": {
+    "show_archived": "संग्रहीत दिखाएँ",
+    "archived_tag": "संग्रहीत"
   }
 }

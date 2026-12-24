@@ -83,8 +83,10 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
 
   const emitChanged = (abs: string): void => {
     const rel = relFor(abs);
+    const full = store.boardView(abs, { includeArchived: true });
+    ctx.send('kanban:changed', { projectPath: rel, board: { ...full, projectPath: rel } });
+    // Notifications and checkpoints only ever see active specs.
     const board = store.boardView(abs);
-    ctx.send('kanban:changed', { projectPath: rel, board: { ...board, projectPath: rel } });
 
     const previous = lastBoard.get(abs) ?? null;
     const isQuiet = quietProjects.has(abs);
@@ -226,7 +228,7 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
     if (!abs) return { projectPath: rel, specs: [], tasks: [] };
     ensureWired(abs);
     maybeScanCommits(abs);
-    const board = store.boardView(abs);
+    const board = store.boardView(abs, { includeArchived: true });
     return { ...board, projectPath: rel };
   });
 

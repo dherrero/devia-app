@@ -1121,5 +1121,9 @@
     "run_pr": "Pull request",
     "created_by_agent": "Создано агентом",
     "pr_chip": "открывает PR"
+  },
+  "sdd": {
+    "show_archived": "Показать архивные",
+    "archived_tag": "в архиве"
   }
 }

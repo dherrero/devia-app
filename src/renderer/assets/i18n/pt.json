@@ -1121,5 +1121,9 @@
     "run_pr": "Pull request",
     "created_by_agent": "Criada por um agente",
     "pr_chip": "abre PR"
+  },
+  "sdd": {
+    "show_archived": "Mostrar arquivados",
+    "archived_tag": "arquivado"
   }
 }

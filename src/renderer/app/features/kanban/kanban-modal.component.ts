@@ -82,8 +82,19 @@ export class KanbanModalComponent {
 
   readonly project = computed(() => this.state.selectedProject() ?? '');
   readonly specs = computed(() => this.kanban.board()?.specs ?? []);
+  readonly showArchived = signal(false);
+  private readonly fullSpecs = computed(() => this.kanban.fullBoard()?.specs ?? []);
+  readonly hasSpecs = computed(() => this.fullSpecs().length > 0);
+  private readonly archivedSpecs = computed(() =>
+    this.showArchived() ? this.fullSpecs().filter((spec) => spec.archivedAt !== undefined) : [],
+  );
+  /** An archived spec is on screen: the board is read-only. */
+  readonly viewingArchived = computed(() =>
+    this.archivedSpecs().some((spec) => spec.id === this.specFilter()),
+  );
+  readonly canCreate = computed(() => this.specs().length > 0 && !this.viewingArchived());
   readonly specTitles = computed<Record<string, string>>(() =>
-    Object.fromEntries(this.specs().map((spec) => [spec.id, spec.title])),
+    Object.fromEntries(this.fullSpecs().map((spec) => [spec.id, spec.title])),
   );
   readonly specCreateOptions = computed<SelectOption[]>(() =>
     this.specs().map((spec) => ({
@@ -97,6 +108,11 @@ export class KanbanModalComponent {
       label: `${this.translate.instant('sdd.all_specs')} (${this.specs().length})`,
     },
     ...this.specCreateOptions(),
+    ...this.archivedSpecs().map((spec) => ({
+      value: spec.id,
+      label: `${spec.id} · ${spec.title} · ${this.translate.instant('sdd.archived_tag')}`,
+      tone: 'warn' as const,
+    })),
   ]);
   readonly priorityFilterOptions = computed<SelectOption[]>(() => [
     { value: 'all', label: 'Todas las prioridades' },
@@ -106,7 +122,7 @@ export class KanbanModalComponent {
   ]);
   readonly isEmpty = computed(() => {
     const b = this.kanban.board();
-    return !b || (b.specs.length === 0 && b.tasks.length === 0);
+    return !this.viewingArchived() && (!b || (b.specs.length === 0 && b.tasks.length === 0));
   });
   /** Planning in flight for this project: the SDD planner was kicked off
    *  (isPlanning) or an agent run is active while the board is still empty —
@@ -164,18 +180,20 @@ export class KanbanModalComponent {
     });
     effect(() => {
       const filter = this.specFilter();
-      const specs = this.specs();
-      // A stale filter (its spec was removed) falls back to showing all.
-      const active = filter && specs.some((s) => s.id === filter) ? filter : '';
-      const visibleTasks = filterKanbanCards(
-        this.kanban.board()?.tasks ?? [],
-        specs,
-        this.search(),
-        this.priorityFilter(),
-      );
-      const tasks = visibleTasks
+      const full = this.kanban.fullBoard();
+      const listed = [...this.specs(), ...this.archivedSpecs()];
+      // A filter whose spec is no longer listed falls back to showing all.
+      const active = filter && listed.some((s) => s.id === filter) ? filter : '';
+      if (full && filter && !active) this.specFilter.set('');
+      const source = this.viewingArchived() ? full?.tasks : this.kanban.board()?.tasks;
+      const tasks = filterKanbanCards(source ?? [], listed, this.search(), this.priorityFilter())
         .filter((t) => !active || t.specId === active);
       this.grouped.set(group(tasks));
+    });
+    effect(() => {
+      if (!this.viewingArchived()) return;
+      this.creating.set(false);
+      this.quickAddColumn.set(null);
     });
   }
 
@@ -278,6 +296,7 @@ export class KanbanModalComponent {
   }
 
   onDrop(e: CdkDragDrop<KanbanCardView[]>, target: KanbanColumn): void {
+    if (this.viewingArchived()) return;
     if (e.previousContainer === e.container) {
       moveItemInArray(e.container.data, e.previousIndex, e.currentIndex);
       return;
@@ -360,6 +379,7 @@ export class KanbanModalComponent {
   }
 
   toggleCreate(): void {
+    if (this.viewingArchived()) return;
     this.creating.update((v) => !v);
     if (this.creating() && !this.newSpecId) {
       this.newSpecId = this.specFilter() || this.specs()[0]?.id || '';
@@ -376,7 +396,7 @@ export class KanbanModalComponent {
 
   create(): void {
     const title = this.newTitle.trim();
-    const specId = this.newSpecId || this.specs()[0]?.id;
+    const specId = this.specs().some((s) => s.id === this.newSpecId) ? this.newSpecId : this.specs()[0]?.id;
     if (!title || !specId) return;
     void this.api.kanbanCreateTask(this.project(), specId, title);
     this.newTitle = '';
@@ -384,6 +404,7 @@ export class KanbanModalComponent {
   }
 
   async createQuick(col: KanbanColumn, rawTitle: string): Promise<void> {
+    if (this.viewingArchived()) return;
     const title = rawTitle.trim();
     const specId = this.specFilter() || this.specs()[0]?.id;
     if (!title || !specId) return;

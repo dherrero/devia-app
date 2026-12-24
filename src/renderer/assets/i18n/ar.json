@@ -654,7 +654,9 @@
   },
   "sdd": {
     "notifications": "الإشعارات",
-    "notifications_with_count": "الإشعارات، {{count}} غير مقروءة"
+    "notifications_with_count": "الإشعارات، {{count}} غير مقروءة",
+    "show_archived": "إظهار المؤرشفة",
+    "archived_tag": "مؤرشفة"
   },
   "snapshot": {
     "history": {
