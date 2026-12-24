@@ -60,7 +60,15 @@
     "delete_session_hint_inactive": "Questa azione non può essere annullata.",
     "delete_session_confirm": "Elimina",
     "delete_session_cancel": "Annulla",
-    "stop_all": "Ferma tutti i processi"
+    "stop_all": "Ferma tutti i processi",
+    "session_switch_blocked_running": "Un agente sta lavorando in questa sessione. Non puoi cambiarla finché non finisce (o la fermi).",
+    "session_delete_blocked_running": "Non puoi eliminare una sessione mentre il suo agente lavora. Attendi che finisca (o fermalo).",
+    "session_switch_blocked_queue": "Ci sono istruzioni in coda per questa sessione; svuota la coda o attendi prima di cambiare.",
+    "session_agent_tooltip": "Avviata con {{agent}}",
+    "session_agent_mismatch_tooltip": "Avviata con {{agent}}: continuandola con l'agente attuale gli verrà passato il contesto",
+    "session_in_other_pane": "Questa sessione è già aperta in un altro riquadro.",
+    "session_mounted_badge": "Apri in un riquadro diviso",
+    "session_mounted_label": "Riquadro"
   },
   "titlebar": {
     "actions_tooltip": "Azioni",
@@ -77,7 +85,13 @@
   },
   "mode": {
     "auto_plan_toast": "Modalità Plan attivata automaticamente. Puoi cambiarla quando vuoi.",
-    "auto_apply_toast": "Modalità Apply attivata automaticamente. Puoi cambiarla quando vuoi."
+    "auto_apply_toast": "Modalità Apply attivata automaticamente. Puoi cambiarla quando vuoi.",
+    "plan_label": "Plan",
+    "plan_tooltip": "Plan: l'agente può leggere ma non modificare i file.",
+    "apply_label": "Applica",
+    "apply_tooltip": "Applica: l'agente modifica i file con approvazione implicita.",
+    "yolo_label": "YOLO",
+    "yolo_tooltip": "YOLO: salta TUTTE le conferme. Usare con cautela."
   },
   "statusbar": {
     "keep_awake_on": "Mantieni attivo il computer: attivato",
@@ -101,7 +115,25 @@
     "context_compactions": "{{count}} compattazioni",
     "cost_tooltip": "Costo cumulato della sessione",
     "cost_turn": "Turno {{turn}}: ${{cost}}",
-    "no_model": "nessun modello"
+    "no_model": "nessun modello",
+    "switch_branch": "Cambia ramo",
+    "pull_behind": "Scarica {{count}} commit dal remoto",
+    "token_meter": "Consumo di token dell'agente",
+    "ahead": "{{count}} commit avanti rispetto al remoto",
+    "behind": "{{count}} commit indietro rispetto al remoto",
+    "changes_label": "{{count}} modifiche",
+    "changes_tooltip": "{{count}} file modificati o non tracciati",
+    "agent_picker_title": "Agente di questo progetto",
+    "agent_picker_hint": "Vale solo per questo progetto. L'agente predefinito si sceglie in Impostazioni.",
+    "agent_use_default": "Usa l'agente predefinito",
+    "agent_picker_hint_session": "Vale solo per la sessione di questo riquadro. L'agente del progetto resta invariato.",
+    "agent_use_project": "Usa l'agente del progetto",
+    "agent_open_settings": "Impostazioni degli agenti…",
+    "agent_change_blocked": "Attendi la fine dell'istruzione in corso prima di cambiare agente.",
+    "agent_change_failed": "Impossibile cambiare l'agente.",
+    "agent_fallback_warning": "L'agente \"{{agent}}\" non è disponibile; si usa il livello successivo.",
+    "behind_count": "indietro di {{count}}",
+    "ahead_count": "avanti di {{count}}"
   },
   "chat": {
     "tab_chat": "Chat",
@@ -139,7 +171,23 @@
       "for_telegram": "Per Telegram",
       "for_telegram_hint": "Devia lo invia alla chat di Telegram al termine della risposta"
     },
-    "tab_editor": "Editor"
+    "tab_editor": "Editor",
+    "menu_mcp": "Server MCP",
+    "menu_sub_agents": "Sotto-agenti del progetto",
+    "checkpoint": {
+      "task_closed": "L'attività {{task}} è chiusa e il contesto è al {{percent}}%. È un buon momento per continuare in una nuova sessione: lo stato è già salvato.",
+      "spec_done": "La spec {{spec}} è terminata. È un buon momento per continuare in una nuova sessione: lo stato è già salvato.",
+      "continue": "Continua in una nuova sessione",
+      "continue_hint": "Ferma l'esecuzione in corso, svuota la coda e avvia un thread pulito; la sessione precedente resta nell'elenco.",
+      "dismiss": "Non ora",
+      "resume_message": "Riprendi dal checkpoint in una nuova sessione"
+    },
+    "run_interrupted": "L'esecuzione si è interrotta alla chiusura dell'app. Puoi ritentare l'ultimo messaggio.",
+    "handoff_title": "Sessione avviata con {{from}} · continuata con {{to}}",
+    "handoff_toggle": "Mostra il contesto trasferito",
+    "handoff_toggle_hide": "Nascondi il contesto",
+    "handoff_request_display": "Generazione del riepilogo di passaggio…",
+    "no_retry_instruction": "Non c'è nessuna istruzione precedente da ritentare."
   },
   "message_bubble": {
     "retry": "Riprova",
@@ -377,7 +425,12 @@
       "error_not_object": "Il JSON deve essere un oggetto alla radice.",
       "toast_read_error": "Impossibile leggere bases.json: {{error}}",
       "toast_success": "Salvato · {{count}} modello{{plural}}",
-      "toast_write_error": "Impossibile salvare: {{error}}"
+      "toast_write_error": "Impossibile salvare: {{error}}",
+      "editor_label": "Editor JSON delle basi",
+      "empty_object": "L'oggetto è vuoto",
+      "valid_one": "✓ JSON valido · {{count}} voce",
+      "valid_many": "✓ JSON valido · {{count}} voci",
+      "keys_hint": "Tab: rientra - Ctrl+S: salva"
     },
     "new_folder": {
       "title": "Nuova cartella",
@@ -385,7 +438,9 @@
       "location_root": "Verrà creata nella radice del workspace.",
       "placeholder": "nome-della-cartella",
       "cancel": "Annulla",
-      "create": "Crea"
+      "create": "Crea",
+      "name_label": "Nome della cartella",
+      "name_empty": "Il nome non può essere vuoto."
     },
     "new_from_base": {
       "title": "Nuovo da modello",
@@ -409,7 +464,8 @@
       "new_session": "nuova sessione",
       "continuing": "continuazione",
       "loading": "Caricamento…",
-      "close": "Chiudi"
+      "close": "Chiudi",
+      "summary": "Riepilogo"
     },
     "workspace": {
       "title": "Seleziona il tuo workspace",
@@ -417,14 +473,16 @@
       "none_selected": "Nessuno selezionato",
       "browse": "Sfoglia…",
       "start": "Inizia",
-      "dialog_title": "Seleziona workspace"
+      "dialog_title": "Seleziona workspace",
+      "path_label": "Percorso dell'area di lavoro"
     },
     "rename_folder": {
       "title": "Rinomina cartella",
       "location": "Rinomino <code>{{path}}</code>",
       "placeholder": "nuovo-nome",
       "cancel": "Annulla",
-      "rename": "Rinomina"
+      "rename": "Rinomina",
+      "name_unchanged": "Il nome non è cambiato."
     },
     "skills": {
       "title": "Skill del progetto",
@@ -466,7 +524,15 @@
       "close": "Chiudi",
       "remove": "Elimina",
       "remove_confirm_title": "Elimina skill",
-      "remove_confirm_message": "Eliminare la skill «{{name}}»? Questa azione non può essere annullata."
+      "remove_confirm_message": "Eliminare la skill «{{name}}»? Questa azione non può essere annullata.",
+      "install_ok_undo": "Skill installata. Clicca per annullare.",
+      "undo_ok": "Modifiche annullate.",
+      "undo_partial_error": "Annullamento completato con errori su alcuni file.",
+      "undo_drift": "Alcuni file erano cambiati dopo l'installazione e sono stati conservati.",
+      "badge_project": "progetto",
+      "badge_global": "globale",
+      "active": "Attivo",
+      "commands": "Comandi"
     },
     "settings": {
       "tab_remote_control": "Controllo remoto",
@@ -572,7 +638,92 @@
       "style_label": "Stile",
       "style_rounded": "Arrotondato",
       "style_sharp": "Angolare",
-      "tab_templates": "Modelli (bases)"
+      "tab_templates": "Modelli (bases)",
+      "worktree_baseref_label": "Ramo di base per i worktree di sessione",
+      "worktree_baseref_default": "Ramo predefinito del repository (consigliato)",
+      "worktree_baseref_current": "Ramo attuale (HEAD)",
+      "worktree_baseref_hint": "Ogni riquadro diviso aggiuntivo lavora nel proprio worktree. Con il ramo predefinito ogni sessione parte pulita, senza ereditare i commit del ramo in cui ti trovi. Non incide sui worktree già creati.",
+      "auto_continue_label": "Continua le sessioni automaticamente",
+      "auto_continue_hint": "Devia continuerà automaticamente una sessione interrotta perché è esaurito il limite del tuo account in abbonamento.",
+      "cross_agent_heading": "Worker di altri agenti",
+      "cross_agent_enabled_label": "Permetti all'agente di affidare attività ad altri agenti",
+      "cross_agent_cost_warning": "Ogni worker è un'esecuzione completa della CLI di quell'agente e consuma la sua quota, come se la avviassi tu. Disattivato per impostazione predefinita.",
+      "cross_agent_max_concurrent": "Worker contemporanei (max 8)",
+      "cross_agent_max_per_turn": "Worker per turno",
+      "cross_agent_timeout_sec": "Ferma un worker dopo (secondi)",
+      "checkpoint_heading": "Suggerimenti di taglio pulito",
+      "checkpoint_enabled_label": "Suggerisci una nuova sessione ai confini naturali",
+      "checkpoint_hint": "Quando un'attività viene chiusa, un piano approvato o una spec terminata e il contesto è pesante, Devia suggerisce di continuare in una nuova sessione e salva un checkpoint. Gli agenti che non comunicano il contesto ricevono il suggerimento solo al termine di una spec.",
+      "checkpoint_threshold": "Suggerisci a partire da questo riempimento del contesto (%)",
+      "guards_heading": "Guardie sulle chiamate rischiose agli strumenti",
+      "guards_enabled_label": "Sorveglia le chiamate agli strumenti degli agenti",
+      "guards_hint": "Devia controlla ogni chiamata a uno strumento emessa da un agente e ti avvisa, o ferma l'esecuzione, quando sembra rischiosa. La rileva dopo che l'agente l'ha emessa; non la impedisce e non è una sandbox.",
+      "guards_action_warn": "Avvisa",
+      "guards_action_stop": "Ferma l'esecuzione",
+      "guards_rule_destructive-shell": "Cancellazioni ricorsive forzate di radice, home o carattere jolly (rm -rf)",
+      "guards_rule_force-push": "Force-push",
+      "guards_rule_hard-reset": "git reset --hard",
+      "guards_rule_secret-file-write": "Scrittura di file segreti (.env, chiavi)",
+      "guards_rule_edit-without-read": "Modifica di un file che l'agente non ha mai letto",
+      "tab_ui_tools": "Strumenti di interfaccia",
+      "ui_tools": {
+        "title": "Strumenti offerti all'agente",
+        "hint": "Ogni schema viaggia nel prefisso del prompt in cache a ogni turno. Disattivandone uno lo si esclude da tutte le esecuzioni.",
+        "total": "L'insieme attivo costa ~{{tokens}} token per turno",
+        "cost": "~{{tokens}} tk",
+        "agent_unsupported": "L'agente «{{agent}}» non supporta MCP: non riceverà nessuno di questi strumenti.",
+        "grants_title": "Azioni impostate su «consenti sempre»",
+        "grants_hint": "Corrispondono per uguaglianza esatta, mai per prefisso. Revocale quando non ti servono più.",
+        "grants_empty": "Nessuna azione preautorizzata in questo progetto.",
+        "revoke": "Revoca",
+        "revoke_all": "Revoca tutto"
+      },
+      "snapshot_label": "Cronologia delle modifiche alla configurazione",
+      "snapshot_hint": "(snapshot automatici prima di ogni modifica distruttiva)",
+      "snapshot_button": "Vedi cronologia",
+      "set_default_agent": "Imposta come agente predefinito",
+      "test_ready": "✓ pronto all'uso ({{version}})",
+      "test_no_auth": "✗ accesso non eseguito {{message}}",
+      "test_unverified": "✓ {{version}} · accesso non verificato",
+      "tab_starter_kit": "Kit iniziale",
+      "starter_kit_heading": "Devia Method",
+      "starter_kit_hint": "Il modo di Devia di costruire software, integrato in ogni agente che guida: l'agente chiarisce cosa vuoi prima di costruire, lo progetta con te, pianifica a piccoli passi sulla bacheca, scrive prima i test e verifica prima di dire che è fatto. Funziona allo stesso modo con ogni agente.",
+      "starter_kit_global_label": "Usa Devia Method",
+      "starter_kit_on": "Attivo",
+      "starter_kit_off": "Disattivo",
+      "dual_review_mode_off": "Disattivo",
+      "starter_kit_project_label": "Questo progetto",
+      "starter_kit_project_follow": "Segui il globale",
+      "starter_kit_project_hint": "Ha la precedenza sull'interruttore globale solo per questo progetto.",
+      "starter_kit_version": "{{name}} {{version}} · {{count}} skills",
+      "verification_heading": "Verifica delle attività",
+      "verification_hint": "Comandi che Devia esegue quando un agente chiama kanban_verify_task. Solo tu puoi modificarli; un agente non può mai aggiungerne.",
+      "verification_mode_label": "Quando un'attività non ha una verifica superata",
+      "verification_mode_warn": "Avvisa: l'attività si chiude ed è segnata come non verificata.",
+      "verification_mode_block": "Blocca: l'attività non può essere chiusa finché la verifica non passa.",
+      "verification_label_placeholder": "Nome (es. Tests)",
+      "verification_command_placeholder": "Comando (es. npm)",
+      "verification_args_placeholder": "Argomenti, uno per riga",
+      "verification_add": "Aggiungi comando",
+      "verification_remove": "Rimuovi",
+      "verification_save": "Salva",
+      "verification_saved": "Salvato.",
+      "verification_command_required": "Ogni riga richiede un comando.",
+      "verification_error": "Impossibile salvare.",
+      "dual_review_error": "Impossibile salvare.",
+      "verification_no_project": "Seleziona un progetto per configurarne la verifica.",
+      "dual_review_heading": "Doppia revisione",
+      "dual_review_hint": "Due agenti diversi rivedono in modo indipendente il lavoro con commit; risulta approvato solo quando approvano entrambi. Ogni revisione consuma la quota di quell'agente.",
+      "dual_review_mode_sensitive": "Lavoro sensibile",
+      "dual_review_mode_always": "Sempre",
+      "dual_review_reviewers_label": "Revisori (automatici per impostazione predefinita)",
+      "dual_review_auto": "Automatico",
+      "dual_review_same_agent": "I due revisori devono essere agenti diversi.",
+      "starter_kit_native": "{{agent}} ha già installato un metodo di sviluppo, quindi Devia non aggiungerà il proprio.",
+      "starter_kit_unavailable": "Impossibile preparare il kit incluso; gli agenti lavoreranno senza.",
+      "starter_kit_skills_heading": "Skill incluse",
+      "starter_kit_effective_on": "Attivo in questo progetto.",
+      "starter_kit_effective_off": "Non attivo in questo progetto."
     },
     "session_import": {
       "title": "Importa sessioni degli agenti",
@@ -597,6 +748,111 @@
       "replay_badge": "Replay",
       "resumable_hint": "Continuando si riprende la conversazione reale dell'agente con tutto il contesto.",
       "replay_hint": "Nessuna ripresa nativa: la cronologia viene reinserita al turno successivo."
+    },
+    "create_project": {
+      "cancel": "Annulla",
+      "title": "Nuovo progetto in Devia",
+      "location": "Verrà creato dentro <code>{{path}}</code>",
+      "type_blank": "Progetto vuoto",
+      "type_blank_sub": "Parti da zero",
+      "type_base": "Progetto base",
+      "type_base_sub": "Da un modello",
+      "type_import": "Importa",
+      "type_import_sub": "Clona un repository",
+      "base_label": "Modello",
+      "base_empty_hint": "Ancora nessun modello. Creali in ⚙ → Modifica modelli.",
+      "url_label": "URL del repository",
+      "repo_url": "URL del repository",
+      "url_placeholder": "https://github.com/user/repo.git",
+      "name_label": "Nome del progetto",
+      "name_placeholder": "il-mio-progetto",
+      "name_hint": "Solo lettere, numeri, punto, trattino e trattino basso.",
+      "name_taken": "Qui esiste già un progetto con quel nome.",
+      "intent_import_label": "Cosa vuoi fare con questo progetto?",
+      "intent_import_placeholder": "es. aggiungere test e CI, rifattorizzare il modulo di autenticazione…",
+      "create": "Crea",
+      "magic": "Avvia la magia…",
+      "error": "Impossibile creare il progetto",
+      "type_label": "Tipo di progetto",
+      "name_detected": "Il nome del progetto viene rilevato automaticamente.",
+      "context_label": "Contesto iniziale",
+      "intent_label": "Intento del progetto",
+      "context_placeholder": "Descrivi cosa vuoi fare con questo progetto…",
+      "intent_placeholder": "Cosa vuoi costruire? L'agente lo userà come punto di partenza.",
+      "context_hint": "L'agente lo userà come contesto iniziale per pianificare.",
+      "clone_output": "Output della clonazione"
+    },
+    "branch_switcher": {
+      "title": "Cambia ramo",
+      "local": "Rami locali",
+      "remote": "Rami remoti",
+      "search_placeholder": "Cerca ramo…",
+      "loading": "Caricamento dei rami…",
+      "empty": "Nessun ramo corrispondente"
+    },
+    "install_audit": {
+      "heading": "Controlla prima di installare",
+      "intro": "Devia ha analizzato questo prima di installarlo. Un'analisi è un rilevatore, non una garanzia: leggi cosa ha trovato e decidi.",
+      "level_warn": "Avviso",
+      "level_severe": "Grave",
+      "ack_label": "Comprendo il rischio",
+      "confirm": "Installa comunque",
+      "back": "Indietro",
+      "blocked_note": "L'installazione è stata rifiutata finché i problemi gravi non vengono confermati.",
+      "rule_incomplete_scan": "Parte della cartella non è stata analizzata (troppi file o troppi livelli)",
+      "rule_binary_script": "Uno script non leggibile come testo",
+      "rule_oversize_args": "Argomenti troppi o troppo lunghi da analizzare",
+      "rule_unknown": "Da controllare",
+      "rule_download_exec": "Scarica ed esegue codice in un solo passaggio",
+      "rule_eval_download": "Esegue codice che scarica",
+      "rule_destructive_rm": "Cancella la radice, la home o tutto",
+      "rule_secret_read": "Legge o invia chiavi o file .env",
+      "rule_symlink_outside": "Un collegamento che punta fuori dalla cartella",
+      "rule_hidden_unicode": "Caratteri nascosti o invertiti in SKILL.md",
+      "rule_prompt_injection": "Testo che tenta di scavalcare le istruzioni dell'agente",
+      "rule_executable_file": "Un file eseguibile",
+      "rule_binary_file": "Un file binario",
+      "rule_not_scanned": "Troppo grande o troppi file: analisi incompleta",
+      "rule_not_found": "Skill non trovata nella sorgente",
+      "rule_secret_in_args": "Un segreto scritto negli argomenti",
+      "rule_broad_path": "Dà accesso a tutto il disco o alla home",
+      "rule_unpinned_package": "Pacchetto senza versione fissata",
+      "rule_env_not_allowed": "Variabile d'ambiente non presente nell'elenco consentito",
+      "rule_remote_transport": "Si connette a un server remoto"
+    },
+    "settings_ui": {
+      "nav_sections": "Sezioni",
+      "nav_aria": "Sezioni delle impostazioni",
+      "heading_workspace": "Cartella principale",
+      "heading_history": "Cronologia",
+      "heading_locale": "Localizzazione",
+      "config_file": "File di configurazione",
+      "agent_search_placeholder": "Cerca agente...",
+      "agent_search_aria": "Cerca agente",
+      "agent_list_aria": "Agenti disponibili",
+      "badge_planned": "previsto",
+      "badge_planned_title": "Supporto previsto, non ancora eseguibile",
+      "badge_configured": "configurato",
+      "badge_not_configured": "non configurato",
+      "auth_ok_title": "Accesso eseguito: l'agente è utilizzabile",
+      "auth_missing_title": "Accesso non eseguito: {{detail}}",
+      "auth_missing_default": "accedi con la CLI dell'agente",
+      "auth_unknown_title": "Impossibile sapere se l'accesso è eseguito; lo scoprirai all'invio del primo messaggio",
+      "secret_set": "Valore impostato",
+      "secret_edit": "Modifica",
+      "theme_heading": "Tema",
+      "square_corners": "Angoli squadrati (stile Navy)",
+      "square_corners_aria": "Angoli squadrati",
+      "dual_review_mode": "Modalità doppia revisione",
+      "verification_mode": "Modalità di verifica",
+      "memory_provider": "Provider di memoria",
+      "memory_scope": "Ambito della memoria",
+      "method_global": "Metodo, globale",
+      "method_project": "Metodo, progetto",
+      "agent_config": "Configurazione di {{name}}",
+      "unsaved": "Modifiche non salvate",
+      "esc_close": "Esc per chiudere",
+      "agent_select_failed": "Impossibile selezionare l'agente."
     }
   },
   "queue": {
@@ -627,14 +883,32 @@
     "close_aria": "Chiudi",
     "context_high_warning": "Il contesto è quasi pieno; l'agente comprimerà presto la cronologia.",
     "session_import_offer": "Abbiamo trovato sessioni di agenti che puoi importare in Devia.",
-    "session_import_action": "Importa sessioni"
+    "session_import_action": "Importa sessioni",
+    "agent_handoff_pending": "Questa sessione è stata avviata con {{from}}. Quando continuerai, Devia passerà il contesto tramite la sua memoria e la cronologia: un riepilogo sarà aggiunto al primo messaggio del nuovo agente.",
+    "agent_handoff_pending_multi": "Questa sessione è stata avviata con {{from}} (più {{count}} altre sessioni aperte). Quando continuerai, Devia passerà il contesto tramite la sua memoria e la cronologia: un riepilogo sarà aggiunto al primo messaggio del nuovo agente.",
+    "agent_handoff_request_action": "Chiedi un riepilogo a {{from}}"
   },
   "app_state": {
     "process_finished": "✓ L'Agente ha terminato in {{project}}",
     "git_sync_success": "✓ {{message}}",
     "git_sync_error": "✗ {{message}}",
     "git_sync_failed": "✗ Sync fallito: {{error}}",
-    "process_error": "Errore: {{error}}"
+    "process_error": "Errore: {{error}}",
+    "git_checkout_success": "✓ {{message}}",
+    "git_pull_success": "✓ {{message}}",
+    "git_checkout_error": "✗ {{message}}",
+    "git_pull_error": "✗ {{message}}",
+    "git_checkout_failed": "✗ Impossibile cambiare ramo: {{error}}",
+    "git_checkout_blocked_split": "Impossibile cambiare ramo nella vista divisa.",
+    "git_checkout_blocked_running": "Impossibile cambiare ramo mentre un agente è in esecuzione.",
+    "git_pull_failed": "✗ Impossibile scaricare: {{error}}",
+    "git_pull_blocked_running": "Impossibile scaricare mentre un agente è in esecuzione.",
+    "guard_warn": "⚠ Guardia {{rule}}: {{description}}",
+    "guard_stop": "⛔ Devia ha fermato questa esecuzione: guardia {{rule}}. {{description}} La chiamata era già stata emessa e può essere stata eseguita.",
+    "guard_repeat": "⚠ La guardia {{rule}} continua a scattare in questa esecuzione; non verrà segnalata di nuovo.",
+    "no_retry_prompt": "Nessun prompt da ritentare",
+    "session_delete_failed": "Impossibile eliminare la sessione: {{error}}",
+    "guard_stopped": "Fermato da una guardia: la chiamata era già stata emessa e può essere stata eseguita."
   },
   "rightRail": {
     "terminal_tooltip": "Terminale integrato ({{shortcut}})",
@@ -650,7 +924,20 @@
     "error": "Impossibile leggere la directory",
     "empty": "Nessun file",
     "splitter_tooltip": "Trascina per ridimensionare · doppio clic per ripristinare",
-    "toolbar_aria": "Pannello laterale destro"
+    "toolbar_aria": "Pannello laterale destro",
+    "docker_tooltip": "Docker Compose",
+    "docker_header": "Docker",
+    "docker_deploy": "Avvia (up -d --build)",
+    "docker_down": "Ferma (down)",
+    "docker_logs": "Vedi i log",
+    "docker_clear": "Pulisci output",
+    "docker_empty": "Ancora nessun output. Premi ▶ per avviare lo stack.",
+    "docker_detecting": "Controllo della configurazione Docker…",
+    "docker_no_compose": "Questo progetto non può essere avviato in locale con Docker (nessun file compose nella radice).",
+    "docker_not_found": "Nessun file compose trovato nel progetto.",
+    "docker_search": "Cerca compose nel progetto",
+    "docker_searching": "Ricerca…",
+    "docker_using": "In uso {{file}}"
   },
   "splash": {
     "preparing": "Preparazione degli agenti"
@@ -658,13 +945,65 @@
   "snapshot": {
     "history": {
       "delete_confirm_title": "Elimina snapshot",
-      "delete_confirm_message": "Eliminare questo snapshot? Questa azione non può essere annullata."
-    }
+      "delete_confirm_message": "Eliminare questo snapshot? Questa azione non può essere annullata.",
+      "close": "Chiudi",
+      "title": "Cronologia delle modifiche",
+      "empty": "Ancora nessuna modifica registrata.",
+      "files": "file",
+      "restore": "Ripristina",
+      "pin": "Fissa (protegge dalla pulizia automatica)",
+      "unpin": "Sblocca",
+      "delete": "Elimina",
+      "restore_ok": "Ripristino completato.",
+      "restore_partial": "Ripristino terminato con errori su alcuni file.",
+      "restore_drift": "Alcuni file erano cambiati dopo lo snapshot e sono stati conservati."
+    },
+    "count": "{{count}} snapshot",
+    "search_placeholder": "Cerca snapshot...",
+    "search_label": "Cerca snapshot",
+    "filter_label": "Filtro snapshot",
+    "to_close": "per chiudere",
+    "create": "Crea snapshot",
+    "filter_all": "Tutti",
+    "filter_auto": "Automatici",
+    "filter_manual": "Manuali"
   },
   "sub_agents": {
     "modal": {
       "remove_confirm_title": "Elimina sub-agent",
-      "remove_confirm_message": "Eliminare il sub-agent «{{name}}»? Questa azione non può essere annullata."
+      "remove_confirm_message": "Eliminare il sub-agent «{{name}}»? Questa azione non può essere annullata.",
+      "title": "Sotto-agenti del progetto",
+      "remove": "Rimuovi",
+      "save": "Salva",
+      "close": "Chiudi",
+      "tab_project": "Progetto",
+      "tab_catalog": "Catalogo",
+      "tab_custom": "Personalizzato",
+      "project_empty": "Ancora nessun sotto-agente in questo progetto.",
+      "remove_ok": "Sotto-agente rimosso.",
+      "install": "Installa",
+      "install_ok": "Sotto-agente installato.",
+      "toggle_on": "Attiva per questa CLI",
+      "toggle_off": "Disattiva per questa CLI",
+      "cli_unsupported": "Questa CLI non supporta i sotto-agenti (modalità ad agente singolo).",
+      "tools_none": "(nessuno strumento dichiarato)",
+      "field_description": "Descrizione",
+      "field_tools": "Strumenti (separati da virgole)",
+      "field_tools_placeholder": "Read, Grep, Edit, Bash",
+      "field_body": "Prompt / corpo Markdown",
+      "field_body_placeholder": "# Il mio sotto-agente…",
+      "field_agents": "Agenti di destinazione",
+      "empty_title": "Nessun sotto-agente installato",
+      "empty_sub": "Sfoglia il catalogo o creane uno personalizzato.",
+      "name": "Nome",
+      "name_placeholder": "nome-agente",
+      "desc_placeholder": "Breve descrizione dell'agente",
+      "permissions_warning": "Assicurati di concedere a ogni CLI i permessi necessari prima di installare il sotto-agente."
+    },
+    "badge": {
+      "label": "Sotto-agenti ({{count}})",
+      "tooltip": "Gestisci i sotto-agenti del progetto",
+      "auto_import_toast": "Devia ha trovato {{count}} sotto-agenti in questo progetto."
     }
   },
   "mcp": {
@@ -680,11 +1019,75 @@
       "edit_ok": "Server aggiornato.",
       "edit_missing": "Questo server non esiste più.",
       "save": "Salva",
-      "cancel_edit": "Annulla modifica"
+      "cancel_edit": "Annulla modifica",
+      "title": "Server MCP",
+      "remove": "Rimuovi",
+      "close": "Chiudi",
+      "tab_catalog": "Catalogo",
+      "tab_custom": "Personalizzato",
+      "install": "Installa",
+      "field_description": "Descrizione",
+      "field_agents": "Agenti di destinazione",
+      "field_name": "Nome",
+      "tab_installed": "Installati",
+      "installed_empty": "Ancora nessun server MCP installato.",
+      "probe": "Prova",
+      "probe_ok": "OK",
+      "status_unchecked": "non verificato",
+      "status_connected": "connesso",
+      "status_error": "errore",
+      "probe_fail": "Il server non ha risposto.",
+      "remove_ok": "Server rimosso.",
+      "install_ok": "Server installato.",
+      "env_required": "Richiede",
+      "field_command": "Comando",
+      "field_args": "Argomenti (separati da spazi)",
+      "field_args_placeholder": "-y @scope/package",
+      "field_env": "Variabili d'ambiente (una per riga, CHIAVE=valore)",
+      "env_show": "Mostra i valori",
+      "env_hide": "Nascondi i valori",
+      "field_env_placeholder": "GITHUB_TOKEN=ghp_xxx",
+      "field_scope": "Ambito",
+      "scope_global": "Globale (utente)",
+      "scope_project": "Solo questo progetto"
+    },
+    "badge": {
+      "label": "MCP ({{count}})"
+    },
+    "tool_chip": {
+      "tooltip": "Strumento fornito da un server MCP"
+    },
+    "catalog": {
+      "context7": "Documentazione aggiornata di framework e librerie. Permette all'agente di recuperarla per nome del pacchetto.",
+      "sequential-thinking": "L'aiuto alla pianificazione di Anthropic: ragionamento esteso prima di modifiche complesse al codice.",
+      "filesystem": "Accesso ai file isolato e limitato al percorso che indichi.",
+      "github": "Lettura e scrittura di issue e PR su GitHub, ricerca nel codice. Richiede un PAT con ambito repo.",
+      "playwright": "Automazione del browser. Permette all'agente di aprire pagine, cliccare, compilare moduli e fare screenshot.",
+      "memory": "Memoria chiave-valore persistente che l'agente legge e scrive tra le sessioni.",
+      "fetch": "Utilità HTTP: scarica qualsiasi URL come Markdown per l'agente.",
+      "git": "Operazioni git native (log, blame, rami) limitate a un repository."
     }
   },
   "common": {
-    "cancel": "Annulla"
+    "cancel": "Annulla",
+    "save": "Salva",
+    "close": "Chiudi",
+    "delete": "Elimina",
+    "resize_hint": "Trascina per ridimensionare · doppio clic per ripristinare",
+    "loading": "Caricamento...",
+    "no_description": "Nessuna descrizione.",
+    "creating": "Creazione...",
+    "retry": "Riprova",
+    "later": "Più tardi",
+    "no_results": "Nessun risultato",
+    "error": "Errore",
+    "indeterminate": "Indeterminato",
+    "window": {
+      "controls": "Controlli della finestra",
+      "minimize": "Riduci a icona",
+      "maximize": "Ingrandisci o ripristina la finestra",
+      "close": "Chiudi finestra"
+    }
   },
   "ui_tools": {
     "region_aria": "Strumenti di interfaccia dell'agente",
@@ -1127,6 +1530,725 @@
   },
   "sdd": {
     "show_archived": "Mostra archiviati",
-    "archived_tag": "archiviato"
+    "archived_tag": "archiviato",
+    "create": "Crea",
+    "dual_review_title": "Doppia revisione",
+    "close_spec_yes": "Chiudi",
+    "ticket": {
+      "description": "Descrizione",
+      "mark_done": "Segna come fatta",
+      "unblock": "Sblocca",
+      "linked_commit": "Commit collegato",
+      "send_reply": "Invia risposta",
+      "reply": "Rispondi",
+      "reply_agent": "Rispondi all'agente... Ctrl+Invio per inviare",
+      "reply_comment": "Aggiungi contesto o un commento... Ctrl+Invio per inviare",
+      "column": "Colonna",
+      "priority": "Priorità",
+      "due": "Scadenza",
+      "version": "Versione",
+      "spec_id": "ID spec",
+      "dependencies": "Dipendenze",
+      "labels": "Etichette",
+      "no_priority": "Nessuna priorità",
+      "conversation": "Conversazione",
+      "system": "sistema",
+      "question_tag": "· domanda",
+      "blocked_banner": "Bloccata: l'agente ha bisogno della tua risposta",
+      "blocked_by": "Bloccata da {{reason}}.",
+      "needs_info": "L'agente ha bisogno di informazioni prima di continuare.",
+      "delete_title": "Elimina attività",
+      "delete_message": "Eliminare \"{{id}}\"? L'operazione è irreversibile."
+    },
+    "later": "Più tardi",
+    "bootstrap_title": "Configura il progetto in Devia",
+    "bootstrap_intent": "Cosa hai in mente per «{{name}}»?",
+    "intent_label": "Cosa vuoi costruire?",
+    "bootstrap": {
+      "what_to_build": "Cosa vuoi costruire?",
+      "continue_title": "Continua con Devia",
+      "analyzing": "Analisi del progetto e preparazione dell'ambiente...",
+      "has_spec": "Questo progetto ha già una spec salvata. Devia la caricherà automaticamente e sarà pronto per continuare.",
+      "spec_detected": "Spec rilevata:",
+      "spec_ready": "· pronto per continuare.",
+      "extra_context": "Aggiungi altro contesto",
+      "optional": "(facoltativo)",
+      "extra_placeholder": "Es.: oggi voglio concentrarmi sul modulo di autenticazione...",
+      "what_to_build_label": "Cosa vuoi costruire",
+      "intent_example": "Es.: un'app di attività con accesso OAuth, sincronizzazione in tempo reale e notifiche push. Stack: React + Node.js + PostgreSQL.",
+      "continue": "Continua",
+      "configure_title": "Configura questo progetto!",
+      "intro": "Di' a Devia cosa vuoi costruire. Da questa descrizione genererà il piano iniziale e configurerà l'agente per il tuo stack."
+    },
+    "intent_placeholder": "es. un'app di attività con sincronizzazione e accesso…",
+    "start": "Inizia",
+    "bootstrap_started": "Inizializzazione del progetto…",
+    "bootstrap_error": "Impossibile inizializzare il progetto",
+    "start_default_message": "Prepara il progetto e pianifica le attività.",
+    "planning_in_progress": "La pianificazione è già in corso; le attività appariranno al termine.",
+    "kanban_title": "Kanban",
+    "new_task": "Nuova attività",
+    "all_specs": "Tutte le spec",
+    "export_all": "Tutte le spec",
+    "new_task_placeholder": "Titolo dell'attività",
+    "board_empty_title": "Questo progetto non ha ancora un backlog",
+    "board_empty_sub": "Di' a Devia cosa vuoi fare e preparerà il piano delle attività.",
+    "prepare_project": "Prepara il progetto",
+    "spec_finished": "Spec terminata",
+    "close_spec": "Chiudi spec",
+    "close_spec_confirm": "Chiudere questa spec? Sarà archiviata e nascosta dalla bacheca.",
+    "spec_closed": "Spec {{spec}} chiusa",
+    "board_planning_title": "L'agente sta pianificando…",
+    "board_planning_sub": "Le attività appariranno qui appena l'agente avrà creato il piano.",
+    "col_backlog": "Backlog",
+    "col_todo": "Da fare",
+    "col_in_progress": "In corso",
+    "col_blocked": "Bloccata",
+    "col_done": "Fatta",
+    "col_empty": "Nessuna attività",
+    "unread": "Messaggi non letti",
+    "verification_title": "Verifica",
+    "verification_verified": "Verificata",
+    "verification_unverified": "Chiusa senza verifica superata",
+    "verification_failed": "Verifica fallita",
+    "verification_timeout": "tempo scaduto",
+    "verification_exit": "uscita",
+    "dual_review_approved": "Approvata da entrambi i revisori",
+    "dual_review_concerns": "Approvata con riserve",
+    "dual_review_incomplete": "Revisione incompleta",
+    "dual_review_commits": "{{count}} commit revisionati",
+    "dual_review_untrusted": "verdetto non affidabile (ha modificato i file)",
+    "has_commit": "Ha un commit collegato",
+    "block_dependency": "Dipendenza",
+    "block_user": "In attesa dell'utente",
+    "block_subagent": "Sotto-agente",
+    "loading": "Caricamento…",
+    "thread_empty": "Ancora nessuna attività",
+    "author_user": "Tu",
+    "author_agent": "Agente",
+    "reply_to_agent": "Rispondi all'agente…",
+    "reply_placeholder": "Scrivi un commento…",
+    "mark_done": "Segna come fatta",
+    "unblock": "Sblocca",
+    "send": "Invia",
+    "notifications": "Notifiche",
+    "notifications_empty": "Nessuna notifica",
+    "clear": "Svuota",
+    "wake_dependency": "Dipendenza risolta per “{{task}}”",
+    "wake_dispatch": "Continua l'attività {{task}}",
+    "event": {
+      "moved": "Scheda spostata",
+      "closed": "Chiusa",
+      "closed_commit": "Chiusa · {{commit}}",
+      "verified": "Verificata · {{commit}}",
+      "verification_failed": "Verifica fallita · {{commit}}",
+      "dual_review": "Doppia revisione · {{verdict}} · {{commit}}",
+      "blocked_user": "In attesa dell'utente",
+      "blocked_dependency": "Bloccata da {{target}}",
+      "blocked_subagent": "Delegata a {{target}}",
+      "unblocked": "Sbloccata",
+      "unblocked_user": "L'utente ha risposto",
+      "subagent_returned": "Sotto-agente sintetizzato",
+      "subagent_invoked": "@{{name}} invocato",
+      "commit_linked": "Commit {{commit}}",
+      "dep_resolved": "Dipendenza {{dep}} chiusa"
+    },
+    "notif": {
+      "user_input": "L'agente ha bisogno della tua risposta",
+      "task_done": "Attività completata",
+      "task_blocked": "Attività bloccata",
+      "unblocked": "Attività sbloccata",
+      "dependency_resolved": "Dipendenza risolta"
+    },
+    "notifications_with_count": "Notifiche, {{count}} non lette",
+    "export_title": "Esporta kanban",
+    "export_intro": "Scegli le spec da esportare. Il file include attività, stati, commenti e registri dei sotto-agenti e può essere importato in un altro progetto.",
+    "export_confirm": "Esporta ({{count}})",
+    "export_done": "Kanban esportato: {{specs}} spec e {{tasks}} attività.",
+    "export_dropped": "{{count}} dipendenze puntavano ad attività non esportate e sono state rimosse.",
+    "import_title": "Importa kanban",
+    "import_done": "Kanban importato: {{created}} nuove, {{updated}} aggiornate, {{skipped}} invariate.",
+    "transfer_error": {
+      "nothing_selected": "Nessuna spec selezionata.",
+      "too_large": "Il file è troppo grande per essere importato.",
+      "malformed": "Il file è danneggiato o non è un JSON valido.",
+      "read_failed": "Impossibile leggere il file.",
+      "write_failed": "Impossibile salvare il file.",
+      "not_an_export": "Questo file non è un'esportazione kanban di Devia.",
+      "unsupported_version": "Questo file proviene da una versione di esportazione che questa versione di Devia non comprende.",
+      "invalid_project": "Il progetto non è valido.",
+      "unknown": "Impossibile completare l'operazione."
+    },
+    "board": {
+      "search": "Cerca schede...",
+      "filter_priority": "Filtra per priorità",
+      "stats": "{{columns}} colonne · {{cards}} schede",
+      "close": "Chiudi bacheca",
+      "column_options": "Opzioni della colonna",
+      "card_title": "Titolo della scheda",
+      "form_hint": "Invio per creare · Esc per annullare",
+      "add_card": "Aggiungi scheda"
+    },
+    "priority": {
+      "all": "Tutte le priorità",
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Bassa"
+    }
+  },
+  "panes": {
+    "split_vertical": "Dividi in due colonne",
+    "split_horizontal": "Dividi questa colonna in due righe",
+    "close": "Chiudi questa chat",
+    "close_running_title": "C'è un processo in esecuzione",
+    "close_running_body": "In questa chat c'è un agente al lavoro. Chiudendola il processo si ferma e il lavoro non confermato del suo worktree viene scartato.",
+    "close_dirty_title": "Lavoro non salvato in questa chat",
+    "close_dirty_body": "Il worktree di questa chat ha {{count}} modifiche senza commit. Chiudendola vengono scartate; la cronologia resta.",
+    "cancel": "Annulla",
+    "no_isolation_confirm_cancel": "Annulla",
+    "close_anyway": "Chiudi comunque",
+    "no_isolation_chip": "Nessun isolamento",
+    "no_isolation_confirm_title": "Riquadro senza isolamento",
+    "no_isolation_confirm_message": "Questo riquadro non ha un worktree proprio: l'agente lavorerà sugli stessi file del riquadro principale e le modifiche possono entrare in conflitto. Continuare comunque?",
+    "no_isolation_confirm_ok": "Continua senza isolamento",
+    "worktree_recreated_toast": "Worktree ricreato dal suo ramo: i commit della sessione sono stati recuperati; il lavoro senza commit è andato perso."
+  },
+  "auto_resume": {
+    "cancel": "Annulla",
+    "text": "Limite d'uso raggiunto. Continuerò automaticamente alle {{time}}."
+  },
+  "worker_bubble": {
+    "cancel": "Annulla",
+    "state_done": "Fatta",
+    "role_implementer": "implementatore",
+    "role_reviewer": "revisore",
+    "state_queued": "In attesa",
+    "state_running": "Al lavoro",
+    "state_failed": "Fallito",
+    "state_cancelled": "Annullato",
+    "state_timeout": "Tempo scaduto",
+    "cancel_aria": "Annulla questo worker",
+    "expand": "Mostra",
+    "collapse": "Nascondi"
+  },
+  "claude_login": {
+    "cancel": "Annulla",
+    "title": "Rinnova l'accesso a Claude",
+    "starting": "Avvio dell'accesso…",
+    "step_open": "1. Apri questo link su qualsiasi dispositivo e accedi a Claude.",
+    "step_code": "2. Incolla il codice mostrato dalla pagina.",
+    "copy": "Copia link",
+    "copied": "Link copiato",
+    "code_label": "Codice di accesso",
+    "code_placeholder": "Incolla qui il codice",
+    "send": "Accedi",
+    "try_again": "Riprova",
+    "errors": {
+      "busy": "C'è già un altro accesso in corso. Completalo o annullalo prima.",
+      "not_installed": "Claude Code non è installato su questo computer.",
+      "no_url": "Claude non ha fornito in tempo il link di accesso. Riprova.",
+      "spawn_failed": "Impossibile avviare l'accesso. Riprova.",
+      "rejected": "Il codice non è stato accettato. Avvia un nuovo accesso e riprova.",
+      "timeout": "L'accesso ha richiesto troppo tempo ed è stato annullato. Riprova.",
+      "process_exited": "L'accesso è terminato prima di completarsi. Riprova.",
+      "no_session": "Nessun accesso in corso. Riprova."
+    }
+  },
+  "theme": {
+    "picker_aria": "Scegli il tema",
+    "violet_light": "Viola · Chiaro",
+    "violet_dark": "Viola · Scuro",
+    "navy_light": "Blu navy · Chiaro",
+    "navy_dark": "Blu navy · Scuro"
+  },
+  "starter_kit": {
+    "intro": {
+      "later": "Non ora",
+      "title_on": "Devia Method è attivo",
+      "body_on": "Devia ora guida i tuoi agenti con un metodo di sviluppo: prima chiarire, poi pianificare, testare, verificare. Puoi disattivarlo quando vuoi in Impostazioni.",
+      "title_off": "Provare Devia Method?",
+      "body_off": "Devia può guidare qualsiasi agente con un metodo di sviluppo: prima chiarire, pianificare a piccoli passi, testare prima, verificare prima di finire.",
+      "keep": "Ho capito",
+      "disable": "Disattiva",
+      "enable": "Attiva",
+      "more": "Dettagli"
+    }
+  },
+  "main": {
+    "run": {
+      "cancelledGuard": "Fermato da una guardia: la chiamata era già stata emessa e può essere stata eseguita.",
+      "folderGone": "La cartella del progetto non esiste più: {{path}}. Rimuovi il progetto o ripristina la cartella.",
+      "worktreeUnavailable": "Isolamento tramite worktree non disponibile (nessun repository git o nessun commit); esecuzione nella cartella del progetto.",
+      "agentUnavailable": "L'agente \"{{agent}}\" non è disponibile per questa esecuzione.",
+      "externalMemory": "Rilevata memoria esterna ({{servers}}) insieme alla memoria di Devia. Per evitare sovrapposizioni, scegli \"Devia\" come provider di memoria in Impostazioni → Memoria.",
+      "spawnFailed": "Impossibile avviare {{bin}}: {{detail}}",
+      "cancelledUser": "Annullato da te.",
+      "cancelledIdle": "Annullato per inattività (5 min senza output).",
+      "cancelledQuestion": "Annullato: non hai risposto alla domanda entro 5 minuti.",
+      "exitCode": "{{bin}} è terminato con codice {{code}}",
+      "enterpriseMcp": "La configurazione MCP è gestita dall'azienda: Devia non inietta i propri server MCP (kanban/memoria/domande) in questa esecuzione; l'agente segue la politica MCP dell'organizzazione e non potrà aprire schede di domanda: chiederà in testo semplice.",
+      "sessionNotFound": "Sessione precedente non trovata; ne viene avviata una nuova",
+      "cannotResume": "L'agente non può riprendere le sessioni; il contesto della conversazione non viene conservato",
+      "modelUnsupported": "L'agente non consente di scegliere il modello; usa il suo predefinito"
+    },
+    "attachment": {
+      "totalTooBig": "gli allegati sommano {{total}}; il limite per messaggio è {{max}}",
+      "fileTooBig": "\"{{name}}\" occupa {{size}}; il limite per file è {{max}}"
+    },
+    "detection": {
+      "geminiNoCredentials": "Gemini CLI non ha credenziali. Imposta GEMINI_API_KEY o esegui `gemini` e completa l'accesso.",
+      "opencodeNoProvider": "OpenCode non ha un provider configurato. Esegui `opencode auth login` o imposta una chiave API (es. ANTHROPIC_API_KEY).",
+      "notFound": "Eseguibile non trovato nel PATH.",
+      "notExecutable": "Il file non è eseguibile.",
+      "timeout": "Il rilevamento ha richiesto troppo tempo.",
+      "failed": "Rilevamento fallito."
+    },
+    "clone": {
+      "urlRequired": "L'URL del repository è obbligatorio",
+      "urlDash": "URL del repository non valido (non può iniziare con \"-\")",
+      "urlChars": "URL del repository non valido (spazi o caratteri di controllo)",
+      "exitCode": "git clone è terminato con codice {{code}}",
+      "badName": "Nome del progetto non valido (solo lettere, numeri, ., _ e -)"
+    },
+    "workspace": {
+      "folderExistsAt": "Esiste già una cartella in {{path}}",
+      "moveRoot": "La radice dell'area di lavoro non può essere spostata",
+      "projectMissing": "Il progetto non esiste",
+      "targetMissing": "La cartella di destinazione non esiste",
+      "busyProject": "Ci sono processi attivi nel progetto",
+      "nameTakenInTarget": "Nella cartella di destinazione c'è già un progetto con quel nome",
+      "folderExists": "Esiste già una cartella con quel nome",
+      "projectExistsAt": "Esiste già un progetto in \"{{path}}\"",
+      "renameRoot": "La radice dell'area di lavoro non può essere rinominata",
+      "folderMissing": "La cartella non esiste",
+      "busyFolder": "Ci sono processi attivi nella cartella",
+      "trashRoot": "La radice dell'area di lavoro non può essere eliminata",
+      "jsonNotObject": "Il JSON deve essere un oggetto nella radice.",
+      "outside": "Percorso fuori dall'area di lavoro",
+      "badName": "Nome non valido",
+      "emptyName": "Nome vuoto",
+      "badJson": "JSON non valido: {{detail}}"
+    },
+    "docker": {
+      "unknownAction": "Azione sconosciuta: {{action}}"
+    },
+    "git": {
+      "notRepo": "Il progetto non è un repository git.",
+      "checkoutFailed": "Impossibile cambiare ramo.",
+      "noDefaultBranch": "Impossibile rilevare il ramo principale del repository.",
+      "synced": "Sincronizzato con {{branch}}.",
+      "syncFailed": "Sincronizzazione fallita.",
+      "pullFailed": "Scaricamento fallito.",
+      "noPreview": "({{size}} KB — nessuna anteprima)",
+      "moreLines": "(altre {{count}} righe, tagliato)",
+      "diffCut": "(diff tagliato, troppe righe)"
+    },
+    "mcp": {
+      "badConfig": "Configurazione non valida",
+      "unconfirmedFindings": "L'analisi ha trovato problemi gravi non confermati",
+      "projectRequired": "projectPath è obbligatorio per scope=project",
+      "auditFailedNoInstall": "Impossibile analizzare il server; non viene installato",
+      "auditFailed": "Impossibile analizzare il server"
+    },
+    "sessions": {
+      "badId": "L'id di sessione non è un UUID valido",
+      "missing": "La sessione non esiste"
+    },
+    "skills": {
+      "badRequest": "Richiesta non valida",
+      "discoveryGone": "Quella ricerca non esiste più; cerca di nuovo la sorgente",
+      "badName": "Nome della skill non valido",
+      "sourceAuditFailed": "Impossibile analizzare la sorgente",
+      "noneFound": "Nessun SKILL.md trovato nella sorgente",
+      "noneSelected": "Non è stata indicata nessuna skill da installare",
+      "noTarget": "Seleziona almeno un agente di destinazione",
+      "notInSource": "! Skill \"{{name}}\" non trovata nella sorgente",
+      "auditFailedNoInstall": "Impossibile analizzare la skill; non viene installata",
+      "nameRequired": "Manca il nome della skill",
+      "noAgentDir": "Nessuna cartella per l'agente {{agent}}",
+      "emptySource": "Sorgente vuota",
+      "localPathMissing": "Il percorso locale non esiste: {{path}}",
+      "subPathMissing": "Il sottopercorso del repository non esiste: {{path}}",
+      "cache": "Cache: {{path}}",
+      "cloneFailed": "git clone fallito ({{code}}): {{detail}}",
+      "nameRules": "Nome della skill non valido (solo lettere, numeri, \".\", \"_\" e \"-\", senza spazi, iniziando con lettera o numero)"
+    },
+    "snapshot": {
+      "emptyBlob": "Blob dello snapshot vuoto"
+    },
+    "subAgents": {
+      "badProject": "Progetto non valido",
+      "badName": "Nome non valido (solo a-z0-9_-, max 64 caratteri, iniziando con lettera o numero)"
+    },
+    "telegramFile": {
+      "albumKinds": "Un album accetta foto e video insieme, oppure solo documenti, oppure solo audio",
+      "download": "Impossibile scaricare il file (HTTP {{status}})",
+      "noBinary": "Il client fetch non supporta i download binari",
+      "over50": "\"{{name}}\" supera il limite di 50 MB di Telegram",
+      "over10": "\"{{name}}\" supera il limite di 10 MB per le foto",
+      "albumSize": "Un album richiede da 2 a {{max}} file"
+    }
+  },
+  "upgrade": {
+    "toast": {
+      "title": "Serve un account Pro",
+      "body": "Questa funzione è disponibile solo con il piano Pro.",
+      "body_pinned": "Per fissare i progetti serve un account Pro.",
+      "body_multi-execution": "Per eseguire più agenti insieme serve un account Pro.",
+      "body_context-overflow": "La conversazione supera la finestra di contesto del modello. Pro comprime automaticamente le conversazioni lunghe.",
+      "cta": "Attiva Pro",
+      "close_aria": "Ignora"
+    }
+  },
+  "compression": {
+    "upgrade_required": "La conversazione supera la finestra di contesto del modello. Pro comprime automaticamente le conversazioni lunghe.",
+    "summarized": "Riepilogo di {{count}} turni precedenti",
+    "optimizing": "Ottimizzazione della conversazione…"
+  },
+  "pinned": {
+    "title": "Progetti fissati",
+    "body": "Questa funzione arriverà presto per gli account Pro."
+  },
+  "multi_execution": {
+    "title": "Multiesecuzione",
+    "body": "Esegui più agenti in parallelo sullo stesso progetto. Solo Pro."
+  },
+  "registry_viewer": {
+    "close": "Chiudi"
+  },
+  "skill_registry": {
+    "badge_label": "Skills ({{count}})",
+    "badge_tooltip": "Vedi l'indice delle skill di questo progetto"
+  },
+  "agent_error": {
+    "actions": {
+      "retry": "Riprova",
+      "login": "Accedi",
+      "open_settings": "Apri impostazioni",
+      "pick_model": "Scegli un modello",
+      "enable_auto_continue": "Attiva la continuazione automatica",
+      "copy_details": "Copia dettagli"
+    },
+    "details": "Dettagli tecnici",
+    "copied": "Dettagli copiati",
+    "auto_continue_enabled": "Continuazione automatica attivata",
+    "usage_limit": {
+      "title": "Limite d'uso raggiunto",
+      "cause_auto": "Il tuo piano ha raggiunto il limite d'uso. Devia continuerà da sola questa sessione alle {{time}}.",
+      "cause_manual": "Il tuo piano ha raggiunto il limite d'uso. Si azzera alle {{time}}. Attiva la continuazione automatica e la prossima volta Devia riprenderà le sessioni per te.",
+      "cause_notime": "Il tuo piano ha raggiunto il limite d'uso. Potrai proseguire quando la finestra si azzera."
+    },
+    "auth_required": {
+      "title": "Accesso dell'agente non eseguito",
+      "cause": "Accedi con la CLI dell'agente o imposta la sua chiave API in Impostazioni › Esecuzione."
+    },
+    "login_expired": {
+      "title": "Il tuo accesso a Claude è scaduto",
+      "cause": "L'accesso del tuo abbonamento ha raggiunto il limite e non può essere rinnovato automaticamente. Accedi di nuovo per continuare."
+    },
+    "image_too_large": {
+      "title": "Un'immagine è troppo grande",
+      "cause": "Ogni immagine è limitata a 5 MB. Riduci l'immagine allegata e inviala di nuovo."
+    },
+    "context_too_large": {
+      "title": "La conversazione è troppo lunga",
+      "cause": "Il messaggio, gli allegati o la cronologia superano ciò che il modello accetta. Avvia una nuova sessione o accorcia il messaggio."
+    },
+    "model_unavailable": {
+      "title": "Modello non disponibile",
+      "cause": "Il modello non esiste o il tuo account non vi ha accesso. Scegline un altro in Impostazioni › Esecuzione."
+    },
+    "transient": {
+      "title": "Errore temporaneo",
+      "cause": "Il provider o la rete hanno avuto un problema momentaneo. Riprova tra poco."
+    },
+    "rate_limited": {
+      "title": "Troppe richieste",
+      "cause": "Il provider sta limitando le richieste. Attendi un momento e riprova."
+    },
+    "provider_quota": {
+      "title": "Credito o quota esauriti",
+      "cause": "Il provider rifiuta la richiesta perché la quota o il saldo sono esauriti. Controlla il tuo piano o cambia modello."
+    },
+    "invalid_provider_key": {
+      "title": "La chiave API del provider non è valida",
+      "cause_default": "{{agent}} non ha un modello scelto in Devia, quindi ha usato il suo predefinito. Controlla la chiave API di quel provider o scegli un modello in Impostazioni › Esecuzione.",
+      "cause_default_env": "{{agent}} non ha un modello scelto in Devia, quindi ha usato il suo predefinito. La chiave ereditata dalla variabile d'ambiente {{envVar}} non è valida: correggila o rimuovila, oppure scegli un modello in Impostazioni › Esecuzione.",
+      "cause_model": "{{agent}} usa il modello {{model}}, ma il provider rifiuta la chiave API. Controlla quella chiave.",
+      "cause_model_env": "{{agent}} usa il modello {{model}}, ma il provider rifiuta la chiave ereditata dalla variabile d'ambiente {{envVar}}. Correggila o rimuovila.",
+      "cause": "Il provider rifiuta la chiave API. Controlla quella chiave."
+    },
+    "no_provider": {
+      "title": "Nessun provider configurato",
+      "cause": "Configura un provider nell'agente o scegli un modello in Impostazioni › Esecuzione."
+    },
+    "openrouter_policy": {
+      "title": "OpenRouter blocca questo modello",
+      "cause": "La tua politica dei dati OpenRouter esclude tutti gli endpoint di questo modello. Modificala su openrouter.ai/settings/privacy o scegli un altro modello."
+    },
+    "ollama_down": {
+      "title": "Ollama non è in esecuzione",
+      "cause": "Avvialo con `ollama serve` e riprova."
+    },
+    "codex_mcp_sandbox": {
+      "title": "Codex ha annullato uno strumento MCP",
+      "cause": "La sandbox gestita di Codex (modalità applica su macOS/Linux) annulla gli strumenti MCP di Devia. Prova la modalità apply-yolo o plan."
+    },
+    "copilot_access": {
+      "title": "Copilot non è disponibile sul tuo account",
+      "cause": "Serve un abbonamento GitHub Copilot attivo, abilitato per il tuo account o la tua organizzazione."
+    },
+    "not_installed": {
+      "title": "Agente non trovato",
+      "cause": "L'eseguibile dell'agente non è installato o non è nel PATH. Installalo e controlla Impostazioni › Esecuzione."
+    },
+    "enterprise_mcp": {
+      "title": "La tua organizzazione gestisce la configurazione MCP di Claude",
+      "cause": "Non è possibile aggiungere server MCP per esecuzione. Imposta DEVIA_ASSUME_ENTERPRISE_MCP=1 perché Devia li ometta, o chiedi all'IT di aggiungere i server di Devia."
+    },
+    "unknown": {
+      "title": "L'agente ha avuto un errore",
+      "cause": "Devia non riconosce questo errore. I dettagli tecnici mostrano cosa ha restituito l'agente."
+    },
+    "quota_exceeded": {
+      "title": "Quota o saldo esauriti",
+      "cause": "Il piano o il saldo del provider non consente altre richieste al momento. Controlla il tuo piano."
+    }
+  },
+  "native": {
+    "dialog": {
+      "exportKanban": "Esporta kanban",
+      "importKanban": "Importa kanban",
+      "pickFolder": "Seleziona cartella",
+      "pickFile": "Seleziona file"
+    },
+    "menu": {
+      "noSuggestions": "Nessun suggerimento",
+      "addToDictionary": "Aggiungi al dizionario",
+      "cut": "Taglia",
+      "copy": "Copia",
+      "paste": "Incolla",
+      "selectAll": "Seleziona tutto"
+    },
+    "notification": {
+      "done": "Claude ha finito in {{project}}",
+      "error": "Errore in {{project}}: {{error}}"
+    }
+  },
+  "telegram": {
+    "cmd": {
+      "projects": "Elenca i progetti (entra in una cartella per vedere cosa contiene)",
+      "use": "Sceglie il progetto o la cartella attivi (senza argomento: torna alla radice)",
+      "status": "Progetto attivo, ramo, esecuzione in corso, agente e modalità",
+      "stop": "Ferma l'esecuzione in corso",
+      "clean": "Riavvia la sessione dell'agente",
+      "sync": "Porta il progetto sul ramo principale e scarica (servono albero pulito e un altro ramo)",
+      "mode": "Modalità dei permessi delle esecuzioni",
+      "agent": "Mostra l'agente attivo",
+      "subagents": "Elenca i worker di altri agenti del progetto attivo",
+      "killsub": "Annulla un worker (per id) o tutti quelli del progetto",
+      "exec": "Esegue un comando di shell (alias: !<command>, se abilitato)",
+      "help": "Mostra questo aiuto"
+    },
+    "arg": {
+      "path": "[percorso]",
+      "project": "[progetto]",
+      "command": "<comando>"
+    },
+    "help": {
+      "title": "*Devia — controllo remoto*",
+      "intro": "Scrivi un testo qualsiasi: viene eseguito come istruzione nel progetto attivo.",
+      "mirror": "La conversazione compare nell'app e la risposta dell'agente torna qui.",
+      "commands": "*Comandi*"
+    },
+    "connected": "🟢 *Devia connessa* — in ascolto in questa chat. Scrivi /help per vedere i comandi.",
+    "no_instruction": "📎 Ho ricevuto {{count}} file senza istruzioni. Inviali di nuovo con un testo che dica cosa vuoi che faccia.",
+    "download_failed": "⚠️ Impossibile scaricare: {{files}}",
+    "default_ack": "Devia connessa. Il controllo remoto è attivo.",
+    "attachment": {
+      "photo": "Immagine",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Documento",
+      "pdf": "PDF"
+    },
+    "checkpoint": {
+      "spec_done": "✅ Spec {{spec}} terminata. Buon momento per una nuova sessione: lo stato è salvato nella bacheca e in memoria.",
+      "task_closed": "✂️ Attività {{task}} chiusa. Buon momento per una nuova sessione: lo stato è salvato nella bacheca e in memoria.",
+      "task_closed_context": "✂️ Attività {{task}} chiusa e il contesto è al {{percent}} %. Buon momento per una nuova sessione: lo stato è salvato nella bacheca e in memoria."
+    },
+    "guard": {
+      "stop": "⛔ Esecuzione fermata dalla guardia {{rule}} ({{tool}}){{detail}}. La chiamata era già stata emessa e può essere stata eseguita.",
+      "warn": "⚠️ Avviso della guardia {{rule}} ({{tool}}){{detail}}.",
+      "repeat": "⚠️ La guardia {{rule}} continua a scattare in questa esecuzione; non la segnalerò di nuovo."
+    },
+    "card": {
+      "other": "✏️ Altro…",
+      "submit": "✅ Invia",
+      "multi_hint": "Spunta quelle che vuoi e premi Invia.",
+      "yes": "✅ Sì",
+      "always": "✅ Sì, sempre",
+      "no": "❌ No",
+      "plan_steps": "Passaggi:",
+      "plan_risks": "⚠️ Rischi: {{risks}}",
+      "plan_cut": "(Piano tagliato: quello completo è in Devia.)",
+      "approve": "✅ Approva",
+      "approve_yolo": "⚡ Approva senza chiedere",
+      "keep_planning": "✏️ Continua a pianificare",
+      "review_title": "🔍 Revisione delle modifiche",
+      "review_cut": "(Revisione tagliata: quella completa è in Devia.)",
+      "review_accept": "✅ Accetta",
+      "role_tasks": "Attività di {{role}}",
+      "main_agent": "Agente principale ({{agent}})"
+    },
+    "role": {
+      "implementer": "implementazione",
+      "reviewer": "revisione"
+    },
+    "ask": {
+      "inactive": "Questa domanda non è più attiva",
+      "expired": "⌛ Scaduta",
+      "orphan_note": "⏸ L'agente si è fermato. La tua risposta continuerà la sessione.",
+      "resume_busy": "L'agente è ancora occupato: tocca di nuovo la risposta quando finisce.",
+      "answered_desktop": "✔ Risposto in Devia",
+      "need_selection": "Spunta almeno un'opzione",
+      "type_answer": "✏️ Scrivi la tua risposta nella chat.",
+      "how_multi": "Rispondi con i numeri separati da virgole (per esempio 1,3).",
+      "how_other": "Rispondi con il numero o scrivi la tua risposta.",
+      "how_number": "Rispondi con il numero.",
+      "not_delivered": "Non ho potuto consegnare la risposta: l'agente non la aspetta più.",
+      "not_understood": "Non ho capito la tua risposta.",
+      "frame_prefix": "La mia risposta alla tua domanda",
+      "frame_confirm": "L'agente richiederà di nuovo questa azione in un nuovo turno."
+    },
+    "assign": {
+      "intro": "Scegli se sviluppare con più agenti:",
+      "line": "{{number}} Attività di {{role}}: {{options}}",
+      "how": "Rispondi con la lettera di ogni riga, per esempio: {{example}}",
+      "retry": "Non ho capito la risposta per: {{roles}}. Rispondi solo a quelle righe, per esempio: {{first}}. b",
+      "pending": "Ho una domanda in sospeso. Rispondi con la lettera di ogni riga o scrivi skip.",
+      "skipped": "✅ Nessuna suddivisione: fa tutto l'agente principale.",
+      "received": "✅ Assegnazione ricevuta. L'agente prosegue."
+    },
+    "login": {
+      "busy": "c'è già un accesso in corso (forse nell'app desktop).",
+      "not_installed": "Claude Code non è installato su questo computer.",
+      "no_url": "Claude non ha restituito il link in tempo.",
+      "spawn_failed": "impossibile avviare l'accesso.",
+      "rejected": "Il codice non è stato accettato. Ecco un nuovo link.",
+      "timeout": "L'accesso ha richiesto troppo tempo ed è stato annullato. Invia di nuovo il messaggio per avviarne un altro.",
+      "process_exited": "L'accesso è terminato prima di completarsi. Invia di nuovo il messaggio per avviarne un altro.",
+      "no_session": "Nessun accesso in corso. Invia di nuovo il messaggio per avviarne uno.",
+      "also_retry": "⏳ Verrà ritentato anche {{project}} con lo stesso codice.",
+      "start_failed": "⚠️ Non ho potuto avviare l'accesso a Claude: {{reason}}",
+      "link": "🔑 La tua sessione Claude è scaduta.\n1. Apri questo link su qualsiasi dispositivo e accedi:\n{{url}}\n2. Incolla qui il codice mostrato dalla pagina.\n(Scrivi \"cancel\" per rinunciare.)",
+      "cancelled": "Accesso a Claude annullato.",
+      "renewed": "✅ Sessione Claude rinnovata. Reinvio il tuo ultimo messaggio…"
+    },
+    "worker": {
+      "queued": "in coda",
+      "running": "al lavoro",
+      "done": "fatto",
+      "failed": "fallito",
+      "cancelled": "annullato",
+      "timeout": "tempo scaduto"
+    },
+    "mode": {
+      "plan": "plan (sola lettura)",
+      "apply": "applica (fa modifiche)",
+      "yolo": "yolo (senza permessi) ⚡",
+      "changed": "🧭 Modalità → {{mode}}",
+      "set": "✅ Modalità: {{mode}}",
+      "current": "Modalità attuale: {{mode}}\nUsa /mode plan|apply|yolo.",
+      "invalid": "Modalità non valida. Usa /mode plan|apply|yolo.",
+      "no_project": "Nessun progetto attivo. Usa /use <project> e poi /mode."
+    },
+    "run": {
+      "no_text": "_(nessun testo di risposta)_",
+      "stopped": "⏹️ *Fermato*",
+      "completed": "✅ *Fatto* (codice {{code}})",
+      "files_follow": "📎 {{count}} file in arrivo",
+      "files_not_sent": "⏹️ Esecuzione fermata: non ho inviato {{count}} file",
+      "send_failed": "⚠️ Impossibile inviare: {{files}}",
+      "heartbeat": "⏳ Sto ancora lavorando in *{{project}}*… ({{minutes}} min)",
+      "launch_failed": "Impossibile avviare l'istruzione (il motore di esecuzione non è pronto).",
+      "queued": "🕒 In coda (#{{position}}) in *{{project}}*.",
+      "started": "▶️ In esecuzione in *{{project}}*…"
+    },
+    "no_active_project": "Nessun progetto attivo. Apri un progetto in Devia o usa /use <project>.",
+    "no_active_project_short": "Nessun progetto attivo. Usa /use <project>.",
+    "attachments_unavailable": "Gli allegati non sono disponibili in questa versione.",
+    "workers_unavailable": "I worker di altri agenti non sono disponibili in questa versione.",
+    "exec": {
+      "usage": "Uso: /exec `<command>` o `!<command>`.",
+      "disabled": "🔒 I comandi di shell sono disattivati. Attivali in Impostazioni › Controllo remoto.",
+      "no_project": "Nessun progetto attivo in cui eseguire il comando.",
+      "running": "⚙️ Eseguo in *{{project}}*: `{{command}}`",
+      "no_output": "(nessun output)",
+      "timeout": "⏱️ Tempo scaduto",
+      "code": "codice {{code}}"
+    },
+    "projects": {
+      "title": "📁 *Progetti*",
+      "contents": "📁 *Contenuto di* `{{path}}`",
+      "back_root": "⬆️ `/use` _(torna alla radice)_",
+      "no_subfolders": "_(nessuna sottocartella)_",
+      "none": "_(nessun progetto nell'area di lavoro)_"
+    },
+    "use": {
+      "root": "🏠 Tornato alla radice. Nessun progetto attivo.\nUsa /projects per sceglierne uno.",
+      "not_found": "Non trovo il progetto `{{name}}`. Usa /projects per vedere l'elenco.",
+      "active": "✅ Progetto attivo: *{{project}}*\nModalità: {{mode}}",
+      "folder": "📂 Selezionato *{{project}}*: è una cartella, non un progetto eseguibile.\nUsa /projects per vedere cosa contiene."
+    },
+    "status": {
+      "none": "Nessun progetto attivo.\nAgente: {{agent}}",
+      "title": "*Stato*",
+      "project": "Progetto: *{{project}}*",
+      "agent": "Agente: {{agent}}",
+      "mode": "Modalità: {{mode}}",
+      "running": "🟢 in esecuzione",
+      "idle": "⚪ inattivo",
+      "no_git": "🌿 Ramo: _(nessun repository git)_",
+      "branch": "🌿 Ramo: `{{branch}}` · {{state}}{{note}}",
+      "dirty": "● modifiche senza commit",
+      "clean": "✓ pulito",
+      "default_branch": "_(predefinito: {{branch}})_",
+      "context": "🧠 Contesto: {{percent}}% · {{used}} / {{window}} token",
+      "context_tokens": "🧠 Contesto: {{used}} token",
+      "cost": "💸 Costo: ${{cost}}"
+    },
+    "sync": {
+      "no_project": "Nessun progetto attivo. Usa /use `<path>`.",
+      "unavailable": "La sincronizzazione git non è disponibile.",
+      "not_repo": "*{{project}}* non è un repository git.",
+      "no_default": "Nessun ramo principale rilevato per *{{project}}*. Esegui `git fetch` e riprova.",
+      "already": "Sei già su `{{branch}}` in *{{project}}*. Niente da sincronizzare.",
+      "dirty": "*{{project}}* ha modifiche senza commit su `{{branch}}`. Fai commit o stash prima di sincronizzare.",
+      "running": "🔄 Sincronizzazione di *{{project}}*: `{{from}}` → `{{to}}`…",
+      "failed": "❌ Sincronizzazione fallita."
+    },
+    "agent": "Agente attivo: *{{agent}}*\nCambialo dal piè di pagina dell'app (agente del progetto) o in Impostazioni (predefinito).",
+    "workers": {
+      "none": "Nessun worker in *{{project}}*.",
+      "list": "Worker di *{{project}}*\n{{lines}}\nAnnulla con /killsub <id> o /killsub all."
+    },
+    "killsub": {
+      "usage": "Uso: /killsub <id> o /killsub all (vedi gli id con /subagents).",
+      "all": "⏹️ Annullati {{count}} worker di *{{project}}*.",
+      "none": "Non c'erano worker da annullare in *{{project}}*.",
+      "one": "⏹️ Worker {{id}} annullato.",
+      "not_found": "Nessun worker in esecuzione con id {{id}}."
+    },
+    "stop": {
+      "no_project": "Nessun progetto da fermare. Usa /stop <project> o selezionane uno.",
+      "done": "⏹️ Fermato *{{project}}*.",
+      "nothing": "Niente in esecuzione in *{{project}}*."
+    },
+    "clean": {
+      "no_project": "Usa /clean <project> o selezionane uno attivo.",
+      "done": "🧹 Sessione riavviata in *{{project}}*. La prossima istruzione parte da zero."
+    },
+    "unknown_command": "Comando sconosciuto: {{command}}. Usa /help."
   }
 }
