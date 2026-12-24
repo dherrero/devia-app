@@ -2250,5 +2250,27 @@
       "done": "🧹 Sessão reiniciada em *{{project}}*. A próxima instrução começa do zero."
     },
     "unknown_command": "Comando desconhecido: {{command}}. Use /help."
+  },
+  "ui_kit": {
+    "loading": "A carregar",
+    "assistant": "Assistente",
+    "user": "Utilizador",
+    "closeAlert": "Fechar alerta",
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "search": "Pesquisar",
+    "searchPlaceholder": "Pesquisar…",
+    "noResults": "Sem resultados",
+    "noOptions": "Sem opções",
+    "pickDate": "Escolha uma data",
+    "clearDate": "Limpar data",
+    "openCalendar": "Abrir calendário",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Mês seguinte",
+    "toLightMode": "Mudar para modo claro",
+    "toDarkMode": "Mudar para modo escuro",
+    "toVioletTheme": "Mudar para o tema Violet",
+    "toNavyTheme": "Mudar para o tema Navy"
   }
 }

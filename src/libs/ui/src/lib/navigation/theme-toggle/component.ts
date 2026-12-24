@@ -4,7 +4,9 @@ import {
   computed,
   input,
   output,
+  inject,
 } from '@angular/core';
+import { DV_LABELS } from '../../labels';
 import {
   LucideMoon,
   LucideSun,
@@ -27,6 +29,7 @@ import {
   host: { class: 'dv-theme-toggle' },
 })
 export class ThemeToggleComponent {
+  protected readonly labels = inject(DV_LABELS);
   readonly theme = input<DeviaThemeValue>('dark');
 
   readonly lightDarkLabel = input<string | null>(null);
@@ -51,7 +54,7 @@ export class ThemeToggleComponent {
   protected readonly resolvedLightDarkLabel = computed(
     () =>
       this.lightDarkLabel() ??
-      (this.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'),
+      (this.isDark() ? this.labels().toLightMode : this.labels().toDarkMode),
   );
 
   protected readonly groupIcon = computed(() =>
@@ -61,7 +64,7 @@ export class ThemeToggleComponent {
   protected readonly resolvedGroupLabel = computed(
     () =>
       this.groupLabel() ??
-      (this.isNavy() ? 'Cambiar a tema Violet' : 'Cambiar a tema Navy'),
+      (this.isNavy() ? this.labels().toVioletTheme : this.labels().toNavyTheme),
   );
 
   protected toggle(): void {

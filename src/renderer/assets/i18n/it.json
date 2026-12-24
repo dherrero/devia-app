@@ -2250,5 +2250,27 @@
       "done": "🧹 Sessione riavviata in *{{project}}*. La prossima istruzione parte da zero."
     },
     "unknown_command": "Comando sconosciuto: {{command}}. Usa /help."
+  },
+  "ui_kit": {
+    "loading": "Caricamento",
+    "assistant": "Assistente",
+    "user": "Utente",
+    "closeAlert": "Chiudi avviso",
+    "close": "Chiudi",
+    "cancel": "Annulla",
+    "confirm": "Conferma",
+    "search": "Cerca",
+    "searchPlaceholder": "Cerca…",
+    "noResults": "Nessun risultato",
+    "noOptions": "Nessuna opzione",
+    "pickDate": "Scegli una data",
+    "clearDate": "Cancella data",
+    "openCalendar": "Apri calendario",
+    "previousMonth": "Mese precedente",
+    "nextMonth": "Mese successivo",
+    "toLightMode": "Passa alla modalità chiara",
+    "toDarkMode": "Passa alla modalità scura",
+    "toVioletTheme": "Passa al tema Violet",
+    "toNavyTheme": "Passa al tema Navy"
   }
 }

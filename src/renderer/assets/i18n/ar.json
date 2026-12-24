@@ -2250,5 +2250,27 @@
       "done": "🧹 أُعيد تشغيل الجلسة في *{{project}}*. ستبدأ التعليمة التالية من الصفر."
     },
     "unknown_command": "أمر غير معروف: {{command}}. استخدم /help."
+  },
+  "ui_kit": {
+    "loading": "جارٍ التحميل",
+    "assistant": "المساعد",
+    "user": "المستخدم",
+    "closeAlert": "إغلاق التنبيه",
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد",
+    "search": "بحث",
+    "searchPlaceholder": "بحث…",
+    "noResults": "لا توجد نتائج",
+    "noOptions": "لا توجد خيارات",
+    "pickDate": "اختر تاريخًا",
+    "clearDate": "مسح التاريخ",
+    "openCalendar": "فتح التقويم",
+    "previousMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي",
+    "toLightMode": "التبديل إلى الوضع الفاتح",
+    "toDarkMode": "التبديل إلى الوضع الداكن",
+    "toVioletTheme": "التبديل إلى سمة Violet",
+    "toNavyTheme": "التبديل إلى سمة Navy"
   }
 }

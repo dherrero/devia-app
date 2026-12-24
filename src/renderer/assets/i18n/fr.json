@@ -2250,5 +2250,27 @@
       "done": "🧹 Session redémarrée dans *{{project}}*. La prochaine instruction repart de zéro."
     },
     "unknown_command": "Commande inconnue : {{command}}. Utilisez /help."
+  },
+  "ui_kit": {
+    "loading": "Chargement",
+    "assistant": "Assistant",
+    "user": "Utilisateur",
+    "closeAlert": "Fermer l'alerte",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "search": "Rechercher",
+    "searchPlaceholder": "Rechercher…",
+    "noResults": "Aucun résultat",
+    "noOptions": "Aucune option",
+    "pickDate": "Choisissez une date",
+    "clearDate": "Effacer la date",
+    "openCalendar": "Ouvrir le calendrier",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "toLightMode": "Passer en mode clair",
+    "toDarkMode": "Passer en mode sombre",
+    "toVioletTheme": "Passer au thème Violet",
+    "toNavyTheme": "Passer au thème Navy"
   }
 }

@@ -13,6 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DV_LABELS } from '../../labels';
 import { NgTemplateOutlet } from '@angular/common';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -87,6 +88,7 @@ type SelectOptionView =
   },
 })
 export class SelectComponent implements ControlValueAccessor {
+  protected readonly labels = inject(DV_LABELS);
   private readonly host = inject(ElementRef<HTMLElement>);
 
   readonly label = input<string | null>(null);

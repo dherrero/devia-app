@@ -144,7 +144,7 @@ describe('SelectComponent — long lists (T-677)', () => {
     box.value = 'no-existe-zzz';
     box.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(document.querySelector('.dv-select__empty')?.textContent).toContain('Sin resultados');
+    expect(document.querySelector('.dv-select__empty')?.textContent).toContain('No results');
 
     box.value = 'model-7';
     box.dispatchEvent(new Event('input'));

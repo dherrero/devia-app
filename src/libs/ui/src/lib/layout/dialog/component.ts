@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+} from '@angular/core';
+import { DV_LABELS } from '../../labels';
 import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';
 import { ButtonComponent } from '../../forms/button/component';
 import { DialogData, DialogResult } from './dialog.interfaces';
@@ -16,6 +21,7 @@ import { DialogData, DialogResult } from './dialog.interfaces';
   },
 })
 export class DialogComponent {
+  protected readonly labels = inject(DV_LABELS);
   protected readonly ref = inject<DialogRef<DialogResult>>(DialogRef);
   protected readonly data: DialogData =
     inject(DIALOG_DATA, { optional: true }) ?? {};

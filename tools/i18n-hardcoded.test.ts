@@ -212,6 +212,23 @@ describe('renderer has no hard-coded text', () => {
   });
 });
 
+describe('UI library has no hard-coded Spanish', () => {
+  it('components the app uses take their wording from DV_LABELS', () => {
+    const used = ['atoms/spinner', 'chat-bubbles/ai-bubble', 'chat-bubbles/user-bubble', 'forms/select',
+      'forms/datepicker', 'layout/alert', 'layout/dialog', 'navigation/theme-toggle/component'];
+    const lib = path.join(ROOT, 'src', 'libs', 'ui', 'src', 'lib');
+    const findings = sources(lib)
+      .filter((file) => used.some((part) => file.split(path.sep).join('/').includes(`/lib/${part}`)))
+      .flatMap((file) =>
+        file.endsWith('.html')
+          ? findHardcodedText(readFileSync(file, 'utf8'), 'html').filter((text) => !['Error', 'diff'].includes(text))
+          : findSpanishText(readFileSync(file, 'utf8')),
+      );
+
+    expect(findings).toEqual([]);
+  });
+});
+
 /** Spanish by its letters, or by a few words English never uses (for the unaccented phrases). */
 const SPANISH_LETTERS = /[áéíóúñ¿¡ÁÉÍÓÚÑ]/;
 const SPANISH_PHRASE = /(^| )(el|la|los|las|del|que|para|por|una|con|sin|ya|hay) |^(No se|Sin |Cancelado|Ruta |Archivo |Nombre |Carpeta )/i;

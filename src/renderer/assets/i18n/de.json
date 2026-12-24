@@ -2250,5 +2250,27 @@
       "done": "🧹 Sitzung in *{{project}}* neu gestartet. Die nächste Anweisung beginnt von vorn."
     },
     "unknown_command": "Unbekannter Befehl: {{command}}. Nutze /help."
+  },
+  "ui_kit": {
+    "loading": "Wird geladen",
+    "assistant": "Assistent",
+    "user": "Benutzer",
+    "closeAlert": "Hinweis schließen",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen",
+    "search": "Suchen",
+    "searchPlaceholder": "Suchen…",
+    "noResults": "Keine Ergebnisse",
+    "noOptions": "Keine Optionen",
+    "pickDate": "Datum wählen",
+    "clearDate": "Datum löschen",
+    "openCalendar": "Kalender öffnen",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "toLightMode": "Zum hellen Modus wechseln",
+    "toDarkMode": "Zum dunklen Modus wechseln",
+    "toVioletTheme": "Zum Violet-Theme wechseln",
+    "toNavyTheme": "Zum Navy-Theme wechseln"
   }
 }

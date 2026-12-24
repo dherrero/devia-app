@@ -18,51 +18,51 @@ describe('ThemeToggleComponent', () => {
   it('creates', () => expect(component).toBeTruthy());
 
   describe('light/dark button aria-label', () => {
-    it('shows "Cambiar a modo oscuro" when theme is light', () => {
+    it('shows "Switch to dark mode" when theme is light', () => {
       fixture.componentRef.setInput('theme', 'light');
       fixture.detectChanges();
       const btn = fixture.nativeElement.querySelector(
         '[data-testid="theme-toggle-light-dark"]',
       ) as HTMLButtonElement;
-      expect(btn.getAttribute('aria-label')).toBe('Cambiar a modo oscuro');
+      expect(btn.getAttribute('aria-label')).toBe('Switch to dark mode');
     });
 
-    it('shows "Cambiar a modo claro" when theme is dark', () => {
+    it('shows "Switch to light mode" when theme is dark', () => {
       fixture.componentRef.setInput('theme', 'dark');
       fixture.detectChanges();
       const btn = fixture.nativeElement.querySelector(
         '[data-testid="theme-toggle-light-dark"]',
       ) as HTMLButtonElement;
-      expect(btn.getAttribute('aria-label')).toBe('Cambiar a modo claro');
+      expect(btn.getAttribute('aria-label')).toBe('Switch to light mode');
     });
 
-    it('shows "Cambiar a modo claro" when theme is navy-dark', () => {
+    it('shows "Switch to light mode" when theme is navy-dark', () => {
       fixture.componentRef.setInput('theme', 'navy-dark');
       fixture.detectChanges();
       const btn = fixture.nativeElement.querySelector(
         '[data-testid="theme-toggle-light-dark"]',
       ) as HTMLButtonElement;
-      expect(btn.getAttribute('aria-label')).toBe('Cambiar a modo claro');
+      expect(btn.getAttribute('aria-label')).toBe('Switch to light mode');
     });
   });
 
   describe('group button aria-label', () => {
-    it('shows "Cambiar a tema Navy" when theme is light (violet group)', () => {
+    it('shows "Switch to Navy theme" when theme is light (violet group)', () => {
       fixture.componentRef.setInput('theme', 'light');
       fixture.detectChanges();
       const btn = fixture.nativeElement.querySelector(
         '[data-testid="theme-toggle-group"]',
       ) as HTMLButtonElement;
-      expect(btn.getAttribute('aria-label')).toBe('Cambiar a tema Navy');
+      expect(btn.getAttribute('aria-label')).toBe('Switch to Navy theme');
     });
 
-    it('shows "Cambiar a tema Violet" when theme is navy', () => {
+    it('shows "Switch to Violet theme" when theme is navy', () => {
       fixture.componentRef.setInput('theme', 'navy');
       fixture.detectChanges();
       const btn = fixture.nativeElement.querySelector(
         '[data-testid="theme-toggle-group"]',
       ) as HTMLButtonElement;
-      expect(btn.getAttribute('aria-label')).toBe('Cambiar a tema Violet');
+      expect(btn.getAttribute('aria-label')).toBe('Switch to Violet theme');
     });
   });
 

@@ -1,3 +1,4 @@
+export * from './lib/labels';
 // Atoms
 export * from './lib/atoms/badge';
 export * from './lib/atoms/avatar';

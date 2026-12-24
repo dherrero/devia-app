@@ -76,8 +76,8 @@ describe('TitlebarComponent (HT-TB-01)', () => {
       '.dv-theme-toggle__btn',
     );
 
-    expect(buttons[0]?.getAttribute('aria-label')).toBe('Cambiar a modo claro');
-    expect(buttons[1]?.getAttribute('aria-label')).toBe('Cambiar a tema Violet');
+    expect(buttons[0]?.getAttribute('aria-label')).toBe('Switch to light mode');
+    expect(buttons[1]?.getAttribute('aria-label')).toBe('Switch to Violet theme');
   });
 
   it('maps shared toggle values back to ThemeService.setTheme', () => {

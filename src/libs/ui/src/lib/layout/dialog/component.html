@@ -10,7 +10,7 @@
   <button
     type="button"
     class="dv-dialog__close"
-    aria-label="Cerrar"
+    [attr.aria-label]="labels().close"
     (click)="dismiss()"
   >
     ✕
@@ -29,13 +29,13 @@
     variant="ghost"
     type="button"
     (clicked)="close({ action: 'cancel' })"
-    >{{ data.cancelLabel || 'Cancelar' }}</dv-button
+    >{{ data.cancelLabel || labels().cancel }}</dv-button
   >
   <dv-button
     [variant]="data.danger ? 'danger' : 'primary'"
     type="button"
     (clicked)="close({ action: 'confirm' })"
-    >{{ data.confirmLabel || 'Confirmar' }}</dv-button
+    >{{ data.confirmLabel || labels().confirm }}</dv-button
   >
 </div>
 } @else {

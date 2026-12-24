@@ -2250,5 +2250,27 @@
       "over10": "\"{{name}}\" is over the 10 MB limit for photos",
       "albumSize": "An album needs between 2 and {{max}} files"
     }
+  },
+  "ui_kit": {
+    "loading": "Loading",
+    "assistant": "Assistant",
+    "user": "User",
+    "closeAlert": "Close alert",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "search": "Search",
+    "searchPlaceholder": "Search…",
+    "noResults": "No results",
+    "noOptions": "No options",
+    "pickDate": "Pick a date",
+    "clearDate": "Clear date",
+    "openCalendar": "Open calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "toLightMode": "Switch to light mode",
+    "toDarkMode": "Switch to dark mode",
+    "toVioletTheme": "Switch to Violet theme",
+    "toNavyTheme": "Switch to Navy theme"
   }
 }

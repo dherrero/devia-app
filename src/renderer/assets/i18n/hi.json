@@ -2250,5 +2250,27 @@
       "done": "🧹 *{{project}}* में सेशन फिर शुरू। अगला निर्देश शुरुआत से चलेगा।"
     },
     "unknown_command": "अज्ञात कमांड: {{command}}। /help इस्तेमाल करें।"
+  },
+  "ui_kit": {
+    "loading": "लोड हो रहा है",
+    "assistant": "सहायक",
+    "user": "उपयोगकर्ता",
+    "closeAlert": "अलर्ट बंद करें",
+    "close": "बंद करें",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "search": "खोजें",
+    "searchPlaceholder": "खोजें…",
+    "noResults": "कोई परिणाम नहीं",
+    "noOptions": "कोई विकल्प नहीं",
+    "pickDate": "तारीख चुनें",
+    "clearDate": "तारीख साफ़ करें",
+    "openCalendar": "कैलेंडर खोलें",
+    "previousMonth": "पिछला महीना",
+    "nextMonth": "अगला महीना",
+    "toLightMode": "लाइट मोड पर जाएँ",
+    "toDarkMode": "डार्क मोड पर जाएँ",
+    "toVioletTheme": "Violet थीम पर जाएँ",
+    "toNavyTheme": "Navy थीम पर जाएँ"
   }
 }

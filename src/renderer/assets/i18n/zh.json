@@ -2250,5 +2250,27 @@
       "done": "🧹 *{{project}}* 的会话已重启。下一条指令将从头开始。"
     },
     "unknown_command": "未知命令：{{command}}。使用 /help。"
+  },
+  "ui_kit": {
+    "loading": "加载中",
+    "assistant": "助手",
+    "user": "用户",
+    "closeAlert": "关闭提示",
+    "close": "关闭",
+    "cancel": "取消",
+    "confirm": "确认",
+    "search": "搜索",
+    "searchPlaceholder": "搜索…",
+    "noResults": "无结果",
+    "noOptions": "无选项",
+    "pickDate": "选择日期",
+    "clearDate": "清除日期",
+    "openCalendar": "打开日历",
+    "previousMonth": "上个月",
+    "nextMonth": "下个月",
+    "toLightMode": "切换到浅色模式",
+    "toDarkMode": "切换到深色模式",
+    "toVioletTheme": "切换到 Violet 主题",
+    "toNavyTheme": "切换到 Navy 主题"
   }
 }

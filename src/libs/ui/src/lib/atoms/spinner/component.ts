@@ -3,7 +3,9 @@ import {
   Component,
   computed,
   input,
+  inject,
 } from '@angular/core';
+import { DV_LABELS } from '../../labels';
 
 export type SpinnerSize = 'sm' | 'md' | 'lg';
 
@@ -18,6 +20,7 @@ export type SpinnerSize = 'sm' | 'md' | 'lg';
   },
 })
 export class SpinnerComponent {
+  protected readonly labels = inject(DV_LABELS);
   readonly size = input<SpinnerSize>('md');
 
   readonly hostClass = computed(() => `dv-spinner dv-spinner--${this.size()}`);

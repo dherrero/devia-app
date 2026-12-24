@@ -2250,5 +2250,27 @@
       "done": "🧹 Сессия в *{{project}}* перезапущена. Следующая инструкция начнётся с нуля."
     },
     "unknown_command": "Неизвестная команда: {{command}}. Используйте /help."
+  },
+  "ui_kit": {
+    "loading": "Загрузка",
+    "assistant": "Ассистент",
+    "user": "Пользователь",
+    "closeAlert": "Закрыть уведомление",
+    "close": "Закрыть",
+    "cancel": "Отмена",
+    "confirm": "Подтвердить",
+    "search": "Поиск",
+    "searchPlaceholder": "Поиск…",
+    "noResults": "Ничего не найдено",
+    "noOptions": "Нет вариантов",
+    "pickDate": "Выберите дату",
+    "clearDate": "Очистить дату",
+    "openCalendar": "Открыть календарь",
+    "previousMonth": "Предыдущий месяц",
+    "nextMonth": "Следующий месяц",
+    "toLightMode": "Переключить на светлый режим",
+    "toDarkMode": "Переключить на тёмный режим",
+    "toVioletTheme": "Переключить на тему Violet",
+    "toNavyTheme": "Переключить на тему Navy"
   }
 }
