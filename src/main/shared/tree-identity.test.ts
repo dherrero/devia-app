@@ -19,6 +19,7 @@ describe('treeIdentity', () => {
     expect(treeIdentity(dir)).toBeUndefined();
   });
 
+  // Spawns several real git processes: slower than the 5 s default on a busy machine.
   it('is the HEAD sha for a clean tree, differs when dirty, and returns when reverted', () => {
     git('init', '-q');
     git('config', 'user.email', 't@t');
@@ -37,5 +38,5 @@ describe('treeIdentity', () => {
     fs.rmSync(path.join(dir, 'b.txt'));
     fs.writeFileSync(path.join(dir, 'a.txt'), 'one');
     expect(treeIdentity(dir)).toBe(clean);
-  });
+  }, 30_000);
 });
