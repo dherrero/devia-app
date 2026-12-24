@@ -60,7 +60,15 @@
     "delete_session_hint_inactive": "لا يمكن التراجع عن هذا الإجراء.",
     "delete_session_confirm": "حذف",
     "delete_session_cancel": "إلغاء",
-    "stop_all": "إيقاف جميع العمليات"
+    "stop_all": "إيقاف جميع العمليات",
+    "session_switch_blocked_running": "هناك وكيل يعمل في هذه الجلسة. لا يمكنك تبديلها حتى ينتهي (أو توقفه).",
+    "session_delete_blocked_running": "لا يمكن حذف جلسة أثناء عمل وكيلها. انتظر حتى ينتهي (أو أوقفه).",
+    "session_switch_blocked_queue": "هناك تعليمات في قائمة انتظار هذه الجلسة؛ أفرغ القائمة أو انتظر قبل التبديل.",
+    "session_agent_tooltip": "بدأت باستخدام {{agent}}",
+    "session_agent_mismatch_tooltip": "بدأت باستخدام {{agent}} — متابعتها بالوكيل الحالي ستنقل إليه السياق",
+    "session_in_other_pane": "هذه الجلسة مفتوحة بالفعل في لوحة أخرى.",
+    "session_mounted_badge": "فتح في لوحة مقسومة",
+    "session_mounted_label": "لوحة"
   },
   "titlebar": {
     "actions_tooltip": "إجراءات",
@@ -77,7 +85,13 @@
   },
   "mode": {
     "auto_plan_toast": "تم تفعيل وضع التخطيط تلقائيًا. يمكنك تغييره في أي وقت.",
-    "auto_apply_toast": "تم تفعيل وضع التطبيق تلقائيًا. يمكنك تغييره في أي وقت."
+    "auto_apply_toast": "تم تفعيل وضع التطبيق تلقائيًا. يمكنك تغييره في أي وقت.",
+    "plan_label": "Plan",
+    "plan_tooltip": "Plan: يستطيع الوكيل قراءة الملفات دون تعديلها.",
+    "apply_label": "تطبيق",
+    "apply_tooltip": "تطبيق: يعدّل الوكيل الملفات بموافقة ضمنية.",
+    "yolo_label": "YOLO",
+    "yolo_tooltip": "YOLO: يتخطى جميع التأكيدات. استخدمه بحذر."
   },
   "statusbar": {
     "keep_awake_on": "إبقاء الحاسوب مستيقظًا: مفعّل",
@@ -101,7 +115,25 @@
     "context_compactions": "{{count}} عمليات ضغط",
     "cost_tooltip": "تكلفة الجلسة التراكمية",
     "cost_turn": "الدور {{turn}}: ${{cost}}",
-    "no_model": "لا يوجد نموذج"
+    "no_model": "لا يوجد نموذج",
+    "switch_branch": "تبديل الفرع",
+    "pull_behind": "سحب {{count}} من الالتزامات من البعيد",
+    "token_meter": "استهلاك الوكيل من token",
+    "ahead": "{{count}} التزامات متقدمة على البعيد",
+    "behind": "{{count}} التزامات متأخرة عن البعيد",
+    "changes_label": "{{count}} تغييرات",
+    "changes_tooltip": "{{count}} ملفات معدلة أو غير متعقَّبة",
+    "agent_picker_title": "وكيل هذا المشروع",
+    "agent_picker_hint": "ينطبق على هذا المشروع فقط. يُختار الوكيل الافتراضي من الإعدادات.",
+    "agent_use_default": "استخدام الوكيل الافتراضي",
+    "agent_picker_hint_session": "ينطبق على جلسة هذه اللوحة فقط. يبقى وكيل المشروع كما هو.",
+    "agent_use_project": "استخدام وكيل المشروع",
+    "agent_open_settings": "إعدادات الوكلاء…",
+    "agent_change_blocked": "انتظر انتهاء التعليمة الجارية قبل تغيير الوكيل.",
+    "agent_change_failed": "تعذّر تغيير الوكيل.",
+    "agent_fallback_warning": "الوكيل \"{{agent}}\" غير متاح؛ سيجري التشغيل بالمستوى التالي.",
+    "behind_count": "متأخر بمقدار {{count}}",
+    "ahead_count": "متقدم بمقدار {{count}}"
   },
   "chat": {
     "tab_chat": "دردشة",
@@ -139,7 +171,23 @@
       "for_telegram": "لـ Telegram",
       "for_telegram_hint": "يرسله Devia إلى محادثة Telegram عند انتهاء الرد"
     },
-    "tab_editor": "المحرر"
+    "tab_editor": "المحرر",
+    "menu_mcp": "خوادم MCP",
+    "menu_sub_agents": "الوكلاء الفرعيون للمشروع",
+    "checkpoint": {
+      "task_closed": "أُغلقت المهمة {{task}} وبلغ السياق {{percent}}%. وقت مناسب للمتابعة في جلسة جديدة: الحالة محفوظة بالفعل.",
+      "spec_done": "اكتمل spec {{spec}}. وقت مناسب للمتابعة في جلسة جديدة: الحالة محفوظة بالفعل.",
+      "continue": "المتابعة في جلسة جديدة",
+      "continue_hint": "يوقف التشغيل الجاري ويفرغ قائمة الانتظار ويبدأ محادثة نظيفة؛ تبقى الجلسة السابقة في القائمة.",
+      "dismiss": "ليس الآن",
+      "resume_message": "الاستئناف من نقطة التحقق في جلسة جديدة"
+    },
+    "run_interrupted": "انقطع التشغيل عند إغلاق التطبيق. يمكنك إعادة محاولة آخر رسالة.",
+    "handoff_title": "بدأت الجلسة مع {{from}} · وتابعت مع {{to}}",
+    "handoff_toggle": "عرض السياق المنقول",
+    "handoff_toggle_hide": "إخفاء السياق",
+    "handoff_request_display": "جارٍ إنشاء ملخص التسليم…",
+    "no_retry_instruction": "لا توجد تعليمة سابقة لإعادة المحاولة."
   },
   "message_bubble": {
     "retry": "إعادة المحاولة",
@@ -377,7 +425,12 @@
       "error_not_object": "يجب أن يكون JSON كائنًا في الجذر.",
       "toast_read_error": "تعذّر قراءة bases.json: {{error}}",
       "toast_success": "تم الحفظ · {{count}} قالب{{plural}}",
-      "toast_write_error": "تعذّر الحفظ: {{error}}"
+      "toast_write_error": "تعذّر الحفظ: {{error}}",
+      "editor_label": "محرر JSON للأسس",
+      "empty_object": "الكائن فارغ",
+      "valid_one": "✓ JSON صالح · {{count}} عنصر",
+      "valid_many": "✓ JSON صالح · {{count}} عناصر",
+      "keys_hint": "Tab: إزاحة - Ctrl+S: حفظ"
     },
     "new_folder": {
       "title": "مجلد جديد",
@@ -385,7 +438,9 @@
       "location_root": "سيتم إنشاؤه في جذر مساحة العمل.",
       "placeholder": "اسم-المجلد",
       "cancel": "إلغاء",
-      "create": "إنشاء"
+      "create": "إنشاء",
+      "name_label": "اسم المجلد",
+      "name_empty": "لا يمكن أن يكون الاسم فارغًا."
     },
     "new_from_base": {
       "title": "جديد من قالب",
@@ -409,7 +464,8 @@
       "new_session": "جلسة جديدة",
       "continuing": "استكمال",
       "loading": "جارٍ التحميل…",
-      "close": "إغلاق"
+      "close": "إغلاق",
+      "summary": "ملخص"
     },
     "workspace": {
       "title": "اختر مساحة العمل",
@@ -417,14 +473,16 @@
       "none_selected": "لا شيء مختار",
       "browse": "استعراض…",
       "start": "ابدأ",
-      "dialog_title": "اختر مساحة العمل"
+      "dialog_title": "اختر مساحة العمل",
+      "path_label": "مسار مساحة العمل"
     },
     "rename_folder": {
       "title": "إعادة تسمية المجلد",
       "location": "إعادة تسمية <code>{{path}}</code>",
       "placeholder": "اسم-جديد",
       "cancel": "إلغاء",
-      "rename": "إعادة تسمية"
+      "rename": "إعادة تسمية",
+      "name_unchanged": "لم يتغير الاسم."
     },
     "skills": {
       "title": "مهارات المشروع",
@@ -466,7 +524,15 @@
       "close": "إغلاق",
       "remove": "حذف",
       "remove_confirm_title": "حذف المهارة",
-      "remove_confirm_message": "حذف المهارة «{{name}}»؟ لا يمكن التراجع عن هذا الإجراء."
+      "remove_confirm_message": "حذف المهارة «{{name}}»؟ لا يمكن التراجع عن هذا الإجراء.",
+      "install_ok_undo": "ثُبّتت skill. انقر للتراجع.",
+      "undo_ok": "تم التراجع عن التغييرات.",
+      "undo_partial_error": "انتهى التراجع مع أخطاء في بعض الملفات.",
+      "undo_drift": "تغيرت بعض الملفات بعد التثبيت فأُبقيت.",
+      "badge_project": "المشروع",
+      "badge_global": "عام",
+      "active": "نشط",
+      "commands": "الأوامر"
     },
     "settings": {
       "tab_remote_control": "التحكم عن بُعد",
@@ -572,7 +638,92 @@
       "style_label": "الشكل",
       "style_rounded": "مدوّر",
       "style_sharp": "حاد",
-      "tab_templates": "القوالب (bases)"
+      "tab_templates": "القوالب (bases)",
+      "worktree_baseref_label": "الفرع الأساس لـ worktrees الجلسات",
+      "worktree_baseref_default": "الفرع الافتراضي للمستودع (موصى به)",
+      "worktree_baseref_current": "الفرع الحالي (HEAD)",
+      "worktree_baseref_hint": "تعمل كل لوحة مقسومة إضافية في worktree خاص بها. مع الفرع الافتراضي تبدأ كل جلسة نظيفة دون وراثة التزامات فرعك الحالي. لا يؤثر على worktrees المنشأة مسبقًا.",
+      "auto_continue_label": "متابعة الجلسات تلقائيًا",
+      "auto_continue_hint": "ستتابع Devia تلقائيًا الجلسة التي انقطعت بسبب نفاد حد حساب اشتراكك.",
+      "cross_agent_heading": "workers من وكلاء آخرين",
+      "cross_agent_enabled_label": "السماح للوكيل بتسليم مهام إلى وكلاء آخرين",
+      "cross_agent_cost_warning": "كل worker تشغيل كامل لواجهة CLI الخاصة بذلك الوكيل ويستهلك حصته الخاصة، كما لو شغّلته بنفسك. معطل افتراضيًا.",
+      "cross_agent_max_concurrent": "workers في آن واحد (الحد 8)",
+      "cross_agent_max_per_turn": "workers لكل دور",
+      "cross_agent_timeout_sec": "إيقاف worker بعد (ثوانٍ)",
+      "checkpoint_heading": "اقتراحات الفصل النظيف",
+      "checkpoint_enabled_label": "اقتراح جلسة جديدة عند الحدود الطبيعية",
+      "checkpoint_hint": "عند إغلاق مهمة أو اعتماد خطة أو اكتمال spec مع سياق ثقيل، تقترح Devia المتابعة في جلسة جديدة وتحفظ نقطة تحقق. الوكلاء الذين لا يبلغون عن سياقهم لا يتلقون الاقتراح إلا عند اكتمال spec.",
+      "checkpoint_threshold": "الاقتراح ابتداءً من امتلاء السياق (%)",
+      "guards_heading": "حراسة استدعاءات الأدوات الخطرة",
+      "guards_enabled_label": "مراقبة استدعاءات أدوات الوكلاء",
+      "guards_hint": "تفحص Devia كل استدعاء أداة يصدره الوكيل وتحذرك أو توقف التشغيل عندما يبدو خطرًا. يُكتشف بعد أن يصدره الوكيل؛ فهي لا تمنعه وليست بيئة معزولة.",
+      "guards_action_warn": "تحذير",
+      "guards_action_stop": "إيقاف التشغيل",
+      "guards_rule_destructive-shell": "حذف تكراري قسري للجذر أو مجلد المستخدم أو حرف بدل (rm -rf)",
+      "guards_rule_force-push": "Force-push",
+      "guards_rule_hard-reset": "git reset --hard",
+      "guards_rule_secret-file-write": "كتابة ملفات سرية (.env، مفاتيح)",
+      "guards_rule_edit-without-read": "تعديل ملف لم يقرأه الوكيل",
+      "tab_ui_tools": "أدوات الواجهة",
+      "ui_tools": {
+        "title": "الأدوات المتاحة للوكيل",
+        "hint": "يُرسل كل مخطط مع بادئة الطلب المخزنة مؤقتًا في كل دور. تعطيل أحدها يحجبه عن جميع عمليات التشغيل.",
+        "total": "تكلفة المجموعة النشطة نحو {{tokens}} token لكل دور",
+        "cost": "~{{tokens}} tk",
+        "agent_unsupported": "الوكيل «{{agent}}» لا يدعم MCP: لن يتلقى أيًا من هذه الأدوات.",
+        "grants_title": "إجراءات مضبوطة على «السماح دائمًا»",
+        "grants_hint": "تُطابق بالتساوي التام، وليس بالبادئة أبدًا. ألغها عندما لا تعود بحاجة إليها.",
+        "grants_empty": "لا توجد إجراءات مصرح بها مسبقًا في هذا المشروع.",
+        "revoke": "إلغاء الإذن",
+        "revoke_all": "إلغاء الكل"
+      },
+      "snapshot_label": "سجل تغييرات الإعدادات",
+      "snapshot_hint": "(لقطات تلقائية قبل كل تغيير مدمِّر)",
+      "snapshot_button": "عرض السجل",
+      "set_default_agent": "جعله الوكيل الافتراضي",
+      "test_ready": "✓ جاهز للاستخدام ({{version}})",
+      "test_no_auth": "✗ لم يُسجَّل الدخول {{message}}",
+      "test_unverified": "✓ {{version}} · لم يُتحقق من الدخول",
+      "tab_starter_kit": "حزمة البداية",
+      "starter_kit_heading": "Devia Method",
+      "starter_kit_hint": "طريقة Devia الخاصة في بناء البرمجيات، مدمجة في كل وكيل تقوده: يستوضح الوكيل ما تريد قبل البناء، ويصممه معك، ويخطط بخطوات صغيرة على اللوحة، ويكتب الاختبارات أولًا ويتحقق قبل أن يقول إنه انتهى. تعمل بالطريقة نفسها مع كل وكيل.",
+      "starter_kit_global_label": "استخدام Devia Method",
+      "starter_kit_on": "مفعّل",
+      "starter_kit_off": "معطّل",
+      "dual_review_mode_off": "معطّل",
+      "starter_kit_project_label": "هذا المشروع",
+      "starter_kit_project_follow": "اتباع العام",
+      "starter_kit_project_hint": "يتجاوز المفتاح العام لهذا المشروع فقط.",
+      "starter_kit_version": "{{name}} {{version}} · {{count}} skills",
+      "verification_heading": "التحقق من المهام",
+      "verification_hint": "أوامر تشغلها Devia عندما يستدعي وكيل kanban_verify_task. أنت وحدك من يعدلها؛ لا يمكن للوكيل إضافة أي منها.",
+      "verification_mode_label": "عندما لا يكون للمهمة تحقق ناجح",
+      "verification_mode_warn": "تحذير: تُغلق المهمة وتوسم بأنها غير متحقَّق منها.",
+      "verification_mode_block": "منع: لا يمكن إغلاق المهمة حتى ينجح التحقق.",
+      "verification_label_placeholder": "الاسم (مثل Tests)",
+      "verification_command_placeholder": "الأمر (مثل npm)",
+      "verification_args_placeholder": "الوسائط، واحدة في كل سطر",
+      "verification_add": "إضافة أمر",
+      "verification_remove": "إزالة",
+      "verification_save": "حفظ",
+      "verification_saved": "تم الحفظ.",
+      "verification_command_required": "كل صف يحتاج إلى أمر.",
+      "verification_error": "تعذّر الحفظ.",
+      "dual_review_error": "تعذّر الحفظ.",
+      "verification_no_project": "اختر مشروعًا لإعداد التحقق الخاص به.",
+      "dual_review_heading": "المراجعة المزدوجة",
+      "dual_review_hint": "يراجع وكيلان مختلفان عملك المثبّت كلٌّ على حدة؛ ولا يُعد معتمدًا إلا بموافقة الاثنين. تستهلك كل مراجعة حصة ذلك الوكيل.",
+      "dual_review_mode_sensitive": "العمل الحساس",
+      "dual_review_mode_always": "دائمًا",
+      "dual_review_reviewers_label": "المراجعون (تلقائيًا افتراضيًا)",
+      "dual_review_auto": "تلقائي",
+      "dual_review_same_agent": "يجب أن يكون المراجعان وكيلين مختلفين.",
+      "starter_kit_native": "لدى {{agent}} طريقة تطوير مثبتة بالفعل، لذا لن تضيف Devia طريقتها فوقها.",
+      "starter_kit_unavailable": "تعذّر تجهيز الحزمة المضمنة؛ سيعمل الوكلاء دونها.",
+      "starter_kit_skills_heading": "skills المضمنة",
+      "starter_kit_effective_on": "مفعّل في هذا المشروع.",
+      "starter_kit_effective_off": "غير مفعّل في هذا المشروع."
     },
     "session_import": {
       "title": "استيراد جلسات الوكلاء",
@@ -597,6 +748,111 @@
       "replay_badge": "إعادة تشغيل",
       "resumable_hint": "عند المتابعة تُستأنف المحادثة الحقيقية للوكيل بكامل السياق.",
       "replay_hint": "بدون استئناف أصلي: يُعاد حقن السجل في الدور التالي."
+    },
+    "create_project": {
+      "cancel": "إلغاء",
+      "title": "مشروع جديد في Devia",
+      "location": "سيُنشأ داخل <code>{{path}}</code>",
+      "type_blank": "مشروع فارغ",
+      "type_blank_sub": "البدء من الصفر",
+      "type_base": "مشروع أساس",
+      "type_base_sub": "من قالب",
+      "type_import": "استيراد",
+      "type_import_sub": "استنساخ مستودع",
+      "base_label": "القالب",
+      "base_empty_hint": "لا توجد قوالب بعد. أنشئها من ⚙ ← تعديل القوالب.",
+      "url_label": "رابط المستودع",
+      "repo_url": "رابط المستودع",
+      "url_placeholder": "https://github.com/user/repo.git",
+      "name_label": "اسم المشروع",
+      "name_placeholder": "my-project",
+      "name_hint": "أحرف وأرقام ونقطة وشرطة وشرطة سفلية فقط.",
+      "name_taken": "يوجد هنا مشروع بهذا الاسم.",
+      "intent_import_label": "ماذا تريد أن تفعل بهذا المشروع؟",
+      "intent_import_placeholder": "مثلًا: إضافة اختبارات وCI، إعادة هيكلة وحدة المصادقة…",
+      "create": "إنشاء",
+      "magic": "ابدأ السحر…",
+      "error": "تعذّر إنشاء المشروع",
+      "type_label": "نوع المشروع",
+      "name_detected": "يُكتشف اسم المشروع تلقائيًا.",
+      "context_label": "السياق الأولي",
+      "intent_label": "هدف المشروع",
+      "context_placeholder": "صف ما تريد فعله بهذا المشروع…",
+      "intent_placeholder": "ماذا تريد أن تبني؟ سيتخذه الوكيل نقطة انطلاق.",
+      "context_hint": "سيستخدم الوكيل هذا سياقًا أوليًا للتخطيط.",
+      "clone_output": "مخرجات الاستنساخ"
+    },
+    "branch_switcher": {
+      "title": "تبديل الفرع",
+      "local": "الفروع المحلية",
+      "remote": "الفروع البعيدة",
+      "search_placeholder": "ابحث عن فرع…",
+      "loading": "جارٍ تحميل الفروع…",
+      "empty": "لا توجد فروع مطابقة"
+    },
+    "install_audit": {
+      "heading": "راجع قبل التثبيت",
+      "intro": "فحصت Devia هذا قبل تثبيته. الفحص أداة كشف وليس ضمانًا: اقرأ ما وجده ثم قرر.",
+      "level_warn": "تحذير",
+      "level_severe": "خطير",
+      "ack_label": "أفهم المخاطرة",
+      "confirm": "التثبيت على أي حال",
+      "back": "رجوع",
+      "blocked_note": "رُفض التثبيت إلى أن تُؤكَّد النتائج الخطيرة.",
+      "rule_incomplete_scan": "لم يُفحص جزء من المجلد (ملفات كثيرة أو عمق زائد)",
+      "rule_binary_script": "سكربت لا يمكن قراءته كنص",
+      "rule_oversize_args": "وسائط كثيرة جدًا أو طويلة جدًا للفحص",
+      "rule_unknown": "يحتاج إلى مراجعة",
+      "rule_download_exec": "ينزّل شيفرة وينفذها بخطوة واحدة",
+      "rule_eval_download": "ينفّذ شيفرة ينزّلها",
+      "rule_destructive_rm": "يحذف الجذر أو مجلد المستخدم أو كل شيء",
+      "rule_secret_read": "يقرأ أو يرسل مفاتيح أو ملفات .env",
+      "rule_symlink_outside": "رابط يشير إلى خارج المجلد",
+      "rule_hidden_unicode": "أحرف مخفية أو عاكسة للاتجاه في SKILL.md",
+      "rule_prompt_injection": "نص يحاول تجاوز تعليمات الوكيل",
+      "rule_executable_file": "ملف تنفيذي",
+      "rule_binary_file": "ملف ثنائي",
+      "rule_not_scanned": "كبير جدًا أو ملفات كثيرة: لم يُفحص بالكامل",
+      "rule_not_found": "لم يُعثر على skill في المصدر",
+      "rule_secret_in_args": "سر مكتوب في الوسائط",
+      "rule_broad_path": "يمنح وصولًا إلى القرص كله أو مجلد المستخدم",
+      "rule_unpinned_package": "حزمة بلا إصدار مثبّت",
+      "rule_env_not_allowed": "متغير بيئة خارج القائمة المسموح بها",
+      "rule_remote_transport": "يتصل بخادم بعيد"
+    },
+    "settings_ui": {
+      "nav_sections": "الأقسام",
+      "nav_aria": "أقسام الإعدادات",
+      "heading_workspace": "المجلد الرئيسي",
+      "heading_history": "السجل",
+      "heading_locale": "اللغة والمنطقة",
+      "config_file": "ملف الإعدادات",
+      "agent_search_placeholder": "ابحث عن وكيل...",
+      "agent_search_aria": "ابحث عن وكيل",
+      "agent_list_aria": "الوكلاء المتاحون",
+      "badge_planned": "مخطط له",
+      "badge_planned_title": "الدعم مخطط له، ولا يمكن تشغيله بعد",
+      "badge_configured": "مُعدّ",
+      "badge_not_configured": "غير مُعدّ",
+      "auth_ok_title": "تم تسجيل الدخول: يمكن استخدام الوكيل",
+      "auth_missing_title": "لم يُسجَّل الدخول: {{detail}}",
+      "auth_missing_default": "سجّل الدخول عبر CLI الوكيل",
+      "auth_unknown_title": "لا يمكن معرفة حالة الدخول؛ ستعرف عند إرسال أول رسالة",
+      "secret_set": "القيمة محددة",
+      "secret_edit": "تعديل",
+      "theme_heading": "السمة",
+      "square_corners": "زوايا حادة (نمط Navy)",
+      "square_corners_aria": "زوايا حادة",
+      "dual_review_mode": "وضع المراجعة المزدوجة",
+      "verification_mode": "وضع التحقق",
+      "memory_provider": "مزود الذاكرة",
+      "memory_scope": "نطاق الذاكرة",
+      "method_global": "الطريقة، عام",
+      "method_project": "الطريقة، المشروع",
+      "agent_config": "إعدادات {{name}}",
+      "unsaved": "تغييرات غير محفوظة",
+      "esc_close": "اضغط Esc للإغلاق",
+      "agent_select_failed": "تعذّر اختيار الوكيل."
     }
   },
   "queue": {
@@ -627,14 +883,32 @@
     "close_aria": "إغلاق",
     "context_high_warning": "السياق ممتلئ تقريبًا؛ سيضغط الوكيل المحادثة قريبًا.",
     "session_import_offer": "وجدنا جلسات وكلاء يمكنك استيرادها إلى Devia.",
-    "session_import_action": "استيراد الجلسات"
+    "session_import_action": "استيراد الجلسات",
+    "agent_handoff_pending": "بدأت هذه الجلسة مع {{from}}. عند المتابعة ستنقل Devia السياق عبر ذاكرتها والسجل، وسيُضاف ملخص إلى أول رسالة للوكيل الجديد.",
+    "agent_handoff_pending_multi": "بدأت هذه الجلسة مع {{from}} (إضافة إلى {{count}} من الجلسات المفتوحة). عند المتابعة ستنقل Devia السياق عبر ذاكرتها والسجل، وسيُضاف ملخص إلى أول رسالة للوكيل الجديد.",
+    "agent_handoff_request_action": "طلب ملخص من {{from}}"
   },
   "app_state": {
     "process_finished": "✓ انتهى الوكيل في {{project}}",
     "git_sync_success": "✓ {{message}}",
     "git_sync_error": "✗ {{message}}",
     "git_sync_failed": "✗ فشلت المزامنة: {{error}}",
-    "process_error": "خطأ: {{error}}"
+    "process_error": "خطأ: {{error}}",
+    "git_checkout_success": "✓ {{message}}",
+    "git_pull_success": "✓ {{message}}",
+    "git_checkout_error": "✗ {{message}}",
+    "git_pull_error": "✗ {{message}}",
+    "git_checkout_failed": "✗ تعذّر تبديل الفرع: {{error}}",
+    "git_checkout_blocked_split": "لا يمكن تبديل الفرع في العرض المقسوم.",
+    "git_checkout_blocked_running": "لا يمكن تبديل الفرع أثناء عمل وكيل.",
+    "git_pull_failed": "✗ تعذّر السحب: {{error}}",
+    "git_pull_blocked_running": "لا يمكن السحب أثناء عمل وكيل.",
+    "guard_warn": "⚠ الحارس {{rule}}: {{description}}",
+    "guard_stop": "⛔ أوقفت Devia هذا التشغيل: الحارس {{rule}}. {{description}} كان الاستدعاء قد صدر بالفعل وربما نُفذ.",
+    "guard_repeat": "⚠ ما زال الحارس {{rule}} يتطابق في هذا التشغيل؛ لن يُعلن مجددًا.",
+    "no_retry_prompt": "لا يوجد طلب لإعادة المحاولة",
+    "session_delete_failed": "تعذّر حذف الجلسة: {{error}}",
+    "guard_stopped": "أوقفه حارس: كان الاستدعاء قد صدر بالفعل وربما نُفذ."
   },
   "rightRail": {
     "terminal_tooltip": "الطرفية المدمجة ({{shortcut}})",
@@ -650,7 +924,20 @@
     "error": "تعذّر قراءة الدليل",
     "empty": "لا توجد ملفات",
     "splitter_tooltip": "اسحب لتغيير الحجم · انقر مرتين للاستعادة",
-    "toolbar_aria": "لوحة جانبية يمنى"
+    "toolbar_aria": "لوحة جانبية يمنى",
+    "docker_tooltip": "Docker Compose",
+    "docker_header": "Docker",
+    "docker_deploy": "تشغيل (up -d --build)",
+    "docker_down": "إيقاف (down)",
+    "docker_logs": "عرض السجلات",
+    "docker_clear": "مسح المخرجات",
+    "docker_empty": "لا مخرجات بعد. اضغط ▶ لتشغيل الحزمة.",
+    "docker_detecting": "جارٍ فحص إعدادات Docker…",
+    "docker_no_compose": "لا يمكن تشغيل هذا المشروع محليًا باستخدام Docker (لا يوجد ملف compose في الجذر).",
+    "docker_not_found": "لم يُعثر على ملف compose في المشروع.",
+    "docker_search": "البحث عن compose في المشروع",
+    "docker_searching": "جارٍ البحث…",
+    "docker_using": "يُستخدم {{file}}"
   },
   "splash": {
     "preparing": "جارٍ تحضير الوكلاء"
@@ -659,18 +946,232 @@
     "notifications": "الإشعارات",
     "notifications_with_count": "الإشعارات، {{count}} غير مقروءة",
     "show_archived": "إظهار المؤرشفة",
-    "archived_tag": "مؤرشفة"
+    "archived_tag": "مؤرشفة",
+    "create": "إنشاء",
+    "dual_review_title": "المراجعة المزدوجة",
+    "close_spec_yes": "إغلاق",
+    "ticket": {
+      "description": "الوصف",
+      "mark_done": "وسمها منجزة",
+      "unblock": "إلغاء الحظر",
+      "linked_commit": "التزام مرتبط",
+      "send_reply": "إرسال الرد",
+      "reply": "رد",
+      "reply_agent": "رد على الوكيل... Ctrl+Enter للإرسال",
+      "reply_comment": "أضف سياقًا أو تعليقًا... Ctrl+Enter للإرسال",
+      "column": "العمود",
+      "priority": "الأولوية",
+      "due": "تاريخ الاستحقاق",
+      "version": "الإصدار",
+      "spec_id": "معرّف spec",
+      "dependencies": "التبعيات",
+      "labels": "الوسوم",
+      "no_priority": "بلا أولوية",
+      "conversation": "المحادثة",
+      "system": "النظام",
+      "question_tag": "· سؤال",
+      "blocked_banner": "محظورة — الوكيل بحاجة إلى إجابتك",
+      "blocked_by": "محظورة بسبب {{reason}}.",
+      "needs_info": "يحتاج الوكيل إلى معلومات قبل المتابعة.",
+      "delete_title": "حذف المهمة",
+      "delete_message": "حذف \"{{id}}\"؟ لا يمكن التراجع."
+    },
+    "later": "لاحقًا",
+    "bootstrap_title": "إعداد المشروع في Devia",
+    "bootstrap_intent": "ما الذي يدور في ذهنك بشأن «{{name}}»؟",
+    "intent_label": "ماذا تريد أن تبني؟",
+    "bootstrap": {
+      "what_to_build": "ماذا تريد أن تبني؟",
+      "continue_title": "المتابعة مع Devia",
+      "analyzing": "جارٍ تحليل المشروع وتجهيز البيئة...",
+      "has_spec": "لهذا المشروع spec محفوظ. ستحمله Devia تلقائيًا ويصبح جاهزًا للمتابعة.",
+      "spec_detected": "اكتُشف spec:",
+      "spec_ready": "· جاهز للمتابعة.",
+      "extra_context": "إضافة مزيد من السياق",
+      "optional": "(اختياري)",
+      "extra_placeholder": "مثلًا: أريد اليوم التركيز على وحدة المصادقة...",
+      "what_to_build_label": "ما تريد بناءه",
+      "intent_example": "مثلًا: تطبيق مهام مع دخول OAuth ومزامنة فورية وإشعارات push. التقنيات: React + Node.js + PostgreSQL.",
+      "continue": "متابعة",
+      "configure_title": "إعداد هذا المشروع!",
+      "intro": "أخبر Devia بما تريد بناءه. من هذا الوصف ستنشئ خطة المشروع الأولية وتعدّ الوكيل لتقنياتك."
+    },
+    "intent_placeholder": "مثلًا: تطبيق مهام مع مزامنة وتسجيل دخول…",
+    "start": "ابدأ",
+    "bootstrap_started": "جارٍ تهيئة المشروع…",
+    "bootstrap_error": "تعذّرت تهيئة المشروع",
+    "start_default_message": "تجهيز المشروع وتخطيط المهام.",
+    "planning_in_progress": "التخطيط جارٍ بالفعل؛ ستظهر المهام عند انتهائه.",
+    "kanban_title": "Kanban",
+    "new_task": "مهمة جديدة",
+    "all_specs": "كل specs",
+    "export_all": "كل specs",
+    "new_task_placeholder": "عنوان المهمة",
+    "board_empty_title": "لا يوجد backlog لهذا المشروع بعد",
+    "board_empty_sub": "أخبر Devia بما تريد فعله وستعدّ خطة المهام.",
+    "prepare_project": "تجهيز المشروع",
+    "spec_finished": "اكتمل spec",
+    "close_spec": "إغلاق spec",
+    "close_spec_confirm": "هل تريد إغلاق هذا spec؟ سيؤرشف ويُخفى من اللوحة.",
+    "spec_closed": "أُغلق spec {{spec}}",
+    "board_planning_title": "الوكيل يخطط…",
+    "board_planning_sub": "ستظهر المهام هنا فور انتهاء الوكيل من إعداد الخطة.",
+    "col_backlog": "Backlog",
+    "col_todo": "للتنفيذ",
+    "col_in_progress": "قيد التنفيذ",
+    "col_blocked": "محظورة",
+    "col_done": "منجزة",
+    "col_empty": "لا توجد مهام",
+    "unread": "رسائل غير مقروءة",
+    "verification_title": "التحقق",
+    "verification_verified": "تم التحقق",
+    "verification_unverified": "أُغلقت دون تحقق ناجح",
+    "verification_failed": "فشل التحقق",
+    "verification_timeout": "انتهت المهلة",
+    "verification_exit": "خروج",
+    "dual_review_approved": "اعتمدها المراجعان",
+    "dual_review_concerns": "اعتُمدت مع تحفظات",
+    "dual_review_incomplete": "المراجعة غير مكتملة",
+    "dual_review_commits": "روجعت {{count}} من الالتزامات",
+    "dual_review_untrusted": "حكم غير موثوق (لأنه غيّر الملفات)",
+    "has_commit": "لها التزام مرتبط",
+    "block_dependency": "تبعية",
+    "block_user": "بانتظار المستخدم",
+    "block_subagent": "وكيل فرعي",
+    "loading": "جارٍ التحميل…",
+    "thread_empty": "لا يوجد نشاط بعد",
+    "author_user": "أنت",
+    "author_agent": "الوكيل",
+    "reply_to_agent": "رد على الوكيل…",
+    "reply_placeholder": "اكتب تعليقًا…",
+    "mark_done": "وسمها منجزة",
+    "unblock": "إلغاء الحظر",
+    "send": "إرسال",
+    "notifications_empty": "لا توجد إشعارات",
+    "clear": "مسح",
+    "wake_dependency": "حُلّت تبعية “{{task}}”",
+    "wake_dispatch": "متابعة المهمة {{task}}",
+    "event": {
+      "moved": "نُقلت البطاقة",
+      "closed": "أُغلقت",
+      "closed_commit": "أُغلقت · {{commit}}",
+      "verified": "تم التحقق · {{commit}}",
+      "verification_failed": "فشل التحقق · {{commit}}",
+      "dual_review": "مراجعة مزدوجة · {{verdict}} · {{commit}}",
+      "blocked_user": "بانتظار المستخدم",
+      "blocked_dependency": "محظورة بسبب {{target}}",
+      "blocked_subagent": "فُوّضت إلى {{target}}",
+      "unblocked": "أُلغي الحظر",
+      "unblocked_user": "ردّ المستخدم",
+      "subagent_returned": "لُخّص عمل الوكيل الفرعي",
+      "subagent_invoked": "استُدعي @{{name}}",
+      "commit_linked": "Commit {{commit}}",
+      "dep_resolved": "أُغلقت التبعية {{dep}}"
+    },
+    "notif": {
+      "user_input": "الوكيل بحاجة إلى ردك",
+      "task_done": "اكتملت المهمة",
+      "task_blocked": "حُظرت المهمة",
+      "unblocked": "أُلغي حظر المهمة",
+      "dependency_resolved": "حُلّت التبعية"
+    },
+    "export_title": "تصدير كانبان",
+    "export_intro": "اختر specs لتصديرها. يتضمن الملف مهامها وحالاتها وتعليقاتها وسجلات الوكلاء الفرعيين، ويمكن استيراده في مشروع آخر.",
+    "export_confirm": "تصدير ({{count}})",
+    "export_done": "صُدّر كانبان: {{specs}} specs و{{tasks}} مهام.",
+    "export_dropped": "كانت {{count}} من التبعيات تشير إلى مهام لم تُصدَّر فأُزيلت.",
+    "import_title": "استيراد كانبان",
+    "import_done": "استُورد كانبان: {{created}} جديدة، {{updated}} محدَّثة، {{skipped}} دون تغيير.",
+    "transfer_error": {
+      "nothing_selected": "لم يُحدَّد أي spec.",
+      "too_large": "الملف أكبر من أن يُستورد.",
+      "malformed": "الملف تالف أو ليس JSON صالحًا.",
+      "read_failed": "تعذّرت قراءة الملف.",
+      "write_failed": "تعذّر حفظ الملف.",
+      "not_an_export": "هذا الملف ليس تصديرًا لكانبان Devia.",
+      "unsupported_version": "هذا الملف من إصدار تصدير لا يفهمه هذا الإصدار من Devia.",
+      "invalid_project": "المشروع غير صالح.",
+      "unknown": "تعذّر إكمال العملية."
+    },
+    "board": {
+      "search": "ابحث في البطاقات...",
+      "filter_priority": "تصفية حسب الأولوية",
+      "stats": "{{columns}} أعمدة · {{cards}} بطاقات",
+      "close": "إغلاق اللوحة",
+      "column_options": "خيارات العمود",
+      "card_title": "عنوان البطاقة",
+      "form_hint": "Enter للإنشاء · Esc للإلغاء",
+      "add_card": "إضافة بطاقة"
+    },
+    "priority": {
+      "all": "كل الأولويات",
+      "high": "عالية",
+      "medium": "متوسطة",
+      "low": "منخفضة"
+    }
   },
   "snapshot": {
     "history": {
       "delete_confirm_title": "حذف اللقطة",
-      "delete_confirm_message": "حذف هذه اللقطة؟ لا يمكن التراجع عن هذا الإجراء."
-    }
+      "delete_confirm_message": "حذف هذه اللقطة؟ لا يمكن التراجع عن هذا الإجراء.",
+      "close": "إغلاق",
+      "title": "سجل التغييرات",
+      "empty": "لا توجد تغييرات مسجلة بعد.",
+      "files": "ملفات",
+      "restore": "استعادة",
+      "pin": "تثبيت (يحمي من الحذف التلقائي)",
+      "unpin": "إلغاء التثبيت",
+      "delete": "حذف",
+      "restore_ok": "اكتملت الاستعادة.",
+      "restore_partial": "انتهت الاستعادة مع أخطاء في بعض الملفات.",
+      "restore_drift": "تغيرت بعض الملفات بعد اللقطة فأُبقيت."
+    },
+    "count": "{{count}} لقطات",
+    "search_placeholder": "ابحث عن لقطة...",
+    "search_label": "ابحث عن لقطة",
+    "filter_label": "تصفية اللقطات",
+    "to_close": "للإغلاق",
+    "create": "إنشاء لقطة",
+    "filter_all": "الكل",
+    "filter_auto": "تلقائية",
+    "filter_manual": "يدوية"
   },
   "sub_agents": {
     "modal": {
       "remove_confirm_title": "حذف الوكيل الفرعي",
-      "remove_confirm_message": "حذف الوكيل الفرعي «{{name}}»؟ لا يمكن التراجع عن هذا الإجراء."
+      "remove_confirm_message": "حذف الوكيل الفرعي «{{name}}»؟ لا يمكن التراجع عن هذا الإجراء.",
+      "title": "الوكلاء الفرعيون للمشروع",
+      "remove": "إزالة",
+      "save": "حفظ",
+      "close": "إغلاق",
+      "tab_project": "المشروع",
+      "tab_catalog": "الكتالوج",
+      "tab_custom": "مخصص",
+      "project_empty": "لا يوجد وكلاء فرعيون في هذا المشروع بعد.",
+      "remove_ok": "أُزيل الوكيل الفرعي.",
+      "install": "تثبيت",
+      "install_ok": "ثُبّت الوكيل الفرعي.",
+      "toggle_on": "تفعيل لهذه CLI",
+      "toggle_off": "تعطيل لهذه CLI",
+      "cli_unsupported": "هذه CLI لا تدعم الوكلاء الفرعيين (وضع الوكيل المنفرد).",
+      "tools_none": "(لا أدوات معلنة)",
+      "field_description": "الوصف",
+      "field_tools": "الأدوات (مفصولة بفواصل)",
+      "field_tools_placeholder": "Read, Grep, Edit, Bash",
+      "field_body": "الطلب / متن Markdown",
+      "field_body_placeholder": "# وكيلي الفرعي…",
+      "field_agents": "الوكلاء المستهدفون",
+      "empty_title": "لا يوجد وكلاء فرعيون مثبتون",
+      "empty_sub": "تصفح الكتالوج أو أنشئ واحدًا مخصصًا.",
+      "name": "الاسم",
+      "name_placeholder": "agent-name",
+      "desc_placeholder": "وصف قصير للوكيل",
+      "permissions_warning": "تأكد من منح كل CLI الأذونات اللازمة قبل تثبيت الوكيل الفرعي."
+    },
+    "badge": {
+      "label": "الوكلاء الفرعيون ({{count}})",
+      "tooltip": "إدارة الوكلاء الفرعيين للمشروع",
+      "auto_import_toast": "عثرت Devia على {{count}} من الوكلاء الفرعيين في هذا المشروع."
     }
   },
   "mcp": {
@@ -686,11 +1187,75 @@
       "edit_ok": "تم تحديث الخادم.",
       "edit_missing": "هذا الخادم لم يعد موجودًا.",
       "save": "حفظ",
-      "cancel_edit": "إلغاء التعديل"
+      "cancel_edit": "إلغاء التعديل",
+      "title": "خوادم MCP",
+      "remove": "إزالة",
+      "close": "إغلاق",
+      "tab_catalog": "الكتالوج",
+      "tab_custom": "مخصص",
+      "install": "تثبيت",
+      "field_description": "الوصف",
+      "field_agents": "الوكلاء المستهدفون",
+      "field_name": "الاسم",
+      "tab_installed": "المثبتة",
+      "installed_empty": "لا توجد خوادم MCP مثبتة بعد.",
+      "probe": "فحص",
+      "probe_ok": "OK",
+      "status_unchecked": "لم يُفحص",
+      "status_connected": "متصل",
+      "status_error": "خطأ",
+      "probe_fail": "لم يستجب الخادم.",
+      "remove_ok": "أُزيل الخادم.",
+      "install_ok": "ثُبّت الخادم.",
+      "env_required": "يتطلب",
+      "field_command": "الأمر",
+      "field_args": "الوسائط (مفصولة بمسافات)",
+      "field_args_placeholder": "-y @scope/package",
+      "field_env": "متغيرات البيئة (واحد في كل سطر، KEY=value)",
+      "env_show": "إظهار القيم",
+      "env_hide": "إخفاء القيم",
+      "field_env_placeholder": "GITHUB_TOKEN=ghp_xxx",
+      "field_scope": "النطاق",
+      "scope_global": "عام (المستخدم)",
+      "scope_project": "هذا المشروع فقط"
+    },
+    "badge": {
+      "label": "MCP ({{count}})"
+    },
+    "tool_chip": {
+      "tooltip": "أداة يوفرها خادم MCP"
+    },
+    "catalog": {
+      "context7": "توثيق محدَّث للأطر والمكتبات. يتيح للوكيل جلبه باسم الحزمة.",
+      "sequential-thinking": "مساعد التخطيط من Anthropic: تفكير موسّع قبل تغييرات الشيفرة المعقدة.",
+      "filesystem": "وصول معزول إلى الملفات ضمن المسار الذي تحدده.",
+      "github": "قراءة وكتابة issues وPR في GitHub والبحث في الشيفرة. يتطلب PAT بصلاحية repo.",
+      "playwright": "أتمتة المتصفح. يتيح للوكيل فتح الصفحات والنقر وملء النماذج والتقاط الصور.",
+      "memory": "ذاكرة مفتاح-قيمة دائمة يقرؤها الوكيل ويكتبها عبر الجلسات.",
+      "fetch": "أداة HTTP تجلب أي رابط بصيغة Markdown للوكيل.",
+      "git": "عمليات git أصلية (log وblame والفروع) ضمن مستودع."
     }
   },
   "common": {
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "close": "إغلاق",
+    "delete": "حذف",
+    "resize_hint": "اسحب لتغيير الحجم · انقر مرتين لإعادة الضبط",
+    "loading": "جارٍ التحميل...",
+    "no_description": "لا يوجد وصف.",
+    "creating": "جارٍ الإنشاء...",
+    "retry": "إعادة المحاولة",
+    "later": "لاحقًا",
+    "no_results": "لا توجد نتائج",
+    "error": "خطأ",
+    "indeterminate": "غير محدد",
+    "window": {
+      "controls": "عناصر التحكم بالنافذة",
+      "minimize": "تصغير النافذة",
+      "maximize": "تكبير النافذة أو استعادتها",
+      "close": "إغلاق النافذة"
+    }
   },
   "ui_tools": {
     "region_aria": "أدوات واجهة الوكيل",
@@ -1130,5 +1695,560 @@
     "run_pr": "طلب الدمج",
     "created_by_agent": "أنشأه وكيل",
     "pr_chip": "يفتح طلب دمج"
+  },
+  "panes": {
+    "split_vertical": "التقسيم إلى عمودين",
+    "split_horizontal": "تقسيم هذا العمود إلى صفين",
+    "close": "إغلاق هذه المحادثة",
+    "close_running_title": "هناك عملية قيد التشغيل",
+    "close_running_body": "يعمل وكيل في هذه المحادثة. سيؤدي إغلاقها إلى إيقاف العملية وتجاهل العمل غير المثبّت في worktree الخاص به.",
+    "close_dirty_title": "عمل غير محفوظ في هذه المحادثة",
+    "close_dirty_body": "يحتوي worktree هذه المحادثة على {{count}} من التغييرات بلا commit. سيؤدي الإغلاق إلى تجاهلها، ويبقى سجل المحادثة.",
+    "cancel": "إلغاء",
+    "no_isolation_confirm_cancel": "إلغاء",
+    "close_anyway": "الإغلاق على أي حال",
+    "no_isolation_chip": "بلا عزل",
+    "no_isolation_confirm_title": "لوحة بلا عزل",
+    "no_isolation_confirm_message": "ليس لهذه اللوحة worktree خاص: سيعمل الوكيل على ملفات اللوحة الرئيسية نفسها وقد تتعارض التغييرات. هل تريد المتابعة؟",
+    "no_isolation_confirm_ok": "المتابعة بلا عزل",
+    "worktree_recreated_toast": "أُعيد إنشاء worktree من فرعه: استُعيدت التزامات الجلسة، وفُقد العمل غير المثبّت."
+  },
+  "auto_resume": {
+    "cancel": "إلغاء",
+    "text": "بلغت حد الاستخدام. سأتابع تلقائيًا في {{time}}."
+  },
+  "worker_bubble": {
+    "cancel": "إلغاء",
+    "state_done": "منجزة",
+    "role_implementer": "المنفّذ",
+    "role_reviewer": "المراجع",
+    "state_queued": "في الانتظار",
+    "state_running": "يعمل",
+    "state_failed": "فشل",
+    "state_cancelled": "أُلغي",
+    "state_timeout": "انتهت المهلة",
+    "cancel_aria": "إلغاء هذا worker",
+    "expand": "إظهار",
+    "collapse": "إخفاء"
+  },
+  "claude_login": {
+    "cancel": "إلغاء",
+    "title": "تجديد دخول Claude",
+    "starting": "جارٍ بدء تسجيل الدخول…",
+    "step_open": "1. افتح هذا الرابط على أي جهاز وسجّل الدخول إلى Claude.",
+    "step_code": "2. الصق الرمز الذي تعرضه الصفحة.",
+    "copy": "نسخ الرابط",
+    "copied": "نُسخ الرابط",
+    "code_label": "رمز الدخول",
+    "code_placeholder": "الصق الرمز هنا",
+    "send": "تسجيل الدخول",
+    "try_again": "إعادة المحاولة",
+    "errors": {
+      "busy": "هناك تسجيل دخول آخر جارٍ. أنهِه أو ألغه أولًا.",
+      "not_installed": "Claude Code غير مثبت على هذا الجهاز.",
+      "no_url": "لم يقدم Claude رابط الدخول في الوقت المناسب. أعد المحاولة.",
+      "spawn_failed": "تعذّر بدء تسجيل الدخول. أعد المحاولة.",
+      "rejected": "لم يُقبل الرمز. ابدأ تسجيل دخول جديدًا وأعد المحاولة.",
+      "timeout": "استغرق تسجيل الدخول وقتًا طويلًا فأُلغي. أعد المحاولة.",
+      "process_exited": "انتهى تسجيل الدخول قبل اكتماله. أعد المحاولة.",
+      "no_session": "لا يوجد تسجيل دخول جارٍ. أعد المحاولة."
+    }
+  },
+  "theme": {
+    "picker_aria": "اختر السمة",
+    "violet_light": "بنفسجي · فاتح",
+    "violet_dark": "بنفسجي · داكن",
+    "navy_light": "كحلي · فاتح",
+    "navy_dark": "كحلي · داكن"
+  },
+  "starter_kit": {
+    "intro": {
+      "later": "ليس الآن",
+      "title_on": "Devia Method مفعّلة",
+      "body_on": "توجّه Devia الآن وكلاءك بطريقة تطوير: الاستيضاح ثم التخطيط ثم الاختبار ثم التحقق. يمكنك تعطيلها متى شئت من الإعدادات.",
+      "title_off": "هل تجرب Devia Method؟",
+      "body_off": "يمكن لـ Devia توجيه أي وكيل بطريقة تطوير: الاستيضاح أولًا، التخطيط بخطوات صغيرة، الاختبار أولًا، والتحقق قبل الإنهاء.",
+      "keep": "فهمت",
+      "disable": "تعطيل",
+      "enable": "تفعيل",
+      "more": "التفاصيل"
+    }
+  },
+  "main": {
+    "run": {
+      "cancelledGuard": "أوقفه حارس: كان الاستدعاء قد صدر بالفعل وربما نُفذ.",
+      "folderGone": "لم يعد مجلد المشروع موجودًا: {{path}}. أزل المشروع أو استعد المجلد.",
+      "worktreeUnavailable": "عزل worktree غير متاح (لا يوجد مستودع git أو التزامات)؛ سيجري التنفيذ في مجلد المشروع.",
+      "agentUnavailable": "الوكيل \"{{agent}}\" غير متاح لهذا التشغيل.",
+      "externalMemory": "اكتُشفت ذاكرة خارجية ({{servers}}) إلى جانب ذاكرة Devia. لتجنب التداخل اختر \"Devia\" مزودًا للذاكرة من الإعدادات ← الذاكرة.",
+      "spawnFailed": "تعذّر تشغيل {{bin}}: {{detail}}",
+      "cancelledUser": "ألغيته أنت.",
+      "cancelledIdle": "أُلغي لعدم النشاط (5 دقائق بلا مخرجات).",
+      "cancelledQuestion": "أُلغي: لم تُجب عن السؤال خلال 5 دقائق.",
+      "exitCode": "انتهى {{bin}} بالرمز {{code}}",
+      "enterpriseMcp": "إعدادات MCP تديرها شركتك: لا تحقن Devia خوادم MCP الخاصة بها (كانبان/ذاكرة/أسئلة) في هذا التشغيل؛ يتبع الوكيل سياسة MCP للمؤسسة ولن يتمكن من فتح بطاقات الأسئلة، وسيسأل بنص عادي.",
+      "sessionNotFound": "لم يُعثر على الجلسة السابقة؛ ستبدأ جلسة جديدة",
+      "cannotResume": "لا يستطيع الوكيل استئناف الجلسات؛ لن يُحتفظ بسياق المحادثة",
+      "modelUnsupported": "لا يتيح الوكيل اختيار النموذج؛ سيُستخدم افتراضيه"
+    },
+    "attachment": {
+      "totalTooBig": "مجموع المرفقات {{total}}؛ الحد لكل رسالة {{max}}",
+      "fileTooBig": "حجم \"{{name}}\" هو {{size}}؛ الحد لكل ملف {{max}}"
+    },
+    "detection": {
+      "geminiNoCredentials": "لا توجد بيانات اعتماد لـ Gemini CLI. عيّن GEMINI_API_KEY أو شغّل `gemini` وأكمل الدخول.",
+      "opencodeNoProvider": "لا يوجد مزود مُعدّ في OpenCode. شغّل `opencode auth login` أو عيّن مفتاح API (مثل ANTHROPIC_API_KEY).",
+      "notFound": "لم يُعثر على الملف التنفيذي في PATH.",
+      "notExecutable": "الملف غير قابل للتنفيذ.",
+      "timeout": "استغرق الاكتشاف وقتًا طويلًا.",
+      "failed": "فشل الاكتشاف."
+    },
+    "clone": {
+      "urlRequired": "رابط المستودع مطلوب",
+      "urlDash": "رابط مستودع غير صالح (لا يمكن أن يبدأ بـ \"-\")",
+      "urlChars": "رابط مستودع غير صالح (مسافات أو أحرف تحكم)",
+      "exitCode": "انتهى git clone بالرمز {{code}}",
+      "badName": "اسم مشروع غير صالح (أحرف وأرقام و. و_ و- فقط)"
+    },
+    "workspace": {
+      "folderExistsAt": "يوجد مجلد بالفعل في {{path}}",
+      "moveRoot": "لا يمكن نقل جذر مساحة العمل",
+      "projectMissing": "المشروع غير موجود",
+      "targetMissing": "المجلد الهدف غير موجود",
+      "busyProject": "هناك عمليات نشطة في المشروع",
+      "nameTakenInTarget": "يوجد في المجلد الهدف مشروع بهذا الاسم",
+      "folderExists": "يوجد مجلد بهذا الاسم",
+      "projectExistsAt": "يوجد مشروع بالفعل في \"{{path}}\"",
+      "renameRoot": "لا يمكن إعادة تسمية جذر مساحة العمل",
+      "folderMissing": "المجلد غير موجود",
+      "busyFolder": "هناك عمليات نشطة داخل المجلد",
+      "trashRoot": "لا يمكن حذف جذر مساحة العمل",
+      "jsonNotObject": "يجب أن يكون JSON كائنًا في الجذر.",
+      "outside": "المسار خارج مساحة العمل",
+      "badName": "اسم غير صالح",
+      "emptyName": "اسم فارغ",
+      "badJson": "JSON غير صالح: {{detail}}"
+    },
+    "docker": {
+      "unknownAction": "إجراء غير معروف: {{action}}"
+    },
+    "git": {
+      "notRepo": "المشروع ليس مستودع git.",
+      "checkoutFailed": "تعذّر تبديل الفرع.",
+      "noDefaultBranch": "تعذّر اكتشاف الفرع الرئيسي للمستودع.",
+      "synced": "تمت المزامنة مع {{branch}}.",
+      "syncFailed": "فشلت المزامنة.",
+      "pullFailed": "فشل السحب.",
+      "noPreview": "({{size}} KB — بلا معاينة)",
+      "moreLines": "({{count}} أسطر أخرى، مقتطع)",
+      "diffCut": "(الفرق مقتطع، أسطر كثيرة جدًا)"
+    },
+    "mcp": {
+      "badConfig": "إعدادات غير صالحة",
+      "unconfirmedFindings": "وجد التدقيق نتائج خطيرة غير مؤكدة",
+      "projectRequired": "projectPath مطلوب عند scope=project",
+      "auditFailedNoInstall": "تعذّر تدقيق الخادم؛ لن يُثبَّت",
+      "auditFailed": "تعذّر تدقيق الخادم"
+    },
+    "sessions": {
+      "badId": "معرّف الجلسة ليس UUID صالحًا",
+      "missing": "الجلسة غير موجودة"
+    },
+    "skills": {
+      "badRequest": "طلب غير صالح",
+      "discoveryGone": "لم يعد ذلك البحث موجودًا؛ ابحث عن المصدر مجددًا",
+      "badName": "اسم skill غير صالح",
+      "sourceAuditFailed": "تعذّر تدقيق المصدر",
+      "noneFound": "لم يُعثر على SKILL.md في المصدر",
+      "noneSelected": "لم تُحدَّد أي skill للتثبيت",
+      "noTarget": "اختر وكيلًا هدفًا واحدًا على الأقل",
+      "notInSource": "! لم يُعثر على skill \"{{name}}\" في المصدر",
+      "auditFailedNoInstall": "تعذّر تدقيق skill؛ لن تُثبَّت",
+      "nameRequired": "اسم skill مفقود",
+      "noAgentDir": "لا يوجد مجلد للوكيل {{agent}}",
+      "emptySource": "مصدر فارغ",
+      "localPathMissing": "المسار المحلي غير موجود: {{path}}",
+      "subPathMissing": "المسار الفرعي في المستودع غير موجود: {{path}}",
+      "cache": "الذاكرة المؤقتة: {{path}}",
+      "cloneFailed": "فشل git clone ({{code}}): {{detail}}",
+      "nameRules": "اسم skill غير صالح (أحرف وأرقام و\".\" و\"_\" و\"-\" فقط، دون مسافات، ويبدأ بحرف أو رقم)"
+    },
+    "snapshot": {
+      "emptyBlob": "بيانات اللقطة فارغة"
+    },
+    "subAgents": {
+      "badProject": "مشروع غير صالح",
+      "badName": "اسم غير صالح (a-z0-9_- فقط، حتى 64 حرفًا، ويبدأ بحرف أو رقم)"
+    },
+    "telegramFile": {
+      "albumKinds": "يقبل الألبوم صورًا ومقاطع فيديو معًا، أو مستندات فقط، أو ملفات صوت فقط",
+      "download": "تعذّر تنزيل الملف (HTTP {{status}})",
+      "noBinary": "عميل fetch لا يدعم التنزيلات الثنائية",
+      "over50": "\"{{name}}\" يتجاوز حد Telegram البالغ 50 ميغابايت",
+      "over10": "\"{{name}}\" يتجاوز حد الصور البالغ 10 ميغابايت",
+      "albumSize": "يحتاج الألبوم من 2 إلى {{max}} ملفات"
+    }
+  },
+  "upgrade": {
+    "toast": {
+      "title": "يلزم حساب Pro",
+      "body": "هذه الميزة متاحة في خطة Pro فقط.",
+      "body_pinned": "تثبيت المشاريع يتطلب حساب Pro.",
+      "body_multi-execution": "تشغيل عدة وكلاء معًا يتطلب حساب Pro.",
+      "body_context-overflow": "تتجاوز المحادثة نافذة سياق النموذج. يضغط Pro المحادثات الطويلة تلقائيًا.",
+      "cta": "تفعيل Pro",
+      "close_aria": "تجاهل"
+    }
+  },
+  "compression": {
+    "upgrade_required": "تتجاوز المحادثة نافذة سياق النموذج. يضغط Pro المحادثات الطويلة تلقائيًا.",
+    "summarized": "ملخص {{count}} من الأدوار السابقة",
+    "optimizing": "جارٍ تحسين المحادثة…"
+  },
+  "pinned": {
+    "title": "المشاريع المثبتة",
+    "body": "هذه الميزة قادمة قريبًا لحسابات Pro."
+  },
+  "multi_execution": {
+    "title": "التنفيذ المتعدد",
+    "body": "شغّل عدة وكلاء بالتوازي على المشروع نفسه. لحسابات Pro فقط."
+  },
+  "registry_viewer": {
+    "close": "إغلاق"
+  },
+  "skill_registry": {
+    "badge_label": "Skills ({{count}})",
+    "badge_tooltip": "عرض فهرس skills لهذا المشروع"
+  },
+  "agent_error": {
+    "actions": {
+      "retry": "إعادة المحاولة",
+      "login": "تسجيل الدخول",
+      "open_settings": "فتح الإعدادات",
+      "pick_model": "اختيار نموذج",
+      "enable_auto_continue": "تفعيل المتابعة التلقائية",
+      "copy_details": "نسخ التفاصيل"
+    },
+    "details": "التفاصيل التقنية",
+    "copied": "نُسخت التفاصيل",
+    "auto_continue_enabled": "فُعّلت المتابعة التلقائية",
+    "usage_limit": {
+      "title": "بلغت حد الاستخدام",
+      "cause_auto": "بلغت خطتك حد الاستخدام. ستتابع Devia هذه الجلسة وحدها في {{time}}.",
+      "cause_manual": "بلغت خطتك حد الاستخدام. يُعاد الضبط في {{time}}. فعّل المتابعة التلقائية وستستأنف Devia الجلسات نيابة عنك في المرة القادمة.",
+      "cause_notime": "بلغت خطتك حد الاستخدام. يمكنك المتابعة عند إعادة ضبط النافذة."
+    },
+    "auth_required": {
+      "title": "لم يُسجَّل دخول الوكيل",
+      "cause": "سجّل الدخول في CLI الوكيل أو عيّن مفتاح API في الإعدادات › التنفيذ."
+    },
+    "login_expired": {
+      "title": "انتهت صلاحية دخول Claude",
+      "cause": "بلغ دخول اشتراكك حدّه ولا يمكن تجديده تلقائيًا. سجّل الدخول مجددًا للمتابعة."
+    },
+    "image_too_large": {
+      "title": "إحدى الصور كبيرة جدًا",
+      "cause": "حد كل صورة 5 ميغابايت. صغّر الصورة المرفقة وأعد إرسالها."
+    },
+    "context_too_large": {
+      "title": "المحادثة طويلة جدًا",
+      "cause": "تتجاوز الرسالة أو المرفقات أو السجل ما يقبله النموذج. ابدأ جلسة جديدة أو قصّر الرسالة."
+    },
+    "model_unavailable": {
+      "title": "النموذج غير متاح",
+      "cause": "النموذج غير موجود أو لا يملك حسابك الوصول إليه. اختر غيره من الإعدادات › التنفيذ."
+    },
+    "transient": {
+      "title": "عطل مؤقت",
+      "cause": "حدث خلل لحظي لدى المزود أو في الشبكة. أعد المحاولة بعد قليل."
+    },
+    "rate_limited": {
+      "title": "طلبات كثيرة جدًا",
+      "cause": "المزود يقيّد الطلبات. انتظر قليلًا ثم أعد المحاولة."
+    },
+    "provider_quota": {
+      "title": "نفد الرصيد أو الحصة",
+      "cause": "يرفض المزود الطلب لنفاد الحصة أو الرصيد. راجع خطتك أو غيّر النموذج."
+    },
+    "invalid_provider_key": {
+      "title": "مفتاح API للمزود غير صالح",
+      "cause_default": "لم يُختر لـ {{agent}} نموذج في Devia فاستخدم نموذجه الافتراضي. تحقق من مفتاح API لذلك المزود أو اختر نموذجًا من الإعدادات › التنفيذ.",
+      "cause_default_env": "لم يُختر لـ {{agent}} نموذج في Devia فاستخدم نموذجه الافتراضي. المفتاح الموروث من متغير البيئة {{envVar}} غير صالح: أصلحه أو أزله، أو اختر نموذجًا من الإعدادات › التنفيذ.",
+      "cause_model": "يستخدم {{agent}} النموذج {{model}} لكن المزود يرفض مفتاح API. تحقق من المفتاح.",
+      "cause_model_env": "يستخدم {{agent}} النموذج {{model}} لكن المزود يرفض المفتاح الموروث من متغير البيئة {{envVar}}. أصلحه أو أزله.",
+      "cause": "يرفض المزود مفتاح API. تحقق من المفتاح."
+    },
+    "no_provider": {
+      "title": "لم يُعدّ أي مزود",
+      "cause": "أعدّ مزودًا في الوكيل أو اختر نموذجًا من الإعدادات › التنفيذ."
+    },
+    "openrouter_policy": {
+      "title": "يحظر OpenRouter هذا النموذج",
+      "cause": "تستبعد سياسة بياناتك في OpenRouter كل نقاط النهاية لهذا النموذج. عدّلها في openrouter.ai/settings/privacy أو اختر نموذجًا آخر."
+    },
+    "ollama_down": {
+      "title": "Ollama غير مشغّل",
+      "cause": "شغّله بالأمر `ollama serve` ثم أعد المحاولة."
+    },
+    "codex_mcp_sandbox": {
+      "title": "ألغى Codex أداة MCP",
+      "cause": "بيئة Codex المعزولة المُدارة (وضع التطبيق على macOS/Linux) تلغي أدوات MCP الخاصة بـ Devia. جرّب وضع apply-yolo أو plan."
+    },
+    "copilot_access": {
+      "title": "Copilot غير متاح في حسابك",
+      "cause": "يلزم اشتراك GitHub Copilot نشط ومفعّل لحسابك أو مؤسستك."
+    },
+    "not_installed": {
+      "title": "لم يُعثر على الوكيل",
+      "cause": "الملف التنفيذي للوكيل غير مثبت أو ليس في PATH. ثبّته وراجع الإعدادات › التنفيذ."
+    },
+    "enterprise_mcp": {
+      "title": "مؤسستك تدير إعدادات MCP في Claude",
+      "cause": "لا يمكن إضافة خوادم MCP لكل تشغيل. عيّن DEVIA_ASSUME_ENTERPRISE_MCP=1 لتتخطاها Devia، أو اطلب من قسم التقنية إضافة خوادم Devia."
+    },
+    "unknown": {
+      "title": "فشل الوكيل",
+      "cause": "لا تتعرف Devia على هذا الخطأ. تعرض التفاصيل التقنية ما أعاده الوكيل."
+    },
+    "quota_exceeded": {
+      "title": "نفدت الحصة أو الرصيد",
+      "cause": "لا تسمح خطة المزود أو رصيده بمزيد من الطلبات الآن. راجع خطتك."
+    }
+  },
+  "native": {
+    "dialog": {
+      "exportKanban": "تصدير كانبان",
+      "importKanban": "استيراد كانبان",
+      "pickFolder": "اختيار مجلد",
+      "pickFile": "اختيار ملف"
+    },
+    "menu": {
+      "noSuggestions": "لا توجد اقتراحات",
+      "addToDictionary": "إضافة إلى القاموس",
+      "cut": "قص",
+      "copy": "نسخ",
+      "paste": "لصق",
+      "selectAll": "تحديد الكل"
+    },
+    "notification": {
+      "done": "أنهى Claude العمل في {{project}}",
+      "error": "خطأ في {{project}}: {{error}}"
+    }
+  },
+  "telegram": {
+    "cmd": {
+      "projects": "يسرد المشاريع (ادخل مجلدًا لترى محتواه)",
+      "use": "يختار المشروع أو المجلد النشط (بلا وسيط: العودة إلى الجذر)",
+      "status": "المشروع النشط والفرع والتشغيل الجاري والوكيل والوضع",
+      "stop": "يوقف التشغيل الجاري",
+      "clean": "يعيد تشغيل جلسة الوكيل",
+      "sync": "ينقل المشروع إلى فرعه الرئيسي ويسحب (يلزم شجرة نظيفة وفرع آخر)",
+      "mode": "وضع أذونات التشغيل",
+      "agent": "يعرض الوكيل النشط",
+      "subagents": "يسرد workers الوكلاء الآخرين في المشروع النشط",
+      "killsub": "يلغي worker واحدًا (بالمعرّف) أو كل workers المشروع",
+      "exec": "ينفذ أمر shell (اختصار: !<command>، عند تفعيله)",
+      "help": "يعرض هذه المساعدة"
+    },
+    "arg": {
+      "path": "[المسار]",
+      "project": "[المشروع]",
+      "command": "<الأمر>"
+    },
+    "help": {
+      "title": "*Devia — التحكم عن بُعد*",
+      "intro": "اكتب أي نص وسيُنفَّذ كتعليمة في المشروع النشط.",
+      "mirror": "تظهر المحادثة في التطبيق ويعود رد الوكيل إلى هنا.",
+      "commands": "*الأوامر*"
+    },
+    "connected": "🟢 *Devia متصلة* — أستمع في هذه المحادثة. اكتب /help لعرض الأوامر.",
+    "no_instruction": "📎 استلمت {{count}} من الملفات بلا تعليمات. أعد إرسالها مع نص يوضح المطلوب.",
+    "download_failed": "⚠️ تعذّر التنزيل: {{files}}",
+    "default_ack": "Devia متصلة. التحكم عن بُعد مفعّل.",
+    "attachment": {
+      "photo": "صورة",
+      "video": "فيديو",
+      "audio": "صوت",
+      "document": "مستند",
+      "pdf": "PDF"
+    },
+    "checkpoint": {
+      "spec_done": "✅ اكتمل spec {{spec}}. وقت مناسب لجلسة جديدة: الحالة محفوظة في اللوحة والذاكرة.",
+      "task_closed": "✂️ أُغلقت المهمة {{task}}. وقت مناسب لجلسة جديدة: الحالة محفوظة في اللوحة والذاكرة.",
+      "task_closed_context": "✂️ أُغلقت المهمة {{task}} وبلغ السياق {{percent}} %. وقت مناسب لجلسة جديدة: الحالة محفوظة في اللوحة والذاكرة."
+    },
+    "guard": {
+      "stop": "⛔ أوقف الحارس {{rule}} التشغيل ({{tool}}){{detail}}. كان الاستدعاء قد صدر بالفعل وربما نُفذ.",
+      "warn": "⚠️ تحذير من الحارس {{rule}} ({{tool}}){{detail}}.",
+      "repeat": "⚠️ ما زال الحارس {{rule}} يتطابق في هذا التشغيل؛ لن أذكره مجددًا."
+    },
+    "card": {
+      "other": "✏️ أخرى…",
+      "submit": "✅ إرسال",
+      "multi_hint": "حدد ما تريد ثم اضغط إرسال.",
+      "yes": "✅ نعم",
+      "always": "✅ نعم، دائمًا",
+      "no": "❌ لا",
+      "plan_steps": "الخطوات:",
+      "plan_risks": "⚠️ المخاطر: {{risks}}",
+      "plan_cut": "(الخطة مقتطعة: الكاملة في Devia.)",
+      "approve": "✅ موافقة",
+      "approve_yolo": "⚡ موافقة دون سؤال",
+      "keep_planning": "✏️ متابعة التخطيط",
+      "review_title": "🔍 مراجعة التغييرات",
+      "review_cut": "(المراجعة مقتطعة: الكاملة في Devia.)",
+      "review_accept": "✅ قبول",
+      "role_tasks": "مهام {{role}}",
+      "main_agent": "الوكيل الرئيسي ({{agent}})"
+    },
+    "role": {
+      "implementer": "التنفيذ",
+      "reviewer": "المراجعة"
+    },
+    "ask": {
+      "inactive": "هذا السؤال لم يعد نشطًا",
+      "expired": "⌛ انتهت صلاحيته",
+      "orphan_note": "⏸ توقف الوكيل. ستتابع إجابتك الجلسة.",
+      "resume_busy": "الوكيل ما زال مشغولًا: اضغط إجابتك مجددًا عندما ينتهي.",
+      "answered_desktop": "✔ أُجيب في Devia",
+      "need_selection": "حدد خيارًا واحدًا على الأقل",
+      "type_answer": "✏️ اكتب إجابتك في المحادثة.",
+      "how_multi": "أجب بالأرقام مفصولة بفواصل (مثلًا 1,3).",
+      "how_other": "أجب بالرقم أو اكتب إجابتك.",
+      "how_number": "أجب بالرقم.",
+      "not_delivered": "تعذّر إيصال إجابتك: الوكيل لم يعد ينتظرها.",
+      "not_understood": "لم أفهم إجابتك.",
+      "frame_prefix": "إجابتي عن سؤالك",
+      "frame_confirm": "سيطلب الوكيل هذا الإجراء مجددًا في دور جديد."
+    },
+    "assign": {
+      "intro": "اختر ما إذا كنت تريد التطوير بعدة وكلاء:",
+      "line": "{{number}} مهام {{role}}: {{options}}",
+      "how": "أجب بحرف كل سطر، مثلًا: {{example}}",
+      "retry": "لم أفهم إجابتك بشأن: {{roles}}. أجب عن تلك الأسطر فقط، مثلًا: {{first}}. b",
+      "pending": "لدي سؤال معلّق. أجب بحرف كل سطر أو اكتب skip.",
+      "skipped": "✅ دون توزيع: الوكيل الرئيسي يقوم بكل شيء.",
+      "received": "✅ استُلم التكليف. الوكيل يتابع."
+    },
+    "login": {
+      "busy": "هناك تسجيل دخول جارٍ (ربما في تطبيق سطح المكتب).",
+      "not_installed": "Claude Code غير مثبت على هذا الحاسوب.",
+      "no_url": "لم يُرجع Claude الرابط في الوقت المناسب.",
+      "spawn_failed": "تعذّر بدء تسجيل الدخول.",
+      "rejected": "لم يُقبل الرمز. إليك رابطًا جديدًا.",
+      "timeout": "استغرق تسجيل الدخول وقتًا طويلًا فأُلغي. أعد إرسال رسالتك لبدء آخر.",
+      "process_exited": "انتهى تسجيل الدخول قبل اكتماله. أعد إرسال رسالتك لبدء آخر.",
+      "no_session": "لا يوجد تسجيل دخول جارٍ. أعد إرسال رسالتك لبدئه.",
+      "also_retry": "⏳ سيعاد أيضًا تشغيل {{project}} بالرمز نفسه.",
+      "start_failed": "⚠️ تعذّر عليّ بدء تسجيل دخول Claude: {{reason}}",
+      "link": "🔑 انتهت صلاحية جلسة Claude.\n1. افتح هذا الرابط على أي جهاز وسجّل الدخول:\n{{url}}\n2. الصق هنا الرمز الذي تعرضه الصفحة.\n(اكتب \"cancel\" للتراجع.)",
+      "cancelled": "أُلغي تسجيل دخول Claude.",
+      "renewed": "✅ جُددت جلسة Claude. جارٍ إعادة إرسال رسالتك الأخيرة…"
+    },
+    "worker": {
+      "queued": "في الانتظار",
+      "running": "يعمل",
+      "done": "تم",
+      "failed": "فشل",
+      "cancelled": "أُلغي",
+      "timeout": "انتهت المهلة"
+    },
+    "mode": {
+      "plan": "plan (قراءة فقط)",
+      "apply": "تطبيق (يجري تغييرات)",
+      "yolo": "yolo (بلا أذونات) ⚡",
+      "changed": "🧭 الوضع ← {{mode}}",
+      "set": "✅ الوضع: {{mode}}",
+      "current": "الوضع الحالي: {{mode}}\nاستخدم /mode plan|apply|yolo.",
+      "invalid": "وضع غير صالح. استخدم /mode plan|apply|yolo.",
+      "no_project": "لا يوجد مشروع نشط. استخدم /use <project> ثم /mode."
+    },
+    "run": {
+      "no_text": "_(لا يوجد نص رد)_",
+      "stopped": "⏹️ *أُوقف*",
+      "completed": "✅ *تم* (الرمز {{code}})",
+      "files_follow": "📎 سيلي ذلك {{count}} من الملفات",
+      "files_not_sent": "⏹️ أُوقف التشغيل: لم أرسل {{count}} من الملفات",
+      "send_failed": "⚠️ تعذّر الإرسال: {{files}}",
+      "heartbeat": "⏳ ما زلت أعمل على *{{project}}*… ({{minutes}} دقيقة)",
+      "launch_failed": "تعذّر إطلاق التعليمة (محرك التشغيل غير جاهز).",
+      "queued": "🕒 في قائمة الانتظار (#{{position}}) في *{{project}}*.",
+      "started": "▶️ قيد التنفيذ في *{{project}}*…"
+    },
+    "no_active_project": "لا يوجد مشروع نشط. افتح مشروعًا في Devia أو استخدم /use <project>.",
+    "no_active_project_short": "لا يوجد مشروع نشط. استخدم /use <project>.",
+    "attachments_unavailable": "المرفقات غير متاحة في هذا الإصدار.",
+    "workers_unavailable": "workers الوكلاء الآخرين غير متاحة في هذا الإصدار.",
+    "exec": {
+      "usage": "الاستخدام: /exec `<command>` أو `!<command>`.",
+      "disabled": "🔒 أوامر shell معطلة. فعّلها من الإعدادات › التحكم عن بُعد.",
+      "no_project": "لا يوجد مشروع نشط لتنفيذ الأمر فيه.",
+      "running": "⚙️ قيد التنفيذ في *{{project}}*: `{{command}}`",
+      "no_output": "(لا مخرجات)",
+      "timeout": "⏱️ انتهت المهلة",
+      "code": "الرمز {{code}}"
+    },
+    "projects": {
+      "title": "📁 *المشاريع*",
+      "contents": "📁 *محتويات* `{{path}}`",
+      "back_root": "⬆️ `/use` _(العودة إلى الجذر)_",
+      "no_subfolders": "_(لا مجلدات فرعية)_",
+      "none": "_(لا مشاريع في مساحة العمل)_"
+    },
+    "use": {
+      "root": "🏠 عدت إلى الجذر. لا يوجد مشروع نشط.\nاستخدم /projects لاختيار واحد.",
+      "not_found": "لا أجد المشروع `{{name}}`. استخدم /projects لعرض القائمة.",
+      "active": "✅ المشروع النشط: *{{project}}*\nالوضع: {{mode}}",
+      "folder": "📂 اخترت *{{project}}* — إنه مجلد وليس مشروعًا قابلًا للتشغيل.\nاستخدم /projects لعرض محتواه."
+    },
+    "status": {
+      "none": "لا يوجد مشروع نشط.\nالوكيل: {{agent}}",
+      "title": "*الحالة*",
+      "project": "المشروع: *{{project}}*",
+      "agent": "الوكيل: {{agent}}",
+      "mode": "الوضع: {{mode}}",
+      "running": "🟢 قيد التشغيل",
+      "idle": "⚪ خامل",
+      "no_git": "🌿 الفرع: _(لا يوجد مستودع git)_",
+      "branch": "🌿 الفرع: `{{branch}}` · {{state}}{{note}}",
+      "dirty": "● تغييرات بلا commit",
+      "clean": "✓ نظيف",
+      "default_branch": "_(الافتراضي: {{branch}})_",
+      "context": "🧠 السياق: {{percent}}% · {{used}} / {{window}} token",
+      "context_tokens": "🧠 السياق: {{used}} token",
+      "cost": "💸 التكلفة: ${{cost}}"
+    },
+    "sync": {
+      "no_project": "لا يوجد مشروع نشط. استخدم /use `<path>`.",
+      "unavailable": "مزامنة git غير متاحة.",
+      "not_repo": "*{{project}}* ليس مستودع git.",
+      "no_default": "لم يُكتشف فرع رئيسي لـ *{{project}}*. نفّذ `git fetch` ثم أعد المحاولة.",
+      "already": "أنت بالفعل على `{{branch}}` في *{{project}}*. لا شيء للمزامنة.",
+      "dirty": "في *{{project}}* تغييرات بلا commit على `{{branch}}`. ثبّتها أو خبّئها قبل المزامنة.",
+      "running": "🔄 جارٍ مزامنة *{{project}}*: `{{from}}` → `{{to}}`…",
+      "failed": "❌ فشلت المزامنة."
+    },
+    "agent": "الوكيل النشط: *{{agent}}*\nغيّره من أسفل التطبيق (وكيل المشروع) أو من الإعدادات (الافتراضي).",
+    "workers": {
+      "none": "لا توجد workers في *{{project}}*.",
+      "list": "workers الخاصة بـ *{{project}}*\n{{lines}}\nألغِ باستخدام /killsub <id> أو /killsub all."
+    },
+    "killsub": {
+      "usage": "الاستخدام: /killsub <id> أو /killsub all (اعرض المعرّفات بـ /subagents).",
+      "all": "⏹️ أُلغيت {{count}} من workers في *{{project}}*.",
+      "none": "لم تكن هناك workers لإلغائها في *{{project}}*.",
+      "one": "⏹️ أُلغي worker {{id}}.",
+      "not_found": "لا يوجد worker قيد التشغيل بالمعرّف {{id}}."
+    },
+    "stop": {
+      "no_project": "لا يوجد مشروع لإيقافه. استخدم /stop <project> أو اختر واحدًا.",
+      "done": "⏹️ أُوقف *{{project}}*.",
+      "nothing": "لم يكن هناك شيء قيد التشغيل في *{{project}}*."
+    },
+    "clean": {
+      "no_project": "استخدم /clean <project> أو اختر مشروعًا نشطًا.",
+      "done": "🧹 أُعيد تشغيل الجلسة في *{{project}}*. ستبدأ التعليمة التالية من الصفر."
+    },
+    "unknown_command": "أمر غير معروف: {{command}}. استخدم /help."
   }
 }
