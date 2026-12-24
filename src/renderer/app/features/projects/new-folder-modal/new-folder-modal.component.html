@@ -4,7 +4,7 @@
           <dv-icon [icon]="LucideFolderPlus" size="sm" />
         </span>
         <h2 class="nf-title" id="nf-title">{{ 'modals.new_folder.title' | translate }}</h2>
-        <dv-button variant="secondary" size="sm" iconOnly ariaLabel="Cerrar" (clicked)="cancel()" [disabled]="creating()">
+        <dv-button variant="secondary" size="sm" iconOnly [ariaLabel]="'common.close' | translate" (clicked)="cancel()" [disabled]="creating()">
           <dv-icon [icon]="LucideX" size="sm" />
         </dv-button>
       </header>
@@ -24,7 +24,7 @@
                    [placeholder]="'modals.new_folder.placeholder' | translate"
                    [disabled]="creating()"
                    [spellcheck]="false"
-                   ariaLabel="Nombre de la carpeta"
+                   [ariaLabel]="'modals.new_folder.name_label' | translate"
                    [attr.aria-invalid]="errorMessage() !== null"
                    [attr.aria-describedby]="errorMessage() ? 'nf-error-msg' : null"
                    (keydown.enter)="create()" />

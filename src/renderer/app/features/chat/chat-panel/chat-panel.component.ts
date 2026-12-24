@@ -945,7 +945,7 @@ export class ChatPanelComponent {
     if (!key) return;
     const sent = await this.state.retryLastPrompt(key);
     if (!sent) {
-      this.toast.show('No hay instrucción anterior para reintentar.', { kind: 'warning' });
+      this.toast.show(this.translate.instant('chat.no_retry_instruction'), { kind: 'warning' });
     }
   }
 

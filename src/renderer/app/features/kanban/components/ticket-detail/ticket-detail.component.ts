@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal,
 } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   ButtonComponent, DIALOG_DATA, DialogRef, DialogService, IconComponent,
 } from '@devia/ui';
@@ -60,6 +60,7 @@ export class TicketDetailComponent {
   private readonly api = inject(ElectronApiService);
   private readonly kanban = inject(KanbanStateService);
   private readonly dialogs = inject(DialogService);
+  private readonly translate = inject(TranslateService);
 
   readonly LucideX = LucideX;
   readonly LucideUnlock = LucideUnlock;
@@ -115,7 +116,7 @@ export class TicketDetailComponent {
   }
 
   blockText(t: KanbanTaskView): string {
-    return t.blockTarget || (t.blockReason ? `Bloqueado por ${t.blockReason}.` : 'El agente necesita información antes de continuar.');
+    return t.blockTarget || (t.blockReason ? this.translate.instant('sdd.ticket.blocked_by', { reason: t.blockReason }) : this.translate.instant('sdd.ticket.needs_info'));
   }
 
   async onReplySent(body: string): Promise<void> {
@@ -154,10 +155,10 @@ export class TicketDetailComponent {
     const t = this.task();
     const ok = await firstValueFrom(
       this.dialogs.confirm({
-        title: 'Eliminar tarea',
-        message: `¿Seguro que quieres eliminar "${t?.id ?? this.data.taskId}"? Esta acción no se puede deshacer.`,
-        confirmLabel: 'Eliminar',
-        cancelLabel: 'Cancelar',
+        title: this.translate.instant('sdd.ticket.delete_title'),
+        message: this.translate.instant('sdd.ticket.delete_message', { id: t?.id ?? this.data.taskId }),
+        confirmLabel: this.translate.instant('common.delete'),
+        cancelLabel: this.translate.instant('common.cancel'),
         danger: true,
       }),
     );

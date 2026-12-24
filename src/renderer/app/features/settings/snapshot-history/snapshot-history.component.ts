@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -45,11 +46,11 @@ export class SnapshotHistoryComponent {
   readonly rows = signal<SnapshotSummary[]>([]);
   readonly query = signal('');
   readonly filter = signal<SnapshotFilter>('all');
-  readonly filterItems: ToggleItem[] = [
-    { id: 'all', label: 'Todos' },
-    { id: 'auto', label: 'Auto' },
-    { id: 'manual', label: 'Manual' },
-  ];
+  private readonly lang = toSignal(this.translate.onLangChange);
+  readonly filterItems = computed<ToggleItem[]>(() => {
+    this.lang();
+    return (['all', 'auto', 'manual'] as const).map((id) => ({ id, label: this.translate.instant(`snapshot.filter_${id}`) }));
+  });
   readonly filteredRows = computed(() => {
     const query = this.query().trim().toLowerCase();
     const filter = this.filter();

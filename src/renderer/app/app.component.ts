@@ -12,7 +12,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { DialogService } from '@devia/ui';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AppStateService } from './core/services/app-state.service';
 import { ElectronApiService } from './core/services/electron-api.service';
 import { I18nService } from './core/i18n/i18n.service';
@@ -52,6 +52,7 @@ import type { UpdateStatus } from '../types/devia';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TranslateModule,
     RouterOutlet,
     TitlebarComponent,
     SidebarComponent,

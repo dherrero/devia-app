@@ -155,7 +155,9 @@
     "context_compactions": "{{count}} compactaciones",
     "cost_tooltip": "Coste acumulado de la sesión",
     "cost_turn": "Turno {{turn}}: ${{cost}}",
-    "no_model": "sin modelo"
+    "no_model": "sin modelo",
+    "behind_count": "por detrás {{count}}",
+    "ahead_count": "por delante {{count}}"
   },
   "chat": {
     "tab_chat": "Chat",
@@ -208,7 +210,8 @@
       "for_telegram": "Para Telegram",
       "for_telegram_hint": "Devia lo envía al chat de Telegram al terminar la respuesta"
     },
-    "tab_editor": "Editor"
+    "tab_editor": "Editor",
+    "no_retry_instruction": "No hay instrucción anterior para reintentar."
   },
   "message_bubble": {
     "retry": "Reintentar",
@@ -473,7 +476,16 @@
       "cancel": "Cancelar",
       "create": "Crear",
       "magic": "Empieza la magia…",
-      "error": "No se pudo crear el proyecto"
+      "error": "No se pudo crear el proyecto",
+      "type_label": "Tipo de proyecto",
+      "repo_url": "URL del repositorio",
+      "name_detected": "El nombre del proyecto se detecta automáticamente.",
+      "context_label": "Contexto inicial",
+      "intent_label": "Intención del proyecto",
+      "context_placeholder": "Describe qué quieres hacer con este proyecto…",
+      "intent_placeholder": "¿Qué quieres construir? El agente lo usará como punto de partida.",
+      "context_hint": "El agente usará esto como contexto inicial para el planning.",
+      "clone_output": "Salida del clonado"
     },
     "new_project": {
       "title": "Nuevo proyecto",
@@ -508,7 +520,12 @@
       "error_not_object": "El JSON debe ser un objeto en la raíz.",
       "toast_read_error": "No se pudo leer bases.json: {{error}}",
       "toast_success": "Guardado · {{count}} base{{plural}}",
-      "toast_write_error": "No se pudo guardar: {{error}}"
+      "toast_write_error": "No se pudo guardar: {{error}}",
+      "editor_label": "Editor JSON de bases",
+      "empty_object": "El objeto está vacío",
+      "valid_one": "✓ JSON válido · {{count}} entrada",
+      "valid_many": "✓ JSON válido · {{count}} entradas",
+      "keys_hint": "Tab: indentar - Ctrl+S: guardar"
     },
     "new_folder": {
       "title": "Nueva carpeta",
@@ -516,7 +533,9 @@
       "location_root": "Se creará en la raíz del workspace.",
       "placeholder": "nombre-de-la-carpeta",
       "cancel": "Cancelar",
-      "create": "Crear"
+      "create": "Crear",
+      "name_label": "Nombre de la carpeta",
+      "name_empty": "El nombre no puede estar vacío."
     },
     "new_from_base": {
       "title": "Nuevo desde base",
@@ -540,7 +559,8 @@
       "new_session": "nueva sesión",
       "continuing": "continuando",
       "loading": "Cargando…",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "summary": "Resumen"
     },
     "workspace": {
       "title": "Selecciona tu área de trabajo",
@@ -548,14 +568,16 @@
       "none_selected": "Ninguna seleccionada",
       "browse": "Examinar…",
       "start": "Empezar",
-      "dialog_title": "Selecciona el área de trabajo"
+      "dialog_title": "Selecciona el área de trabajo",
+      "path_label": "Ruta del workspace"
     },
     "rename_folder": {
       "title": "Renombrar carpeta",
       "location": "Renombrando <code>{{path}}</code>",
       "placeholder": "nuevo-nombre",
       "cancel": "Cancelar",
-      "rename": "Renombrar"
+      "rename": "Renombrar",
+      "name_unchanged": "El nombre no ha cambiado."
     },
     "skills": {
       "title": "Skills del proyecto",
@@ -601,7 +623,11 @@
       "close": "Cerrar",
       "remove": "Eliminar",
       "remove_confirm_title": "Eliminar skill",
-      "remove_confirm_message": "¿Eliminar la skill «{{name}}»? Esta acción no se puede deshacer."
+      "remove_confirm_message": "¿Eliminar la skill «{{name}}»? Esta acción no se puede deshacer.",
+      "badge_project": "proyecto",
+      "badge_global": "global",
+      "active": "Activo",
+      "commands": "Comandos"
     },
     "settings": {
       "worktree_baseref_label": "Rama base de los worktrees de sesión",
@@ -840,7 +866,17 @@
       "secret_edit": "Editar",
       "theme_heading": "Tema",
       "square_corners": "Bordes cuadrados (estilo Navy)",
-      "square_corners_aria": "Bordes cuadrados"
+      "square_corners_aria": "Bordes cuadrados",
+      "dual_review_mode": "Modo de revisión dual",
+      "verification_mode": "Modo de verificación",
+      "memory_provider": "Proveedor de memoria",
+      "memory_scope": "Ámbito de la memoria",
+      "method_global": "Método, global",
+      "method_project": "Método, proyecto",
+      "agent_config": "Configuración de {{name}}",
+      "unsaved": "Cambios sin guardar",
+      "esc_close": "Esc para cerrar",
+      "agent_select_failed": "No se pudo seleccionar el agente."
     }
   },
   "auto_resume": {
@@ -897,7 +933,10 @@
     "guard_warn": "⚠ Guarda {{rule}}: {{description}}",
     "guard_stop": "⛔ Devia detuvo esta ejecución: guarda {{rule}}. {{description}} La llamada ya se había emitido y pudo ejecutarse.",
     "guard_repeat": "⚠ La guarda {{rule}} se repite en esta ejecución; no se volverá a avisar.",
-    "process_error": "Error: {{error}}"
+    "process_error": "Error: {{error}}",
+    "no_retry_prompt": "No hay prompt para reintentar",
+    "session_delete_failed": "No se pudo borrar la sesión: {{error}}",
+    "guard_stopped": "Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse."
   },
   "rightRail": {
     "terminal_tooltip": "Terminal integrada ({{shortcut}})",
@@ -977,7 +1016,16 @@
       "restore_drift": "Algunos archivos cambiaron tras el snapshot y se han preservado.",
       "delete_confirm_title": "Eliminar snapshot",
       "delete_confirm_message": "¿Eliminar este snapshot? Esta acción no se puede deshacer."
-    }
+    },
+    "count": "{{count}} snapshots",
+    "search_placeholder": "Buscar snapshot...",
+    "search_label": "Buscar snapshot",
+    "filter_label": "Filtro de snapshots",
+    "to_close": "para cerrar",
+    "create": "Crear snapshot",
+    "filter_all": "Todos",
+    "filter_auto": "Auto",
+    "filter_manual": "Manual"
   },
   "sub_agents": {
     "badge": {
@@ -1008,7 +1056,13 @@
       "field_body_placeholder": "# Mi sub-agent…",
       "field_agents": "Agentes destino",
       "remove_confirm_title": "Eliminar sub-agente",
-      "remove_confirm_message": "¿Eliminar el sub-agente «{{name}}»? Esta acción no se puede deshacer."
+      "remove_confirm_message": "¿Eliminar el sub-agente «{{name}}»? Esta acción no se puede deshacer.",
+      "empty_title": "No hay sub-agents instalados",
+      "empty_sub": "Explora el catálogo o crea uno personalizado.",
+      "name": "Nombre",
+      "name_placeholder": "nombre-del-agente",
+      "desc_placeholder": "Breve descripción del agente",
+      "permissions_warning": "Asegúrate de conceder los permisos necesarios a cada CLI antes de instalar el sub-agente."
     }
   },
   "mcp": {
@@ -1061,11 +1115,38 @@
       "edit_missing": "Ese servidor ya no existe.",
       "save": "Guardar",
       "cancel_edit": "Cancelar edición"
+    },
+    "catalog": {
+      "context7": "Documentación actualizada de frameworks y librerías. Permite al agente consultarla por nombre de paquete.",
+      "sequential-thinking": "Ayuda de planificación de Anthropic: razonamiento extendido antes de cambios de código complejos.",
+      "filesystem": "Acceso aislado a ficheros, limitado a la ruta que indiques.",
+      "github": "Lectura y escritura de issues y PR de GitHub, y búsqueda de código. Requiere un PAT con permiso repo.",
+      "playwright": "Automatización del navegador. Permite al agente abrir páginas, pulsar, rellenar formularios y hacer capturas.",
+      "memory": "Memoria clave-valor persistente que el agente lee y escribe entre sesiones.",
+      "fetch": "Descarga páginas web y las convierte en texto para el agente.",
+      "git": "Operaciones nativas de git (log, blame, ramas) limitadas a un repositorio."
     }
   },
   "common": {
     "close": "Cerrar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "resize_hint": "Arrastra para redimensionar · doble clic para restablecer",
+    "loading": "Cargando...",
+    "no_description": "Sin descripción.",
+    "delete": "Eliminar",
+    "save": "Guardar",
+    "creating": "Creando...",
+    "retry": "Reintentar",
+    "later": "Más tarde",
+    "no_results": "Sin resultados",
+    "error": "Error",
+    "indeterminate": "Indeterminado",
+    "window": {
+      "controls": "Controles de la ventana",
+      "minimize": "Minimizar ventana",
+      "maximize": "Maximizar o restaurar ventana",
+      "close": "Cerrar ventana"
+    }
   },
   "sdd": {
     "show_archived": "Mostrar archivados",
@@ -1175,6 +1256,64 @@
       "unsupported_version": "Este archivo es de una versión de exportación que esta versión de Devia no entiende.",
       "invalid_project": "El proyecto no es válido.",
       "unknown": "No se ha podido completar la operación."
+    },
+    "bootstrap": {
+      "continue_title": "Continuar con Devia",
+      "analyzing": "Analizando el proyecto y preparando el entorno...",
+      "has_spec": "Este proyecto ya tiene una especificación guardada. Devia la cargará automáticamente y estará lista para continuar.",
+      "spec_detected": "Spec detectada:",
+      "spec_ready": "· lista para continuar.",
+      "extra_context": "Añade contexto adicional",
+      "optional": "(opcional)",
+      "extra_placeholder": "Ej.: hoy quiero enfocarme en el módulo de autenticación...",
+      "what_to_build_label": "Qué quieres construir",
+      "intent_example": "Ej.: una app de tareas con login OAuth, sincronización en tiempo real y notificaciones push. Stack: React + Node.js + PostgreSQL.",
+      "continue": "Continuar",
+      "configure_title": "¡Configura este proyecto!",
+      "intro": "Cuéntale a Devia qué quieres construir. Con esta descripción generará el plan inicial del proyecto y configurará el agente para tu stack.",
+      "what_to_build": "¿Qué quieres construir?"
+    },
+    "board": {
+      "search": "Buscar tarjetas...",
+      "filter_priority": "Filtrar por prioridad",
+      "stats": "{{columns}} columnas · {{cards}} tarjetas",
+      "close": "Cerrar tablero",
+      "column_options": "Opciones de columna",
+      "card_title": "Título de la tarjeta",
+      "form_hint": "Enter para crear · Esc para cancelar",
+      "add_card": "Añadir tarjeta"
+    },
+    "ticket": {
+      "linked_commit": "Commit vinculado",
+      "send_reply": "Enviar respuesta",
+      "reply": "Responder",
+      "reply_agent": "Responde al agente... Ctrl+Enter para enviar",
+      "reply_comment": "Añade contexto o comentario... Ctrl+Enter para enviar",
+      "column": "Columna",
+      "mark_done": "Marcar como hecha",
+      "priority": "Prioridad",
+      "due": "Vencimiento",
+      "version": "Versión",
+      "spec_id": "Spec ID",
+      "dependencies": "Dependencias",
+      "labels": "Etiquetas",
+      "no_priority": "Sin prioridad",
+      "conversation": "Conversación",
+      "system": "sistema",
+      "question_tag": "· pregunta",
+      "blocked_banner": "Bloqueado — el agente necesita tu respuesta",
+      "description": "Descripción",
+      "unblock": "Desbloquear",
+      "blocked_by": "Bloqueado por {{reason}}.",
+      "needs_info": "El agente necesita información antes de continuar.",
+      "delete_title": "Eliminar tarea",
+      "delete_message": "¿Seguro que quieres eliminar \"{{id}}\"? Esta acción no se puede deshacer."
+    },
+    "priority": {
+      "all": "Todas las prioridades",
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Baja"
     }
   },
   "ui_tools": {

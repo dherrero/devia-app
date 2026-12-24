@@ -155,7 +155,9 @@
     "context_compactions": "{{count}} compactions",
     "cost_tooltip": "Session cost so far",
     "cost_turn": "Turn {{turn}}: ${{cost}}",
-    "no_model": "no model"
+    "no_model": "no model",
+    "behind_count": "behind {{count}}",
+    "ahead_count": "ahead {{count}}"
   },
   "chat": {
     "tab_chat": "Chat",
@@ -208,7 +210,8 @@
       "for_telegram": "For Telegram",
       "for_telegram_hint": "Devia sends it to the Telegram chat when the reply finishes"
     },
-    "tab_editor": "Editor"
+    "tab_editor": "Editor",
+    "no_retry_instruction": "There is no previous instruction to retry."
   },
   "message_bubble": {
     "retry": "Retry",
@@ -473,7 +476,16 @@
       "cancel": "Cancel",
       "create": "Create",
       "magic": "Start the magic…",
-      "error": "Could not create the project"
+      "error": "Could not create the project",
+      "type_label": "Project type",
+      "repo_url": "Repository URL",
+      "name_detected": "The project name is detected automatically.",
+      "context_label": "Initial context",
+      "intent_label": "Project intent",
+      "context_placeholder": "Describe what you want to do with this project…",
+      "intent_placeholder": "What do you want to build? The agent will use it as its starting point.",
+      "context_hint": "The agent will use this as initial context for planning.",
+      "clone_output": "Clone output"
     },
     "new_project": {
       "title": "New project",
@@ -508,7 +520,12 @@
       "error_not_object": "JSON must be an object at root.",
       "toast_read_error": "Could not read bases.json: {{error}}",
       "toast_success": "Saved · {{count}} base{{plural}}",
-      "toast_write_error": "Could not save: {{error}}"
+      "toast_write_error": "Could not save: {{error}}",
+      "editor_label": "Base JSON editor",
+      "empty_object": "The object is empty",
+      "valid_one": "✓ Valid JSON · {{count}} entry",
+      "valid_many": "✓ Valid JSON · {{count}} entries",
+      "keys_hint": "Tab: indent - Ctrl+S: save"
     },
     "new_folder": {
       "title": "New folder",
@@ -516,7 +533,9 @@
       "location_root": "Will be created in the workspace root.",
       "placeholder": "folder-name",
       "cancel": "Cancel",
-      "create": "Create"
+      "create": "Create",
+      "name_label": "Folder name",
+      "name_empty": "The name cannot be empty."
     },
     "new_from_base": {
       "title": "New from template",
@@ -540,7 +559,8 @@
       "new_session": "new session",
       "continuing": "continuing",
       "loading": "Loading…",
-      "close": "Close"
+      "close": "Close",
+      "summary": "Summary"
     },
     "workspace": {
       "title": "Select your workspace",
@@ -548,14 +568,16 @@
       "none_selected": "None selected",
       "browse": "Browse…",
       "start": "Start",
-      "dialog_title": "Select workspace"
+      "dialog_title": "Select workspace",
+      "path_label": "Workspace path"
     },
     "rename_folder": {
       "title": "Rename folder",
       "location": "Renaming <code>{{path}}</code>",
       "placeholder": "new-name",
       "cancel": "Cancel",
-      "rename": "Rename"
+      "rename": "Rename",
+      "name_unchanged": "The name has not changed."
     },
     "skills": {
       "title": "Project skills",
@@ -601,7 +623,11 @@
       "close": "Close",
       "remove": "Remove",
       "remove_confirm_title": "Remove skill",
-      "remove_confirm_message": "Remove the skill “{{name}}”? This action cannot be undone."
+      "remove_confirm_message": "Remove the skill “{{name}}”? This action cannot be undone.",
+      "badge_project": "project",
+      "badge_global": "global",
+      "active": "Active",
+      "commands": "Commands"
     },
     "settings": {
       "worktree_baseref_label": "Base branch for session worktrees",
@@ -840,7 +866,17 @@
       "secret_edit": "Edit",
       "theme_heading": "Theme",
       "square_corners": "Square corners (Navy style)",
-      "square_corners_aria": "Square corners"
+      "square_corners_aria": "Square corners",
+      "dual_review_mode": "Dual review mode",
+      "verification_mode": "Verification mode",
+      "memory_provider": "Memory provider",
+      "memory_scope": "Memory scope",
+      "method_global": "Method, global",
+      "method_project": "Method, project",
+      "agent_config": "Configuration of {{name}}",
+      "unsaved": "Unsaved changes",
+      "esc_close": "Esc to close",
+      "agent_select_failed": "Could not select the agent."
     }
   },
   "auto_resume": {
@@ -897,7 +933,10 @@
     "guard_warn": "⚠ Guard {{rule}}: {{description}}",
     "guard_stop": "⛔ Devia stopped this run: guard {{rule}}. {{description}} The call had already been emitted and may have run.",
     "guard_repeat": "⚠ Guard {{rule}} keeps matching in this run; it will not be announced again.",
-    "process_error": "Error: {{error}}"
+    "process_error": "Error: {{error}}",
+    "no_retry_prompt": "There is no prompt to retry",
+    "session_delete_failed": "Could not delete the session: {{error}}",
+    "guard_stopped": "Stopped by a guard: the call had already been issued and may have run."
   },
   "rightRail": {
     "terminal_tooltip": "Integrated terminal ({{shortcut}})",
@@ -977,7 +1016,16 @@
       "restore_drift": "Some files changed after the snapshot and were preserved.",
       "delete_confirm_title": "Delete snapshot",
       "delete_confirm_message": "Delete this snapshot? This action cannot be undone."
-    }
+    },
+    "count": "{{count}} snapshots",
+    "search_placeholder": "Search snapshot...",
+    "search_label": "Search snapshot",
+    "filter_label": "Snapshot filter",
+    "to_close": "to close",
+    "create": "Create snapshot",
+    "filter_all": "All",
+    "filter_auto": "Auto",
+    "filter_manual": "Manual"
   },
   "sub_agents": {
     "badge": {
@@ -1008,7 +1056,13 @@
       "field_body_placeholder": "# My sub-agent…",
       "field_agents": "Target agents",
       "remove_confirm_title": "Remove sub-agent",
-      "remove_confirm_message": "Remove the sub-agent “{{name}}”? This action cannot be undone."
+      "remove_confirm_message": "Remove the sub-agent “{{name}}”? This action cannot be undone.",
+      "empty_title": "No sub-agents installed",
+      "empty_sub": "Browse the catalog or create a custom one.",
+      "name": "Name",
+      "name_placeholder": "agent-name",
+      "desc_placeholder": "Short description of the agent",
+      "permissions_warning": "Make sure you grant each CLI the permissions it needs before installing the sub-agent."
     }
   },
   "mcp": {
@@ -1061,11 +1115,38 @@
       "edit_missing": "That server no longer exists.",
       "save": "Save",
       "cancel_edit": "Cancel editing"
+    },
+    "catalog": {
+      "context7": "Live framework / library docs. Lets the agent fetch up-to-date docs by package name.",
+      "sequential-thinking": "Anthropic's planning helper — extended reasoning before complex code changes.",
+      "filesystem": "Sandboxed file access scoped to a path you specify.",
+      "github": "Read + write GitHub issues, PRs and code search. Requires a PAT with repo scope.",
+      "playwright": "Browser automation. Lets the agent open pages, click, fill forms and take screenshots.",
+      "memory": "Persistent KV memory the agent can read/write across sessions.",
+      "fetch": "HTTP fetch utility — pulls arbitrary URLs as markdown for the agent.",
+      "git": "Native git operations (log, blame, branches) scoped to a repo."
     }
   },
   "common": {
     "close": "Close",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "resize_hint": "Drag to resize · double-click to reset",
+    "loading": "Loading...",
+    "no_description": "No description.",
+    "delete": "Delete",
+    "save": "Save",
+    "creating": "Creating...",
+    "retry": "Retry",
+    "later": "Later",
+    "no_results": "No results",
+    "error": "Error",
+    "indeterminate": "Indeterminate",
+    "window": {
+      "controls": "Window controls",
+      "minimize": "Minimize window",
+      "maximize": "Maximize or restore window",
+      "close": "Close window"
+    }
   },
   "sdd": {
     "show_archived": "Show archived",
@@ -1175,6 +1256,64 @@
       "unsupported_version": "This file comes from an export version this version of Devia does not understand.",
       "invalid_project": "The project is not valid.",
       "unknown": "The operation could not be completed."
+    },
+    "bootstrap": {
+      "continue_title": "Continue with Devia",
+      "analyzing": "Analysing the project and preparing the environment...",
+      "has_spec": "This project already has a saved spec. Devia will load it automatically and it will be ready to continue.",
+      "spec_detected": "Spec detected:",
+      "spec_ready": "· ready to continue.",
+      "extra_context": "Add more context",
+      "optional": "(optional)",
+      "extra_placeholder": "E.g.: today I want to focus on the authentication module...",
+      "what_to_build_label": "What you want to build",
+      "intent_example": "E.g.: a task app with OAuth login, real-time sync and push notifications. Stack: React + Node.js + PostgreSQL.",
+      "continue": "Continue",
+      "configure_title": "Set up this project!",
+      "intro": "Tell Devia what you want to build. From this description it will generate the initial project plan and set up the agent for your stack.",
+      "what_to_build": "What do you want to build?"
+    },
+    "board": {
+      "search": "Search cards...",
+      "filter_priority": "Filter by priority",
+      "stats": "{{columns}} columns · {{cards}} cards",
+      "close": "Close board",
+      "column_options": "Column options",
+      "card_title": "Card title",
+      "form_hint": "Enter to create · Esc to cancel",
+      "add_card": "Add card"
+    },
+    "ticket": {
+      "linked_commit": "Linked commit",
+      "send_reply": "Send reply",
+      "reply": "Reply",
+      "reply_agent": "Reply to the agent... Ctrl+Enter to send",
+      "reply_comment": "Add context or a comment... Ctrl+Enter to send",
+      "column": "Column",
+      "mark_done": "Mark as done",
+      "priority": "Priority",
+      "due": "Due date",
+      "version": "Version",
+      "spec_id": "Spec ID",
+      "dependencies": "Dependencies",
+      "labels": "Labels",
+      "no_priority": "No priority",
+      "conversation": "Conversation",
+      "system": "system",
+      "question_tag": "· question",
+      "blocked_banner": "Blocked — the agent needs your answer",
+      "description": "Description",
+      "unblock": "Unblock",
+      "blocked_by": "Blocked by {{reason}}.",
+      "needs_info": "The agent needs information before it can continue.",
+      "delete_title": "Delete task",
+      "delete_message": "Delete \"{{id}}\"? This cannot be undone."
+    },
+    "priority": {
+      "all": "All priorities",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
     }
   },
   "ui_tools": {

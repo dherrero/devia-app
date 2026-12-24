@@ -1,7 +1,7 @@
 <header class="dsk-col-head">
   <span>{{ ('sdd.col_' + col()) | translate }}</span>
   <span class="dsk-count">{{ cards().length }}</span>
-  <button class="dsk-col-menu" type="button" aria-label="Opciones de columna">
+  <button class="dsk-col-menu" type="button" [attr.aria-label]="'sdd.board.column_options' | translate">
     <span aria-hidden="true">...</span>
   </button>
 </header>
@@ -35,15 +35,15 @@
                [ngModel]="quickTitle"
                (ngModelChange)="quickTitle = $event"
                [ngModelOptions]="{ standalone: true }"
-               placeholder="Titulo de la tarjeta"
+               [placeholder]="'sdd.board.card_title' | translate"
                (keydown.enter)="$event.preventDefault(); quickCreated.emit(quickTitle)"
                (keydown.escape)="quickAddCancelled.emit()" />
-        <span class="dsk-task-form-hint">Enter para crear · Esc para cancelar</span>
+        <span class="dsk-task-form-hint">{{ 'sdd.board.form_hint' | translate }}</span>
       </div>
     } @else {
       <button class="dsk-quick-add-btn" type="button" (click)="startQuickAdd()">
         <dv-icon [icon]="LucidePlus" size="sm" />
-        Añadir tarjeta
+        {{ 'sdd.board.add_card' | translate }}
       </button>
     }
   </footer>

@@ -5,7 +5,7 @@
     </div>
     <span class="modal-title">{{ 'modals.session_import.title' | translate }}</span>
   </div>
-  <dv-button iconOnly variant="ghost" size="sm" ariaLabel="Cerrar" (clicked)="cancel()">
+  <dv-button iconOnly variant="ghost" size="sm" [ariaLabel]="'common.close' | translate" (clicked)="cancel()">
     <dv-icon [icon]="LucideX" size="sm" />
   </dv-button>
 </div>

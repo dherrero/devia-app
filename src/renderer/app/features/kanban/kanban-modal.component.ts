@@ -115,10 +115,10 @@ export class KanbanModalComponent {
     })),
   ]);
   readonly priorityFilterOptions = computed<SelectOption[]>(() => [
-    { value: 'all', label: 'Todas las prioridades' },
-    { value: 'high', label: 'Alta' },
-    { value: 'medium', label: 'Media' },
-    { value: 'low', label: 'Baja' },
+    { value: 'all', label: this.translate.instant('sdd.priority.all') },
+    { value: 'high', label: this.translate.instant('sdd.priority.high') },
+    { value: 'medium', label: this.translate.instant('sdd.priority.medium') },
+    { value: 'low', label: this.translate.instant('sdd.priority.low') },
   ]);
   readonly isEmpty = computed(() => {
     const b = this.kanban.board();

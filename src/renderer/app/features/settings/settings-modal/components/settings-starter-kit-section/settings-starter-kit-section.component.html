@@ -12,7 +12,7 @@
                                 [items]="globalItems()"
                                 [value]="v.enabled ? 'on' : 'off'"
                                 (valueChange)="setGlobal($event)"
-                                ariaLabel="method global">
+                                [ariaLabel]="'modals.settings_ui.method_global' | translate">
         </dv-button-toggle-group>
 
         @if (project()) {
@@ -21,7 +21,7 @@
                                   [items]="projectItems()"
                                   [value]="projectChoice()"
                                   (valueChange)="setProject($event)"
-                                  ariaLabel="method project">
+                                  [ariaLabel]="'modals.settings_ui.method_project' | translate">
           </dv-button-toggle-group>
           <p class="hint inline">{{ 'modals.settings.starter_kit_project_hint' | translate }}</p>
           <p class="hint inline">

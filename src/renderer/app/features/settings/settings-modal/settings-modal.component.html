@@ -119,9 +119,9 @@
 <div class="modal-footer">
   <span class="footer-hint" [class.dirty]="hasChanges()">
     @if (hasChanges()) {
-      Cambios sin guardar
+      {{ 'modals.settings_ui.unsaved' | translate }}
     } @else {
-      Esc para cerrar
+      {{ 'modals.settings_ui.esc_close' | translate }}
     }
   </span>
   <div class="footer-actions">

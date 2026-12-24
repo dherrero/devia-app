@@ -1,4 +1,4 @@
-<div class="section-lbl">Commit vinculado</div>
+<div class="section-lbl">{{ 'sdd.ticket.linked_commit' | translate }}</div>
 @for (sha of commits(); track sha) {
   <button class="commit-badge" type="button" (click)="copyCommitSha(sha)">
     <dv-icon [icon]="LucideGitCommitHorizontal" size="sm" />

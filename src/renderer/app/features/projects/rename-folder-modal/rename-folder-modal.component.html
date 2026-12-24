@@ -7,7 +7,7 @@
           <h2 class="nf-title" id="rf-title">{{ 'modals.rename_folder.title' | translate }}</h2>
           <span class="nf-subtitle">"{{ data.currentName }}"</span>
         </div>
-        <dv-button variant="secondary" size="sm" iconOnly ariaLabel="Cerrar" (clicked)="cancel()" [disabled]="renaming()">
+        <dv-button variant="secondary" size="sm" iconOnly [ariaLabel]="'common.close' | translate" (clicked)="cancel()" [disabled]="renaming()">
           <dv-icon [icon]="LucideX" size="sm" />
         </dv-button>
       </header>
@@ -21,7 +21,7 @@
                    [placeholder]="'modals.rename_folder.placeholder' | translate"
                    [disabled]="renaming()"
                    [spellcheck]="false"
-                   ariaLabel="Nombre de la carpeta"
+                   [ariaLabel]="'modals.new_folder.name_label' | translate"
                    [attr.aria-invalid]="errorMessage() !== null"
                    [attr.aria-describedby]="errorMessage() ? 'rf-error-msg' : null"
                    (keydown.enter)="rename()" />

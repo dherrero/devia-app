@@ -1,0 +1,213 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import * as path from 'node:path';
+
+import { parseTemplate } from '@angular/compiler';
+import ts from 'typescript';
+import { describe, expect, it } from 'vitest';
+
+/** Gate against user-facing text written outside the i18n files (S-107). */
+
+const ROOT = path.resolve(__dirname, '..');
+const RENDERER = path.join(ROOT, 'src', 'renderer', 'app');
+
+/** Attributes whose static value is read by a person. */
+const TEXT_ATTRS = new Set([
+  'placeholder', 'title', 'aria-label', 'arialabel', 'label', 'dstooltip', 'alt', 'subtitle',
+  'emptytitle', 'emptymessage', 'hint', 'heading', 'tooltip', 'aria-valuetext', 'aria-description',
+]);
+
+/** Brand, product, model, protocol and key names, and literal samples: identical in every language. */
+const ALLOWED = new Set<string>([
+  'Devia', 'DevIA', 'OK', 'Telegram', 'Claude Code', 'Codex', 'Gemini CLI', 'OpenCode', 'Cursor Agent',
+  'GitHub Copilot CLI', 'GitHub Copilot', 'Qwen Code', 'Qoder CLI', 'Grok', 'Pi', 'devia-spec.md',
+  'id', 'spec', 'skill', 'Codex (solo-agent)', '✓ auth', '! auth', '? auth', '✕ SyntaxError:',
+]);
+
+/** Endonyms, prompts and definitions written for agents, and catalog data whose UI text is keyed by slug. */
+const EXCLUDED_FILES = [
+  'core/i18n/supported-languages.ts',
+  'features/chat/chat-panel/utils/agent-handoff.util.ts',
+  'features/sub-agents/catalog.ts',
+  'features/mcp/catalog.ts',
+];
+
+const LETTERS = /\p{L}{2,}/u;
+
+function isHuman(text: string): boolean {
+  const trimmed = text.replace(/\s+/g, ' ').trim();
+  return LETTERS.test(trimmed) && !ALLOWED.has(trimmed);
+}
+
+/** A literal inside a binding is text when it reads like a sentence, not like a key or an enum value. */
+function looksLikeSentence(text: string): boolean {
+  return isHuman(text) && (/[áéíóúñ¿¡]/i.test(text) || /^\p{Lu}\p{Ll}/u.test(text.trim()));
+}
+
+function htmlFindings(source: string): string[] {
+  const found: string[] = [];
+  const push = (text: string): void => {
+    found.push(text.replace(/\s+/g, ' ').trim());
+  };
+  const seen = new Set<unknown>();
+
+  const expression = (node: unknown): void => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    const n = node as Record<string, unknown>;
+    const kind = (node as object).constructor.name;
+    if (kind === 'BindingPipe' && n['name'] === 'translate') return;
+    if (kind === 'Binary' && /^[!=<>]=?=?$/.test(String(n['operation']))) return;
+    if (kind === 'LiteralPrimitive') {
+      if (typeof n['value'] === 'string' && looksLikeSentence(n['value'])) push(n['value']);
+      return;
+    }
+    for (const [key, value] of Object.entries(n)) {
+      if (key === 'span' || key === 'sourceSpan' || key === 'nameSpan') continue;
+      if (Array.isArray(value)) value.forEach(expression);
+      else expression(value);
+    }
+  };
+
+  const visit = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    const n = node as Record<string, any>;
+    const kind = (node as object).constructor.name;
+    if (kind.startsWith('Text$')  || kind === 'Text') {
+      if (isHuman(String(n['value']))) push(String(n['value']));
+      return;
+    }
+    if (kind.startsWith('BoundText')) {
+      const ast = n['value']?.ast ?? n['value'];
+      for (const part of (ast?.strings ?? []) as string[]) if (isHuman(part)) push(part);
+      (ast?.expressions ?? []).forEach(expression);
+      return;
+    }
+    const name = String(n['name'] ?? '').toLowerCase();
+    if (name === 'svg' || name === 'style' || name === ':svg:svg' || name === 'code' || name === 'kbd') return;
+    for (const attr of (n['attributes'] ?? []) as any[]) {
+      if (TEXT_ATTRS.has(String(attr.name).toLowerCase()) && isHuman(String(attr.value))) push(String(attr.value));
+    }
+    for (const input of (n['inputs'] ?? []) as any[]) {
+      const bound = String(input.name).toLowerCase();
+      if (TEXT_ATTRS.has(bound)) expression(input.value?.ast ?? input.value);
+    }
+    for (const key of ['children', 'branches', 'cases', 'groups']) ((n[key] ?? []) as unknown[]).forEach(visit);
+    for (const key of ['empty', 'placeholder', 'loading', 'error']) {
+      if (n[key] && typeof n[key] === 'object') visit(n[key]);
+    }
+  };
+
+  parseTemplate(source, 'template.html', { preserveWhitespaces: false }).nodes.forEach(visit);
+  return found;
+}
+
+const TEXT_PROPS = /^(label|title|message|body|description|placeholder|heading|hint|subtitle|.*Label|.*Title|.*Message)$/;
+const TEXT_CALLS = /(toast\.show|\.confirm|\.notify|errorBanner\.set|error\.set|errorMessage\.set|alert)$/;
+
+function tsFindings(source: string): string[] {
+  const found: string[] = [];
+  const file = ts.createSourceFile('x.ts', source, ts.ScriptTarget.Latest, true);
+
+  const literalText = (node: ts.Node): string | undefined => {
+    if (ts.isStringLiteralLike(node)) return node.text;
+    if (ts.isTemplateExpression(node)) {
+      return [node.head.text, ...node.templateSpans.map((s) => s.literal.text)].join(' ');
+    }
+    return undefined;
+  };
+
+  const isUiSink = (node: ts.Node): boolean => {
+    let current: ts.Node = node;
+    for (;;) {
+      const parent: ts.Node = current.parent;
+      if (!parent) return false;
+      if (ts.isPropertyAssignment(parent)) return TEXT_PROPS.test(parent.name.getText(file));
+      if (ts.isCallExpression(parent)) {
+        return parent.arguments[0] === current && TEXT_CALLS.test(parent.expression.getText(file));
+      }
+      if (ts.isConditionalExpression(parent) && parent.condition !== current) current = parent;
+      else if (ts.isBinaryExpression(parent) && /^(\?\?|\|\||\+)$/.test(parent.operatorToken.getText(file))) current = parent;
+      else if (ts.isParenthesizedExpression(parent)) current = parent;
+      else return false;
+    }
+  };
+
+  const walk = (node: ts.Node): void => {
+    if (ts.isPropertyAssignment(node) && node.name.getText(file) === 'template') {
+      const template = literalText(node.initializer);
+      if (template !== undefined) {
+        found.push(...htmlFindings(template));
+        return;
+      }
+    }
+    const text = literalText(node);
+    if (text !== undefined && !ts.isImportDeclaration(node.parent)) {
+      const spanish = /[áéíóúñ¿¡]/i.test(text) && isHuman(text);
+      if (spanish || (looksLikeSentence(text) && isUiSink(node))) found.push(text.trim());
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(file);
+  return found;
+}
+
+export function findHardcodedText(source: string, kind: 'html' | 'ts'): string[] {
+  return kind === 'html' ? htmlFindings(source) : tsFindings(source);
+}
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return sources(full);
+    return /\.(html|ts)$/.test(entry.name) && !/\.(spec|test|d)\.ts$/.test(entry.name) ? [full] : [];
+  });
+}
+
+describe('findHardcodedText', () => {
+  it.each([
+    ['<span>Cerrar</span>', 'Cerrar'],
+    ['<dv-button ariaLabel="Cerrar"></dv-button>', 'Cerrar'],
+    ['<input placeholder="Name">', 'Name'],
+    ['<b title="x yz"></b>', 'x yz'],
+    ['@if (a > 0) { <p>No items yet</p> }', 'No items yet'],
+    ['<p>{{ busy ? \'Saving now\' : \'\' }}</p>', 'Saving now'],
+  ])('flags %s', (source, text) => {
+    expect(findHardcodedText(source, 'html')).toEqual([text]);
+  });
+
+  it.each([
+    "<span>{{ 'a.b' | translate }}</span>",
+    '<b [title]="name"></b>',
+    '<span>· 3 / 4 —</span>',
+    "<p>{{ state === 'Running' ? 1 : 2 }}</p>",
+  ])('ignores %s', (source) => {
+    expect(findHardcodedText(source, 'html')).toEqual([]);
+  });
+
+  it.each([
+    ["this.toast.show('No hay prompt', {});", 'No hay prompt'],
+    ["ask({ cancelLabel: 'Cancelar' });", 'Cancelar'],
+    ["this.toast.show(result.error ?? 'Error', {});", 'Error'],
+  ])('flags %s', (source, text) => {
+    expect(findHardcodedText(source, 'ts')).toEqual([text]);
+  });
+
+  it('ignores keys, codes and log lines', () => {
+    const source = "t.instant('a.b'); console.warn('Something broke'); const kind = 'error';";
+
+    expect(findHardcodedText(source, 'ts')).toEqual([]);
+  });
+});
+
+describe('renderer has no hard-coded text', () => {
+  it('every user-facing string goes through the i18n files', () => {
+    const findings = sources(RENDERER)
+      .filter((file) => !EXCLUDED_FILES.some((excluded) => file.endsWith(path.join(excluded))))
+      .flatMap((file) =>
+      findHardcodedText(readFileSync(file, 'utf8'), file.endsWith('.html') ? 'html' : 'ts')
+        .map((text) => `${path.relative(ROOT, file)}: ${text}`),
+    );
+
+    expect(findings).toEqual([]);
+  });
+});

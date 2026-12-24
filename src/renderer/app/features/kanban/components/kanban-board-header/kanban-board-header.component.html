@@ -9,7 +9,7 @@
       class="dsk-search"
       type="search"
       size="sm"
-      placeholder="Buscar tarjetas..."
+      [placeholder]="'sdd.board.search' | translate"
       [ngModel]="search()"
       (ngModelChange)="search.set($event)" />
     <dv-select
@@ -18,7 +18,7 @@
       [ngModel]="priorityFilter()"
       (ngModelChange)="priorityFilter.set($event)"
       [options]="priorityFilterOptions()"
-      ariaLabel="Filtrar por prioridad" />
+      [ariaLabel]="'sdd.board.filter_priority' | translate" />
   }
   @if (hasSpecs()) {
     <dv-select class="dsk-spec-filter"
@@ -31,7 +31,7 @@
                  [ngModel]="showArchived()"
                  (ngModelChange)="showArchived.set($event)"
                  [label]="'sdd.show_archived' | translate" />
-    <span class="dsk-stats">{{ columnCount() }} columnas &middot; {{ totalCards() }} tarjetas</span>
+    <span class="dsk-stats">{{ 'sdd.board.stats' | translate:{ columns: columnCount(), cards: totalCards() } }}</span>
     @if (canCreate()) {
       <dv-button variant="secondary" type="button" (clicked)="createToggled.emit()">
         <dv-icon [icon]="LucidePlus" size="sm" />{{ 'sdd.new_task' | translate }}
@@ -61,7 +61,7 @@
              size="sm"
              (clicked)="closed.emit()"
              [dvTooltip]="'common.close' | translate"
-             ariaLabel="Cerrar tablero">
+             [ariaLabel]="'sdd.board.close' | translate">
     <dv-icon [icon]="LucideX" size="sm" />
   </dv-button>
 </div>

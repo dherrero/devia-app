@@ -13,8 +13,8 @@
           } @else if (entries().length === 0) {
             <div class="empty empty-state">
               <div class="empty-icon"><dv-icon [icon]="LucideUsers" size="lg" /></div>
-              <p class="empty-title">No hay sub-agents instalados</p>
-              <p class="empty-sub">Explora el catálogo o crea uno personalizado.</p>
+              <p class="empty-title">{{ 'sub_agents.modal.empty_title' | translate }}</p>
+              <p class="empty-sub">{{ 'sub_agents.modal.empty_sub' | translate }}</p>
             </div>
           } @else {
             <ul class="rows">
@@ -91,18 +91,18 @@
           <div class="custom-form">
             <div class="form-grid-2">
               <dv-input
-                label="Nombre"
+                [label]="'sub_agents.modal.name' | translate"
                 required
                 [ngModel]="form().name"
                 (ngModelChange)="updateFormText('name', $event)"
-                placeholder="nombre-del-agente"
+                [placeholder]="'sub_agents.modal.name_placeholder' | translate"
                 pattern="[a-z0-9-]+"
               />
               <dv-input
                 [label]="'sub_agents.modal.field_description' | translate"
                 [ngModel]="form().description"
                 (ngModelChange)="updateFormText('description', $event)"
-                placeholder="Breve descripción del agente"
+                [placeholder]="'sub_agents.modal.desc_placeholder' | translate"
               />
             </div>
             <dv-input
@@ -132,7 +132,7 @@
                   </dv-checkbox>
                 }
               </div>
-              <div class="warn-callout" role="note">Asegurate de conceder los permisos necesarios a cada CLI antes de instalar el sub-agente.</div>
+              <div class="warn-callout" role="note">{{ 'sub_agents.modal.permissions_warning' | translate }}</div>
             </fieldset>
           </div>
         }

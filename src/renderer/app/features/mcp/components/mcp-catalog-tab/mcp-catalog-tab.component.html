@@ -5,7 +5,7 @@
         <h4>{{ entry.name }}</h4>
         <span class="source-chip" [attr.data-source]="entry.source">{{ entry.source }}</span>
       </header>
-      <p>{{ entry.description }}</p>
+      <p>{{ 'mcp.catalog.' + entry.slug | translate }}</p>
       <code class="cmd">{{ entry.command }} {{ entry.args.join(' ') }}</code>
       @if (entry.requiredEnvKeys?.length) {
         <p class="env-required">

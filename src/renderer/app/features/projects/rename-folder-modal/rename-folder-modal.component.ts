@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, DIALOG_DATA, DialogRef, IconComponent, InputComponent } from '@devia/ui';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LucidePencil, LucideX } from '@lucide/angular';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { AppStateService } from '../../../core/services/app-state.service';
@@ -35,6 +35,7 @@ export class RenameFolderModalComponent implements AfterViewInit {
   readonly data = inject<RenameFolderModalData>(DIALOG_DATA);
   private readonly state = inject(AppStateService);
   private readonly api = inject(ElectronApiService);
+  private readonly translate = inject(TranslateService);
   readonly ref = inject(DialogRef, { optional: true });
   readonly LucidePencil = LucidePencil;
   readonly LucideX = LucideX;
@@ -66,11 +67,11 @@ export class RenameFolderModalComponent implements AfterViewInit {
   async rename() {
     const next = this.name().trim();
     if (!next) {
-      this.errorMessage.set('El nombre no puede estar vacio.');
+      this.errorMessage.set(this.translate.instant('modals.new_folder.name_empty'));
       return;
     }
     if (next === this.data.currentName.trim()) {
-      this.errorMessage.set('El nombre no ha cambiado.');
+      this.errorMessage.set(this.translate.instant('modals.rename_folder.name_unchanged'));
       return;
     }
     if (!this.canRename()) return;

@@ -137,7 +137,7 @@ export class McpModalComponent {
       this.toast.show(this.translate.instant('mcp.modal.remove_ok'), { kind: 'success' });
       await this.refresh();
     } else {
-      this.toast.show(result.error ?? 'Error', { kind: 'error' });
+      this.toast.show(result.error ?? this.translate.instant('common.error'), { kind: 'error' });
     }
   }
 
@@ -151,7 +151,7 @@ export class McpModalComponent {
     if (result.ok) {
       this.toast.show(this.translate.instant('mcp.modal.exposure_saved'), { kind: 'success' });
     } else {
-      this.toast.show(result.error ?? 'Error', { kind: 'error' });
+      this.toast.show(result.error ?? this.translate.instant('common.error'), { kind: 'error' });
     }
     await this.refresh();
   }
@@ -261,7 +261,7 @@ export class McpModalComponent {
         await this.refresh();
       } else {
         logMcpInstallFailure(request, result);
-        this.toast.show(result.error ?? 'Error', { kind: 'error' });
+        this.toast.show(result.error ?? this.translate.instant('common.error'), { kind: 'error' });
       }
     } catch (error) {
       logMcpInstallException(request, error);
