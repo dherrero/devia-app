@@ -269,6 +269,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     register(ctx: FeatureContext) {
       ipcHandle = registerClaudeRunnerIpc(ctx, {
         runInstruction, stopProject, stopAll, resetSession,
+        translate: deps.translate,
         attachments: deps.attachments,
         queue: deps.queue,
         registry: deps.registry,

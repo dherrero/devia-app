@@ -2115,5 +2115,25 @@
       "done": "🧹 Sesión reiniciada en *{{project}}*. La próxima instrucción empieza de cero."
     },
     "unknown_command": "Comando no reconocido: {{command}}. Usa /help."
+  },
+  "native": {
+    "menu": {
+      "noSuggestions": "Sin sugerencias",
+      "addToDictionary": "Añadir al diccionario",
+      "cut": "Cortar",
+      "copy": "Copiar",
+      "paste": "Pegar",
+      "selectAll": "Seleccionar todo"
+    },
+    "dialog": {
+      "pickFolder": "Seleccionar carpeta",
+      "pickFile": "Seleccionar archivo",
+      "exportKanban": "Exportar kanban",
+      "importKanban": "Importar kanban"
+    },
+    "notification": {
+      "done": "Claude terminó en {{project}}",
+      "error": "Error en {{project}}: {{error}}"
+    }
   }
 }

@@ -17,10 +17,12 @@ import type { QueueService } from '../../queue';
 import type { ProcessTrackingRegistry } from '../domain/ports';
 import type { AgentAuditLog } from '../../security/audit-log';
 import type { RunId } from '../../../../shared/domain/agent';
+import type { Translate } from '../../../shared/i18n/translator';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 
 export interface ClaudeRunnerIpcDeps {
   runInstruction: RunInstructionUseCase;
+  translate: Translate;
   stopProject: StopProjectUseCase;
   stopAll: StopAllUseCase;
   resetSession: ResetSessionUseCase;
@@ -164,7 +166,9 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
     const win = ctx.getMainWindow();
     if (win && win.isFocused()) return;
     const leaf = project.split('/').pop() ?? project;
-    const body = error ? `Error en ${leaf}: ${error}` : `Claude terminó en ${leaf}`;
+    const body = error
+      ? deps.translate('native.notification.error', { project: leaf, error })
+      : deps.translate('native.notification.done', { project: leaf });
     const notification = new Notification({ title: 'Devia', body });
     notification.on('click', () => {
       const target = ctx.getMainWindow();

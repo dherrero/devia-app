@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { BrowserWindow, Notification, app, dialog } from 'electron';
+import { Notification, app } from 'electron';
 
 import type { FeatureContext } from '../../../shared/feature';
 import type { BoardTransitionSink, ConfigRepository } from '../../../shared/ports';
@@ -21,7 +21,9 @@ import { NotificationStore } from '../notifications/notification-store';
 import { diffForClosures, diffForNotifications } from '../notifications/board-reconciler';
 import { KanbanWatcher } from '../watch/kanban-watcher';
 import { scanCommitLinks } from '../commit/commit-footer';
-import { exportKanban, importKanban, type FileDialogs } from './kanban-transfer';
+import { exportKanban, importKanban } from './kanban-transfer';
+import type { Translate } from '../../../shared/i18n/translator';
+import { createKanbanFileDialogs } from './kanban-file-dialogs';
 
 /**
  * IPC adapter for the devia-native SDD feature (E-DSK-12).
@@ -40,6 +42,7 @@ const COMMIT_SCAN_THROTTLE_MS = 5_000;
 
 export interface SddIpcDeps {
   config: ConfigRepository;
+  translate: Translate;
   store: KanbanStore;
   detector: BootstrapDetector;
   notifications: NotificationStore;
@@ -283,28 +286,7 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
 
   // ── export / import (S-97). Paths come from native dialogs only. ──
 
-  const fileDialogs: FileDialogs = {
-    async saveFile({ defaultName }) {
-      const win = BrowserWindow.getFocusedWindow();
-      const opts = {
-        title: 'Export kanban',
-        defaultPath: defaultName,
-        filters: [{ name: 'Devia kanban', extensions: ['json'] }],
-      };
-      const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts);
-      return res.canceled || !res.filePath ? null : res.filePath;
-    },
-    async openFile() {
-      const win = BrowserWindow.getFocusedWindow();
-      const opts = {
-        title: 'Import kanban',
-        properties: ['openFile' as const],
-        filters: [{ name: 'Devia kanban', extensions: ['json'] }],
-      };
-      const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
-      return res.canceled || res.filePaths.length === 0 ? null : (res.filePaths[0] ?? null);
-    },
-  };
+  const fileDialogs = createKanbanFileDialogs(deps.translate);
 
   ctx.ipc.handle(IPC.kanbanExport, async (_e, rel: string, specIds?: unknown) => {
     const abs = toAbs(rel);

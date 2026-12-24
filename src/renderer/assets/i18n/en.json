@@ -2115,5 +2115,25 @@
       "done": "🧹 Session restarted in *{{project}}*. The next instruction starts from scratch."
     },
     "unknown_command": "Unknown command: {{command}}. Use /help."
+  },
+  "native": {
+    "menu": {
+      "noSuggestions": "No suggestions",
+      "addToDictionary": "Add to dictionary",
+      "cut": "Cut",
+      "copy": "Copy",
+      "paste": "Paste",
+      "selectAll": "Select all"
+    },
+    "dialog": {
+      "pickFolder": "Select folder",
+      "pickFile": "Select file",
+      "exportKanban": "Export kanban",
+      "importKanban": "Import kanban"
+    },
+    "notification": {
+      "done": "Claude finished in {{project}}",
+      "error": "Error in {{project}}: {{error}}"
+    }
   }
 }

@@ -96,7 +96,7 @@ import { resolveAndValidateCwd } from '../features/cli-adapters/infrastructure/r
 import { RunModeStore } from '../shared/run-mode-store';
 import { ConfigChangeBus } from '../shared/config-change-bus';
 import { createLanguageFileLoader } from '../shared/i18n/load-language-file';
-import { createTranslator } from '../shared/i18n/translator';
+import { createTranslator, type Translate } from '../shared/i18n/translator';
 import { seedRunModes } from '../shared/seed-run-modes';
 import type { RunMode } from '../../shared/domain/run-capabilities';
 import { auditSendFile } from '../shared/outbound-file-gate';
@@ -119,6 +119,8 @@ export interface BootstrapOptions {
 export interface BootstrapResult {
   readonly features: readonly Feature[];
   readonly ctx: FeatureContext;
+  /** Main-process i18n, for what the shell draws itself (context menu). */
+  readonly translate: Translate;
 }
 
 /**
@@ -349,7 +351,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // E-DSK-12: built before the array so its purger can be injected into
   // the workspace trash use case (clean SDD cache when a project is
   // deleted) without breaking feature isolation.
-  const sddBuilt = buildSddFeature({ config });
+  const sddBuilt = buildSddFeature({ config, translate: translator.t });
 
   // S-1: Devia internal memory + engram integration. Built before the array
   // so its `memoryMcpServer` callback can be handed to the Claude runner
@@ -600,6 +602,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     uiToolsBuilt.feature,
     // Core: always required, never gated.
     buildWorkspaceFeature({
+      translate: translator.t,
       config, tech,
       projects: registry, sessions: sessionStore, pinned: pinnedStore, state: stateStore,
       sddPurger: sddBuilt.purger,
@@ -798,7 +801,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // Fire-and-forget — purge errors are swallowed inside the helper.
   purgeOldRawLogs();
 
-  return { features, ctx };
+  return { features, ctx, translate: translator.t };
 }
 
 export function beforeQuit(installed: readonly Feature[]): void {

@@ -90,7 +90,7 @@ function createWindow(): BrowserWindow {
   // Maximize before first paint so there is no resize flash on show.
   if (startup.isMaximized) win.maximize();
   trackWindowState(win);
-  installContextMenu(win);
+  installContextMenu(win, (key, params) => installed?.translate(key, params) ?? key);
   if (process.platform !== 'darwin') {
     const languages = pickSpellCheckerLanguages(
       app.getPreferredSystemLanguages(),
