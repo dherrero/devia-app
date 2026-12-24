@@ -178,9 +178,11 @@ Plain TypeScript interfaces, no logic, no side effects. Key types:
 - **OnPush change detection** on every component.
 - **Material 3 tokens**: use `--dv-*` CSS custom properties defined in `src/renderer/styles.scss`. Never hardcode colors.
 - **No `window.devia` in components**: go through `ElectronApiService`.
-- **i18n**: all user-visible strings go through `| translate` pipe and live in `src/renderer/assets/i18n/*.json`.
+- **i18n**: all user-visible strings go through `| translate` pipe and live in `src/renderer/assets/i18n/*.json`, in all 11 languages ([docs/reference/i18n.md](docs/reference/i18n.md)).
 
 ### Main process
+
+- **i18n in main**: user-visible text comes from the same JSON files through `mainText` / the injected translator; agent-facing text is not translated.
 
 - **Feature isolation**: everything inside `src/main/features/<x>/` is private to that feature. Cross-feature collaboration goes through ports in `src/main/shared/ports/`.
 - **`systemPromptStrategy` required**: every `RuntimeAgentDef` must declare `'argv' | 'stdin-prepend' | 'unsupported'`. A startup assertion warns if a CLI adapter uses `'unsupported'`.
@@ -322,7 +324,8 @@ npm run audit:runtime  # npm audit gate for packaged dependencies
 ## Language rules
 
 - **AI-targeted files** (this file, `.claude/` content, sub-agent prompts, code comments, JSDoc): **English**.
-- **Human-targeted files** (README.md, UI strings, error messages, release notes): **Spanish**.
+- **Human-targeted files** (README.md, release notes): **Spanish**.
+- **UI strings and error messages**: i18n keys, never literals (`en` is the reference).
 - **Always reply to the user in Spanish.**
 
 ---

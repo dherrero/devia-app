@@ -26,7 +26,6 @@ Renews the Claude Code subscription login from Devia when it expires ("this logi
 - Does NOT store the code or the URL: not in the session, the kanban, the audit log or the memory.
 - Does NOT start a Telegram flow for runs started from the desktop (the desktop user has the dialog).
 - Does NOT use a pseudo-terminal: if a CLI version stops accepting the code over a pipe, only `spawnLoginProcess` needs to change.
-- Does NOT translate `claude_login.*` outside `es` and `en` (S-27).
 
 ## Entry points
 

@@ -16,7 +16,7 @@ Clone a git repository into the workspace from the "new project" flow.
 
 - Does NOT authenticate: it relies on the user's git credentials/ssh agent.
 - Does NOT support shallow/branch options or submodule flags.
-- Error messages are Spanish strings in code (`git clone terminó con código …`).
+- Error messages are translated in main (`main.*` keys), with git's own output appended as is.
 
 ## Entry points
 

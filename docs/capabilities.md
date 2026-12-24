@@ -43,7 +43,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Files emitted by the agent (`outbox/`) | implemented | [outbox](features/outbox.md) | |
 | Local voice dictation | partial | [voice](features/voice.md) | language fixed to `es`; dependency is a devDependency (packaged behaviour unverified) |
 | Config snapshots with restore | partial | [snapshot](features/snapshot.md) | only MCP, skills and sub-agents writes are snapshotted |
-| 11 UI languages | partial | [i18n](reference/i18n.md) | only `en`/`es` complete; others ~73 %; raw keys shown for gaps |
+| 11 UI languages | implemented | [i18n](reference/i18n.md) | renderer, main process and Telegram bot |
 
 ## Git and review
 
