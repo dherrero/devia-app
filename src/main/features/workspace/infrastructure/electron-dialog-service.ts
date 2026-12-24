@@ -1,13 +1,17 @@
 import { dialog, type BrowserWindow } from 'electron';
+import type { Translate } from '../../../shared/i18n/translator';
 import type { DialogService } from '../domain/ports';
 
 export class ElectronDialogService implements DialogService {
-  constructor(private readonly getMainWindow: () => BrowserWindow | null) {}
+  constructor(
+    private readonly getMainWindow: () => BrowserWindow | null,
+    private readonly t: Translate,
+  ) {}
 
   async pickFolder(opts?: { title?: string; defaultPath?: string }): Promise<string | null> {
     const win = this.getMainWindow();
     const baseOptions = {
-      title: opts?.title ?? 'Seleccionar carpeta',
+      title: opts?.title ?? this.t('native.dialog.pickFolder'),
       properties: ['openDirectory', 'createDirectory'] as const,
     };
     const result = await dialog.showOpenDialog(win ?? undefined as never, {
@@ -26,7 +30,7 @@ export class ElectronDialogService implements DialogService {
   }): Promise<string | null> {
     const win = this.getMainWindow();
     const result = await dialog.showOpenDialog(win ?? undefined as never, {
-      title: opts?.title ?? 'Seleccionar archivo',
+      title: opts?.title ?? this.t('native.dialog.pickFile'),
       properties: ['openFile'],
       ...(opts?.defaultPath ? { defaultPath: opts.defaultPath } : {}),
       ...(opts?.filters ? { filters: opts.filters } : {}),

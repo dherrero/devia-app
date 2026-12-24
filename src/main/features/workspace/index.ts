@@ -13,6 +13,7 @@ import type { TechDetector } from './domain/ports';
 import { FsWorkspaceScanner } from './infrastructure/fs-workspace-scanner';
 import { NodeProjectFileSystem } from './infrastructure/node-project-file-system';
 import { FsBasesStore } from './infrastructure/fs-bases-store';
+import type { Translate } from '../../shared/i18n/translator';
 import { ElectronDialogService } from './infrastructure/electron-dialog-service';
 
 import { ListProjectsUseCase } from './application/list-projects.use-case';
@@ -40,6 +41,7 @@ export { FsWorkspaceScanner } from './infrastructure/fs-workspace-scanner';
 export { ListProjectsUseCase } from './application/list-projects.use-case';
 
 export interface WorkspaceDeps {
+  translate: Translate;
   config: ConfigRepository;
   tech: TechDetector;
   projects: ProjectRegistry;
@@ -91,7 +93,7 @@ export function buildWorkspaceFeature(deps: WorkspaceDeps): Feature {
   return {
     id: 'workspace',
     register(ctx: FeatureContext) {
-      const dialog = new ElectronDialogService(ctx.getMainWindow);
+      const dialog = new ElectronDialogService(ctx.getMainWindow, deps.translate);
       registerWorkspaceIpc(ctx, {
         listProjects, searchProjects, newProject, newFolder, renameFolder, moveProject,
         listBases, newFromBase, readBasesJson, writeBasesJson,

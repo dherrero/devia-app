@@ -5,6 +5,7 @@ import type { Feature, FeatureContext } from '../../shared/feature';
 import type { ConfigRepository } from '../../shared/ports';
 import { IPC } from '../../../shared/contracts/ipc-channels';
 import type { ComposeAction } from '../../../shared/domain/compose';
+import { mainText } from '../../shared/i18n/main-text';
 
 /** Probe `docker compose version` to decide whether the Docker UI surfaces.
  *  Resolves false on any error (binary missing, daemon down, timeout). */
@@ -115,7 +116,7 @@ export function buildComposeFeature(deps: ComposeDeps): Feature {
         ctx.send('compose:start', { project, action });
 
         if (!ARGS[action]) {
-          ctx.send('compose:end', { project, action, code: null, error: `Acción desconocida: ${action}` });
+          ctx.send('compose:end', { project, action, code: null, error: mainText('main.docker.unknownAction', { action }) });
           return;
         }
         if (running.has(project)) {
@@ -125,7 +126,7 @@ export function buildComposeFeature(deps: ComposeDeps): Feature {
 
         const { workspaceRoot } = deps.config.get();
         if (!workspaceRoot) {
-          ctx.send('compose:end', { project, action, code: null, error: 'Workspace no configurado' });
+          ctx.send('compose:end', { project, action, code: null, error: mainText('main.workspace.notConfigured') });
           return;
         }
         const cwd = path.join(workspaceRoot, project);

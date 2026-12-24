@@ -23,7 +23,7 @@
       readonly
       [disabled]="disabledState()"
       [required]="required()"
-      [placeholder]="placeholder()"
+      [placeholder]="(placeholder() || labels().pickDate)"
       [value]="displayValue()"
       role="combobox"
       aria-haspopup="dialog"
@@ -41,7 +41,7 @@
     <button
       type="button"
       class="dv-datepicker__clear"
-      aria-label="Limpiar fecha"
+      [attr.aria-label]="labels().clearDate"
       (click)="clear(); $event.stopPropagation()"
     >
       ×
@@ -50,7 +50,7 @@
     <button
       type="button"
       class="dv-datepicker__trigger"
-      aria-label="Abrir calendario"
+      [attr.aria-label]="labels().openCalendar"
       [disabled]="disabledState() || readonly()"
       [attr.aria-expanded]="isOpen()"
       [attr.aria-controls]="isOpen() ? dialogId : null"
@@ -87,7 +87,7 @@
         <button
           type="button"
           class="dv-datepicker__nav"
-          aria-label="Mes anterior"
+          [attr.aria-label]="labels().previousMonth"
           (click)="previousMonth()"
         >
           ‹
@@ -98,7 +98,7 @@
         <button
           type="button"
           class="dv-datepicker__nav"
-          aria-label="Mes siguiente"
+          [attr.aria-label]="labels().nextMonth"
           (click)="nextMonth()"
         >
           ›

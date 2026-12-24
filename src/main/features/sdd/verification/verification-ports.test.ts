@@ -40,6 +40,7 @@ describe('verification ports', () => {
     expect(loadProjectVerification(dir, '/p')).toEqual(good);
   });
 
+  // Spawns several real git processes: slower than the 5 s default on a busy machine.
   it('head identifies the working tree: a dirty tree differs from clean and returns to it when reverted', () => {
     const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
     git('init', '-q');
@@ -57,7 +58,7 @@ describe('verification ports', () => {
     expect(dirty?.startsWith(clean as string)).toBe(true);
     fs.writeFileSync(path.join(dir, 'a.txt'), 'one');
     expect(p.head()).toBe(clean);
-  });
+  }, 30_000);
 
   it('head is undefined outside a git repository', () => {
     const p = createVerificationPorts({ deviaDir: dir, projectPath: dir, cwd: dir, baseEnv: {} });

@@ -60,7 +60,15 @@
     "delete_session_hint_inactive": "Esta acció no es pot desfer.",
     "delete_session_confirm": "Eliminar",
     "delete_session_cancel": "Cancel·lar",
-    "stop_all": "Aturar tots els processos"
+    "stop_all": "Aturar tots els processos",
+    "session_switch_blocked_running": "Un agent està treballant en esta sessió. No pots canviar-la fins que acabe (o l'atures).",
+    "session_delete_blocked_running": "No pots esborrar una sessió mentre el seu agent treballa. Espera que acabe (o atura'l).",
+    "session_switch_blocked_queue": "Hi ha instruccions en cua per a esta sessió; buida la cua o espera abans de canviar.",
+    "session_agent_tooltip": "Iniciada amb {{agent}}",
+    "session_agent_mismatch_tooltip": "Iniciada amb {{agent}}: si la continues amb l'agent actual se li traspassarà el context",
+    "session_in_other_pane": "Esta sessió ja està carregada en un altre panell.",
+    "session_mounted_badge": "Obri en un panell dividit",
+    "session_mounted_label": "Panell"
   },
   "titlebar": {
     "actions_tooltip": "Accions",
@@ -77,7 +85,13 @@
   },
   "mode": {
     "auto_plan_toast": "Mode Pla activat automàticament. Pots canviar-lo quan vulguis.",
-    "auto_apply_toast": "Mode Apply activat automàticament. Pots canviar-lo quan vulguis."
+    "auto_apply_toast": "Mode Apply activat automàticament. Pots canviar-lo quan vulguis.",
+    "plan_label": "Plan",
+    "plan_tooltip": "Plan: l'agent pot llegir però no modificar fitxers.",
+    "apply_label": "Aplica",
+    "apply_tooltip": "Aplica: l'agent edita fitxers amb aprovació implícita.",
+    "yolo_label": "YOLO",
+    "yolo_tooltip": "YOLO: se salta TOTES les confirmacions. Fes-lo servir amb compte."
   },
   "statusbar": {
     "keep_awake_on": "Equip sempre despert: activat",
@@ -101,7 +115,25 @@
     "context_compactions": "{{count}} compactacions",
     "cost_tooltip": "Cost acumulat de la sessió",
     "cost_turn": "Torn {{turn}}: ${{cost}}",
-    "no_model": "sense model"
+    "no_model": "sense model",
+    "switch_branch": "Canvia de branca",
+    "pull_behind": "Baixa {{count}} commit(s) del remot",
+    "token_meter": "Consum de tokens de l'agent",
+    "ahead": "{{count}} commits per davant del remot",
+    "behind": "{{count}} commits per darrere del remot",
+    "changes_label": "{{count}} canvis",
+    "changes_tooltip": "{{count}} fitxers modificats o sense seguiment",
+    "agent_picker_title": "Agent d'este projecte",
+    "agent_picker_hint": "S'aplica només a este projecte. L'agent per defecte es tria en Configuració.",
+    "agent_use_default": "Usa l'agent per defecte",
+    "agent_picker_hint_session": "S'aplica només a la sessió d'este panell. L'agent del projecte no canvia.",
+    "agent_use_project": "Usa l'agent del projecte",
+    "agent_open_settings": "Configuració d'agents…",
+    "agent_change_blocked": "Espera que acabe la instrucció en curs abans de canviar d'agent.",
+    "agent_change_failed": "No s'ha pogut canviar l'agent.",
+    "agent_fallback_warning": "L'agent \"{{agent}}\" no està disponible; s'executa amb el nivell següent.",
+    "behind_count": "{{count}} per darrere",
+    "ahead_count": "{{count}} per davant"
   },
   "chat": {
     "tab_chat": "Xat",
@@ -139,7 +171,23 @@
       "for_telegram": "Per a Telegram",
       "for_telegram_hint": "Devia l'envia al xat de Telegram en acabar la resposta"
     },
-    "tab_editor": "Editor"
+    "tab_editor": "Editor",
+    "menu_mcp": "Servidors MCP",
+    "menu_sub_agents": "Sub-agents del projecte",
+    "checkpoint": {
+      "task_closed": "La tasca {{task}} està tancada i el context va pel {{percent}}%. És bon moment per a continuar en una sessió nova: l'estat ja està guardat.",
+      "spec_done": "La spec {{spec}} està acabada. És bon moment per a continuar en una sessió nova: l'estat ja està guardat.",
+      "continue": "Continua en una sessió nova",
+      "continue_hint": "Atura l'execució en curs, buida la cua i comença un fil net; la sessió anterior es queda en la llista.",
+      "dismiss": "Ara no",
+      "resume_message": "Reprén des del punt de control en una sessió nova"
+    },
+    "run_interrupted": "L'execució es va interrompre en tancar l'aplicació. Pots reintentar l'últim missatge.",
+    "handoff_title": "Sessió iniciada amb {{from}} · continuada amb {{to}}",
+    "handoff_toggle": "Mostra el context traspassat",
+    "handoff_toggle_hide": "Amaga el context",
+    "handoff_request_display": "S'està generant el resum de traspàs…",
+    "no_retry_instruction": "No hi ha cap instrucció anterior per a reintentar."
   },
   "message_bubble": {
     "retry": "Torna-ho a provar",
@@ -377,7 +425,12 @@
       "error_not_object": "El JSON ha de ser un objecte a l'arrel.",
       "toast_read_error": "No s'ha pogut llegir bases.json: {{error}}",
       "toast_success": "Guardat · {{count}} base{{plural}}",
-      "toast_write_error": "No s'ha pogut guardar: {{error}}"
+      "toast_write_error": "No s'ha pogut guardar: {{error}}",
+      "editor_label": "Editor JSON de bases",
+      "empty_object": "L'objecte està buit",
+      "valid_one": "✓ JSON vàlid · {{count}} entrada",
+      "valid_many": "✓ JSON vàlid · {{count}} entrades",
+      "keys_hint": "Tab: sagnat - Ctrl+S: guardar"
     },
     "new_folder": {
       "title": "Nova carpeta",
@@ -385,7 +438,9 @@
       "location_root": "Es crearà a l'arrel de l'espai de treball.",
       "placeholder": "nom-de-la-carpeta",
       "cancel": "Cancel·lar",
-      "create": "Crear"
+      "create": "Crear",
+      "name_label": "Nom de la carpeta",
+      "name_empty": "El nom no pot estar buit."
     },
     "new_from_base": {
       "title": "Nou des de plantilla",
@@ -409,7 +464,8 @@
       "new_session": "nova sessió",
       "continuing": "continuant",
       "loading": "Carregant…",
-      "close": "Tancar"
+      "close": "Tancar",
+      "summary": "Resum"
     },
     "workspace": {
       "title": "Selecciona el teu espai de treball",
@@ -417,14 +473,16 @@
       "none_selected": "Cap seleccionat",
       "browse": "Examinar…",
       "start": "Començar",
-      "dialog_title": "Selecciona l'espai de treball"
+      "dialog_title": "Selecciona l'espai de treball",
+      "path_label": "Ruta de l'espai de treball"
     },
     "rename_folder": {
       "title": "Canviar el nom de la carpeta",
       "location": "Canviant el nom de <code>{{path}}</code>",
       "placeholder": "nom-nou",
       "cancel": "Cancel·lar",
-      "rename": "Canviar el nom"
+      "rename": "Canviar el nom",
+      "name_unchanged": "El nom no ha canviat."
     },
     "skills": {
       "title": "Habilitats del projecte",
@@ -466,7 +524,15 @@
       "close": "Tancar",
       "remove": "Eliminar",
       "remove_confirm_title": "Eliminar skill",
-      "remove_confirm_message": "Vols eliminar la skill «{{name}}»? Esta acció no es pot desfer."
+      "remove_confirm_message": "Vols eliminar la skill «{{name}}»? Esta acció no es pot desfer.",
+      "install_ok_undo": "Skill instal·lada. Fes clic per a desfer.",
+      "undo_ok": "Canvis revertits.",
+      "undo_partial_error": "S'ha desfet amb errors en alguns fitxers.",
+      "undo_drift": "Alguns fitxers havien canviat després d'instal·lar i s'han conservat.",
+      "badge_project": "projecte",
+      "badge_global": "global",
+      "active": "Actiu",
+      "commands": "Comandes"
     },
     "settings": {
       "tab_remote_control": "Control remot",
@@ -572,7 +638,92 @@
       "style_label": "Forma",
       "style_rounded": "Arrodonit",
       "style_sharp": "Angular",
-      "tab_templates": "Plantilles (bases)"
+      "tab_templates": "Plantilles (bases)",
+      "worktree_baseref_label": "Branca base per als worktrees de sessió",
+      "worktree_baseref_default": "Branca per defecte del repositori (recomanat)",
+      "worktree_baseref_current": "Branca actual (HEAD)",
+      "worktree_baseref_hint": "Cada panell dividit addicional treballa en el seu propi worktree. Amb la branca per defecte, cada sessió comença neta sense heretar els commits de la branca on estigues. No afecta els worktrees ja creats.",
+      "auto_continue_label": "Continuar sessions automàticament",
+      "auto_continue_hint": "Devia continuarà automàticament una sessió interrompuda perquè s'ha esgotat el límit del teu compte de subscripció.",
+      "cross_agent_heading": "Workers d'altres agents",
+      "cross_agent_enabled_label": "Permet que l'agent encarregue tasques a altres agents",
+      "cross_agent_cost_warning": "Cada worker és una execució completa del CLI d'eixe agent i gasta la seua pròpia quota, igual que si ho feres tu. Desactivat per defecte.",
+      "cross_agent_max_concurrent": "Workers alhora (màx. 8)",
+      "cross_agent_max_per_turn": "Workers per torn",
+      "cross_agent_timeout_sec": "Atura un worker després de (segons)",
+      "checkpoint_heading": "Suggeriments de tall net",
+      "checkpoint_enabled_label": "Suggerix una sessió nova en els límits naturals",
+      "checkpoint_hint": "Quan es tanca una tasca, s'aprova un pla o s'acaba una spec i el context pesa molt, Devia suggerix continuar en una sessió nova i guarda un punt de control. Els agents que no informen del seu context només reben el suggeriment quan s'acaba una spec.",
+      "checkpoint_threshold": "Suggerix a partir d'esta ocupació del context (%)",
+      "guards_heading": "Guardes sobre crides a ferramentes arriscades",
+      "guards_enabled_label": "Vigila les crides a ferramentes dels agents",
+      "guards_hint": "Devia comprova cada crida a ferramenta que emet un agent i t'avisa, o atura l'execució, quan pareix arriscada. La detecta després que l'agent l'haja emesa; no la impedix i no és un sandbox.",
+      "guards_action_warn": "Avisa",
+      "guards_action_stop": "Atura l'execució",
+      "guards_rule_destructive-shell": "Esborrats recursius forçats de l'arrel, la carpeta personal o un comodí (rm -rf)",
+      "guards_rule_force-push": "Force-push",
+      "guards_rule_hard-reset": "git reset --hard",
+      "guards_rule_secret-file-write": "Escriure fitxers secrets (.env, claus)",
+      "guards_rule_edit-without-read": "Editar un fitxer que l'agent no ha llegit",
+      "tab_ui_tools": "Ferramentes d'interfície",
+      "ui_tools": {
+        "title": "Ferramentes oferides a l'agent",
+        "hint": "Cada esquema viatja en el prefix del prompt en memòria cau en cada torn. Si en desactives una, es retira de totes les execucions.",
+        "total": "El conjunt actiu costa ~{{tokens}} tokens per torn",
+        "cost": "~{{tokens}} tk",
+        "agent_unsupported": "L'agent «{{agent}}» no admet MCP: no rebrà cap d'estes ferramentes.",
+        "grants_title": "Accions marcades com a «permetre sempre»",
+        "grants_hint": "Coincidixen per igualtat exacta, mai per prefix. Revoca-les quan ja no les necessites.",
+        "grants_empty": "No hi ha accions preautoritzades en este projecte.",
+        "revoke": "Revoca",
+        "revoke_all": "Revoca-ho tot"
+      },
+      "snapshot_label": "Historial de canvis de configuració",
+      "snapshot_hint": "(instantànies automàtiques abans de cada canvi destructiu)",
+      "snapshot_button": "Veure l'historial",
+      "set_default_agent": "Fes-lo l'agent per defecte",
+      "test_ready": "✓ llest per a usar ({{version}})",
+      "test_no_auth": "✗ sense sessió iniciada {{message}}",
+      "test_unverified": "✓ {{version}} · sessió sense verificar",
+      "tab_starter_kit": "Kit inicial",
+      "starter_kit_heading": "Devia Method",
+      "starter_kit_hint": "La manera pròpia de Devia de construir programari, integrada en cada agent que conduïx: l'agent aclarix què vols abans de construir, ho dissenya amb tu, planifica en passos xicotets en el tauler, escriu primer els tests i verifica abans de dir que està fet. Funciona igual amb qualsevol agent.",
+      "starter_kit_global_label": "Usa Devia Method",
+      "starter_kit_on": "Activat",
+      "starter_kit_off": "Desactivat",
+      "dual_review_mode_off": "Desactivat",
+      "starter_kit_project_label": "Este projecte",
+      "starter_kit_project_follow": "Seguix el global",
+      "starter_kit_project_hint": "Té prioritat sobre l'interruptor global només en este projecte.",
+      "starter_kit_version": "{{name}} {{version}} · {{count}} skills",
+      "verification_heading": "Verificació de tasques",
+      "verification_hint": "Comandes que Devia executa quan un agent crida kanban_verify_task. Només tu pots editar-les; un agent no en pot afegir mai cap.",
+      "verification_mode_label": "Quan una tasca no té una verificació superada",
+      "verification_mode_warn": "Avisa: la tasca es tanca i queda marcada com a no verificada.",
+      "verification_mode_block": "Bloqueja: la tasca no es pot tancar fins que passe la verificació.",
+      "verification_label_placeholder": "Nom (p. ex. Tests)",
+      "verification_command_placeholder": "Comanda (p. ex. npm)",
+      "verification_args_placeholder": "Arguments, un per línia",
+      "verification_add": "Afig una comanda",
+      "verification_remove": "Lleva",
+      "verification_save": "Guarda",
+      "verification_saved": "Guardat.",
+      "verification_command_required": "Cada fila necessita una comanda.",
+      "verification_error": "No s'ha pogut guardar.",
+      "dual_review_error": "No s'ha pogut guardar.",
+      "verification_no_project": "Selecciona un projecte per a configurar la seua verificació.",
+      "dual_review_heading": "Revisió doble",
+      "dual_review_hint": "Dos agents diferents revisen per separat el teu treball amb commit; només compta com a aprovat quan els dos aproven. Cada revisió gasta la quota d'eixe agent.",
+      "dual_review_mode_sensitive": "Treball sensible",
+      "dual_review_mode_always": "Sempre",
+      "dual_review_reviewers_label": "Revisors (automàtics per defecte)",
+      "dual_review_auto": "Automàtic",
+      "dual_review_same_agent": "Els dos revisors han de ser agents diferents.",
+      "starter_kit_native": "{{agent}} ja té instal·lat un mètode de desenvolupament, així que Devia no n'hi afegirà un altre damunt.",
+      "starter_kit_unavailable": "No s'ha pogut preparar el kit inclòs; els agents treballaran sense ell.",
+      "starter_kit_skills_heading": "Skills incloses",
+      "starter_kit_effective_on": "Actiu en este projecte.",
+      "starter_kit_effective_off": "No actiu en este projecte."
     },
     "session_import": {
       "title": "Importa sessions d'agents",
@@ -597,6 +748,111 @@
       "replay_badge": "Reproducció",
       "resumable_hint": "En continuar es reprèn la conversa real de l'agent amb tot el context.",
       "replay_hint": "Sense represa nativa: l'historial es reinjecta al torn següent."
+    },
+    "create_project": {
+      "cancel": "Cancel·la",
+      "title": "Projecte nou en Devia",
+      "location": "Es crearà dins de <code>{{path}}</code>",
+      "type_blank": "Projecte en blanc",
+      "type_blank_sub": "Comença des de zero",
+      "type_base": "Projecte base",
+      "type_base_sub": "A partir d'una plantilla",
+      "type_import": "Importa",
+      "type_import_sub": "Clona un repositori",
+      "base_label": "Plantilla",
+      "base_empty_hint": "Encara no hi ha plantilles. Crea-les en ⚙ → Edita les plantilles.",
+      "url_label": "URL del repositori",
+      "repo_url": "URL del repositori",
+      "url_placeholder": "https://github.com/user/repo.git",
+      "name_label": "Nom del projecte",
+      "name_placeholder": "el-meu-projecte",
+      "name_hint": "Només lletres, números, punt, guió i guió baix.",
+      "name_taken": "Ja hi ha un projecte amb eixe nom ací.",
+      "intent_import_label": "Què vols fer amb este projecte?",
+      "intent_import_placeholder": "p. ex. afegir tests i CI, refactoritzar el mòdul d'autenticació…",
+      "create": "Crea",
+      "magic": "Comença la màgia…",
+      "error": "No s'ha pogut crear el projecte",
+      "type_label": "Tipus de projecte",
+      "name_detected": "El nom del projecte es detecta automàticament.",
+      "context_label": "Context inicial",
+      "intent_label": "Intenció del projecte",
+      "context_placeholder": "Descriu què vols fer amb este projecte…",
+      "intent_placeholder": "Què vols construir? L'agent ho usarà com a punt de partida.",
+      "context_hint": "L'agent usarà açò com a context inicial per a planificar.",
+      "clone_output": "Eixida del clonatge"
+    },
+    "branch_switcher": {
+      "title": "Canvia de branca",
+      "local": "Branques locals",
+      "remote": "Branques remotes",
+      "search_placeholder": "Cerca una branca…",
+      "loading": "S'estan carregant les branques…",
+      "empty": "Cap branca coincidix"
+    },
+    "install_audit": {
+      "heading": "Revisa abans d'instal·lar",
+      "intro": "Devia ha analitzat això abans d'instal·lar-ho. Una anàlisi és un detector, no una garantia: llig el que ha trobat i decidix.",
+      "level_warn": "Avís",
+      "level_severe": "Greu",
+      "ack_label": "Entenc el risc",
+      "confirm": "Instal·la igualment",
+      "back": "Arrere",
+      "blocked_note": "La instal·lació s'ha rebutjat fins que es confirmen les troballes greus.",
+      "rule_incomplete_scan": "Part de la carpeta no s'ha analitzat (massa fitxers o massa nivells)",
+      "rule_binary_script": "Un script que no es pot llegir com a text",
+      "rule_oversize_args": "Massa arguments o massa llargs per a analitzar",
+      "rule_unknown": "Cal revisar-ho",
+      "rule_download_exec": "Descarrega i executa codi en un sol pas",
+      "rule_eval_download": "Executa codi que descarrega",
+      "rule_destructive_rm": "Esborra l'arrel, la carpeta personal o tot",
+      "rule_secret_read": "Llig o envia claus o fitxers .env",
+      "rule_symlink_outside": "Un enllaç que apunta fora de la carpeta",
+      "rule_hidden_unicode": "Caràcters ocults o invertits en SKILL.md",
+      "rule_prompt_injection": "Text que intenta saltar-se les instruccions de l'agent",
+      "rule_executable_file": "Un fitxer executable",
+      "rule_binary_file": "Un fitxer binari",
+      "rule_not_scanned": "Massa gran o amb massa fitxers: no s'ha analitzat sencer",
+      "rule_not_found": "La skill no s'ha trobat en la font",
+      "rule_secret_in_args": "Un secret escrit en els arguments",
+      "rule_broad_path": "Dona accés a tot el disc o a la carpeta personal",
+      "rule_unpinned_package": "Paquet sense versió fixada",
+      "rule_env_not_allowed": "Variable d'entorn fora de la llista permesa",
+      "rule_remote_transport": "Es connecta a un servidor remot"
+    },
+    "settings_ui": {
+      "nav_sections": "Seccions",
+      "nav_aria": "Seccions de configuració",
+      "heading_workspace": "Directori principal",
+      "heading_history": "Historial",
+      "heading_locale": "Localització",
+      "config_file": "Fitxer de configuració",
+      "agent_search_placeholder": "Cerca un agent...",
+      "agent_search_aria": "Cerca un agent",
+      "agent_list_aria": "Agents disponibles",
+      "badge_planned": "previst",
+      "badge_planned_title": "Suport previst, encara no executable",
+      "badge_configured": "configurat",
+      "badge_not_configured": "sense configurar",
+      "auth_ok_title": "Sessió iniciada: l'agent es pot usar",
+      "auth_missing_title": "Sense sessió iniciada: {{detail}}",
+      "auth_missing_default": "inicia sessió amb el CLI de l'agent",
+      "auth_unknown_title": "No es pot saber si té la sessió iniciada; ho sabràs en enviar el primer missatge",
+      "secret_set": "Valor definit",
+      "secret_edit": "Edita",
+      "theme_heading": "Tema",
+      "square_corners": "Cantons quadrats (estil Marí)",
+      "square_corners_aria": "Cantons quadrats",
+      "dual_review_mode": "Mode de revisió doble",
+      "verification_mode": "Mode de verificació",
+      "memory_provider": "Proveïdor de memòria",
+      "memory_scope": "Àmbit de la memòria",
+      "method_global": "Mètode, global",
+      "method_project": "Mètode, projecte",
+      "agent_config": "Configuració de {{name}}",
+      "unsaved": "Canvis sense guardar",
+      "esc_close": "Esc per a tancar",
+      "agent_select_failed": "No s'ha pogut seleccionar l'agent."
     }
   },
   "queue": {
@@ -627,14 +883,34 @@
     "close_aria": "Tancar",
     "context_high_warning": "El context està gairebé ple; l'agent comprimirà l'historial aviat.",
     "session_import_offer": "Hem trobat sessions d'agents que pots importar a Devia.",
-    "session_import_action": "Importa sessions"
+    "session_import_action": "Importa sessions",
+    "agent_handoff_pending": "Esta sessió es va iniciar amb {{from}}. En continuar, Devia traspassarà el context mitjançant la seua memòria i l'historial: s'afegirà un resum al primer missatge del nou agent.",
+    "agent_handoff_pending_multi": "Esta sessió es va iniciar amb {{from}} (i hi ha {{count}} sessions obertes més). En continuar, Devia traspassarà el context mitjançant la seua memòria i l'historial: s'afegirà un resum al primer missatge del nou agent.",
+    "agent_handoff_request_action": "Demana un resum a {{from}}"
   },
   "app_state": {
     "process_finished": "✓ L'Agent ha acabat a {{project}}",
     "git_sync_success": "✓ {{message}}",
     "git_sync_error": "✗ {{message}}",
     "git_sync_failed": "✗ Ha fallat la sincronització: {{error}}",
-    "process_error": "Error: {{error}}"
+    "process_error": "Error: {{error}}",
+    "git_checkout_success": "✓ {{message}}",
+    "git_pull_success": "✓ {{message}}",
+    "git_checkout_error": "✗ {{message}}",
+    "git_pull_error": "✗ {{message}}",
+    "git_checkout_failed": "✗ No s'ha pogut canviar de branca: {{error}}",
+    "git_checkout_blocked_split": "No es pot canviar de branca amb la vista dividida.",
+    "git_checkout_blocked_running": "No es pot canviar de branca mentre hi ha un agent en execució.",
+    "git_pull_failed": "✗ No s'han pogut baixar els canvis: {{error}}",
+    "git_pull_blocked_running": "No es poden baixar canvis mentre hi ha un agent en execució.",
+    "guard_warn": "⚠ Guarda {{rule}}: {{description}}",
+    "guard_stop": "⛔ Devia ha aturat esta execució: guarda {{rule}}. {{description}} La crida ja s'havia emés i pot haver-se executat.",
+    "guard_repeat": "⚠ La guarda {{rule}} continua coincidint en esta execució; no es tornarà a anunciar.",
+    "no_retry_prompt": "No hi ha cap prompt per a reintentar",
+    "session_delete_failed": "No s'ha pogut esborrar la sessió: {{error}}",
+    "guard_stopped": "Aturat per una guarda: la crida ja s'havia emés i pot haver-se executat.",
+    "plan_run": "Executa el pla aprovat: {{title}}",
+    "plan_run_yolo": "Executa el pla aprovat (sense preguntar): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "Terminal integrada ({{shortcut}})",
@@ -650,7 +926,20 @@
     "error": "No s'ha pogut llegir el directori",
     "empty": "Cap fitxer",
     "splitter_tooltip": "Arrossega per a redimensionar · doble clic per a restaurar",
-    "toolbar_aria": "Panell lateral dret"
+    "toolbar_aria": "Panell lateral dret",
+    "docker_tooltip": "Docker Compose",
+    "docker_header": "Docker",
+    "docker_deploy": "Alça (up -d --build)",
+    "docker_down": "Atura (down)",
+    "docker_logs": "Veure registres",
+    "docker_clear": "Neteja l'eixida",
+    "docker_empty": "Encara no hi ha eixida. Prem ▶ per a alçar l'stack.",
+    "docker_detecting": "S'està comprovant la configuració de Docker…",
+    "docker_no_compose": "Este projecte no es pot alçar en local amb Docker (no hi ha cap fitxer compose en l'arrel).",
+    "docker_not_found": "No s'ha trobat cap fitxer compose en el projecte.",
+    "docker_search": "Cerca un compose en el projecte",
+    "docker_searching": "S'està cercant…",
+    "docker_using": "S'usa {{file}}"
   },
   "splash": {
     "preparing": "Preparant agents"
@@ -659,18 +948,232 @@
     "show_archived": "Mostra els arxivats",
     "archived_tag": "arxivat",
     "notifications": "Notificacions",
-    "notifications_with_count": "Notificacions, {{count}} sense llegir"
+    "notifications_with_count": "Notificacions, {{count}} sense llegir",
+    "create": "Crea",
+    "dual_review_title": "Revisió doble",
+    "close_spec_yes": "Tanca",
+    "ticket": {
+      "description": "Descripció",
+      "mark_done": "Marca com a feta",
+      "unblock": "Desbloqueja",
+      "linked_commit": "Commit enllaçat",
+      "send_reply": "Envia la resposta",
+      "reply": "Respon",
+      "reply_agent": "Respon a l'agent... Ctrl+Retorn per a enviar",
+      "reply_comment": "Afig context o un comentari... Ctrl+Retorn per a enviar",
+      "column": "Columna",
+      "priority": "Prioritat",
+      "due": "Data límit",
+      "version": "Versió",
+      "spec_id": "ID de la spec",
+      "dependencies": "Dependències",
+      "labels": "Etiquetes",
+      "no_priority": "Sense prioritat",
+      "conversation": "Conversa",
+      "system": "sistema",
+      "question_tag": "· pregunta",
+      "blocked_banner": "Bloquejada: l'agent necessita la teua resposta",
+      "blocked_by": "Bloquejada per {{reason}}.",
+      "needs_info": "L'agent necessita informació abans de continuar.",
+      "delete_title": "Esborra la tasca",
+      "delete_message": "Vols esborrar \"{{id}}\"? No es pot desfer."
+    },
+    "later": "Més tard",
+    "bootstrap_title": "Configura el projecte en Devia",
+    "bootstrap_intent": "Què tens en ment per a «{{name}}»?",
+    "intent_label": "Què vols construir?",
+    "bootstrap": {
+      "what_to_build": "Què vols construir?",
+      "continue_title": "Continua amb Devia",
+      "analyzing": "S'està analitzant el projecte i preparant l'entorn...",
+      "has_spec": "Este projecte ja té una spec guardada. Devia la carregarà automàticament i estarà llest per a continuar.",
+      "spec_detected": "Spec detectada:",
+      "spec_ready": "· llest per a continuar.",
+      "extra_context": "Afig més context",
+      "optional": "(opcional)",
+      "extra_placeholder": "P. ex.: hui vull centrar-me en el mòdul d'autenticació...",
+      "what_to_build_label": "Què vols construir",
+      "intent_example": "P. ex.: una aplicació de tasques amb inici de sessió OAuth, sincronització en temps real i notificacions push. Stack: React + Node.js + PostgreSQL.",
+      "continue": "Continua",
+      "configure_title": "Configura este projecte!",
+      "intro": "Digues a Devia què vols construir. A partir d'esta descripció generarà el pla inicial del projecte i configurarà l'agent per al teu stack."
+    },
+    "intent_placeholder": "p. ex. una aplicació de tasques amb sincronització i inici de sessió…",
+    "start": "Comença",
+    "bootstrap_started": "S'està inicialitzant el projecte…",
+    "bootstrap_error": "No s'ha pogut inicialitzar el projecte",
+    "start_default_message": "Prepara el projecte i planifica les tasques.",
+    "planning_in_progress": "Ja s'està planificant; les tasques apareixeran quan acabe.",
+    "kanban_title": "Kanban",
+    "new_task": "Tasca nova",
+    "all_specs": "Totes les specs",
+    "export_all": "Totes les specs",
+    "new_task_placeholder": "Títol de la tasca",
+    "board_empty_title": "Este projecte encara no té backlog",
+    "board_empty_sub": "Digues a Devia què vols fer i prepararà el pla de tasques.",
+    "prepare_project": "Prepara el projecte",
+    "spec_finished": "Spec acabada",
+    "close_spec": "Tanca la spec",
+    "close_spec_confirm": "Vols tancar esta spec? S'arxivarà i s'amagarà del tauler.",
+    "spec_closed": "Spec {{spec}} tancada",
+    "board_planning_title": "L'agent està planificant…",
+    "board_planning_sub": "Les tasques apareixeran ací quan l'agent acabe de crear el pla.",
+    "col_backlog": "Backlog",
+    "col_todo": "Per fer",
+    "col_in_progress": "En curs",
+    "col_blocked": "Bloquejada",
+    "col_done": "Feta",
+    "col_empty": "No hi ha tasques",
+    "unread": "Missatges sense llegir",
+    "verification_title": "Verificació",
+    "verification_verified": "Verificada",
+    "verification_unverified": "Tancada sense verificació superada",
+    "verification_failed": "La verificació ha fallat",
+    "verification_timeout": "temps esgotat",
+    "verification_exit": "eixida",
+    "dual_review_approved": "Aprovada pels dos revisors",
+    "dual_review_concerns": "Aprovada amb reserves",
+    "dual_review_incomplete": "Revisió incompleta",
+    "dual_review_commits": "{{count}} commit(s) revisats",
+    "dual_review_untrusted": "veredicte no fiable (ha canviat els fitxers)",
+    "has_commit": "Té un commit enllaçat",
+    "block_dependency": "Dependència",
+    "block_user": "Esperant l'usuari",
+    "block_subagent": "Sub-agent",
+    "loading": "S'està carregant…",
+    "thread_empty": "Encara no hi ha activitat",
+    "author_user": "Tu",
+    "author_agent": "Agent",
+    "reply_to_agent": "Respon a l'agent…",
+    "reply_placeholder": "Escriu un comentari…",
+    "mark_done": "Marca com a feta",
+    "unblock": "Desbloqueja",
+    "send": "Envia",
+    "notifications_empty": "No hi ha notificacions",
+    "clear": "Neteja",
+    "wake_dependency": "Dependència resolta per a “{{task}}”",
+    "wake_dispatch": "Continua la tasca {{task}}",
+    "event": {
+      "moved": "Targeta moguda",
+      "closed": "Tancada",
+      "closed_commit": "Tancada · {{commit}}",
+      "verified": "Verificada · {{commit}}",
+      "verification_failed": "La verificació ha fallat · {{commit}}",
+      "dual_review": "Revisió doble · {{verdict}} · {{commit}}",
+      "blocked_user": "Esperant l'usuari",
+      "blocked_dependency": "Bloquejada per {{target}}",
+      "blocked_subagent": "Delegada a {{target}}",
+      "unblocked": "Desbloquejada",
+      "unblocked_user": "L'usuari ha respost",
+      "subagent_returned": "Sub-agent sintetitzat",
+      "subagent_invoked": "S'ha invocat @{{name}}",
+      "commit_linked": "Commit {{commit}}",
+      "dep_resolved": "Dependència {{dep}} tancada"
+    },
+    "notif": {
+      "user_input": "L'agent necessita la teua resposta",
+      "task_done": "Tasca completada",
+      "task_blocked": "Tasca bloquejada",
+      "unblocked": "Tasca desbloquejada",
+      "dependency_resolved": "Dependència resolta"
+    },
+    "export_title": "Exporta el kanban",
+    "export_intro": "Tria les specs que vols exportar. El fitxer inclou les seues tasques, estats, comentaris i registres de sub-agents, i es pot importar en un altre projecte.",
+    "export_confirm": "Exporta ({{count}})",
+    "export_done": "Kanban exportat: {{specs}} specs i {{tasks}} tasques.",
+    "export_dropped": "{{count}} dependències apuntaven a tasques que no s'han exportat i s'han eliminat.",
+    "import_title": "Importa un kanban",
+    "import_done": "Kanban importat: {{created}} noves, {{updated}} actualitzades, {{skipped}} sense canvis.",
+    "transfer_error": {
+      "nothing_selected": "No hi ha cap spec seleccionada.",
+      "too_large": "El fitxer és massa gran per a importar-lo.",
+      "malformed": "El fitxer està malmés o no és un JSON vàlid.",
+      "read_failed": "No s'ha pogut llegir el fitxer.",
+      "write_failed": "No s'ha pogut guardar el fitxer.",
+      "not_an_export": "Este fitxer no és una exportació de kanban de Devia.",
+      "unsupported_version": "Este fitxer ve d'una versió d'exportació que esta versió de Devia no entén.",
+      "invalid_project": "El projecte no és vàlid.",
+      "unknown": "No s'ha pogut completar l'operació."
+    },
+    "board": {
+      "search": "Cerca targetes...",
+      "filter_priority": "Filtra per prioritat",
+      "stats": "{{columns}} columnes · {{cards}} targetes",
+      "close": "Tanca el tauler",
+      "column_options": "Opcions de la columna",
+      "card_title": "Títol de la targeta",
+      "form_hint": "Retorn per a crear · Esc per a cancel·lar",
+      "add_card": "Afig una targeta"
+    },
+    "priority": {
+      "all": "Totes les prioritats",
+      "high": "Alta",
+      "medium": "Mitjana",
+      "low": "Baixa"
+    }
   },
   "snapshot": {
     "history": {
       "delete_confirm_title": "Eliminar snapshot",
-      "delete_confirm_message": "Vols eliminar este snapshot? Esta acció no es pot desfer."
-    }
+      "delete_confirm_message": "Vols eliminar este snapshot? Esta acció no es pot desfer.",
+      "close": "Tanca",
+      "title": "Historial de canvis",
+      "empty": "Encara no hi ha canvis registrats.",
+      "files": "fitxers",
+      "restore": "Restaura",
+      "pin": "Fixa (protegix de la neteja automàtica)",
+      "unpin": "Deixa de fixar",
+      "delete": "Esborra",
+      "restore_ok": "Restauració completada.",
+      "restore_partial": "La restauració ha acabat amb errors en alguns fitxers.",
+      "restore_drift": "Alguns fitxers havien canviat després de la instantània i s'han conservat."
+    },
+    "count": "{{count}} instantànies",
+    "search_placeholder": "Cerca una instantània...",
+    "search_label": "Cerca una instantània",
+    "filter_label": "Filtre d'instantànies",
+    "to_close": "per a tancar",
+    "create": "Crea una instantània",
+    "filter_all": "Totes",
+    "filter_auto": "Automàtiques",
+    "filter_manual": "Manuals"
   },
   "sub_agents": {
     "modal": {
       "remove_confirm_title": "Eliminar subagent",
-      "remove_confirm_message": "Vols eliminar el subagent «{{name}}»? Esta acció no es pot desfer."
+      "remove_confirm_message": "Vols eliminar el subagent «{{name}}»? Esta acció no es pot desfer.",
+      "title": "Sub-agents del projecte",
+      "remove": "Lleva",
+      "save": "Guarda",
+      "close": "Tanca",
+      "tab_project": "Projecte",
+      "tab_catalog": "Catàleg",
+      "tab_custom": "Personalitzat",
+      "project_empty": "Encara no hi ha sub-agents en este projecte.",
+      "remove_ok": "Sub-agent eliminat.",
+      "install": "Instal·la",
+      "install_ok": "Sub-agent instal·lat.",
+      "toggle_on": "Activa per a este CLI",
+      "toggle_off": "Desactiva per a este CLI",
+      "cli_unsupported": "Este CLI no admet sub-agents (mode d'un sol agent).",
+      "tools_none": "(sense ferramentes declarades)",
+      "field_description": "Descripció",
+      "field_tools": "Ferramentes (separades per comes)",
+      "field_tools_placeholder": "Read, Grep, Edit, Bash",
+      "field_body": "Prompt / cos en Markdown",
+      "field_body_placeholder": "# El meu sub-agent…",
+      "field_agents": "Agents de destinació",
+      "empty_title": "No hi ha sub-agents instal·lats",
+      "empty_sub": "Explora el catàleg o crea'n un de personalitzat.",
+      "name": "Nom",
+      "name_placeholder": "nom-de-lagent",
+      "desc_placeholder": "Descripció breu de l'agent",
+      "permissions_warning": "Assegura't de donar a cada CLI els permisos que necessita abans d'instal·lar el sub-agent."
+    },
+    "badge": {
+      "label": "Sub-agents ({{count}})",
+      "tooltip": "Gestiona els sub-agents del projecte",
+      "auto_import_toast": "Devia ha trobat {{count}} sub-agent(s) en este projecte."
     }
   },
   "mcp": {
@@ -686,11 +1189,75 @@
       "edit_ok": "Servidor actualitzat.",
       "edit_missing": "Aquest servidor ja no existeix.",
       "save": "Desa",
-      "cancel_edit": "Cancel·la l'edició"
+      "cancel_edit": "Cancel·la l'edició",
+      "title": "Servidors MCP",
+      "remove": "Lleva",
+      "close": "Tanca",
+      "tab_catalog": "Catàleg",
+      "tab_custom": "Personalitzat",
+      "install": "Instal·la",
+      "field_description": "Descripció",
+      "field_agents": "Agents de destinació",
+      "field_name": "Nom",
+      "tab_installed": "Instal·lats",
+      "installed_empty": "Encara no hi ha servidors MCP instal·lats.",
+      "probe": "Comprova",
+      "probe_ok": "OK",
+      "status_unchecked": "sense comprovar",
+      "status_connected": "connectat",
+      "status_error": "error",
+      "probe_fail": "El servidor no ha respost.",
+      "remove_ok": "Servidor eliminat.",
+      "install_ok": "Servidor instal·lat.",
+      "env_required": "Requerix",
+      "field_command": "Comanda",
+      "field_args": "Arguments (separats per espais)",
+      "field_args_placeholder": "-y @scope/package",
+      "field_env": "Variables d'entorn (una per línia, CLAU=valor)",
+      "env_show": "Mostra els valors",
+      "env_hide": "Amaga els valors",
+      "field_env_placeholder": "GITHUB_TOKEN=ghp_xxx",
+      "field_scope": "Àmbit",
+      "scope_global": "Global (usuari)",
+      "scope_project": "Només este projecte"
+    },
+    "badge": {
+      "label": "MCP ({{count}})"
+    },
+    "tool_chip": {
+      "tooltip": "Ferramenta proporcionada per un servidor MCP"
+    },
+    "catalog": {
+      "context7": "Documentació viva de frameworks i biblioteques. Permet a l'agent obtindre documentació actualitzada pel nom del paquet.",
+      "sequential-thinking": "L'ajudant de planificació d'Anthropic: raonament ampliat abans de canvis de codi complexos.",
+      "filesystem": "Accés a fitxers aïllat i limitat a la ruta que indiques.",
+      "github": "Llig i escriu issues, PR i cerques de codi en GitHub. Requerix un PAT amb permís repo.",
+      "playwright": "Automatització del navegador. Permet a l'agent obrir pàgines, fer clic, omplir formularis i fer captures.",
+      "memory": "Memòria clau-valor persistent que l'agent pot llegir i escriure entre sessions.",
+      "fetch": "Utilitat HTTP: descarrega qualsevol URL com a Markdown per a l'agent.",
+      "git": "Operacions git natives (log, blame, branques) limitades a un repositori."
     }
   },
   "common": {
-    "cancel": "Cancel·lar"
+    "cancel": "Cancel·lar",
+    "save": "Guarda",
+    "close": "Tanca",
+    "delete": "Esborra",
+    "resize_hint": "Arrossega per a redimensionar · doble clic per a restablir",
+    "loading": "S'està carregant...",
+    "no_description": "Sense descripció.",
+    "creating": "S'està creant...",
+    "retry": "Reintenta",
+    "later": "Més tard",
+    "no_results": "Sense resultats",
+    "error": "Error",
+    "indeterminate": "Indeterminat",
+    "window": {
+      "controls": "Controls de la finestra",
+      "minimize": "Minimitza la finestra",
+      "maximize": "Maximitza o restaura la finestra",
+      "close": "Tanca la finestra"
+    }
   },
   "ui_tools": {
     "region_aria": "Eines d'interfície de l'agent",
@@ -1130,5 +1697,598 @@
     "run_pr": "Pull request",
     "created_by_agent": "Creada per un agent",
     "pr_chip": "obre PR"
+  },
+  "panes": {
+    "split_vertical": "Divideix en dues columnes",
+    "split_horizontal": "Divideix aquesta columna en dues files",
+    "close": "Tanca este xat",
+    "close_running_title": "Hi ha un procés en execució",
+    "close_running_body": "Este xat té un agent treballant. Si el tanques, el procés s'atura i es descarta el treball sense confirmar del seu worktree.",
+    "close_dirty_title": "Treball sense guardar en este xat",
+    "close_dirty_body": "El worktree d'este xat té {{count}} canvi(s) sense commit. Si el tanques es descarten; l'historial del xat es conserva.",
+    "cancel": "Cancel·la",
+    "no_isolation_confirm_cancel": "Cancel·la",
+    "close_anyway": "Tanca igualment",
+    "no_isolation_chip": "Sense aïllament",
+    "no_isolation_confirm_title": "Panell sense aïllament",
+    "no_isolation_confirm_message": "Este panell no té worktree propi: l'agent treballarà sobre els mateixos fitxers que el panell principal i els canvis poden xocar. Vols continuar?",
+    "no_isolation_confirm_ok": "Continua sense aïllament",
+    "worktree_recreated_toast": "Worktree recreat des de la seua branca: s'han recuperat els commits de la sessió; el treball sense commit s'ha perdut."
+  },
+  "auto_resume": {
+    "cancel": "Cancel·la",
+    "text": "S'ha arribat al límit d'ús. Continuaré automàticament a les {{time}}."
+  },
+  "worker_bubble": {
+    "cancel": "Cancel·la",
+    "state_done": "Feta",
+    "role_implementer": "implementador",
+    "role_reviewer": "revisor",
+    "state_queued": "En espera",
+    "state_running": "Treballant",
+    "state_failed": "Ha fallat",
+    "state_cancelled": "Cancel·lat",
+    "state_timeout": "Temps esgotat",
+    "cancel_aria": "Cancel·la este worker",
+    "expand": "Mostra",
+    "collapse": "Amaga"
+  },
+  "claude_login": {
+    "cancel": "Cancel·la",
+    "title": "Renova la sessió de Claude",
+    "starting": "S'està iniciant la sessió…",
+    "step_open": "1. Obri este enllaç en qualsevol dispositiu i inicia sessió en Claude.",
+    "step_code": "2. Apega el codi que et mostre la pàgina.",
+    "copy": "Copia l'enllaç",
+    "copied": "Enllaç copiat",
+    "code_label": "Codi d'inici de sessió",
+    "code_placeholder": "Apega el codi ací",
+    "send": "Inicia sessió",
+    "try_again": "Torna-ho a provar",
+    "errors": {
+      "busy": "Ja hi ha un altre inici de sessió en curs. Acaba'l o cancel·la'l primer.",
+      "not_installed": "Claude Code no està instal·lat en este equip.",
+      "no_url": "Claude no ha donat l'enllaç d'inici de sessió a temps. Torna-ho a provar.",
+      "spawn_failed": "No s'ha pogut iniciar l'inici de sessió. Torna-ho a provar.",
+      "rejected": "El codi no s'ha acceptat. Comença un nou inici de sessió i torna-ho a provar.",
+      "timeout": "L'inici de sessió ha tardat massa i s'ha cancel·lat. Torna-ho a provar.",
+      "process_exited": "L'inici de sessió s'ha tancat abans d'acabar. Torna-ho a provar.",
+      "no_session": "No hi ha cap inici de sessió en curs. Torna-ho a provar."
+    }
+  },
+  "theme": {
+    "picker_aria": "Tria el tema",
+    "violet_light": "Violeta · Clar",
+    "violet_dark": "Violeta · Fosc",
+    "navy_light": "Marí · Clar",
+    "navy_dark": "Marí · Fosc"
+  },
+  "starter_kit": {
+    "intro": {
+      "later": "Ara no",
+      "title_on": "Devia Method està activat",
+      "body_on": "Devia guia ara els teus agents amb un mètode de desenvolupament: primer aclarir, després planificar, provar i verificar. Pots desactivar-lo quan vulgues en Configuració.",
+      "title_off": "Vols provar Devia Method?",
+      "body_off": "Devia pot guiar qualsevol agent amb un mètode de desenvolupament: aclarir primer, planificar en passos xicotets, provar primer i verificar abans d'acabar.",
+      "keep": "Entés",
+      "disable": "Desactiva",
+      "enable": "Activa",
+      "more": "Detalls"
+    }
+  },
+  "main": {
+    "run": {
+      "cancelledGuard": "Aturat per una guarda: la crida ja s'havia emés i pot haver-se executat.",
+      "folderGone": "La carpeta del projecte ja no existix: {{path}}. Lleva el projecte o restaura la carpeta.",
+      "worktreeUnavailable": "L'aïllament per worktree no està disponible (sense repositori git o sense commits); s'executa en la carpeta del projecte.",
+      "agentUnavailable": "L'agent \"{{agent}}\" no està disponible per a esta execució.",
+      "externalMemory": "S'ha detectat memòria externa ({{servers}}) junt amb la memòria de Devia. Per a evitar solapaments, tria \"Devia\" com a proveïdor de memòria en Configuració → Memòria.",
+      "spawnFailed": "No s'ha pogut llançar {{bin}}: {{detail}}",
+      "cancelledUser": "Cancel·lat per tu.",
+      "cancelledIdle": "Cancel·lat per inactivitat (5 min sense eixida).",
+      "cancelledQuestion": "Cancel·lat: no has respost a la pregunta en 5 minuts.",
+      "exitCode": "{{bin}} ha eixit amb el codi {{code}}",
+      "enterpriseMcp": "L'empresa gestiona la configuració MCP: Devia no injecta els seus servidors MCP (kanban/memòria/preguntes) en esta execució; l'agent seguix la política MCP de l'organització i no podrà obrir targetes de pregunta: preguntarà en text pla.",
+      "sessionNotFound": "No s'ha trobat la sessió anterior; se'n comença una de nova",
+      "cannotResume": "L'agent no pot reprendre sessions; no es conserva el context de la conversa",
+      "modelUnsupported": "L'agent no permet triar model; s'usa el seu per defecte",
+      "imageOutside": "La ruta de la imatge està fora del workspace: {{path}}",
+      "attachSave": "No s'han pogut guardar els adjunts: {{detail}}",
+      "unknownCode": "desconegut",
+      "planNotEnforced": "{{agent}} no imposa el mode plan: encara pot modificar fitxers.",
+      "mcpUnsupported": "Hi ha servidors MCP configurats però {{agent}} no els admet; s'ignoren en esta execució."
+    },
+    "attachment": {
+      "totalTooBig": "els adjunts sumen {{total}}; el màxim per missatge és {{max}}",
+      "fileTooBig": "\"{{name}}\" ocupa {{size}}; el màxim per fitxer és {{max}}"
+    },
+    "detection": {
+      "geminiNoCredentials": "Gemini CLI no té credencials. Definix GEMINI_API_KEY o executa `gemini` i completa l'inici de sessió.",
+      "opencodeNoProvider": "OpenCode no té cap proveïdor configurat. Executa `opencode auth login` o definix una clau d'API (p. ex. ANTHROPIC_API_KEY).",
+      "notFound": "No s'ha trobat el binari en el PATH.",
+      "notExecutable": "El binari no és executable.",
+      "timeout": "La detecció ha tardat massa.",
+      "failed": "La detecció ha fallat.",
+      "timedOut": "La comprovació de sessió ha esgotat el temps.",
+      "claudeNotLoggedIn": "Claude no ha iniciat sessió. Executa `claude login` en el teu terminal.",
+      "cursorNotLoggedIn": "Cursor Agent no ha iniciat sessió. Executa `cursor-agent login` en el teu terminal.",
+      "grokNoCredentials": "Grok no té credencials. Definix GROK_API_KEY o guarda apiKey en ~/.grok/user-settings.json."
+    },
+    "clone": {
+      "urlRequired": "La URL del repositori és obligatòria",
+      "urlDash": "URL de repositori no vàlida (no pot començar per \"-\")",
+      "urlChars": "URL de repositori no vàlida (espais o caràcters de control)",
+      "exitCode": "git clone ha acabat amb el codi {{code}}",
+      "badName": "Nom de projecte no vàlid (només lletres, números, ., _ i -)"
+    },
+    "workspace": {
+      "folderExistsAt": "Ja hi ha una carpeta en {{path}}",
+      "moveRoot": "No es pot moure l'arrel de l'espai de treball",
+      "projectMissing": "El projecte no existix",
+      "targetMissing": "La carpeta de destinació no existix",
+      "busyProject": "Hi ha processos actius en el projecte",
+      "nameTakenInTarget": "Ja hi ha un projecte amb eixe nom en la carpeta de destinació",
+      "folderExists": "Ja hi ha una carpeta amb eixe nom",
+      "projectExistsAt": "Ja hi ha un projecte en \"{{path}}\"",
+      "renameRoot": "No es pot canviar el nom de l'arrel de l'espai de treball",
+      "folderMissing": "La carpeta no existix",
+      "busyFolder": "Hi ha processos actius dins de la carpeta",
+      "trashRoot": "No es pot esborrar l'arrel de l'espai de treball",
+      "jsonNotObject": "El JSON ha de ser un objecte en l'arrel.",
+      "outside": "Ruta fora de l'espai de treball",
+      "badName": "Nom no vàlid",
+      "emptyName": "Nom buit",
+      "badJson": "JSON no vàlid: {{detail}}",
+      "notConfigured": "Workspace no configurat",
+      "notFound": "{{path}} no existix"
+    },
+    "docker": {
+      "unknownAction": "Acció desconeguda: {{action}}"
+    },
+    "git": {
+      "notRepo": "El projecte no és un repositori git.",
+      "checkoutFailed": "No s'ha pogut canviar de branca.",
+      "noDefaultBranch": "No s'ha pogut detectar la branca principal del repositori.",
+      "synced": "Sincronitzat amb {{branch}}.",
+      "syncFailed": "La sincronització ha fallat.",
+      "pullFailed": "No s'han pogut baixar els canvis.",
+      "noPreview": "({{size}} KB — sense previsualització)",
+      "moreLines": "({{count}} línies més, retallat)",
+      "diffCut": "(diff retallat, massa línies)"
+    },
+    "mcp": {
+      "badConfig": "Configuració no vàlida",
+      "unconfirmedFindings": "L'auditoria ha trobat problemes greus sense confirmar",
+      "projectRequired": "projectPath és obligatori per a scope=project",
+      "auditFailedNoInstall": "No s'ha pogut auditar el servidor; no s'instal·la",
+      "auditFailed": "No s'ha pogut auditar el servidor"
+    },
+    "sessions": {
+      "badId": "L'id de sessió no és un UUID vàlid",
+      "missing": "La sessió no existix",
+      "noMessages": "(sense missatges)"
+    },
+    "skills": {
+      "badRequest": "Petició no vàlida",
+      "discoveryGone": "La cerca ja no existix; torna a cercar la font",
+      "badName": "Nom de skill no vàlid",
+      "sourceAuditFailed": "No s'ha pogut auditar la font",
+      "noneFound": "No s'ha trobat cap SKILL.md en la font indicada",
+      "noneSelected": "No s'ha indicat cap skill per instal·lar",
+      "noTarget": "Selecciona almenys un agent de destinació",
+      "notInSource": "! La skill \"{{name}}\" no s'ha trobat en la font",
+      "auditFailedNoInstall": "No s'ha pogut auditar la skill; no s'instal·la",
+      "nameRequired": "Falta el nom de la skill",
+      "noAgentDir": "No hi ha carpeta per a l'agent {{agent}}",
+      "emptySource": "Font buida",
+      "localPathMissing": "La ruta local no existix: {{path}}",
+      "subPathMissing": "La subruta del repositori no existix: {{path}}",
+      "cache": "Memòria cau: {{path}}",
+      "cloneFailed": "git clone ha fallat ({{code}}): {{detail}}",
+      "nameRules": "Nom de skill no vàlid (només lletres, números, \".\", \"_\" i \"-\", sense espais, i ha de començar per lletra o número)",
+      "unknownAgent": "Agent desconegut: {{agent}}"
+    },
+    "snapshot": {
+      "emptyBlob": "Blob d'instantània buit"
+    },
+    "subAgents": {
+      "badProject": "Projecte no vàlid",
+      "badName": "Nom no vàlid (només a-z0-9_-, fins a 64 caràcters, començant per lletra o número)"
+    },
+    "telegramFile": {
+      "albumKinds": "Un àlbum admet fotos i vídeos junts, o només documents, o només àudios",
+      "download": "No s'ha pogut descarregar el fitxer (HTTP {{status}})",
+      "noBinary": "El client fetch no admet descàrregues binàries",
+      "over50": "\"{{name}}\" supera el límit de 50 MB de Telegram",
+      "over10": "\"{{name}}\" supera el límit de 10 MB per a fotos",
+      "albumSize": "Un àlbum necessita entre 2 i {{max}} fitxers"
+    },
+    "agents": {
+      "unknownAdapter": "Adaptador desconegut"
+    }
+  },
+  "upgrade": {
+    "toast": {
+      "title": "Cal un compte Pro",
+      "body": "Esta funció només està disponible en el pla Pro.",
+      "body_pinned": "Fixar projectes requerix un compte Pro.",
+      "body_multi-execution": "Executar diversos agents alhora requerix un compte Pro.",
+      "body_context-overflow": "La conversa supera la finestra de context del model. Pro comprimix automàticament les converses llargues.",
+      "cta": "Activa Pro",
+      "close_aria": "Descarta"
+    }
+  },
+  "compression": {
+    "upgrade_required": "La conversa supera la finestra de context del model. Pro comprimix automàticament les converses llargues.",
+    "summarized": "Resum de {{count}} torns anteriors",
+    "optimizing": "S'està optimitzant la conversa…"
+  },
+  "pinned": {
+    "title": "Projectes fixats",
+    "body": "Esta funció arribarà prompte per als comptes Pro."
+  },
+  "multi_execution": {
+    "title": "Multiexecució",
+    "body": "Executa diversos agents en paral·lel sobre el mateix projecte. Només Pro."
+  },
+  "registry_viewer": {
+    "close": "Tanca"
+  },
+  "skill_registry": {
+    "badge_label": "Skills ({{count}})",
+    "badge_tooltip": "Veure l'índex de skills d'este projecte"
+  },
+  "agent_error": {
+    "actions": {
+      "retry": "Reintenta",
+      "login": "Inicia sessió",
+      "open_settings": "Obri la configuració",
+      "pick_model": "Tria un model",
+      "enable_auto_continue": "Activa la continuació automàtica",
+      "copy_details": "Copia els detalls"
+    },
+    "details": "Detalls tècnics",
+    "copied": "Detalls copiats",
+    "auto_continue_enabled": "Continuació automàtica activada",
+    "usage_limit": {
+      "title": "S'ha arribat al límit d'ús",
+      "cause_auto": "El teu pla ha arribat al límit d'ús. Devia continuarà esta sessió sol a les {{time}}.",
+      "cause_manual": "El teu pla ha arribat al límit d'ús. Es reinicia a les {{time}}. Activa la continuació automàtica i Devia reprendrà les sessions per tu la pròxima vegada.",
+      "cause_notime": "El teu pla ha arribat al límit d'ús. Podràs continuar quan es reinicie la finestra."
+    },
+    "auth_required": {
+      "title": "L'agent no té la sessió iniciada",
+      "cause": "Inicia sessió en el CLI de l'agent o definix la seua clau d'API en Configuració › Execució."
+    },
+    "login_expired": {
+      "title": "La sessió de Claude ha caducat",
+      "cause": "L'inici de sessió de la teua subscripció ha arribat al límit i no es pot renovar sol. Torna a iniciar sessió per a continuar."
+    },
+    "image_too_large": {
+      "title": "Una imatge és massa gran",
+      "cause": "Cada imatge està limitada a 5 MB. Reduïx la imatge adjunta i torna a enviar-la."
+    },
+    "context_too_large": {
+      "title": "La conversa és massa llarga",
+      "cause": "El missatge, els adjunts o l'historial superen el que admet el model. Comença una sessió nova o acurta el missatge."
+    },
+    "model_unavailable": {
+      "title": "Model no disponible",
+      "cause": "El model no existix o el teu compte no hi té accés. Tria'n un altre en Configuració › Execució."
+    },
+    "transient": {
+      "title": "Error temporal",
+      "cause": "El proveïdor o la xarxa han fallat un moment. Torna-ho a provar en breu."
+    },
+    "rate_limited": {
+      "title": "Massa peticions",
+      "cause": "El proveïdor està limitant les peticions. Espera un moment i torna-ho a provar."
+    },
+    "provider_quota": {
+      "title": "Sense saldo o quota",
+      "cause": "El proveïdor rebutja la petició perquè la quota o el saldo s'han esgotat. Revisa el teu pla o canvia de model."
+    },
+    "invalid_provider_key": {
+      "title": "La clau d'API del proveïdor no és vàlida",
+      "cause_default": "{{agent}} no té cap model triat en Devia, així que ha usat el seu per defecte. Revisa la clau d'API d'eixe proveïdor o tria un model en Configuració › Execució.",
+      "cause_default_env": "{{agent}} no té cap model triat en Devia, així que ha usat el seu per defecte. La clau heretada de la variable d'entorn {{envVar}} no és vàlida: corregix-la o lleva-la, o tria un model en Configuració › Execució.",
+      "cause_model": "{{agent}} usa el model {{model}}, però el proveïdor rebutja la clau d'API. Revisa eixa clau.",
+      "cause_model_env": "{{agent}} usa el model {{model}}, però el proveïdor rebutja la clau heretada de la variable d'entorn {{envVar}}. Corregix-la o lleva-la.",
+      "cause": "El proveïdor rebutja la clau d'API. Revisa eixa clau."
+    },
+    "no_provider": {
+      "title": "No hi ha cap proveïdor configurat",
+      "cause": "Configura un proveïdor en l'agent o tria un model en Configuració › Execució."
+    },
+    "openrouter_policy": {
+      "title": "OpenRouter bloqueja este model",
+      "cause": "La teua política de dades d'OpenRouter exclou tots els endpoints d'este model. Ajusta-la en openrouter.ai/settings/privacy o tria un altre model."
+    },
+    "ollama_down": {
+      "title": "Ollama no està en marxa",
+      "cause": "Arranca'l amb `ollama serve` i torna-ho a provar."
+    },
+    "codex_mcp_sandbox": {
+      "title": "Codex ha cancel·lat una ferramenta MCP",
+      "cause": "El sandbox gestionat de Codex (mode aplica en macOS/Linux) cancel·la les ferramentes MCP de Devia. Prova el mode apply-yolo o plan."
+    },
+    "copilot_access": {
+      "title": "Copilot no està disponible en el teu compte",
+      "cause": "Cal una subscripció activa a GitHub Copilot, habilitada per al teu compte o organització."
+    },
+    "not_installed": {
+      "title": "No s'ha trobat l'agent",
+      "cause": "L'executable de l'agent no està instal·lat o no està en el PATH. Instal·la'l i revisa Configuració › Execució."
+    },
+    "enterprise_mcp": {
+      "title": "La teua organització gestiona la configuració MCP de Claude",
+      "cause": "No es poden afegir servidors MCP per execució. Definix DEVIA_ASSUME_ENTERPRISE_MCP=1 perquè Devia els ometa, o demana a TI que afija els servidors de Devia."
+    },
+    "unknown": {
+      "title": "L'agent ha fallat",
+      "cause": "Devia no reconeix este error. Els detalls tècnics mostren el que ha tornat l'agent."
+    },
+    "quota_exceeded": {
+      "title": "Quota o saldo esgotat",
+      "cause": "El pla o el saldo del proveïdor no permet més peticions ara mateix. Revisa el teu pla."
+    }
+  },
+  "native": {
+    "dialog": {
+      "exportKanban": "Exporta el kanban",
+      "importKanban": "Importa un kanban",
+      "pickFolder": "Selecciona una carpeta",
+      "pickFile": "Selecciona un fitxer"
+    },
+    "menu": {
+      "noSuggestions": "Sense suggeriments",
+      "addToDictionary": "Afig al diccionari",
+      "cut": "Retalla",
+      "copy": "Copia",
+      "paste": "Apega",
+      "selectAll": "Selecciona-ho tot"
+    },
+    "notification": {
+      "done": "Claude ha acabat en {{project}}",
+      "error": "Error en {{project}}: {{error}}"
+    }
+  },
+  "telegram": {
+    "cmd": {
+      "projects": "Llista els projectes (entra en una carpeta per a veure què conté)",
+      "use": "Tria el projecte o la carpeta activa (sense argument: torna a l'arrel)",
+      "status": "Projecte actiu, branca, execució en curs, agent i mode",
+      "stop": "Atura l'execució en curs",
+      "clean": "Reinicia la sessió de l'agent",
+      "sync": "Canvia el projecte a la branca principal i baixa els canvis (requerix l'arbre net i estar en una altra branca)",
+      "mode": "Mode de permisos de les execucions",
+      "agent": "Mostra l'agent actiu",
+      "subagents": "Llista els workers d'altres agents del projecte actiu",
+      "killsub": "Cancel·la un worker (per id) o tots els del projecte",
+      "exec": "Executa una comanda del shell (àlies: !<command>, si està activat)",
+      "help": "Mostra esta ajuda"
+    },
+    "arg": {
+      "path": "[ruta]",
+      "project": "[projecte]",
+      "command": "<comanda>"
+    },
+    "help": {
+      "title": "*Devia — control remot*",
+      "intro": "Escriu qualsevol text i s'executarà com a instrucció en el projecte actiu.",
+      "mirror": "La conversa es veu en l'aplicació i la resposta de l'agent torna ací.",
+      "commands": "*Comandes*"
+    },
+    "connected": "🟢 *Devia connectat*: escoltant en este xat. Escriu /help per a veure les comandes.",
+    "no_instruction": "📎 He rebut {{count}} fitxer(s) sense cap instrucció. Torna'ls a enviar amb un text que diga què vols que faça.",
+    "download_failed": "⚠️ No s'ha pogut descarregar: {{files}}",
+    "default_ack": "Devia connectat. El control remot està actiu.",
+    "attachment": {
+      "photo": "Imatge",
+      "video": "Vídeo",
+      "audio": "Àudio",
+      "document": "Document",
+      "pdf": "PDF"
+    },
+    "checkpoint": {
+      "spec_done": "✅ Spec {{spec}} acabada. És bon moment per a una sessió nova: l'estat està guardat en el tauler i en la memòria.",
+      "task_closed": "✂️ Tasca {{task}} tancada. És bon moment per a una sessió nova: l'estat està guardat en el tauler i en la memòria.",
+      "task_closed_context": "✂️ Tasca {{task}} tancada i el context va pel {{percent}} %. És bon moment per a una sessió nova: l'estat està guardat en el tauler i en la memòria."
+    },
+    "guard": {
+      "stop": "⛔ Execució aturada per la guarda {{rule}} ({{tool}}){{detail}}. La crida ja s'havia emés i pot haver-se executat.",
+      "warn": "⚠️ Avís de la guarda {{rule}} ({{tool}}){{detail}}.",
+      "repeat": "⚠️ La guarda {{rule}} continua coincidint en esta execució; no tornaré a avisar-ne."
+    },
+    "card": {
+      "other": "✏️ Una altra…",
+      "submit": "✅ Envia",
+      "multi_hint": "Marca les que vulgues i prem Envia.",
+      "yes": "✅ Sí",
+      "always": "✅ Sí, sempre",
+      "no": "❌ No",
+      "plan_steps": "Passos:",
+      "plan_risks": "⚠️ Riscos: {{risks}}",
+      "plan_cut": "(Pla retallat: el complet està en Devia.)",
+      "approve": "✅ Aprova",
+      "approve_yolo": "⚡ Aprova sense preguntar",
+      "keep_planning": "✏️ Continua planificant",
+      "review_title": "🔍 Revisió de canvis",
+      "review_cut": "(Revisió retallada: la completa està en Devia.)",
+      "review_accept": "✅ Dona-la per bona",
+      "role_tasks": "Tasques de {{role}}",
+      "main_agent": "Agent principal ({{agent}})"
+    },
+    "role": {
+      "implementer": "implementació",
+      "reviewer": "revisió"
+    },
+    "ask": {
+      "inactive": "Esta pregunta ja no està activa",
+      "expired": "⌛ Caducada",
+      "orphan_note": "⏸ L'agent s'ha aturat. La teua resposta continuarà la sessió.",
+      "resume_busy": "L'agent continua ocupat: torna a tocar la teua resposta quan acabe.",
+      "answered_desktop": "✔ Resposta en Devia",
+      "need_selection": "Marca almenys una opció",
+      "type_answer": "✏️ Escriu la teua resposta en el xat.",
+      "how_multi": "Respon amb els números separats per comes (per exemple 1,3).",
+      "how_other": "Respon amb el número o escriu la teua resposta.",
+      "how_number": "Respon amb el número.",
+      "not_delivered": "No he pogut entregar la teua resposta: l'agent ja no l'espera.",
+      "not_understood": "No he entés la teua resposta.",
+      "frame_prefix": "La meua resposta a la teua pregunta",
+      "frame_confirm": "L'agent tornarà a demanar esta acció des d'un torn nou."
+    },
+    "assign": {
+      "intro": "Tria si vols desenvolupar amb diversos agents:",
+      "line": "{{number}} Tasques de {{role}}: {{options}}",
+      "how": "Respon amb la lletra de cada línia, per exemple: {{example}}",
+      "retry": "No he entés la teua resposta per a: {{roles}}. Respon només eixes línies, per exemple: {{first}}. b",
+      "pending": "Tinc una pregunta pendent. Respon amb la lletra de cada línia o escriu skip.",
+      "skipped": "✅ Sense repartiment: l'agent principal ho fa tot.",
+      "received": "✅ Assignació rebuda. L'agent continua."
+    },
+    "login": {
+      "busy": "ja hi ha un inici de sessió en curs (potser en l'aplicació d'escriptori).",
+      "not_installed": "Claude Code no està instal·lat en este equip.",
+      "no_url": "Claude no ha tornat l'enllaç a temps.",
+      "spawn_failed": "no s'ha pogut iniciar la sessió.",
+      "rejected": "El codi no s'ha acceptat. Ací tens un enllaç nou.",
+      "timeout": "L'inici de sessió ha tardat massa i s'ha cancel·lat. Torna a enviar el missatge per a començar-ne un altre.",
+      "process_exited": "L'inici de sessió s'ha tancat abans d'acabar. Torna a enviar el missatge per a començar-ne un altre.",
+      "no_session": "No hi ha cap inici de sessió en curs. Torna a enviar el missatge per a començar-ne un.",
+      "also_retry": "⏳ També es reintentarà {{project}} amb el mateix codi.",
+      "start_failed": "⚠️ No he pogut iniciar la sessió de Claude: {{reason}}",
+      "link": "🔑 La teua sessió de Claude ha caducat.\n1. Obri este enllaç en qualsevol dispositiu i inicia sessió:\n{{url}}\n2. Apega ací el codi que mostre la pàgina.\n(Escriu \"cancel\" per a deixar-ho.)",
+      "cancelled": "Inici de sessió de Claude cancel·lat.",
+      "renewed": "✅ Sessió de Claude renovada. S'està reenviant el teu últim missatge…"
+    },
+    "worker": {
+      "queued": "en cua",
+      "running": "treballant",
+      "done": "fet",
+      "failed": "ha fallat",
+      "cancelled": "cancel·lat",
+      "timeout": "temps esgotat"
+    },
+    "mode": {
+      "plan": "plan (només lectura)",
+      "apply": "aplica (fa canvis)",
+      "yolo": "yolo (sense permisos) ⚡",
+      "changed": "🧭 Mode → {{mode}}",
+      "set": "✅ Mode: {{mode}}",
+      "current": "Mode actual: {{mode}}\nUsa /mode plan|apply|yolo.",
+      "invalid": "Mode no vàlid. Usa /mode plan|apply|yolo.",
+      "no_project": "No hi ha projecte actiu. Usa /use <project> i després /mode."
+    },
+    "run": {
+      "no_text": "_(sense text de resposta)_",
+      "stopped": "⏹️ *Aturat*",
+      "completed": "✅ *Fet* (codi {{code}})",
+      "files_follow": "📎 Ara venen {{count}} fitxer(s)",
+      "files_not_sent": "⏹️ Execució aturada: no he enviat {{count}} fitxer(s)",
+      "send_failed": "⚠️ No he pogut enviar: {{files}}",
+      "heartbeat": "⏳ Encara treballant en *{{project}}*… ({{minutes}} min)",
+      "launch_failed": "No s'ha pogut llançar la instrucció (el motor d'execució no està llest).",
+      "queued": "🕒 En cua (#{{position}}) en *{{project}}*.",
+      "started": "▶️ Executant en *{{project}}*…"
+    },
+    "no_active_project": "No hi ha projecte actiu. Obri un projecte en Devia o usa /use <project>.",
+    "no_active_project_short": "No hi ha projecte actiu. Usa /use <project>.",
+    "attachments_unavailable": "Els adjunts no estan disponibles en esta versió.",
+    "workers_unavailable": "Els workers d'altres agents no estan disponibles en esta versió.",
+    "exec": {
+      "usage": "Ús: /exec `<command>` o `!<command>`.",
+      "disabled": "🔒 Les comandes del shell estan desactivades. Activa-les en Configuració › Control remot.",
+      "no_project": "No hi ha projecte actiu on executar la comanda.",
+      "running": "⚙️ Executant en *{{project}}*: `{{command}}`",
+      "no_output": "(sense eixida)",
+      "timeout": "⏱️ Temps esgotat",
+      "code": "codi {{code}}"
+    },
+    "projects": {
+      "title": "📁 *Projectes*",
+      "contents": "📁 *Contingut de* `{{path}}`",
+      "back_root": "⬆️ `/use` _(torna a l'arrel)_",
+      "no_subfolders": "_(sense subcarpetes)_",
+      "none": "_(no hi ha projectes en l'espai de treball)_"
+    },
+    "use": {
+      "root": "🏠 De nou en l'arrel. No hi ha projecte actiu.\nUsa /projects per a triar-ne un.",
+      "not_found": "No trobe el projecte `{{name}}`. Usa /projects per a veure la llista.",
+      "active": "✅ Projecte actiu: *{{project}}*\nMode: {{mode}}",
+      "folder": "📂 Seleccionat *{{project}}*: és una carpeta, no un projecte executable.\nUsa /projects per a veure què conté."
+    },
+    "status": {
+      "none": "No hi ha projecte actiu.\nAgent: {{agent}}",
+      "title": "*Estat*",
+      "project": "Projecte: *{{project}}*",
+      "agent": "Agent: {{agent}}",
+      "mode": "Mode: {{mode}}",
+      "running": "🟢 en execució",
+      "idle": "⚪ inactiu",
+      "no_git": "🌿 Branca: _(sense repositori git)_",
+      "branch": "🌿 Branca: `{{branch}}` · {{state}}{{note}}",
+      "dirty": "● canvis sense commit",
+      "clean": "✓ net",
+      "default_branch": "_(per defecte: {{branch}})_",
+      "context": "🧠 Context: {{percent}}% · {{used}} / {{window}} tokens",
+      "context_tokens": "🧠 Context: {{used}} tokens",
+      "cost": "💸 Cost: ${{cost}}"
+    },
+    "sync": {
+      "no_project": "No hi ha projecte actiu. Usa /use `<path>`.",
+      "unavailable": "La sincronització git no està disponible.",
+      "not_repo": "*{{project}}* no és un repositori git.",
+      "no_default": "No s'ha detectat la branca principal de *{{project}}*. Executa `git fetch` i torna-ho a provar.",
+      "already": "Ja estàs en `{{branch}}` en *{{project}}*. No hi ha res a sincronitzar.",
+      "dirty": "*{{project}}* té canvis sense commit en `{{branch}}`. Fes commit o stash abans de sincronitzar.",
+      "running": "🔄 S'està sincronitzant *{{project}}*: `{{from}}` → `{{to}}`…",
+      "failed": "❌ La sincronització ha fallat."
+    },
+    "agent": "Agent actiu: *{{agent}}*\nCanvia'l des del peu de l'aplicació (agent del projecte) o en Configuració (per defecte).",
+    "workers": {
+      "none": "No hi ha workers en *{{project}}*.",
+      "list": "Workers de *{{project}}*\n{{lines}}\nCancel·la amb /killsub <id> o /killsub all."
+    },
+    "killsub": {
+      "usage": "Ús: /killsub <id> o /killsub all (mira els ids amb /subagents).",
+      "all": "⏹️ S'han cancel·lat {{count}} worker(s) de *{{project}}*.",
+      "none": "No hi havia workers per cancel·lar en *{{project}}*.",
+      "one": "⏹️ Worker {{id}} cancel·lat.",
+      "not_found": "No hi ha cap worker en execució amb l'id {{id}}."
+    },
+    "stop": {
+      "no_project": "No hi ha cap projecte per aturar. Usa /stop <project> o selecciona'n un.",
+      "done": "⏹️ S'ha aturat *{{project}}*.",
+      "nothing": "No hi havia res en execució en *{{project}}*."
+    },
+    "clean": {
+      "no_project": "Usa /clean <project> o selecciona'n un d'actiu.",
+      "done": "🧹 Sessió reiniciada en *{{project}}*. La pròxima instrucció comença des de zero."
+    },
+    "unknown_command": "Comanda desconeguda: {{command}}. Usa /help."
+  },
+  "ui_kit": {
+    "loading": "Carregant",
+    "assistant": "Assistent",
+    "user": "Usuari",
+    "closeAlert": "Tancar l'alerta",
+    "close": "Tancar",
+    "cancel": "Cancel·lar",
+    "confirm": "Confirmar",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar…",
+    "noResults": "Sense resultats",
+    "noOptions": "Sense opcions",
+    "pickDate": "Selecciona una data",
+    "clearDate": "Esborrar la data",
+    "openCalendar": "Obrir el calendari",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes següent",
+    "toLightMode": "Canviar a mode clar",
+    "toDarkMode": "Canviar a mode fosc",
+    "toVioletTheme": "Canviar al tema Violet",
+    "toNavyTheme": "Canviar al tema Navy"
   }
 }

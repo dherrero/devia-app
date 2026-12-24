@@ -13,59 +13,58 @@
  *                the menu, so we keep these plain).
  */
 
+import type { Translate } from '../../../../shared/domain/language';
 import type { BotCommand } from '../infrastructure/telegram-client';
 
 export interface RemoteCommandSpec {
-  /** Bare command name without the leading slash, e.g. `'projects'`. */
+  /** Bare command name without the leading slash, e.g. `'projects'`. Never translated. */
   readonly command: string;
-  /** Optional argument hint (e.g. `<ruta>` or `plan|apply|yolo`). Rendered in
-   *  `/help` wrapped in backticks; prepended to the menu description. */
+  /** Argument hint: literal syntax, or the `telegram.arg.*` key of a translatable one.
+   *  Rendered in `/help` wrapped in backticks; prepended to the menu description. */
   readonly args?: string;
-  /** Plain-text description shared by `/help` and the Telegram menu. */
-  readonly description: string;
+  readonly argsKey?: string;
 }
 
 export const REMOTE_COMMANDS: readonly RemoteCommandSpec[] = [
-  { command: 'projects',                            description: 'Lista los proyectos (entra en una carpeta para ver lo que contiene)' },
-  { command: 'use',      args: '[ruta]',            description: 'Elige el proyecto o carpeta activa (sin argumento: vuelve a la raíz)' },
-  { command: 'status',                              description: 'Proyecto activo, rama, ejecución en curso, agente y modo' },
-  { command: 'stop',     args: '[proyecto]',        description: 'Detiene la ejecución en curso' },
-  { command: 'clean',    args: '[proyecto]',        description: 'Reinicia la sesión del agente' },
-  { command: 'sync',                                description: 'Cambia el proyecto a su rama principal y hace pull (requiere árbol limpio y no estar ya en ella)' },
-  { command: 'mode',     args: 'plan|apply|yolo',   description: 'Modo de permisos de las ejecuciones' },
-  { command: 'agent',                               description: 'Muestra el agente activo' },
-  { command: 'subagents',                           description: 'Lista los workers de otros agentes del proyecto activo' },
-  { command: 'killsub',  args: '<id|all>',          description: 'Cancela un worker (por su id) o todos los del proyecto' },
-  { command: 'exec',     args: '<comando>',         description: 'Ejecuta un comando de shell (alias: !<comando>, si está habilitado)' },
-  { command: 'help',                                description: 'Muestra esta ayuda' },
+  { command: 'projects' },
+  { command: 'use', argsKey: 'telegram.arg.path' },
+  { command: 'status' },
+  { command: 'stop', argsKey: 'telegram.arg.project' },
+  { command: 'clean', argsKey: 'telegram.arg.project' },
+  { command: 'sync' },
+  { command: 'mode', args: 'plan|apply|yolo' },
+  { command: 'agent' },
+  { command: 'subagents' },
+  { command: 'killsub', args: '<id|all>' },
+  { command: 'exec', argsKey: 'telegram.arg.command' },
+  { command: 'help' },
 ];
 
-function buildHelpText(): string {
+const argsOf = (c: RemoteCommandSpec, t: Translate): string | undefined => (c.argsKey ? t(c.argsKey) : c.args);
+
+/** Multi-line Markdown reply for `/help` and `/start`. */
+export function buildHelpText(t: Translate): string {
   const lines: string[] = [
-    '*Devia — control remoto*',
+    t('telegram.help.title'),
     '',
-    'Escribe cualquier texto y se ejecutará como instrucción en el proyecto activo.',
-    'La conversación se refleja en la app y te devuelvo aquí la respuesta del agente.',
+    t('telegram.help.intro'),
+    t('telegram.help.mirror'),
     '',
-    '*Comandos*',
+    t('telegram.help.commands'),
   ];
   for (const c of REMOTE_COMMANDS) {
-    const head = c.args ? `/${c.command} \`${c.args}\`` : `/${c.command}`;
-    lines.push(`${head} — ${c.description}`);
+    const args = argsOf(c, t);
+    const head = args ? `/${c.command} \`${args}\`` : `/${c.command}`;
+    lines.push(`${head} — ${t(`telegram.cmd.${c.command}`)}`);
   }
   return lines.join('\n');
 }
 
-function buildBotCommands(): readonly BotCommand[] {
-  return REMOTE_COMMANDS.map<BotCommand>((c) => ({
-    command: c.command,
-    description: c.args ? `${c.args} — ${c.description}` : c.description,
-  }));
+/** Payload for `TelegramClient.setMyCommands` — same content as the help, for the native menu. */
+export function buildBotCommands(t: Translate): readonly BotCommand[] {
+  return REMOTE_COMMANDS.map<BotCommand>((c) => {
+    const args = argsOf(c, t);
+    const description = t(`telegram.cmd.${c.command}`);
+    return { command: c.command, description: args ? `${args} — ${description}` : description };
+  });
 }
-
-/** Multi-line Markdown reply for `/help` and `/start`. */
-export const HELP_TEXT: string = buildHelpText();
-
-/** Payload for `TelegramClient.setMyCommands` — same content as `HELP_TEXT`,
- *  formatted for the native Telegram menu. */
-export const BOT_COMMANDS: readonly BotCommand[] = buildBotCommands();

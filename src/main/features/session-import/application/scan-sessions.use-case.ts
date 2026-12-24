@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import * as path from 'node:path';
 import type { ConfigRepository, SessionStore } from '../../../shared/ports';
 import { isPathContained } from '../../../shared/workspace-paths';
@@ -99,6 +100,6 @@ export class ScanSessionsUseCase {
 function previewOf(messages: readonly ChatMessage[]): string {
   const firstUser = messages.find((m) => m.role === 'user');
   const text = (firstUser?.text ?? '').replace(/\s+/g, ' ').trim();
-  if (!text) return '(sin mensajes)';
+  if (!text) return mainText('main.sessions.noMessages');
   return text.length > 80 ? text.slice(0, 77) + '…' : text;
 }

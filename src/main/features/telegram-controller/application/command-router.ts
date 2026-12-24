@@ -27,7 +27,6 @@ import {
   readAssignChoices,
   renderAssignQuestionText,
   renderAssignRetryText,
-  roleLabelEs,
   type AssignQuestion,
   type WorkerRun,
   type WorkerState,
@@ -36,7 +35,9 @@ import type { IncomingMessage, OutboundFile, RemoteMessageHandler } from './tele
 import type { ClaudeLoginPort } from '../../../shared/ports/claude-login.port';
 import { PartialUploadError, describeError } from './telegram-controller';
 import { MAX_MEDIA_GROUP } from '../infrastructure/telegram-client';
-import { HELP_TEXT } from './commands';
+import { buildHelpText } from './commands';
+import type { Translator } from '../../../shared/i18n/translator';
+import type { Translate } from '../../../../shared/domain/language';
 import { shouldOrphanOnEnd } from '../../../../shared/domain/orphan-card';
 import { createCardResolver, type CardTransport, type IncomingCallback } from './card-resolver';
 import { foldAssistantText } from './stream-text';
@@ -131,6 +132,7 @@ function createLocalRunModes(): RunModeAccess {
 
 export interface CommandRouterDeps {
   gateway: RunGateway;
+  translator: Translator;
   /** Shared run-mode store (the desktop reads and writes the same one). */
   runModes?: RunModeAccess;
   activeProject: ActiveProjectStore;
@@ -171,19 +173,6 @@ type ReplyFn = (text: string) => Promise<void>;
 /** Telegram's legacy Markdown reads `_` pairs as italics inside a URL; a backslash keeps them literal. */
 const escapeMarkdown = (text: string): string => text.replace(/([_*`[])/g, '\\$1');
 
-const LOGIN_START_ERRORS: Record<string, string> = {
-  busy: 'ya hay un acceso en curso (quizá abierto en la app de escritorio).',
-  not_installed: 'Claude Code no está instalado en este equipo.',
-  no_url: 'Claude no dio el enlace a tiempo.',
-  spawn_failed: 'no se pudo iniciar el acceso.',
-};
-const LOGIN_SUBMIT_ERRORS: Record<string, string> = {
-  rejected: 'El código no se aceptó. Te mando un enlace nuevo.',
-  timeout: 'El acceso tardó demasiado y se canceló. Vuelve a enviar tu mensaje para empezar otro.',
-  process_exited: 'El acceso terminó antes de completarse. Vuelve a enviar tu mensaje para empezar otro.',
-  no_session: 'No hay ningún acceso en curso. Vuelve a enviar tu mensaje para empezar otro.',
-};
-
 /** Where a forwarder uploads the run's files: the originating chat
  *  (`replyFile(s)`) or, for the desktop mirror, `pushFile(s)`. */
 export interface FileSink {
@@ -202,6 +191,7 @@ export interface FileOutcomeContext {
 export type FileOutcomeFn = (ctx: FileOutcomeContext, file: OutboundFile, outcome: FileOutcome) => void;
 
 interface ForwarderOptions {
+  t: Translate;
   files?: FileSink;
   onFileOutcome?: FileOutcomeFn;
 }
@@ -228,19 +218,11 @@ function chunk(files: readonly OutboundFile[]): OutboundFile[][] {
 
 const DEFAULT_HEARTBEAT_MS = 2 * 60 * 1000;
 
-const WORKER_STATE_ES: Record<WorkerState, string> = {
-  queued: 'en cola',
-  running: 'trabajando',
-  done: 'terminado',
-  failed: 'falló',
-  cancelled: 'cancelado',
-  timeout: 'tiempo agotado',
-};
-
 /** The one short line the chat gets when a worker ends. */
-function workerEndLine(worker: WorkerRun): string {
-  const verdict = worker.state === 'done' ? (worker.status ?? WORKER_STATE_ES.done) : WORKER_STATE_ES[worker.state];
-  return `A · ${worker.agentId} · ${roleLabelEs(worker.role)} · ${worker.taskId}: ${verdict}`;
+function workerEndLine(worker: WorkerRun, t: Translate): string {
+  const state = (s: WorkerState): string => t(`telegram.worker.${s}`);
+  const verdict = worker.state === 'done' ? (worker.status ?? state('done')) : state(worker.state);
+  return `A · ${worker.agentId} · ${t(`telegram.role.${worker.role}`)} · ${worker.taskId}: ${verdict}`;
 }
 
 /** The question a Telegram run is waiting on, and what the user already answered of it. */
@@ -254,11 +236,8 @@ interface PendingAsk {
 
 type RemoteRunMode = 'plan' | 'apply' | 'apply-yolo';
 
-const MODE_LABEL: Record<RemoteRunMode, string> = {
-  plan: 'plan (solo lectura)',
-  apply: 'apply (aplica cambios)',
-  'apply-yolo': 'yolo (sin permisos) ⚡',
-};
+const modeLabel = (mode: RemoteRunMode, t: Translate): string =>
+  t(`telegram.mode.${mode === 'apply-yolo' ? 'yolo' : mode}`);
 
 /** Last path segment, for compact chat labels. */
 function leaf(project: string): string {
@@ -267,35 +246,32 @@ function leaf(project: string): string {
 
 /** One-line git branch + working-tree state for `/status`. `null` means the
  *  active project is not a git repository. */
-function formatBranch(info: GitInfo | null): string {
-  if (!info) return '🌿 Rama: _(sin repositorio git)_';
-  const state = info.dirty ? '● con cambios sin confirmar' : '✓ limpia';
+function formatBranch(info: GitInfo | null, t: Translate): string {
+  if (!info) return t('telegram.status.no_git');
+  const state = t(info.dirty ? 'telegram.status.dirty' : 'telegram.status.clean');
   const note =
     info.defaultBranch && info.branch !== info.defaultBranch
-      ? ` _(por defecto: ${info.defaultBranch})_`
+      ? ` ${t('telegram.status.default_branch', { branch: info.defaultBranch })}`
       : '';
-  return `🌿 Rama: \`${info.branch}\` · ${state}${note}`;
-}
-
-/** Compact thousands grouping for token counts in chat (e.g. 250.000). */
-function fmtNum(n: number): string {
-  return n.toLocaleString('es-ES');
+  return t('telegram.status.branch', { branch: info.branch, state, note });
 }
 
 /** Context-usage % and accumulated cost lines for `/status` (S-7) — plain
  *  numbers, no progress bars. The context line is omitted when the session
  *  reported no token usage (e.g. non-Claude CLIs); the cost line always shows. */
-function formatSessionStats(stats: SessionStats): string[] {
+function formatSessionStats(stats: SessionStats, translator: Translator): string[] {
+  const { t } = translator;
+  const fmtNum = (n: number): string => n.toLocaleString(translator.language());
   const lines: string[] = [];
   if (stats.contextTokens !== undefined) {
     if (stats.contextWindow && stats.contextWindow > 0) {
-      const pct = Math.round(Math.min(stats.contextTokens / stats.contextWindow, 1) * 100);
-      lines.push(`🧠 Contexto: ${pct}% · ${fmtNum(stats.contextTokens)} / ${fmtNum(stats.contextWindow)} tokens`);
+      const percent = Math.round(Math.min(stats.contextTokens / stats.contextWindow, 1) * 100);
+      lines.push(t('telegram.status.context', { percent, used: fmtNum(stats.contextTokens), window: fmtNum(stats.contextWindow) }));
     } else {
-      lines.push(`🧠 Contexto: ${fmtNum(stats.contextTokens)} tokens`);
+      lines.push(t('telegram.status.context_tokens', { used: fmtNum(stats.contextTokens) }));
     }
   }
-  lines.push(`💸 Gasto: $${stats.costUsd.toFixed(4)}`);
+  lines.push(t('telegram.status.cost', { cost: stats.costUsd.toFixed(4) }));
   return lines;
 }
 
@@ -311,6 +287,7 @@ export class RunForwarder {
   private reply: ReplyFn;
   private files: FileSink | undefined;
   private readonly onFileOutcome: FileOutcomeFn | undefined;
+  private readonly t: Translate;
   private readonly pendingFiles = new Map<string, { file: OutboundFile; runId?: RunId }>();
   /** Files the main process refused to relay (T-367 `file_rejected`). */
   private rejected: string[] = [];
@@ -323,8 +300,9 @@ export class RunForwarder {
     reply: ReplyFn,
     private readonly now: () => number,
     private readonly heartbeatMs: number,
-    options: ForwarderOptions = {},
+    options: ForwarderOptions,
   ) {
+    this.t = options.t;
     this.reply = reply;
     this.files = options.files;
     this.onFileOutcome = options.onFileOutcome;
@@ -381,19 +359,19 @@ export class RunForwarder {
     // The agent's reply is always labelled with the project it ran in, so the
     // chat stays unambiguous across projects (E-DSK-14).
     const label = `*[${leaf(this.project)}]*`;
-    const body = this.latest.trim() || '_(sin texto de respuesta)_';
+    const body = this.latest.trim() || this.t('telegram.run.no_text');
     const footer = quiet
       ? ''
       : stopped
-      ? '\n\n⏹️ *Detenido*'
+      ? `\n\n${this.t('telegram.run.stopped')}`
       : error
-        ? `\n\n❌ *Error*${userError ? `\n${plainText(userError.title)}\n${plainText(userError.cause)}` : ''} (${error})`
-        : `\n\n✅ *Completado* (código ${code ?? 0})`;
+        ? `\n\n❌ *Error*${userError ? this.explain(userError) : ''} (${error})`
+        : `\n\n${this.t('telegram.run.completed', { code: code ?? 0 })}`;
     const pending = [...this.pendingFiles.values()];
     this.pendingFiles.clear();
     const rejected = this.rejected;
     this.rejected = [];
-    const attached = pending.length > 0 && !stopped ? `\n📎 ${pending.length} archivo(s) a continuación` : '';
+    const attached = pending.length > 0 && !stopped ? `\n${this.t('telegram.run.files_follow', { count: pending.length })}` : '';
     try {
       // Quiet with nothing written and nothing to announce: no message at all.
       if (!quiet || this.latest.trim() || attached) await this.reply(`${label}\n${body}${footer}${attached}`);
@@ -402,12 +380,23 @@ export class RunForwarder {
     }
     if (stopped && pending.length > 0) {
       for (const p of pending) this.reportOutcome(p.file, p.runId, 'failed:stopped');
-      await this.reply(`⏹️ Ejecución detenida: no envié ${pending.length} archivo(s)`).catch(() => { /* best effort */ });
+      await this.reply(this.t('telegram.run.files_not_sent', { count: pending.length })).catch(() => { /* best effort */ });
     }
     const failures = [...rejected, ...(stopped ? [] : await this.flushFiles(pending))];
     if (failures.length > 0) {
-      await this.reply(`⚠️ No pude enviar: ${failures.join(', ')}`).catch(() => { /* best effort */ });
+      await this.reply(this.t('telegram.run.send_failed', { files: failures.join(', ') })).catch(() => { /* best effort */ });
     }
+  }
+
+  /** The same `agent_error.*` texts the desktop error card shows (see `agent-error-text.ts`). */
+  private explain(error: UserFacingError): string {
+    const base = `agent_error.${error.code}`;
+    const causeKey = error.variant ? `${base}.cause_${error.variant}` : `${base}.cause`;
+    const text = (key: string, fallback: string): string => {
+      const value = this.t(key, error.params);
+      return plainText(value === key ? fallback : value);
+    };
+    return `\n${text(`${base}.title`, error.title)}\n${text(causeKey, error.cause)}`;
   }
 
   /** Uploads every batch; one failing never aborts the rest. Returns the
@@ -463,7 +452,7 @@ export class RunForwarder {
     if (this.timer) return;
     this.timer = setInterval(() => {
       const minutes = Math.max(1, Math.round((this.now() - this.startedMs) / 60000));
-      void this.reply(`⏳ Sigo trabajando en *${leaf(this.project)}*… (${minutes} min)`);
+      void this.reply(this.t('telegram.run.heartbeat', { project: leaf(this.project), minutes }));
     }, this.heartbeatMs);
     this.timer.unref?.();
   }
@@ -507,6 +496,8 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const now = deps.now ?? Date.now;
   const heartbeatMs = deps.heartbeatMs ?? DEFAULT_HEARTBEAT_MS;
   const forwarders = new Map<string, RunForwarder>();
+  const { translator } = deps;
+  const { t } = translator;
   // Per-project tail of finished-but-still-uploading runs: the next run's
   // final reply waits for the previous run's files, so the chat stays ordered.
   const tails = new Map<string, Promise<void>>();
@@ -515,6 +506,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       ? { sendFile: deps.pushChatFile, sendFiles: deps.pushChatFiles }
       : undefined;
   const forwarderOptions = (files: FileSink | undefined): ForwarderOptions => ({
+    t,
     ...(files !== undefined && { files }),
     ...(deps.onFileOutcome !== undefined && { onFileOutcome: deps.onFileOutcome }),
   });
@@ -529,7 +521,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     const next = reconcileMode(modes.get(project), text);
     if (!next) return;
     modes.set(project, next, 'remote');
-    await reply(`🧭 Modo → ${MODE_LABEL[next]}`);
+    await reply(t('telegram.mode.changed', { mode: modeLabel(next, t) }));
   };
 
   // One subscription routes every run event to the matching project forwarder.
@@ -539,6 +531,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const pendingAsks = new Map<string, PendingAsk>();
   const cardResolver = createCardResolver({
     gateway: deps.gateway,
+    t,
     ...(deps.cards !== undefined && { cards: deps.cards }),
     // A desktop run has no forwarder (S-77): its cards go to the authorised chat all the same.
     say: (project, text) => forwarders.get(project)?.say(text) ?? deps.pushChat?.(text) ?? Promise.resolve(),
@@ -578,18 +571,16 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     // One login, one code: a second failed run joins the pending one instead of asking for another link.
     if (pendingLogin !== null) {
       pendingLogin.waiting.push(waiter);
-      await waiter.msg.reply(`⏳ También se reintentará lo de ${plainText(leaf(waiter.project))} con el mismo código.`);
+      await waiter.msg.reply(t('telegram.login.also_retry', { project: plainText(leaf(waiter.project)) }));
       return;
     }
     const started = await login.start();
     if (!started.ok) {
-      await waiter.msg.reply(`⚠️ No pude iniciar el acceso a Claude: ${LOGIN_START_ERRORS[started.error]}`);
+      await waiter.msg.reply(t('telegram.login.start_failed', { reason: t(`telegram.login.${started.error}`) }));
       return;
     }
     pendingLogin = { ...waiter, sessionId: started.sessionId, waiting };
-    await waiter.msg.reply(
-      `🔑 Tu sesión de Claude ha caducado.\n1. Abre este enlace en cualquier dispositivo e inicia sesión:\n${escapeMarkdown(started.url)}\n2. Pega aquí el código que te muestra la página.\n(Escribe "cancelar" para dejarlo.)`,
-    );
+    await waiter.msg.reply(t('telegram.login.link', { url: escapeMarkdown(started.url) }));
   };
 
   /**
@@ -603,7 +594,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     if (/^(cancelar|cancel)$/i.test(text)) {
       pendingLogin = null;
       login.cancel(pending.sessionId);
-      await msg.reply('Acceso a Claude cancelado.');
+      await msg.reply(t('telegram.login.cancelled'));
       return true;
     }
     const result = await login.submitCode(pending.sessionId, text);
@@ -618,11 +609,11 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     }
     pendingLogin = null;
     if (result.ok) {
-      await pending.msg.reply('✅ Sesión de Claude renovada. Reenvío tu último mensaje…');
+      await pending.msg.reply(t('telegram.login.renewed'));
       for (const waiter of [pending, ...pending.waiting]) await runInstruction(waiter.project, waiter.instruction, waiter.msg);
       return true;
     }
-    await pending.msg.reply(`❌ ${LOGIN_SUBMIT_ERRORS[result.error]}`);
+    await pending.msg.reply(`❌ ${t(`telegram.login.${result.error}`)}`);
     if (result.error === 'rejected') await sendLoginLink({ project: pending.project, instruction: pending.instruction, msg: pending.msg }, pending.waiting);
     return true;
   };
@@ -650,7 +641,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
         mainAgentId: event.assign.mainAgentId,
         chosen: {},
       });
-      void owner.say(renderAssignQuestionText(event.assign.question, event.assign.mainAgentId)).catch(() => { /* best effort */ });
+      void owner.say(renderAssignQuestionText(event.assign.question, event.assign.mainAgentId, t)).catch(() => { /* best effort */ });
       return;
     }
     // S-77: the desktop answered a card that was also in the chat.
@@ -666,7 +657,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       const owner = forwarders.get(event.project);
       if (!owner || announcedWorkers.has(key)) return;
       announcedWorkers.add(key);
-      void owner.say(workerEndLine(worker)).catch(() => { /* best effort */ });
+      void owner.say(workerEndLine(worker, t)).catch(() => { /* best effort */ });
       return;
     }
     // S-70: Devia suggests a clean cut. One line, once per suggestion, only to the chat driving the project.
@@ -674,7 +665,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       const owner = forwarders.get(event.project);
       if (!owner || announcedCheckpoints.has(event.checkpointId)) return;
       announcedCheckpoints.add(event.checkpointId);
-      void owner.say(checkpointLine(event)).catch(() => { /* best effort */ });
+      void owner.say(checkpointLine(event, t)).catch(() => { /* best effort */ });
       return;
     }
     // S-71: a guard matched a tool call. One line, only to the chat driving the project; at most
@@ -686,7 +677,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       const seen = guardAnnounced.get(key) ?? 0;
       guardAnnounced.set(key, seen + 1);
       if (guardAnnounced.size > 500) guardAnnounced.delete(guardAnnounced.keys().next().value as string);
-      const text = event.action === 'stop' || seen < GUARD_ANNOUNCE_MAX ? guardLine(event) : seen === GUARD_ANNOUNCE_MAX ? guardRepeatLine(event.ruleId) : null;
+      const text = event.action === 'stop' || seen < GUARD_ANNOUNCE_MAX ? guardLine(event, t) : seen === GUARD_ANNOUNCE_MAX ? guardRepeatLine(event.ruleId, t) : null;
       if (text !== null) void owner.say(text).catch(() => { /* best effort */ });
       return;
     }
@@ -753,13 +744,13 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     } catch {
       forwarders.delete(project);
       remoteRuns.delete(project);
-      await reply('No se pudo lanzar la instrucción (el motor de ejecución no está listo).');
+      await reply(t('telegram.run.launch_failed'));
       return;
     }
     await reply(
       result.queued
-        ? `🕒 Encolada (#${result.position ?? '?'}) en *${leaf(project)}*.`
-        : `▶️ Ejecutando en *${leaf(project)}*…`,
+        ? t('telegram.run.queued', { position: result.position ?? '?', project: leaf(project) })
+        : t('telegram.run.started', { project: leaf(project) }),
     );
   };
 
@@ -768,16 +759,16 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const runWithAttachments = async (msg: IncomingMessage): Promise<void> => {
     const project = deps.activeProject.get();
     if (!project) {
-      await msg.reply('No hay proyecto activo. Abre un proyecto en Devia o usa /use <proyecto>.');
+      await msg.reply(t('telegram.no_active_project'));
       return;
     }
     const save = deps.ports.saveAttachment;
     if (!save) {
-      await msg.reply('Los adjuntos no están disponibles en esta versión.');
+      await msg.reply(t('telegram.attachments_unavailable'));
       return;
     }
     const files = (msg.attachments ?? []).map((a) => ({
-      label: attachmentLabel(a.kind, a.mime),
+      label: attachmentLabel(a.kind, t, a.mime),
       path: save({ name: a.name, mime: a.mime, buffer: a.buffer }),
     }));
     const instruction = buildAttachmentInstruction(msg.text.trim(), files);
@@ -807,22 +798,22 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   // Gated shell passthrough (/exec, !). Off by default.
   const handleExec = async (command: string, reply: ReplyFn): Promise<void> => {
     if (!command) {
-      await reply('Uso: /exec `<comando>` o `!<comando>`.');
+      await reply(t('telegram.exec.usage'));
       return;
     }
     if (!deps.ports.allowShell() || !deps.ports.runShell) {
-      await reply('🔒 Los comandos de shell están desactivados. Actívalos en Ajustes › Control remoto.');
+      await reply(t('telegram.exec.disabled'));
       return;
     }
     const project = deps.activeProject.get();
     if (!project) {
-      await reply('No hay proyecto activo para ejecutar el comando.');
+      await reply(t('telegram.exec.no_project'));
       return;
     }
-    await reply(`⚙️ Ejecutando en *${leaf(project)}*: \`${command}\``);
+    await reply(t('telegram.exec.running', { project: leaf(project), command }));
     const res = await deps.ports.runShell(project, command);
-    const tail = res.output.trim().slice(-3500) || '(sin salida)';
-    const status = res.timedOut ? '⏱️ Timeout' : `código ${res.code ?? 0}`;
+    const tail = res.output.trim().slice(-3500) || t('telegram.exec.no_output');
+    const status = res.timedOut ? t('telegram.exec.timeout') : t('telegram.exec.code', { code: res.code ?? 0 });
     await reply('```\n' + tail + '\n```\n' + status);
   };
 
@@ -835,7 +826,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     const input = skipped ? ask.question.roles.map((_, i) => `${i + 1}. a`).join('\n') : text;
     const fresh = readAssignChoices(input, ask.question);
     if (Object.keys(fresh).length === 0) {
-      await reply(`Tengo una pregunta pendiente. Responde con la letra de cada línea, o escribe saltar.\n${renderAssignQuestionText(ask.question, ask.mainAgentId)}`);
+      await reply(`${t('telegram.assign.pending')}\n${renderAssignQuestionText(ask.question, ask.mainAgentId, t)}`);
       return;
     }
     ask.chosen = { ...ask.chosen, ...fresh };
@@ -844,12 +835,12 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       .join('\n');
     const parsed = parseAssignReply(joined, ask.question);
     if (!parsed.ok) {
-      await reply(renderAssignRetryText(ask.question, ask.mainAgentId, parsed.retryRoles));
+      await reply(renderAssignRetryText(ask.question, ask.mainAgentId, parsed.retryRoles, t));
       return;
     }
     pendingAsks.delete(project);
     deps.gateway.answerTool(project, ask.callId, joined);
-    await reply(skipped ? '✅ Sin repartir: todo con el agente principal.' : '✅ Reparto recibido. El agente continúa.');
+    await reply(t(skipped ? 'telegram.assign.skipped' : 'telegram.assign.received'));
   };
 
   const handler = async (msg: IncomingMessage): Promise<void> => {
@@ -873,7 +864,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       if (pendingLogin !== null && (await takeLoginCode(text, msg))) return;
       const project = deps.activeProject.get();
       if (!project) {
-        await msg.reply('No hay proyecto activo. Abre un proyecto en Devia o usa /use <proyecto>.');
+        await msg.reply(t('telegram.no_active_project'));
         return;
       }
       if (await cardResolver.takeText(project, text)) return;
@@ -893,7 +884,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     switch (cmd) {
       case '/help':
       case '/start':
-        await msg.reply(HELP_TEXT);
+        await msg.reply(buildHelpText(t));
         return;
 
       case '/projects': {
@@ -902,15 +893,15 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
         // runnable project); otherwise list the workspace root.
         const base = active && deps.ports.isRunnable && !deps.ports.isRunnable(active) ? active : '';
         const projects = await deps.ports.listProjects(base);
-        const header = base ? `📁 *Contenido de* \`${base}\`` : '📁 *Proyectos*';
+        const header = base ? t('telegram.projects.contents', { path: base }) : t('telegram.projects.title');
         const lines: string[] = [];
         if (base) {
           const slash = base.lastIndexOf('/');
           const parent = slash >= 0 ? base.slice(0, slash) : '';
-          lines.push(parent ? `⬆️ \`/use ${parent}\`` : '⬆️ `/use` _(volver a la raíz)_');
+          lines.push(parent ? `⬆️ \`/use ${parent}\`` : t('telegram.projects.back_root'));
         }
         if (projects.length === 0) {
-          lines.push(base ? '_(sin subcarpetas)_' : '_(no hay proyectos en el workspace)_');
+          lines.push(t(base ? 'telegram.projects.no_subfolders' : 'telegram.projects.none'));
         } else {
           for (const p of projects) {
             const icon = p.runnable ? '📦' : '📂';
@@ -929,12 +920,12 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
           // `⬆️ /use (volver a la raíz)` hint shown by /projects — without it
           // there was no way to deselect a project once one was active.
           if (deps.activeProject.get()) deps.activeProject.set(null);
-          await msg.reply('🏠 De vuelta en la raíz. Sin proyecto activo.\nUsa /projects para elegir un proyecto.');
+          await msg.reply(t('telegram.use.root'));
           return;
         }
         const resolved = await resolveProject(arg);
         if (!resolved) {
-          await msg.reply(`No encuentro el proyecto \`${arg}\`. Usa /projects para ver la lista.`);
+          await msg.reply(t('telegram.use.not_found', { name: arg }));
           return;
         }
         deps.activeProject.set(resolved.path);
@@ -943,8 +934,8 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
         if (resolved.runnable) deps.onActiveProjectChange?.(resolved.path);
         await msg.reply(
           resolved.runnable
-            ? `✅ Proyecto activo: *${leaf(resolved.path)}*\nModo: ${MODE_LABEL[modeOf(resolved.path)]}`
-            : `📂 Seleccionada *${leaf(resolved.path)}* — es una carpeta, no un proyecto ejecutable.\nUsa /projects para ver lo que contiene.`,
+            ? t('telegram.use.active', { project: leaf(resolved.path), mode: modeLabel(modeOf(resolved.path), t) })
+            : t('telegram.use.folder', { project: leaf(resolved.path) }),
         );
         return;
       }
@@ -953,19 +944,19 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
         const project = deps.activeProject.get();
         const agent = deps.ports.agentLabel(project ?? undefined);
         if (!project) {
-          await msg.reply(`Sin proyecto activo.\nAgente: ${agent}`);
+          await msg.reply(t('telegram.status.none', { agent }));
           return;
         }
-        const running = deps.ports.isRunning(project) ? '🟢 ejecutando' : '⚪ inactivo';
-        const lines = [`*Estado*`, `Proyecto: *${leaf(project)}*`];
+        const running = t(deps.ports.isRunning(project) ? 'telegram.status.running' : 'telegram.status.idle');
+        const lines = [t('telegram.status.title'), t('telegram.status.project', { project: leaf(project) })];
         // gitInfo is optional (decoupled): undefined → omit the line, null →
         // "no git repo", otherwise show branch + dirty state.
         const git = deps.ports.gitInfo?.(project);
-        if (git !== undefined) lines.push(formatBranch(git));
-        lines.push(running, `Agente: ${agent}`, `Modo: ${MODE_LABEL[modeOf(project)]}`);
+        if (git !== undefined) lines.push(formatBranch(git, t));
+        lines.push(running, t('telegram.status.agent', { agent }), t('telegram.status.mode', { mode: modeLabel(modeOf(project), t) }));
         // S-7: context usage % + accumulated cost of the active session.
         const stats = deps.ports.sessionStats?.(project);
-        if (stats) lines.push(...formatSessionStats(stats));
+        if (stats) lines.push(...formatSessionStats(stats, translator));
         await msg.reply(lines.join('\n'));
         return;
       }
@@ -973,46 +964,46 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       case '/sync': {
         const project = deps.activeProject.get();
         if (!project) {
-          await msg.reply('Sin proyecto activo. Usa /use `<ruta>`.');
+          await msg.reply(t('telegram.sync.no_project'));
           return;
         }
         const sync = deps.ports.syncGit;
         if (!sync) {
-          await msg.reply('La sincronización git no está disponible.');
+          await msg.reply(t('telegram.sync.unavailable'));
           return;
         }
         // Precondition check matches StatusbarComponent.canSync so /sync only
         // runs when the footer button would too (no surprises from remote).
         const info = deps.ports.gitInfo?.(project) ?? null;
         if (!info) {
-          await msg.reply(`*${leaf(project)}* no es un repositorio git.`);
+          await msg.reply(t('telegram.sync.not_repo', { project: leaf(project) }));
           return;
         }
         if (!info.defaultBranch) {
           await msg.reply(
-            `No se ha detectado la rama principal de *${leaf(project)}*. Haz \`git fetch\` y reintenta.`,
+            t('telegram.sync.no_default', { project: leaf(project) }),
           );
           return;
         }
         if (info.branch === info.defaultBranch) {
-          await msg.reply(`Ya estás en \`${info.defaultBranch}\` en *${leaf(project)}*. Nada que sincronizar.`);
+          await msg.reply(t('telegram.sync.already', { branch: info.defaultBranch, project: leaf(project) }));
           return;
         }
         if (info.dirty) {
           await msg.reply(
-            `*${leaf(project)}* tiene cambios sin confirmar en \`${info.branch}\`. Commitea o haz stash antes de sincronizar.`,
+            t('telegram.sync.dirty', { project: leaf(project), branch: info.branch }),
           );
           return;
         }
         await msg.reply(
-          `🔄 Sincronizando *${leaf(project)}*: \`${info.branch}\` → \`${info.defaultBranch}\`…`,
+          t('telegram.sync.running', { project: leaf(project), from: info.branch, to: info.defaultBranch }),
         );
         const result = await sync(project);
         if (result.ok) {
           await msg.reply(`✅ ${result.message}`);
         } else {
           const tail = result.message ? `\n\`\`\`\n${result.message}\n\`\`\`` : '';
-          await msg.reply(`❌ Sync falló.${tail}`);
+          await msg.reply(`${t('telegram.sync.failed')}${tail}`);
         }
         return;
       }
@@ -1026,71 +1017,71 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
         };
         const modeProject = deps.activeProject.get();
         if (!modeProject) {
-          await msg.reply('No hay proyecto activo. Usa /use <proyecto> y luego /mode.');
+          await msg.reply(t('telegram.mode.no_project'));
           return;
         }
         if (!arg) {
-          await msg.reply(`Modo actual: ${MODE_LABEL[modeOf(modeProject)]}\nUsa /mode plan|apply|yolo.`);
+          await msg.reply(t('telegram.mode.current', { mode: modeLabel(modeOf(modeProject), t) }));
           return;
         }
         const next = map[arg.toLowerCase()];
         if (!next) {
-          await msg.reply('Modo no válido. Usa /mode plan|apply|yolo.');
+          await msg.reply(t('telegram.mode.invalid'));
           return;
         }
         modes.set(modeProject, next, 'remote');
-        await msg.reply(`✅ Modo: ${MODE_LABEL[next]}`);
+        await msg.reply(t('telegram.mode.set', { mode: modeLabel(next, t) }));
         return;
       }
 
       case '/agent': {
         const project = deps.activeProject.get() ?? undefined;
-        await msg.reply(`Agente activo: *${deps.ports.agentLabel(project)}*\nCámbialo desde el pie de la app (agente del proyecto) o en Ajustes (predeterminado).`);
+        await msg.reply(t('telegram.agent', { agent: deps.ports.agentLabel(project) }));
         return;
       }
 
       case '/subagents': {
         const workers = deps.ports.workers;
         if (!workers) {
-          await msg.reply('Los workers de otros agentes no están disponibles en esta versión.');
+          await msg.reply(t('telegram.workers_unavailable'));
           return;
         }
         const target = await resolveProject(arg);
         if (!target) {
-          await msg.reply('No hay proyecto activo. Usa /use <proyecto>.');
+          await msg.reply(t('telegram.no_active_project_short'));
           return;
         }
         const live = workers.list(target.path);
         if (live.length === 0) {
-          await msg.reply(`No hay workers en *${leaf(target.path)}*.`);
+          await msg.reply(t('telegram.workers.none', { project: leaf(target.path) }));
           return;
         }
-        const lines = live.map((w) => `${w.id} · ${w.agentId} · ${roleLabelEs(w.role)} · ${w.taskId} · ${WORKER_STATE_ES[w.state]}`);
-        await msg.reply(`Workers de *${leaf(target.path)}*\n${lines.join('\n')}\nCancela con /killsub <id> o /killsub all.`);
+        const lines = live.map((w) => `${w.id} · ${w.agentId} · ${t(`telegram.role.${w.role}`)} · ${w.taskId} · ${t(`telegram.worker.${w.state}`)}`);
+        await msg.reply(t('telegram.workers.list', { project: leaf(target.path), lines: lines.join('\n') }));
         return;
       }
 
       case '/killsub': {
         const workers = deps.ports.workers;
         if (!workers) {
-          await msg.reply('Los workers de otros agentes no están disponibles en esta versión.');
+          await msg.reply(t('telegram.workers_unavailable'));
           return;
         }
         if (!arg) {
-          await msg.reply('Uso: /killsub <id> o /killsub all (mira los ids con /subagents).');
+          await msg.reply(t('telegram.killsub.usage'));
           return;
         }
         if (arg.toLowerCase() === 'all') {
           const project = deps.activeProject.get();
           if (!project) {
-            await msg.reply('No hay proyecto activo. Usa /use <proyecto>.');
+            await msg.reply(t('telegram.no_active_project_short'));
             return;
           }
           const count = workers.cancelAll(project);
-          await msg.reply(count > 0 ? `⏹️ Cancelados ${count} worker(s) de *${leaf(project)}*.` : `No había workers que cancelar en *${leaf(project)}*.`);
+          await msg.reply(count > 0 ? t('telegram.killsub.all', { count, project: leaf(project) }) : t('telegram.killsub.none', { project: leaf(project) }));
           return;
         }
-        await msg.reply(workers.cancel(arg) ? `⏹️ Worker ${arg} cancelado.` : `No encuentro un worker en marcha con id ${arg}.`);
+        await msg.reply(t(workers.cancel(arg) ? 'telegram.killsub.one' : 'telegram.killsub.not_found', { id: arg }));
         return;
       }
 
@@ -1102,7 +1093,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       case '/stop': {
         const target = await resolveProject(arg);
         if (!target) {
-          await msg.reply('No hay proyecto que detener. Indica /stop <proyecto> o selecciona uno.');
+          await msg.reply(t('telegram.stop.no_project'));
           return;
         }
         const { path: project } = target;
@@ -1111,14 +1102,14 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
         void cardResolver.expire(project).catch(() => { /* cosmetic */ });
         deps.ports.workers?.cancelAll(project);
         deps.gateway.stop(project);
-        await msg.reply(wasRunning ? `⏹️ Detenido *${leaf(project)}*.` : `No había nada en ejecución en *${leaf(project)}*.`);
+        await msg.reply(t(wasRunning ? 'telegram.stop.done' : 'telegram.stop.nothing', { project: leaf(project) }));
         return;
       }
 
       case '/clean': {
         const target = await resolveProject(arg);
         if (!target) {
-          await msg.reply('Indica /clean <proyecto> o selecciona uno activo.');
+          await msg.reply(t('telegram.clean.no_project'));
           return;
         }
         const { path: project } = target;
@@ -1126,12 +1117,12 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
         void cardResolver.expire(project).catch(() => { /* cosmetic */ });
         deps.ports.workers?.cancelAll(project);
         deps.gateway.resetSession(project);
-        await msg.reply(`🧹 Sesión reiniciada en *${leaf(project)}*. La próxima instrucción empieza de cero.`);
+        await msg.reply(t('telegram.clean.done', { project: leaf(project) }));
         return;
       }
 
       default:
-        await msg.reply(`Comando no reconocido: ${cmd}. Usa /help.`);
+        await msg.reply(t('telegram.unknown_command', { command: cmd ?? '' }));
     }
   };
   return Object.assign(handler, { handleCallback: cardResolver.handleCallback });

@@ -7,6 +7,7 @@ import type {
 import type { SessionStats } from '../../../../shared/domain/session-stats';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import { extractSessionIdentity } from '../../../../shared/domain/session';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /** How the adopted session ended up running (S-3 F2.2). */
 export type AdoptIsolation = 'worktree' | 'recreated' | 'none';
@@ -60,7 +61,7 @@ export class AdoptSessionUseCase {
     sessionId: string,
   ): AdoptSessionResult {
     if (!this.deps.sessions.isValidSessionId(sessionId)) {
-      throw new Error('Session id no es un UUID válido');
+      throw new Error(mainText('main.sessions.badId'));
     }
     // Same hard guards / codes as switchSession (F0.4), keyed by the PANE's
     // identity: a busy pane (or one with parked queue items) must not have its
@@ -75,7 +76,7 @@ export class AdoptSessionUseCase {
     // Additional panes persist their history under the BASE project (T-156),
     // so the load is uniform regardless of where the session was created.
     const session = this.deps.sessions.load(baseProject, sessionId);
-    if (!session) throw new Error('La sesión no existe');
+    if (!session) throw new Error(mainText('main.sessions.missing'));
 
     const record = this.deps.registry.getOrCreate(runKey);
     record.activeSessionId = sessionId;

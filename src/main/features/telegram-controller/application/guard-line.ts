@@ -1,4 +1,5 @@
 import type { GuardAction } from '../../../../shared/domain/guards';
+import type { Translate } from '../../../../shared/domain/language';
 
 const MAX_DESCRIPTION = 160;
 
@@ -13,18 +14,15 @@ function plain(text: string, max: number): string {
  * event carries ids and the rule's own description, never the command or the
  * path, so nothing of the call can reach the chat.
  */
-export function guardLine(event: { action: GuardAction; ruleId: string; tool: string; description: string }): string {
+export function guardLine(event: { action: GuardAction; ruleId: string; tool: string; description: string }, t: Translate): string {
   const rule = plain(event.ruleId, 60);
   const tool = plain(event.tool, 40);
   const what = plain(event.description, MAX_DESCRIPTION);
   const detail = what === '' ? '' : `: ${what}`;
-  if (event.action === 'stop') {
-    return `⛔ Ejecución detenida por la guarda ${rule} (${tool})${detail}. La llamada ya se había emitido y pudo ejecutarse.`;
-  }
-  return `⚠️ Aviso de la guarda ${rule} (${tool})${detail}.`;
+  return t(event.action === 'stop' ? 'telegram.guard.stop' : 'telegram.guard.warn', { rule, tool, detail });
 }
 
 /** Said once per run and rule when the same guard keeps matching. */
-export function guardRepeatLine(ruleId: string): string {
-  return `⚠️ La guarda ${plain(ruleId, 60)} se repite en esta ejecución; no aviso más de ella.`;
+export function guardRepeatLine(ruleId: string, t: Translate): string {
+  return t('telegram.guard.repeat', { rule: plain(ruleId, 60) });
 }

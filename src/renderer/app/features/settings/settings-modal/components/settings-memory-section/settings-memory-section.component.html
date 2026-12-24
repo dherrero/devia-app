@@ -8,7 +8,7 @@
                           [items]="memoryProviderItems()"
                           [value]="memoryProvider()"
                           (valueChange)="setMemoryProvider($event)"
-                          ariaLabel="memory provider">
+                          [ariaLabel]="'modals.settings_ui.memory_provider' | translate">
   </dv-button-toggle-group>
   <p class="hint inline">{{ ('modals.settings.memory_provider_hint_' + memoryProvider()) | translate }}</p>
   @if (memoryBlockExternal() && externalBlockUnsupportedAgent()) {
@@ -61,7 +61,7 @@
                             [items]="memoryScopeItems()"
                             [value]="memoryViewScope()"
                             (valueChange)="setMemoryViewScope($event)"
-                            ariaLabel="memory scope">
+                            [ariaLabel]="'modals.settings_ui.memory_scope' | translate">
     </dv-button-toggle-group>
   }
    </div>

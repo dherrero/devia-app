@@ -60,7 +60,15 @@
     "delete_session_hint_inactive": "Это действие нельзя отменить.",
     "delete_session_confirm": "Удалить",
     "delete_session_cancel": "Отмена",
-    "stop_all": "Остановить все процессы"
+    "stop_all": "Остановить все процессы",
+    "session_switch_blocked_running": "В этой сессии работает агент. Переключить её нельзя, пока он не закончит (или вы его не остановите).",
+    "session_delete_blocked_running": "Нельзя удалить сессию, пока работает её агент. Дождитесь окончания (или остановите его).",
+    "session_switch_blocked_queue": "Для этой сессии есть инструкции в очереди; очистите очередь или подождите перед переключением.",
+    "session_agent_tooltip": "Начата с {{agent}}",
+    "session_agent_mismatch_tooltip": "Начата с {{agent}}: при продолжении с текущим агентом ему будет передан контекст",
+    "session_in_other_pane": "Эта сессия уже открыта в другой панели.",
+    "session_mounted_badge": "Открыть в разделённой панели",
+    "session_mounted_label": "Панель"
   },
   "titlebar": {
     "actions_tooltip": "Действия",
@@ -77,7 +85,13 @@
   },
   "mode": {
     "auto_plan_toast": "Режим Plan включён автоматически. Вы можете изменить его в любой момент.",
-    "auto_apply_toast": "Режим Apply включён автоматически. Вы можете изменить его в любой момент."
+    "auto_apply_toast": "Режим Apply включён автоматически. Вы можете изменить его в любой момент.",
+    "plan_label": "Plan",
+    "plan_tooltip": "Plan: агент может читать, но не изменять файлы.",
+    "apply_label": "Применение",
+    "apply_tooltip": "Применение: агент изменяет файлы с неявным одобрением.",
+    "yolo_label": "YOLO",
+    "yolo_tooltip": "YOLO: пропускает ВСЕ подтверждения. Используйте осторожно."
   },
   "statusbar": {
     "keep_awake_on": "Не давать компьютеру засыпать: включено",
@@ -101,7 +115,25 @@
     "context_compactions": "сжатий: {{count}}",
     "cost_tooltip": "Стоимость сеанса",
     "cost_turn": "Ход {{turn}}: ${{cost}}",
-    "no_model": "нет модели"
+    "no_model": "нет модели",
+    "switch_branch": "Сменить ветку",
+    "pull_behind": "Получить коммитов из remote: {{count}}",
+    "token_meter": "Расход токенов агентом",
+    "ahead": "Коммитов впереди remote: {{count}}",
+    "behind": "Коммитов позади remote: {{count}}",
+    "changes_label": "Изменений: {{count}}",
+    "changes_tooltip": "Изменённых или неотслеживаемых файлов: {{count}}",
+    "agent_picker_title": "Агент этого проекта",
+    "agent_picker_hint": "Только для этого проекта. Агент по умолчанию выбирается в настройках.",
+    "agent_use_default": "Использовать агента по умолчанию",
+    "agent_picker_hint_session": "Только для сессии этой панели. Агент проекта не меняется.",
+    "agent_use_project": "Использовать агента проекта",
+    "agent_open_settings": "Настройки агентов…",
+    "agent_change_blocked": "Дождитесь окончания текущей инструкции перед сменой агента.",
+    "agent_change_failed": "Не удалось сменить агента.",
+    "agent_fallback_warning": "Агент «{{agent}}» недоступен; используется следующий уровень.",
+    "behind_count": "позади на {{count}}",
+    "ahead_count": "впереди на {{count}}"
   },
   "chat": {
     "tab_chat": "Чат",
@@ -139,7 +171,23 @@
       "for_telegram": "Для Telegram",
       "for_telegram_hint": "Devia отправит его в чат Telegram по завершении ответа"
     },
-    "tab_editor": "Редактор"
+    "tab_editor": "Редактор",
+    "menu_mcp": "MCP-серверы",
+    "menu_sub_agents": "Субагенты проекта",
+    "checkpoint": {
+      "task_closed": "Задача {{task}} закрыта, контекст заполнен на {{percent}}%. Хороший момент продолжить в новой сессии: состояние уже сохранено.",
+      "spec_done": "Spec {{spec}} завершён. Хороший момент продолжить в новой сессии: состояние уже сохранено.",
+      "continue": "Продолжить в новой сессии",
+      "continue_hint": "Останавливает текущий запуск, очищает очередь и начинает чистый диалог; предыдущая сессия остаётся в списке.",
+      "dismiss": "Не сейчас",
+      "resume_message": "Возобновить с контрольной точки в новой сессии"
+    },
+    "run_interrupted": "Выполнение прервано при закрытии приложения. Можно повторить последнее сообщение.",
+    "handoff_title": "Сессия начата с {{from}} · продолжена с {{to}}",
+    "handoff_toggle": "Показать переданный контекст",
+    "handoff_toggle_hide": "Скрыть контекст",
+    "handoff_request_display": "Создаётся сводка для передачи…",
+    "no_retry_instruction": "Нет предыдущей инструкции для повтора."
   },
   "message_bubble": {
     "retry": "Повторить",
@@ -377,7 +425,12 @@
       "error_not_object": "JSON должен быть объектом в корне.",
       "toast_read_error": "Не удалось прочитать bases.json: {{error}}",
       "toast_success": "Сохранено · {{count}} шаблонов{{plural}}",
-      "toast_write_error": "Не удалось сохранить: {{error}}"
+      "toast_write_error": "Не удалось сохранить: {{error}}",
+      "editor_label": "JSON-редактор баз",
+      "empty_object": "Объект пуст",
+      "valid_one": "✓ Корректный JSON · записей: {{count}}",
+      "valid_many": "✓ Корректный JSON · записей: {{count}}",
+      "keys_hint": "Tab: отступ - Ctrl+S: сохранить"
     },
     "new_folder": {
       "title": "Новая папка",
@@ -385,7 +438,9 @@
       "location_root": "Будет создана в корне рабочей области.",
       "placeholder": "имя-папки",
       "cancel": "Отмена",
-      "create": "Создать"
+      "create": "Создать",
+      "name_label": "Имя папки",
+      "name_empty": "Имя не может быть пустым."
     },
     "new_from_base": {
       "title": "Новый из шаблона",
@@ -409,7 +464,8 @@
       "new_session": "новая сессия",
       "continuing": "продолжение",
       "loading": "Загрузка…",
-      "close": "Закрыть"
+      "close": "Закрыть",
+      "summary": "Сводка"
     },
     "workspace": {
       "title": "Выберите рабочую область",
@@ -417,14 +473,16 @@
       "none_selected": "Ничего не выбрано",
       "browse": "Обзор…",
       "start": "Начать",
-      "dialog_title": "Выберите рабочую область"
+      "dialog_title": "Выберите рабочую область",
+      "path_label": "Путь к рабочей области"
     },
     "rename_folder": {
       "title": "Переименовать папку",
       "location": "Переименование <code>{{path}}</code>",
       "placeholder": "новое-имя",
       "cancel": "Отмена",
-      "rename": "Переименовать"
+      "rename": "Переименовать",
+      "name_unchanged": "Имя не изменилось."
     },
     "skills": {
       "title": "Скиллы проекта",
@@ -466,7 +524,15 @@
       "close": "Закрыть",
       "remove": "Удалить",
       "remove_confirm_title": "Удалить навык",
-      "remove_confirm_message": "Удалить навык «{{name}}»? Это действие нельзя отменить."
+      "remove_confirm_message": "Удалить навык «{{name}}»? Это действие нельзя отменить.",
+      "install_ok_undo": "Skill установлен. Нажмите, чтобы отменить.",
+      "undo_ok": "Изменения отменены.",
+      "undo_partial_error": "Отмена завершена с ошибками в некоторых файлах.",
+      "undo_drift": "Некоторые файлы изменились после установки и сохранены.",
+      "badge_project": "проект",
+      "badge_global": "глобально",
+      "active": "Активен",
+      "commands": "Команды"
     },
     "settings": {
       "tab_remote_control": "Удалённое управление",
@@ -572,7 +638,92 @@
       "style_label": "Стиль",
       "style_rounded": "Скруглённый",
       "style_sharp": "Угловатый",
-      "tab_templates": "Шаблоны (bases)"
+      "tab_templates": "Шаблоны (bases)",
+      "worktree_baseref_label": "Базовая ветка для worktree сессий",
+      "worktree_baseref_default": "Ветка репозитория по умолчанию (рекомендуется)",
+      "worktree_baseref_current": "Текущая ветка (HEAD)",
+      "worktree_baseref_hint": "Каждая дополнительная панель работает в своём worktree. С веткой по умолчанию каждая сессия начинается чистой и не наследует коммиты вашей текущей ветки. Уже созданные worktree не затрагиваются.",
+      "auto_continue_label": "Продолжать сессии автоматически",
+      "auto_continue_hint": "Devia автоматически продолжит сессию, прерванную из-за исчерпания лимита подписки.",
+      "cross_agent_heading": "Workers других агентов",
+      "cross_agent_enabled_label": "Разрешить агенту передавать задачи другим агентам",
+      "cross_agent_cost_warning": "Каждый worker — это полный запуск CLI того агента, расходующий его собственную квоту, как если бы запускали вы. По умолчанию выключено.",
+      "cross_agent_max_concurrent": "Одновременных workers (макс. 8)",
+      "cross_agent_max_per_turn": "Workers за ход",
+      "cross_agent_timeout_sec": "Останавливать worker через (секунды)",
+      "checkpoint_heading": "Подсказки для чистого перехода",
+      "checkpoint_enabled_label": "Предлагать новую сессию на естественных границах",
+      "checkpoint_hint": "Когда задача закрыта, план одобрен или spec завершён, а контекст велик, Devia предлагает продолжить в новой сессии и сохраняет контрольную точку. Агенты, не сообщающие о контексте, получают подсказку только по завершении spec.",
+      "checkpoint_threshold": "Предлагать при заполнении контекста от (%)",
+      "guards_heading": "Защита от опасных вызовов инструментов",
+      "guards_enabled_label": "Следить за вызовами инструментов агентов",
+      "guards_hint": "Devia проверяет каждый вызов инструмента агентом и предупреждает вас или останавливает запуск, если он выглядит опасным. Вызов обнаруживается после отправки агентом; он не предотвращается, и это не песочница.",
+      "guards_action_warn": "Предупреждать",
+      "guards_action_stop": "Останавливать запуск",
+      "guards_rule_destructive-shell": "Принудительное рекурсивное удаление корня, домашней папки или по маске (rm -rf)",
+      "guards_rule_force-push": "Force-push",
+      "guards_rule_hard-reset": "git reset --hard",
+      "guards_rule_secret-file-write": "Запись секретных файлов (.env, ключи)",
+      "guards_rule_edit-without-read": "Изменение файла, который агент не читал",
+      "tab_ui_tools": "Инструменты интерфейса",
+      "ui_tools": {
+        "title": "Инструменты, доступные агенту",
+        "hint": "Каждая схема передаётся в кэшированном префиксе промпта на каждом ходу. Отключение убирает инструмент из всех запусков.",
+        "total": "Активный набор стоит ~{{tokens}} токенов за ход",
+        "cost": "~{{tokens}} tk",
+        "agent_unsupported": "Агент «{{agent}}» не поддерживает MCP: он не получит ни одного из этих инструментов.",
+        "grants_title": "Действия с «разрешать всегда»",
+        "grants_hint": "Сравниваются по точному совпадению, не по префиксу. Отзовите, когда они больше не нужны.",
+        "grants_empty": "В этом проекте нет заранее разрешённых действий.",
+        "revoke": "Отозвать",
+        "revoke_all": "Отозвать все"
+      },
+      "snapshot_label": "История изменений конфигурации",
+      "snapshot_hint": "(автоматические снимки перед каждым разрушающим изменением)",
+      "snapshot_button": "Открыть историю",
+      "set_default_agent": "Сделать агентом по умолчанию",
+      "test_ready": "✓ готов к работе ({{version}})",
+      "test_no_auth": "✗ вход не выполнен {{message}}",
+      "test_unverified": "✓ {{version}} · вход не проверен",
+      "tab_starter_kit": "Стартовый набор",
+      "starter_kit_heading": "Devia Method",
+      "starter_kit_hint": "Собственный подход Devia к разработке, встроенный в каждого агента: агент уточняет, что вам нужно, проектирует вместе с вами, планирует малыми шагами на доске, сначала пишет тесты и проверяет, прежде чем сказать, что готово. Работает одинаково с любым агентом.",
+      "starter_kit_global_label": "Использовать Devia Method",
+      "starter_kit_on": "Вкл.",
+      "starter_kit_off": "Выкл.",
+      "dual_review_mode_off": "Выкл.",
+      "starter_kit_project_label": "Этот проект",
+      "starter_kit_project_follow": "Как глобально",
+      "starter_kit_project_hint": "Переопределяет глобальный переключатель только для этого проекта.",
+      "starter_kit_version": "{{name}} {{version}} · {{count}} skills",
+      "verification_heading": "Проверка задач",
+      "verification_hint": "Команды, которые Devia выполняет, когда агент вызывает kanban_verify_task. Изменять их можете только вы; агент не может их добавлять.",
+      "verification_mode_label": "Когда у задачи нет успешной проверки",
+      "verification_mode_warn": "Предупреждать: задача закрывается с пометкой «не проверена».",
+      "verification_mode_block": "Блокировать: задачу нельзя закрыть, пока проверка не пройдена.",
+      "verification_label_placeholder": "Название (напр. Tests)",
+      "verification_command_placeholder": "Команда (напр. npm)",
+      "verification_args_placeholder": "Аргументы, по одному в строке",
+      "verification_add": "Добавить команду",
+      "verification_remove": "Удалить",
+      "verification_save": "Сохранить",
+      "verification_saved": "Сохранено.",
+      "verification_command_required": "В каждой строке нужна команда.",
+      "verification_error": "Не удалось сохранить.",
+      "dual_review_error": "Не удалось сохранить.",
+      "verification_no_project": "Выберите проект, чтобы настроить его проверку.",
+      "dual_review_heading": "Двойное ревью",
+      "dual_review_hint": "Два разных агента независимо проверяют ваши закоммиченные изменения; одобрено только если одобряют оба. Каждое ревью расходует квоту своего агента.",
+      "dual_review_mode_sensitive": "Чувствительные изменения",
+      "dual_review_mode_always": "Всегда",
+      "dual_review_reviewers_label": "Ревьюеры (по умолчанию автоматически)",
+      "dual_review_auto": "Автоматически",
+      "dual_review_same_agent": "Ревьюеры должны быть разными агентами.",
+      "starter_kit_native": "У {{agent}} уже установлен метод разработки, поэтому Devia не добавит свой поверх.",
+      "starter_kit_unavailable": "Не удалось подготовить встроенный набор; агенты будут работать без него.",
+      "starter_kit_skills_heading": "Включённые skills",
+      "starter_kit_effective_on": "Активен в этом проекте.",
+      "starter_kit_effective_off": "Не активен в этом проекте."
     },
     "session_import": {
       "title": "Импорт сессий агентов",
@@ -597,6 +748,111 @@
       "replay_badge": "Воспроизведение",
       "resumable_hint": "При продолжении возобновляется реальная беседа агента с полным контекстом.",
       "replay_hint": "Без нативного возобновления: история повторно загружается на следующем шаге."
+    },
+    "create_project": {
+      "cancel": "Отмена",
+      "title": "Новый проект в Devia",
+      "location": "Будет создан в <code>{{path}}</code>",
+      "type_blank": "Пустой проект",
+      "type_blank_sub": "Начать с нуля",
+      "type_base": "Базовый проект",
+      "type_base_sub": "Из шаблона",
+      "type_import": "Импорт",
+      "type_import_sub": "Клонировать репозиторий",
+      "base_label": "Шаблон",
+      "base_empty_hint": "Шаблонов пока нет. Создайте их в ⚙ → Редактировать шаблоны.",
+      "url_label": "URL репозитория",
+      "repo_url": "URL репозитория",
+      "url_placeholder": "https://github.com/user/repo.git",
+      "name_label": "Название проекта",
+      "name_placeholder": "мой-проект",
+      "name_hint": "Только буквы, цифры, точка, дефис и подчёркивание.",
+      "name_taken": "Проект с таким названием здесь уже есть.",
+      "intent_import_label": "Что вы хотите сделать с этим проектом?",
+      "intent_import_placeholder": "напр. добавить тесты и CI, переписать модуль авторизации…",
+      "create": "Создать",
+      "magic": "Начать магию…",
+      "error": "Не удалось создать проект",
+      "type_label": "Тип проекта",
+      "name_detected": "Название проекта определяется автоматически.",
+      "context_label": "Начальный контекст",
+      "intent_label": "Цель проекта",
+      "context_placeholder": "Опишите, что вы хотите сделать с этим проектом…",
+      "intent_placeholder": "Что вы хотите создать? Агент возьмёт это за отправную точку.",
+      "context_hint": "Агент использует это как начальный контекст для планирования.",
+      "clone_output": "Вывод клонирования"
+    },
+    "branch_switcher": {
+      "title": "Сменить ветку",
+      "local": "Локальные ветки",
+      "remote": "Удалённые ветки",
+      "search_placeholder": "Поиск ветки…",
+      "loading": "Загрузка веток…",
+      "empty": "Подходящих веток нет"
+    },
+    "install_audit": {
+      "heading": "Проверьте перед установкой",
+      "intro": "Devia проверила это перед установкой. Проверка — это детектор, а не гарантия: прочитайте найденное и решите сами.",
+      "level_warn": "Предупреждение",
+      "level_severe": "Серьёзно",
+      "ack_label": "Я понимаю риск",
+      "confirm": "Всё равно установить",
+      "back": "Назад",
+      "blocked_note": "Установка отклонена, пока серьёзные находки не подтверждены.",
+      "rule_incomplete_scan": "Часть папки не проверена (слишком много файлов или большая вложенность)",
+      "rule_binary_script": "Скрипт, который нельзя прочитать как текст",
+      "rule_oversize_args": "Слишком много или слишком длинные аргументы для проверки",
+      "rule_unknown": "Требует внимания",
+      "rule_download_exec": "Скачивает и выполняет код одним шагом",
+      "rule_eval_download": "Выполняет скачанный код",
+      "rule_destructive_rm": "Удаляет корень, домашнюю папку или всё",
+      "rule_secret_read": "Читает или отправляет ключи или файлы .env",
+      "rule_symlink_outside": "Ссылка, ведущая за пределы папки",
+      "rule_hidden_unicode": "Скрытые или переворачивающие символы в SKILL.md",
+      "rule_prompt_injection": "Текст, пытающийся обойти инструкции агента",
+      "rule_executable_file": "Исполняемый файл",
+      "rule_binary_file": "Двоичный файл",
+      "rule_not_scanned": "Слишком большой объём или много файлов: проверено не всё",
+      "rule_not_found": "Skill не найден в источнике",
+      "rule_secret_in_args": "Секрет, указанный в аргументах",
+      "rule_broad_path": "Даёт доступ ко всему диску или домашней папке",
+      "rule_unpinned_package": "Пакет без закреплённой версии",
+      "rule_env_not_allowed": "Переменная окружения вне списка разрешённых",
+      "rule_remote_transport": "Подключается к удалённому серверу"
+    },
+    "settings_ui": {
+      "nav_sections": "Разделы",
+      "nav_aria": "Разделы настроек",
+      "heading_workspace": "Основная папка",
+      "heading_history": "История",
+      "heading_locale": "Локализация",
+      "config_file": "Файл конфигурации",
+      "agent_search_placeholder": "Поиск агента...",
+      "agent_search_aria": "Поиск агента",
+      "agent_list_aria": "Доступные агенты",
+      "badge_planned": "запланирован",
+      "badge_planned_title": "Поддержка запланирована, запуск пока невозможен",
+      "badge_configured": "настроен",
+      "badge_not_configured": "не настроен",
+      "auth_ok_title": "Вход выполнен: агент можно использовать",
+      "auth_missing_title": "Вход не выполнен: {{detail}}",
+      "auth_missing_default": "войдите через CLI агента",
+      "auth_unknown_title": "Нельзя определить, выполнен ли вход; это станет ясно после первого сообщения",
+      "secret_set": "Значение задано",
+      "secret_edit": "Изменить",
+      "theme_heading": "Тема",
+      "square_corners": "Прямые углы (стиль Navy)",
+      "square_corners_aria": "Прямые углы",
+      "dual_review_mode": "Режим двойного ревью",
+      "verification_mode": "Режим проверки",
+      "memory_provider": "Провайдер памяти",
+      "memory_scope": "Область памяти",
+      "method_global": "Метод, глобально",
+      "method_project": "Метод, проект",
+      "agent_config": "Настройки {{name}}",
+      "unsaved": "Несохранённые изменения",
+      "esc_close": "Esc — закрыть",
+      "agent_select_failed": "Не удалось выбрать агента."
     }
   },
   "queue": {
@@ -627,14 +883,34 @@
     "close_aria": "Закрыть",
     "context_high_warning": "Контекст почти заполнен; агент скоро сожмёт историю.",
     "session_import_offer": "Мы нашли сессии агентов, которые можно импортировать в Devia.",
-    "session_import_action": "Импортировать сессии"
+    "session_import_action": "Импортировать сессии",
+    "agent_handoff_pending": "Эта сессия начата с {{from}}. При продолжении Devia передаст контекст через свою память и историю: в первое сообщение новому агенту будет добавлена сводка.",
+    "agent_handoff_pending_multi": "Эта сессия начата с {{from}} (и ещё открытых сессий: {{count}}). При продолжении Devia передаст контекст через свою память и историю: в первое сообщение новому агенту будет добавлена сводка.",
+    "agent_handoff_request_action": "Запросить сводку у {{from}}"
   },
   "app_state": {
     "process_finished": "✓ Агент завершил в {{project}}",
     "git_sync_success": "✓ {{message}}",
     "git_sync_error": "✗ {{message}}",
     "git_sync_failed": "✗ Sync не удался: {{error}}",
-    "process_error": "Ошибка: {{error}}"
+    "process_error": "Ошибка: {{error}}",
+    "git_checkout_success": "✓ {{message}}",
+    "git_pull_success": "✓ {{message}}",
+    "git_checkout_error": "✗ {{message}}",
+    "git_pull_error": "✗ {{message}}",
+    "git_checkout_failed": "✗ Не удалось сменить ветку: {{error}}",
+    "git_checkout_blocked_split": "Нельзя сменить ветку в разделённом виде.",
+    "git_checkout_blocked_running": "Нельзя сменить ветку, пока работает агент.",
+    "git_pull_failed": "✗ Не удалось получить изменения: {{error}}",
+    "git_pull_blocked_running": "Нельзя получить изменения, пока работает агент.",
+    "guard_warn": "⚠ Защита {{rule}}: {{description}}",
+    "guard_stop": "⛔ Devia остановила этот запуск: защита {{rule}}. {{description}} Вызов уже был отправлен и мог выполниться.",
+    "guard_repeat": "⚠ Защита {{rule}} продолжает срабатывать в этом запуске; повторно сообщать не будем.",
+    "no_retry_prompt": "Нет промпта для повтора",
+    "session_delete_failed": "Не удалось удалить сессию: {{error}}",
+    "guard_stopped": "Остановлено защитой: вызов уже был отправлен и мог выполниться.",
+    "plan_run": "Выполнить одобренный план: {{title}}",
+    "plan_run_yolo": "Выполнить одобренный план (без вопросов): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "Встроенный терминал ({{shortcut}})",
@@ -650,7 +926,20 @@
     "error": "Не удалось прочитать каталог",
     "empty": "Файлов нет",
     "splitter_tooltip": "Перетащите для изменения размера · двойной клик для сброса",
-    "toolbar_aria": "Правая боковая панель"
+    "toolbar_aria": "Правая боковая панель",
+    "docker_tooltip": "Docker Compose",
+    "docker_header": "Docker",
+    "docker_deploy": "Поднять (up -d --build)",
+    "docker_down": "Остановить (down)",
+    "docker_logs": "Показать логи",
+    "docker_clear": "Очистить вывод",
+    "docker_empty": "Вывода пока нет. Нажмите ▶, чтобы поднять стек.",
+    "docker_detecting": "Проверка конфигурации Docker…",
+    "docker_no_compose": "Этот проект нельзя запустить локально через Docker (в корне нет compose-файла).",
+    "docker_not_found": "Compose-файл в проекте не найден.",
+    "docker_search": "Искать compose в проекте",
+    "docker_searching": "Поиск…",
+    "docker_using": "Используется {{file}}"
   },
   "splash": {
     "preparing": "Подготовка агентов"
@@ -658,13 +947,65 @@
   "snapshot": {
     "history": {
       "delete_confirm_title": "Удалить снимок",
-      "delete_confirm_message": "Удалить этот снимок? Это действие нельзя отменить."
-    }
+      "delete_confirm_message": "Удалить этот снимок? Это действие нельзя отменить.",
+      "close": "Закрыть",
+      "title": "История изменений",
+      "empty": "Изменений пока нет.",
+      "files": "файлы",
+      "restore": "Восстановить",
+      "pin": "Закрепить (защищает от автоочистки)",
+      "unpin": "Открепить",
+      "delete": "Удалить",
+      "restore_ok": "Восстановление завершено.",
+      "restore_partial": "Восстановление завершено с ошибками в некоторых файлах.",
+      "restore_drift": "Некоторые файлы изменились после снимка и сохранены."
+    },
+    "count": "Снимков: {{count}}",
+    "search_placeholder": "Поиск снимка...",
+    "search_label": "Поиск снимка",
+    "filter_label": "Фильтр снимков",
+    "to_close": "чтобы закрыть",
+    "create": "Создать снимок",
+    "filter_all": "Все",
+    "filter_auto": "Авто",
+    "filter_manual": "Ручные"
   },
   "sub_agents": {
     "modal": {
       "remove_confirm_title": "Удалить субагента",
-      "remove_confirm_message": "Удалить субагента «{{name}}»? Это действие нельзя отменить."
+      "remove_confirm_message": "Удалить субагента «{{name}}»? Это действие нельзя отменить.",
+      "title": "Субагенты проекта",
+      "remove": "Удалить",
+      "save": "Сохранить",
+      "close": "Закрыть",
+      "tab_project": "Проект",
+      "tab_catalog": "Каталог",
+      "tab_custom": "Свой",
+      "project_empty": "В этом проекте пока нет субагентов.",
+      "remove_ok": "Субагент удалён.",
+      "install": "Установить",
+      "install_ok": "Субагент установлен.",
+      "toggle_on": "Включить для этого CLI",
+      "toggle_off": "Отключить для этого CLI",
+      "cli_unsupported": "Этот CLI не поддерживает субагентов (режим одного агента).",
+      "tools_none": "(инструменты не указаны)",
+      "field_description": "Описание",
+      "field_tools": "Инструменты (через запятую)",
+      "field_tools_placeholder": "Read, Grep, Edit, Bash",
+      "field_body": "Промпт / тело Markdown",
+      "field_body_placeholder": "# Мой субагент…",
+      "field_agents": "Целевые агенты",
+      "empty_title": "Субагенты не установлены",
+      "empty_sub": "Посмотрите каталог или создайте своего.",
+      "name": "Имя",
+      "name_placeholder": "имя-агента",
+      "desc_placeholder": "Краткое описание агента",
+      "permissions_warning": "Перед установкой субагента убедитесь, что каждому CLI выданы нужные разрешения."
+    },
+    "badge": {
+      "label": "Субагенты ({{count}})",
+      "tooltip": "Управление субагентами проекта",
+      "auto_import_toast": "Devia нашла субагентов в этом проекте: {{count}}."
     }
   },
   "mcp": {
@@ -680,11 +1021,75 @@
       "edit_ok": "Сервер обновлён.",
       "edit_missing": "Этого сервера больше нет.",
       "save": "Сохранить",
-      "cancel_edit": "Отменить изменение"
+      "cancel_edit": "Отменить изменение",
+      "title": "MCP-серверы",
+      "remove": "Удалить",
+      "close": "Закрыть",
+      "tab_catalog": "Каталог",
+      "tab_custom": "Свой",
+      "install": "Установить",
+      "field_description": "Описание",
+      "field_agents": "Целевые агенты",
+      "field_name": "Имя",
+      "tab_installed": "Установленные",
+      "installed_empty": "MCP-серверы пока не установлены.",
+      "probe": "Проверить",
+      "probe_ok": "OK",
+      "status_unchecked": "не проверен",
+      "status_connected": "подключён",
+      "status_error": "ошибка",
+      "probe_fail": "Сервер не ответил.",
+      "remove_ok": "Сервер удалён.",
+      "install_ok": "Сервер установлен.",
+      "env_required": "Требуется",
+      "field_command": "Команда",
+      "field_args": "Аргументы (через пробел)",
+      "field_args_placeholder": "-y @scope/package",
+      "field_env": "Переменные окружения (по одной в строке, КЛЮЧ=значение)",
+      "env_show": "Показать значения",
+      "env_hide": "Скрыть значения",
+      "field_env_placeholder": "GITHUB_TOKEN=ghp_xxx",
+      "field_scope": "Область",
+      "scope_global": "Глобально (пользователь)",
+      "scope_project": "Только этот проект"
+    },
+    "badge": {
+      "label": "MCP ({{count}})"
+    },
+    "tool_chip": {
+      "tooltip": "Инструмент от MCP-сервера"
+    },
+    "catalog": {
+      "context7": "Актуальная документация фреймворков и библиотек. Агент получает её по имени пакета.",
+      "sequential-thinking": "Помощник планирования от Anthropic: расширенные рассуждения перед сложными изменениями кода.",
+      "filesystem": "Изолированный доступ к файлам в пределах указанного пути.",
+      "github": "Чтение и запись issues и PR на GitHub, поиск по коду. Нужен PAT с правом repo.",
+      "playwright": "Автоматизация браузера. Агент открывает страницы, кликает, заполняет формы и делает скриншоты.",
+      "memory": "Постоянная память «ключ-значение», доступная агенту между сессиями.",
+      "fetch": "HTTP-утилита: получает любой URL в виде Markdown для агента.",
+      "git": "Операции git (log, blame, ветки) в пределах репозитория."
     }
   },
   "common": {
-    "cancel": "Отмена"
+    "cancel": "Отмена",
+    "save": "Сохранить",
+    "close": "Закрыть",
+    "delete": "Удалить",
+    "resize_hint": "Потяните для изменения размера · двойной клик — сброс",
+    "loading": "Загрузка...",
+    "no_description": "Нет описания.",
+    "creating": "Создание...",
+    "retry": "Повторить",
+    "later": "Позже",
+    "no_results": "Ничего не найдено",
+    "error": "Ошибка",
+    "indeterminate": "Неопределённо",
+    "window": {
+      "controls": "Управление окном",
+      "minimize": "Свернуть окно",
+      "maximize": "Развернуть или восстановить окно",
+      "close": "Закрыть окно"
+    }
   },
   "ui_tools": {
     "region_aria": "Инструменты интерфейса агента",
@@ -1127,6 +1532,763 @@
   },
   "sdd": {
     "show_archived": "Показать архивные",
-    "archived_tag": "в архиве"
+    "archived_tag": "в архиве",
+    "create": "Создать",
+    "dual_review_title": "Двойное ревью",
+    "close_spec_yes": "Закрыть",
+    "ticket": {
+      "description": "Описание",
+      "mark_done": "Отметить готовой",
+      "unblock": "Разблокировать",
+      "linked_commit": "Связанный коммит",
+      "send_reply": "Отправить ответ",
+      "reply": "Ответить",
+      "reply_agent": "Ответить агенту... Ctrl+Enter — отправить",
+      "reply_comment": "Добавить контекст или комментарий... Ctrl+Enter — отправить",
+      "column": "Колонка",
+      "priority": "Приоритет",
+      "due": "Срок",
+      "version": "Версия",
+      "spec_id": "ID spec",
+      "dependencies": "Зависимости",
+      "labels": "Метки",
+      "no_priority": "Без приоритета",
+      "conversation": "Переписка",
+      "system": "система",
+      "question_tag": "· вопрос",
+      "blocked_banner": "Заблокирована: агенту нужен ваш ответ",
+      "blocked_by": "Заблокирована: {{reason}}.",
+      "needs_info": "Агенту нужна информация, чтобы продолжить.",
+      "delete_title": "Удалить задачу",
+      "delete_message": "Удалить «{{id}}»? Это действие необратимо."
+    },
+    "later": "Позже",
+    "bootstrap_title": "Настроить проект в Devia",
+    "bootstrap_intent": "Что вы задумали для «{{name}}»?",
+    "intent_label": "Что вы хотите создать?",
+    "bootstrap": {
+      "what_to_build": "Что вы хотите создать?",
+      "continue_title": "Продолжить с Devia",
+      "analyzing": "Анализ проекта и подготовка окружения...",
+      "has_spec": "У этого проекта уже есть сохранённый spec. Devia загрузит его автоматически, и можно будет продолжать.",
+      "spec_detected": "Найден spec:",
+      "spec_ready": "· готов к продолжению.",
+      "extra_context": "Добавить контекст",
+      "optional": "(необязательно)",
+      "extra_placeholder": "Напр.: сегодня хочу заняться модулем авторизации...",
+      "what_to_build_label": "Что вы хотите создать",
+      "intent_example": "Напр.: приложение задач со входом OAuth, синхронизацией в реальном времени и push-уведомлениями. Стек: React + Node.js + PostgreSQL.",
+      "continue": "Продолжить",
+      "configure_title": "Настроить этот проект!",
+      "intro": "Расскажите Devia, что вы хотите создать. По описанию она составит начальный план и настроит агента под ваш стек."
+    },
+    "intent_placeholder": "напр. приложение задач с синхронизацией и входом…",
+    "start": "Начать",
+    "bootstrap_started": "Инициализация проекта…",
+    "bootstrap_error": "Не удалось инициализировать проект",
+    "start_default_message": "Подготовить проект и спланировать задачи.",
+    "planning_in_progress": "Планирование уже идёт; задачи появятся по окончании.",
+    "kanban_title": "Kanban",
+    "new_task": "Новая задача",
+    "all_specs": "Все specs",
+    "export_all": "Все specs",
+    "new_task_placeholder": "Название задачи",
+    "board_empty_title": "У этого проекта пока нет backlog",
+    "board_empty_sub": "Расскажите Devia, что нужно сделать, и она подготовит план задач.",
+    "prepare_project": "Подготовить проект",
+    "spec_finished": "Spec завершён",
+    "close_spec": "Закрыть spec",
+    "close_spec_confirm": "Закрыть этот spec? Он будет архивирован и скрыт с доски.",
+    "spec_closed": "Spec {{spec}} закрыт",
+    "board_planning_title": "Агент планирует…",
+    "board_planning_sub": "Задачи появятся здесь, как только агент составит план.",
+    "col_backlog": "Backlog",
+    "col_todo": "К выполнению",
+    "col_in_progress": "В работе",
+    "col_blocked": "Заблокирована",
+    "col_done": "Готово",
+    "col_empty": "Нет задач",
+    "unread": "Непрочитанные сообщения",
+    "verification_title": "Проверка",
+    "verification_verified": "Проверена",
+    "verification_unverified": "Закрыта без успешной проверки",
+    "verification_failed": "Проверка не пройдена",
+    "verification_timeout": "тайм-аут",
+    "verification_exit": "выход",
+    "dual_review_approved": "Одобрено обоими ревьюерами",
+    "dual_review_concerns": "Одобрено с замечаниями",
+    "dual_review_incomplete": "Ревью не завершено",
+    "dual_review_commits": "Проверено коммитов: {{count}}",
+    "dual_review_untrusted": "вердикт не засчитан (изменил файлы)",
+    "has_commit": "Есть связанный коммит",
+    "block_dependency": "Зависимость",
+    "block_user": "Ожидает пользователя",
+    "block_subagent": "Субагент",
+    "loading": "Загрузка…",
+    "thread_empty": "Пока нет активности",
+    "author_user": "Вы",
+    "author_agent": "Агент",
+    "reply_to_agent": "Ответить агенту…",
+    "reply_placeholder": "Написать комментарий…",
+    "mark_done": "Отметить готовой",
+    "unblock": "Разблокировать",
+    "send": "Отправить",
+    "notifications": "Уведомления",
+    "notifications_empty": "Уведомлений нет",
+    "clear": "Очистить",
+    "wake_dependency": "Зависимость для «{{task}}» выполнена",
+    "wake_dispatch": "Продолжить задачу {{task}}",
+    "event": {
+      "moved": "Карточка перемещена",
+      "closed": "Закрыта",
+      "closed_commit": "Закрыта · {{commit}}",
+      "verified": "Проверена · {{commit}}",
+      "verification_failed": "Проверка не пройдена · {{commit}}",
+      "dual_review": "Двойное ревью · {{verdict}} · {{commit}}",
+      "blocked_user": "Ожидает пользователя",
+      "blocked_dependency": "Заблокирована: {{target}}",
+      "blocked_subagent": "Делегирована: {{target}}",
+      "unblocked": "Разблокирована",
+      "unblocked_user": "Пользователь ответил",
+      "subagent_returned": "Субагент синтезирован",
+      "subagent_invoked": "Вызван @{{name}}",
+      "commit_linked": "Commit {{commit}}",
+      "dep_resolved": "Зависимость {{dep}} закрыта"
+    },
+    "notif": {
+      "user_input": "Агенту нужен ваш ответ",
+      "task_done": "Задача выполнена",
+      "task_blocked": "Задача заблокирована",
+      "unblocked": "Задача разблокирована",
+      "dependency_resolved": "Зависимость выполнена"
+    },
+    "notifications_with_count": "Уведомления, непрочитанных: {{count}}",
+    "export_title": "Экспорт канбана",
+    "export_intro": "Выберите specs для экспорта. Файл содержит задачи, статусы, комментарии и журналы субагентов и может быть импортирован в другой проект.",
+    "export_confirm": "Экспортировать ({{count}})",
+    "export_done": "Канбан экспортирован: specs — {{specs}}, задач — {{tasks}}.",
+    "export_dropped": "Зависимостей на неэкспортированные задачи удалено: {{count}}.",
+    "import_title": "Импорт канбана",
+    "import_done": "Канбан импортирован: новых {{created}}, обновлено {{updated}}, без изменений {{skipped}}.",
+    "transfer_error": {
+      "nothing_selected": "Не выбран ни один spec.",
+      "too_large": "Файл слишком велик для импорта.",
+      "malformed": "Файл повреждён или это не корректный JSON.",
+      "read_failed": "Не удалось прочитать файл.",
+      "write_failed": "Не удалось сохранить файл.",
+      "not_an_export": "Этот файл не является экспортом канбана Devia.",
+      "unsupported_version": "Этот файл создан версией экспорта, которую эта версия Devia не понимает.",
+      "invalid_project": "Проект недопустим.",
+      "unknown": "Не удалось выполнить операцию."
+    },
+    "board": {
+      "search": "Поиск карточек...",
+      "filter_priority": "Фильтр по приоритету",
+      "stats": "Колонок: {{columns}} · карточек: {{cards}}",
+      "close": "Закрыть доску",
+      "column_options": "Параметры колонки",
+      "card_title": "Название карточки",
+      "form_hint": "Enter — создать · Esc — отмена",
+      "add_card": "Добавить карточку"
+    },
+    "priority": {
+      "all": "Все приоритеты",
+      "high": "Высокий",
+      "medium": "Средний",
+      "low": "Низкий"
+    }
+  },
+  "panes": {
+    "split_vertical": "Разделить на две колонки",
+    "split_horizontal": "Разделить колонку на две строки",
+    "close": "Закрыть этот чат",
+    "close_running_title": "Выполняется процесс",
+    "close_running_body": "В этом чате работает агент. Закрытие остановит процесс и отбросит несохранённые изменения в его worktree.",
+    "close_dirty_title": "Несохранённая работа в этом чате",
+    "close_dirty_body": "В worktree этого чата незакоммиченных изменений: {{count}}. При закрытии они будут отброшены; история чата сохранится.",
+    "cancel": "Отмена",
+    "no_isolation_confirm_cancel": "Отмена",
+    "close_anyway": "Всё равно закрыть",
+    "no_isolation_chip": "Без изоляции",
+    "no_isolation_confirm_title": "Панель без изоляции",
+    "no_isolation_confirm_message": "У этой панели нет своего worktree: агент будет работать с теми же файлами, что и основная панель, и изменения могут конфликтовать. Всё равно продолжить?",
+    "no_isolation_confirm_ok": "Продолжить без изоляции",
+    "worktree_recreated_toast": "Worktree восстановлен из своей ветки: коммиты сессии восстановлены; незакоммиченная работа потеряна."
+  },
+  "auto_resume": {
+    "cancel": "Отмена",
+    "text": "Достигнут лимит использования. Я продолжу автоматически в {{time}}."
+  },
+  "worker_bubble": {
+    "cancel": "Отмена",
+    "state_done": "Готово",
+    "role_implementer": "исполнитель",
+    "role_reviewer": "ревьюер",
+    "state_queued": "Ожидание",
+    "state_running": "Работает",
+    "state_failed": "Ошибка",
+    "state_cancelled": "Отменён",
+    "state_timeout": "Время вышло",
+    "cancel_aria": "Отменить этот worker",
+    "expand": "Показать",
+    "collapse": "Скрыть"
+  },
+  "claude_login": {
+    "cancel": "Отмена",
+    "title": "Обновить вход в Claude",
+    "starting": "Начинается вход…",
+    "step_open": "1. Откройте эту ссылку на любом устройстве и войдите в Claude.",
+    "step_code": "2. Вставьте код, показанный на странице.",
+    "copy": "Копировать ссылку",
+    "copied": "Ссылка скопирована",
+    "code_label": "Код входа",
+    "code_placeholder": "Вставьте код сюда",
+    "send": "Войти",
+    "try_again": "Повторить",
+    "errors": {
+      "busy": "Уже выполняется другой вход. Сначала завершите или отмените его.",
+      "not_installed": "Claude Code не установлен на этом компьютере.",
+      "no_url": "Claude не выдал ссылку для входа вовремя. Повторите.",
+      "spawn_failed": "Не удалось начать вход. Повторите.",
+      "rejected": "Код не принят. Начните вход заново и повторите.",
+      "timeout": "Вход занял слишком много времени и отменён. Повторите.",
+      "process_exited": "Вход завершился раньше времени. Повторите.",
+      "no_session": "Сейчас вход не выполняется. Повторите."
+    }
+  },
+  "theme": {
+    "picker_aria": "Выбрать тему",
+    "violet_light": "Фиолетовая · Светлая",
+    "violet_dark": "Фиолетовая · Тёмная",
+    "navy_light": "Тёмно-синяя · Светлая",
+    "navy_dark": "Тёмно-синяя · Тёмная"
+  },
+  "starter_kit": {
+    "intro": {
+      "later": "Не сейчас",
+      "title_on": "Devia Method включён",
+      "body_on": "Теперь Devia ведёт ваших агентов по методу разработки: уточнить, спланировать, протестировать, проверить. Отключить можно в любой момент в настройках.",
+      "title_off": "Попробовать Devia Method?",
+      "body_off": "Devia может вести любого агента по методу разработки: сначала уточнить, планировать малыми шагами, сначала тестировать, проверять перед завершением.",
+      "keep": "Понятно",
+      "disable": "Выключить",
+      "enable": "Включить",
+      "more": "Подробнее"
+    }
+  },
+  "main": {
+    "run": {
+      "cancelledGuard": "Остановлено защитой: вызов уже был отправлен и мог выполниться.",
+      "folderGone": "Папка проекта больше не существует: {{path}}. Удалите проект или восстановите папку.",
+      "worktreeUnavailable": "Изоляция через worktree недоступна (нет git-репозитория или коммитов); выполнение в папке проекта.",
+      "agentUnavailable": "Агент «{{agent}}» недоступен для этого запуска.",
+      "externalMemory": "Обнаружена внешняя память ({{servers}}) вместе с памятью Devia. Чтобы избежать дублирования, выберите «Devia» провайдером памяти в «Настройки → Память».",
+      "spawnFailed": "Не удалось запустить {{bin}}: {{detail}}",
+      "cancelledUser": "Отменено вами.",
+      "cancelledIdle": "Отменено из-за бездействия (5 мин без вывода).",
+      "cancelledQuestion": "Отменено: вы не ответили на вопрос за 5 минут.",
+      "exitCode": "{{bin}} завершился с кодом {{code}}",
+      "enterpriseMcp": "Конфигурацией MCP управляет компания: Devia не подключает свои MCP-серверы (канбан/память/вопросы) в этом запуске; агент следует политике MCP организации и не сможет открывать карточки вопросов — он будет спрашивать обычным текстом.",
+      "sessionNotFound": "Предыдущая сессия не найдена; начинается новая",
+      "cannotResume": "Агент не умеет возобновлять сессии; контекст разговора не сохраняется",
+      "modelUnsupported": "Агент не позволяет выбрать модель; используется его модель по умолчанию",
+      "imageOutside": "Путь к изображению вне workspace: {{path}}",
+      "attachSave": "Не удалось сохранить вложения: {{detail}}",
+      "unknownCode": "неизвестно",
+      "planNotEnforced": "{{agent}} не соблюдает режим plan принудительно: файлы всё равно могут быть изменены.",
+      "mcpUnsupported": "Серверы MCP настроены, но {{agent}} их не поддерживает; в этом запуске они игнорируются."
+    },
+    "attachment": {
+      "totalTooBig": "вложения в сумме {{total}}; лимит на сообщение — {{max}}",
+      "fileTooBig": "«{{name}}» занимает {{size}}; лимит на файл — {{max}}"
+    },
+    "detection": {
+      "geminiNoCredentials": "У Gemini CLI нет учётных данных. Задайте GEMINI_API_KEY или запустите `gemini` и выполните вход.",
+      "opencodeNoProvider": "В OpenCode не настроен провайдер. Выполните `opencode auth login` или задайте API-ключ (напр. ANTHROPIC_API_KEY).",
+      "notFound": "Исполняемый файл не найден в PATH.",
+      "notExecutable": "Файл не является исполняемым.",
+      "timeout": "Обнаружение заняло слишком много времени.",
+      "failed": "Обнаружение не удалось.",
+      "timedOut": "Время проверки входа истекло.",
+      "claudeNotLoggedIn": "Claude не выполнил вход. Запустите `claude login` в терминале.",
+      "cursorNotLoggedIn": "Cursor Agent не выполнил вход. Запустите `cursor-agent login` в терминале.",
+      "grokNoCredentials": "У Grok нет учётных данных. Задайте GROK_API_KEY или сохраните apiKey в ~/.grok/user-settings.json."
+    },
+    "clone": {
+      "urlRequired": "Нужен URL репозитория",
+      "urlDash": "Недопустимый URL репозитория (не может начинаться с «-»)",
+      "urlChars": "Недопустимый URL репозитория (пробелы или управляющие символы)",
+      "exitCode": "git clone завершился с кодом {{code}}",
+      "badName": "Недопустимое название проекта (только буквы, цифры, ., _ и -)"
+    },
+    "workspace": {
+      "folderExistsAt": "В {{path}} уже есть папка",
+      "moveRoot": "Корень рабочей области переместить нельзя",
+      "projectMissing": "Проект не существует",
+      "targetMissing": "Целевая папка не существует",
+      "busyProject": "В проекте есть активные процессы",
+      "nameTakenInTarget": "В целевой папке уже есть проект с таким названием",
+      "folderExists": "Папка с таким именем уже есть",
+      "projectExistsAt": "Проект уже есть в «{{path}}»",
+      "renameRoot": "Корень рабочей области переименовать нельзя",
+      "folderMissing": "Папка не существует",
+      "busyFolder": "В папке есть активные процессы",
+      "trashRoot": "Корень рабочей области удалить нельзя",
+      "jsonNotObject": "JSON должен быть объектом в корне.",
+      "outside": "Путь вне рабочей области",
+      "badName": "Недопустимое имя",
+      "emptyName": "Пустое имя",
+      "badJson": "Некорректный JSON: {{detail}}",
+      "notConfigured": "Workspace не настроен",
+      "notFound": "{{path}} не существует"
+    },
+    "docker": {
+      "unknownAction": "Неизвестное действие: {{action}}"
+    },
+    "git": {
+      "notRepo": "Проект не является git-репозиторием.",
+      "checkoutFailed": "Не удалось сменить ветку.",
+      "noDefaultBranch": "Не удалось определить основную ветку репозитория.",
+      "synced": "Синхронизировано с {{branch}}.",
+      "syncFailed": "Синхронизация не удалась.",
+      "pullFailed": "Не удалось получить изменения.",
+      "noPreview": "({{size}} КБ — без предпросмотра)",
+      "moreLines": "(ещё строк: {{count}}, обрезано)",
+      "diffCut": "(diff обрезан, слишком много строк)"
+    },
+    "mcp": {
+      "badConfig": "Недопустимая конфигурация",
+      "unconfirmedFindings": "Проверка нашла неподтверждённые серьёзные проблемы",
+      "projectRequired": "Для scope=project нужен projectPath",
+      "auditFailedNoInstall": "Не удалось проверить сервер; он не установлен",
+      "auditFailed": "Не удалось проверить сервер"
+    },
+    "sessions": {
+      "badId": "id сессии не является корректным UUID",
+      "missing": "Сессия не существует",
+      "noMessages": "(нет сообщений)"
+    },
+    "skills": {
+      "badRequest": "Недопустимый запрос",
+      "discoveryGone": "Этого поиска больше нет; найдите источник заново",
+      "badName": "Недопустимое имя skill",
+      "sourceAuditFailed": "Не удалось проверить источник",
+      "noneFound": "В источнике не найден SKILL.md",
+      "noneSelected": "Не указан skill для установки",
+      "noTarget": "Выберите хотя бы одного целевого агента",
+      "notInSource": "! Skill «{{name}}» не найден в источнике",
+      "auditFailedNoInstall": "Не удалось проверить skill; он не установлен",
+      "nameRequired": "Не указано имя skill",
+      "noAgentDir": "Нет папки для агента {{agent}}",
+      "emptySource": "Пустой источник",
+      "localPathMissing": "Локальный путь не существует: {{path}}",
+      "subPathMissing": "Подпапка репозитория не существует: {{path}}",
+      "cache": "Кэш: {{path}}",
+      "cloneFailed": "git clone не удался ({{code}}): {{detail}}",
+      "nameRules": "Недопустимое имя skill (только буквы, цифры, «.», «_» и «-», без пробелов, начинается с буквы или цифры)",
+      "unknownAgent": "Неизвестный агент: {{agent}}"
+    },
+    "snapshot": {
+      "emptyBlob": "Пустой blob снимка"
+    },
+    "subAgents": {
+      "badProject": "Недопустимый проект",
+      "badName": "Недопустимое имя (только a-z0-9_-, до 64 символов, начинается с буквы или цифры)"
+    },
+    "telegramFile": {
+      "albumKinds": "Альбом принимает фото и видео вместе, только документы или только аудио",
+      "download": "Не удалось скачать файл (HTTP {{status}})",
+      "noBinary": "Клиент fetch не поддерживает двоичную загрузку",
+      "over50": "«{{name}}» превышает лимит Telegram 50 МБ",
+      "over10": "«{{name}}» превышает лимит 10 МБ для фото",
+      "albumSize": "В альбоме должно быть от 2 до {{max}} файлов"
+    },
+    "agents": {
+      "unknownAdapter": "Неизвестный адаптер"
+    }
+  },
+  "upgrade": {
+    "toast": {
+      "title": "Нужна учётная запись Pro",
+      "body": "Эта функция доступна только в тарифе Pro.",
+      "body_pinned": "Для закрепления проектов нужна учётная запись Pro.",
+      "body_multi-execution": "Для одновременного запуска нескольких агентов нужна учётная запись Pro.",
+      "body_context-overflow": "Разговор превышает окно контекста модели. Pro автоматически сжимает длинные разговоры.",
+      "cta": "Подключить Pro",
+      "close_aria": "Скрыть"
+    }
+  },
+  "compression": {
+    "upgrade_required": "Разговор превышает окно контекста модели. Pro автоматически сжимает длинные разговоры.",
+    "summarized": "Сводка предыдущих ходов: {{count}}",
+    "optimizing": "Оптимизация разговора…"
+  },
+  "pinned": {
+    "title": "Закреплённые проекты",
+    "body": "Эта функция скоро появится для учётных записей Pro."
+  },
+  "multi_execution": {
+    "title": "Мультизапуск",
+    "body": "Запускайте несколько агентов параллельно в одном проекте. Только Pro."
+  },
+  "registry_viewer": {
+    "close": "Закрыть"
+  },
+  "skill_registry": {
+    "badge_label": "Skills ({{count}})",
+    "badge_tooltip": "Показать индекс skills этого проекта"
+  },
+  "agent_error": {
+    "actions": {
+      "retry": "Повторить",
+      "login": "Войти",
+      "open_settings": "Открыть настройки",
+      "pick_model": "Выбрать модель",
+      "enable_auto_continue": "Включить автопродолжение",
+      "copy_details": "Копировать подробности"
+    },
+    "details": "Технические подробности",
+    "copied": "Подробности скопированы",
+    "auto_continue_enabled": "Автопродолжение включено",
+    "usage_limit": {
+      "title": "Достигнут лимит использования",
+      "cause_auto": "Ваш тариф достиг лимита использования. Devia сама продолжит эту сессию в {{time}}.",
+      "cause_manual": "Ваш тариф достиг лимита использования. Он сбросится в {{time}}. Включите автопродолжение, и в следующий раз Devia возобновит сессии за вас.",
+      "cause_notime": "Ваш тариф достиг лимита использования. Продолжить можно после сброса окна."
+    },
+    "auth_required": {
+      "title": "Вход в агента не выполнен",
+      "cause": "Войдите через CLI агента или задайте его API-ключ в разделе «Настройки › Выполнение»."
+    },
+    "login_expired": {
+      "title": "Вход в Claude истёк",
+      "cause": "Вход по подписке достиг лимита и не может обновиться сам. Войдите снова, чтобы продолжить."
+    },
+    "image_too_large": {
+      "title": "Изображение слишком большое",
+      "cause": "Размер каждого изображения ограничен 5 МБ. Уменьшите его и отправьте снова."
+    },
+    "context_too_large": {
+      "title": "Разговор слишком длинный",
+      "cause": "Сообщение, вложения или история превышают возможности модели. Начните новую сессию или сократите сообщение."
+    },
+    "model_unavailable": {
+      "title": "Модель недоступна",
+      "cause": "Модель не существует или у вашей учётной записи нет к ней доступа. Выберите другую в «Настройки › Выполнение»."
+    },
+    "transient": {
+      "title": "Временный сбой",
+      "cause": "Произошёл кратковременный сбой провайдера или сети. Повторите чуть позже."
+    },
+    "rate_limited": {
+      "title": "Слишком много запросов",
+      "cause": "Провайдер ограничивает запросы. Подождите и повторите."
+    },
+    "provider_quota": {
+      "title": "Закончился баланс или квота",
+      "cause": "Провайдер отклоняет запрос, так как квота или баланс исчерпаны. Проверьте тариф или смените модель."
+    },
+    "invalid_provider_key": {
+      "title": "API-ключ провайдера недействителен",
+      "cause_default": "Для {{agent}} в Devia не выбрана модель, поэтому использована его модель по умолчанию. Проверьте API-ключ этого провайдера или выберите модель в «Настройки › Выполнение».",
+      "cause_default_env": "Для {{agent}} в Devia не выбрана модель, поэтому использована его модель по умолчанию. Ключ из переменной окружения {{envVar}} недействителен: исправьте или удалите его либо выберите модель в «Настройки › Выполнение».",
+      "cause_model": "{{agent}} использует модель {{model}}, но провайдер отклоняет API-ключ. Проверьте этот ключ.",
+      "cause_model_env": "{{agent}} использует модель {{model}}, но провайдер отклоняет ключ из переменной окружения {{envVar}}. Исправьте или удалите его.",
+      "cause": "Провайдер отклоняет API-ключ. Проверьте этот ключ."
+    },
+    "no_provider": {
+      "title": "Провайдер не настроен",
+      "cause": "Настройте провайдера в агенте или выберите модель в «Настройки › Выполнение»."
+    },
+    "openrouter_policy": {
+      "title": "OpenRouter блокирует эту модель",
+      "cause": "Ваша политика данных OpenRouter исключает все эндпоинты этой модели. Измените её на openrouter.ai/settings/privacy или выберите другую модель."
+    },
+    "ollama_down": {
+      "title": "Ollama не запущена",
+      "cause": "Запустите её командой `ollama serve` и повторите."
+    },
+    "codex_mcp_sandbox": {
+      "title": "Codex отменил инструмент MCP",
+      "cause": "Управляемая песочница Codex (режим применения в macOS/Linux) отменяет MCP-инструменты Devia. Попробуйте режим apply-yolo или plan."
+    },
+    "copilot_access": {
+      "title": "Copilot недоступен для вашей учётной записи",
+      "cause": "Нужна активная подписка GitHub Copilot, включённая для вашей учётной записи или организации."
+    },
+    "not_installed": {
+      "title": "Агент не найден",
+      "cause": "Исполняемый файл агента не установлен или отсутствует в PATH. Установите его и проверьте «Настройки › Выполнение»."
+    },
+    "enterprise_mcp": {
+      "title": "Конфигурацией MCP для Claude управляет ваша организация",
+      "cause": "Добавлять MCP-серверы для запуска нельзя. Задайте DEVIA_ASSUME_ENTERPRISE_MCP=1, чтобы Devia их пропускала, или попросите ИТ добавить серверы Devia."
+    },
+    "unknown": {
+      "title": "Агент завершился с ошибкой",
+      "cause": "Devia не распознаёт эту ошибку. В технических подробностях показано, что вернул агент."
+    },
+    "quota_exceeded": {
+      "title": "Квота или баланс исчерпаны",
+      "cause": "Тариф или баланс провайдера сейчас не позволяет новые запросы. Проверьте тариф."
+    }
+  },
+  "native": {
+    "dialog": {
+      "exportKanban": "Экспорт канбана",
+      "importKanban": "Импорт канбана",
+      "pickFolder": "Выбор папки",
+      "pickFile": "Выбор файла"
+    },
+    "menu": {
+      "noSuggestions": "Нет вариантов",
+      "addToDictionary": "Добавить в словарь",
+      "cut": "Вырезать",
+      "copy": "Копировать",
+      "paste": "Вставить",
+      "selectAll": "Выделить всё"
+    },
+    "notification": {
+      "done": "Claude закончил в {{project}}",
+      "error": "Ошибка в {{project}}: {{error}}"
+    }
+  },
+  "telegram": {
+    "cmd": {
+      "projects": "Список проектов (войдите в папку, чтобы увидеть содержимое)",
+      "use": "Выбрать активный проект или папку (без аргумента — в корень)",
+      "status": "Активный проект, ветка, текущий запуск, агент и режим",
+      "stop": "Остановить текущий запуск",
+      "clean": "Перезапустить сессию агента",
+      "sync": "Переключить проект на основную ветку и получить изменения (нужны чистое дерево и другая ветка)",
+      "mode": "Режим разрешений запусков",
+      "agent": "Показать активного агента",
+      "subagents": "Список workers других агентов активного проекта",
+      "killsub": "Отменить один worker (по id) или все в проекте",
+      "exec": "Выполнить команду shell (алиас: !<command>, если включено)",
+      "help": "Показать эту справку"
+    },
+    "arg": {
+      "path": "[путь]",
+      "project": "[проект]",
+      "command": "<команда>"
+    },
+    "help": {
+      "title": "*Devia — удалённое управление*",
+      "intro": "Напишите любой текст — он выполнится как инструкция в активном проекте.",
+      "mirror": "Разговор виден в приложении, а ответ агента приходит сюда.",
+      "commands": "*Команды*"
+    },
+    "connected": "🟢 *Devia подключена* — слушаю этот чат. Наберите /help, чтобы увидеть команды.",
+    "no_instruction": "📎 Получено файлов без инструкции: {{count}}. Отправьте их снова с текстом о том, что сделать.",
+    "download_failed": "⚠️ Не удалось скачать: {{files}}",
+    "default_ack": "Devia подключена. Удалённое управление активно.",
+    "attachment": {
+      "photo": "Изображение",
+      "video": "Видео",
+      "audio": "Аудио",
+      "document": "Документ",
+      "pdf": "PDF"
+    },
+    "checkpoint": {
+      "spec_done": "✅ Spec {{spec}} завершён. Хороший момент для новой сессии: состояние сохранено на доске и в памяти.",
+      "task_closed": "✂️ Задача {{task}} закрыта. Хороший момент для новой сессии: состояние сохранено на доске и в памяти.",
+      "task_closed_context": "✂️ Задача {{task}} закрыта, контекст заполнен на {{percent}} %. Хороший момент для новой сессии: состояние сохранено на доске и в памяти."
+    },
+    "guard": {
+      "stop": "⛔ Запуск остановлен защитой {{rule}} ({{tool}}){{detail}}. Вызов уже был отправлен и мог выполниться.",
+      "warn": "⚠️ Предупреждение защиты {{rule}} ({{tool}}){{detail}}.",
+      "repeat": "⚠️ Защита {{rule}} продолжает срабатывать в этом запуске; больше не буду сообщать."
+    },
+    "card": {
+      "other": "✏️ Другое…",
+      "submit": "✅ Отправить",
+      "multi_hint": "Отметьте нужные и нажмите «Отправить».",
+      "yes": "✅ Да",
+      "always": "✅ Да, всегда",
+      "no": "❌ Нет",
+      "plan_steps": "Шаги:",
+      "plan_risks": "⚠️ Риски: {{risks}}",
+      "plan_cut": "(План обрезан: полный — в Devia.)",
+      "approve": "✅ Одобрить",
+      "approve_yolo": "⚡ Одобрить без вопросов",
+      "keep_planning": "✏️ Планировать дальше",
+      "review_title": "🔍 Ревью изменений",
+      "review_cut": "(Ревью обрезано: полное — в Devia.)",
+      "review_accept": "✅ Принять",
+      "role_tasks": "Задачи ({{role}})",
+      "main_agent": "Основной агент ({{agent}})"
+    },
+    "role": {
+      "implementer": "реализация",
+      "reviewer": "ревью"
+    },
+    "ask": {
+      "inactive": "Этот вопрос уже не активен",
+      "expired": "⌛ Истёк",
+      "orphan_note": "⏸ Агент остановился. Ваш ответ продолжит сессию.",
+      "resume_busy": "Агент ещё занят: нажмите свой ответ снова, когда он закончит.",
+      "answered_desktop": "✔ Отвечено в Devia",
+      "need_selection": "Отметьте хотя бы один вариант",
+      "type_answer": "✏️ Напишите ответ в чате.",
+      "how_multi": "Ответьте номерами через запятую (например 1,3).",
+      "how_other": "Ответьте номером или напишите свой ответ.",
+      "how_number": "Ответьте номером.",
+      "not_delivered": "Не удалось передать ответ: агент его больше не ждёт.",
+      "not_understood": "Я не понял ваш ответ.",
+      "frame_prefix": "Мой ответ на ваш вопрос",
+      "frame_confirm": "Агент снова запросит это действие в новом ходу."
+    },
+    "assign": {
+      "intro": "Выберите, разрабатывать ли несколькими агентами:",
+      "line": "{{number}} Задачи ({{role}}): {{options}}",
+      "how": "Ответьте буквой для каждой строки, например: {{example}}",
+      "retry": "Не понял ответ для: {{roles}}. Ответьте только на эти строки, например: {{first}}. b",
+      "pending": "Есть вопрос без ответа. Ответьте буквой для каждой строки или напишите skip.",
+      "skipped": "✅ Без разделения: всё делает основной агент.",
+      "received": "✅ Назначение получено. Агент продолжает."
+    },
+    "login": {
+      "busy": "вход уже выполняется (возможно, в настольном приложении).",
+      "not_installed": "Claude Code не установлен на этом компьютере.",
+      "no_url": "Claude не вернул ссылку вовремя.",
+      "spawn_failed": "не удалось начать вход.",
+      "rejected": "Код не принят. Вот новая ссылка.",
+      "timeout": "Вход занял слишком много времени и отменён. Отправьте сообщение снова, чтобы начать заново.",
+      "process_exited": "Вход завершился раньше времени. Отправьте сообщение снова, чтобы начать заново.",
+      "no_session": "Сейчас вход не выполняется. Отправьте сообщение снова, чтобы начать.",
+      "also_retry": "⏳ {{project}} тоже будет повторён с тем же кодом.",
+      "start_failed": "⚠️ Не удалось начать вход в Claude: {{reason}}",
+      "link": "🔑 Ваша сессия Claude истекла.\n1. Откройте эту ссылку на любом устройстве и войдите:\n{{url}}\n2. Вставьте сюда код со страницы.\n(Напишите \"cancel\", чтобы отменить.)",
+      "cancelled": "Вход в Claude отменён.",
+      "renewed": "✅ Сессия Claude обновлена. Повторно отправляю ваше последнее сообщение…"
+    },
+    "worker": {
+      "queued": "в очереди",
+      "running": "работает",
+      "done": "готово",
+      "failed": "ошибка",
+      "cancelled": "отменён",
+      "timeout": "время вышло"
+    },
+    "mode": {
+      "plan": "plan (только чтение)",
+      "apply": "применение (вносит изменения)",
+      "yolo": "yolo (без разрешений) ⚡",
+      "changed": "🧭 Режим → {{mode}}",
+      "set": "✅ Режим: {{mode}}",
+      "current": "Текущий режим: {{mode}}\nИспользуйте /mode plan|apply|yolo.",
+      "invalid": "Неверный режим. Используйте /mode plan|apply|yolo.",
+      "no_project": "Нет активного проекта. Используйте /use <project>, затем /mode."
+    },
+    "run": {
+      "no_text": "_(нет текста ответа)_",
+      "stopped": "⏹️ *Остановлено*",
+      "completed": "✅ *Готово* (код {{code}})",
+      "files_follow": "📎 Далее файлов: {{count}}",
+      "files_not_sent": "⏹️ Запуск остановлен: не отправлено файлов: {{count}}",
+      "send_failed": "⚠️ Не удалось отправить: {{files}}",
+      "heartbeat": "⏳ Всё ещё работаю в *{{project}}*… ({{minutes}} мин)",
+      "launch_failed": "Не удалось запустить инструкцию (движок выполнения не готов).",
+      "queued": "🕒 В очереди (#{{position}}) в *{{project}}*.",
+      "started": "▶️ Выполняется в *{{project}}*…"
+    },
+    "no_active_project": "Нет активного проекта. Откройте проект в Devia или используйте /use <project>.",
+    "no_active_project_short": "Нет активного проекта. Используйте /use <project>.",
+    "attachments_unavailable": "Вложения в этой версии недоступны.",
+    "workers_unavailable": "Workers других агентов в этой версии недоступны.",
+    "exec": {
+      "usage": "Использование: /exec `<command>` или `!<command>`.",
+      "disabled": "🔒 Команды shell отключены. Включите их в «Настройки › Удалённое управление».",
+      "no_project": "Нет активного проекта для выполнения команды.",
+      "running": "⚙️ Выполняется в *{{project}}*: `{{command}}`",
+      "no_output": "(нет вывода)",
+      "timeout": "⏱️ Тайм-аут",
+      "code": "код {{code}}"
+    },
+    "projects": {
+      "title": "📁 *Проекты*",
+      "contents": "📁 *Содержимое* `{{path}}`",
+      "back_root": "⬆️ `/use` _(в корень)_",
+      "no_subfolders": "_(нет подпапок)_",
+      "none": "_(в рабочей области нет проектов)_"
+    },
+    "use": {
+      "root": "🏠 Снова в корне. Нет активного проекта.\nИспользуйте /projects, чтобы выбрать.",
+      "not_found": "Не нахожу проект `{{name}}`. Используйте /projects, чтобы увидеть список.",
+      "active": "✅ Активный проект: *{{project}}*\nРежим: {{mode}}",
+      "folder": "📂 Выбрано *{{project}}* — это папка, а не запускаемый проект.\nИспользуйте /projects, чтобы увидеть содержимое."
+    },
+    "status": {
+      "none": "Нет активного проекта.\nАгент: {{agent}}",
+      "title": "*Статус*",
+      "project": "Проект: *{{project}}*",
+      "agent": "Агент: {{agent}}",
+      "mode": "Режим: {{mode}}",
+      "running": "🟢 выполняется",
+      "idle": "⚪ простаивает",
+      "no_git": "🌿 Ветка: _(нет git-репозитория)_",
+      "branch": "🌿 Ветка: `{{branch}}` · {{state}}{{note}}",
+      "dirty": "● есть незакоммиченные изменения",
+      "clean": "✓ чисто",
+      "default_branch": "_(по умолчанию: {{branch}})_",
+      "context": "🧠 Контекст: {{percent}}% · {{used}} / {{window}} токенов",
+      "context_tokens": "🧠 Контекст: {{used}} токенов",
+      "cost": "💸 Стоимость: ${{cost}}"
+    },
+    "sync": {
+      "no_project": "Нет активного проекта. Используйте /use `<path>`.",
+      "unavailable": "Синхронизация git недоступна.",
+      "not_repo": "*{{project}}* не является git-репозиторием.",
+      "no_default": "Основная ветка *{{project}}* не найдена. Выполните `git fetch` и повторите.",
+      "already": "Вы уже на `{{branch}}` в *{{project}}*. Синхронизировать нечего.",
+      "dirty": "В *{{project}}* есть незакоммиченные изменения в `{{branch}}`. Сделайте commit или stash перед синхронизацией.",
+      "running": "🔄 Синхронизация *{{project}}*: `{{from}}` → `{{to}}`…",
+      "failed": "❌ Синхронизация не удалась."
+    },
+    "agent": "Активный агент: *{{agent}}*\nИзмените его в подвале приложения (агент проекта) или в настройках (по умолчанию).",
+    "workers": {
+      "none": "В *{{project}}* нет workers.",
+      "list": "Workers проекта *{{project}}*\n{{lines}}\nОтмена: /killsub <id> или /killsub all."
+    },
+    "killsub": {
+      "usage": "Использование: /killsub <id> или /killsub all (id — через /subagents).",
+      "all": "⏹️ Отменено workers в *{{project}}*: {{count}}.",
+      "none": "В *{{project}}* не было workers для отмены.",
+      "one": "⏹️ Worker {{id}} отменён.",
+      "not_found": "Нет работающего worker с id {{id}}."
+    },
+    "stop": {
+      "no_project": "Нечего останавливать. Используйте /stop <project> или выберите проект.",
+      "done": "⏹️ Остановлен *{{project}}*.",
+      "nothing": "В *{{project}}* ничего не выполнялось."
+    },
+    "clean": {
+      "no_project": "Используйте /clean <project> или выберите активный.",
+      "done": "🧹 Сессия в *{{project}}* перезапущена. Следующая инструкция начнётся с нуля."
+    },
+    "unknown_command": "Неизвестная команда: {{command}}. Используйте /help."
+  },
+  "ui_kit": {
+    "loading": "Загрузка",
+    "assistant": "Ассистент",
+    "user": "Пользователь",
+    "closeAlert": "Закрыть уведомление",
+    "close": "Закрыть",
+    "cancel": "Отмена",
+    "confirm": "Подтвердить",
+    "search": "Поиск",
+    "searchPlaceholder": "Поиск…",
+    "noResults": "Ничего не найдено",
+    "noOptions": "Нет вариантов",
+    "pickDate": "Выберите дату",
+    "clearDate": "Очистить дату",
+    "openCalendar": "Открыть календарь",
+    "previousMonth": "Предыдущий месяц",
+    "nextMonth": "Следующий месяц",
+    "toLightMode": "Переключить на светлый режим",
+    "toDarkMode": "Переключить на тёмный режим",
+    "toVioletTheme": "Переключить на тему Violet",
+    "toNavyTheme": "Переключить на тему Navy"
   }
 }

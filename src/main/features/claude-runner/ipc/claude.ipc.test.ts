@@ -1,3 +1,4 @@
+import { testTranslator } from '../../../shared/i18n/testing';
 import { describe, expect, it, vi } from 'vitest';
 
 const osNotifications = vi.hoisted(() => ({ supported: false, shown: [] as string[] }));
@@ -36,7 +37,7 @@ const FILE: RunFile = {
 
 function setup(
   autoContinue: Record<string, boolean> = {},
-  opts: { globalAgentId?: string; effective?: (project: string, sessionId?: string) => string } = {},
+  opts: { language?: string; globalAgentId?: string; effective?: (project: string, sessionId?: string) => string } = {},
 ) {
   const handles = new Map<string, (...args: unknown[]) => unknown>();
   const send = vi.fn();
@@ -82,6 +83,7 @@ function setup(
     auditLog: { append: vi.fn(), readLast: () => [] },
     runGateway: gateway,
     configChanges,
+    translate: testTranslator(opts.language ?? 'es').t,
   } as unknown as ClaudeRunnerIpcDeps;
 
   const ipc = registerClaudeRunnerIpc(ctx, deps);
@@ -327,6 +329,16 @@ describe('claude.ipc — OS notification when a run ends in the background', () 
     osNotifications.shown.length = 0;
     finish('proj-a');
     expect(osNotifications.shown).toHaveLength(1);
+    osNotifications.supported = false;
+  });
+
+  it('words the notification in the app language (S-107)', () => {
+    osNotifications.supported = true;
+    osNotifications.shown.length = 0;
+    const t = setup({}, { language: 'en' });
+    t.start('proj-a').onProcessEnd({ runId: RUN_ID, code: 0 });
+    t.start('proj-a').onProcessEnd({ runId: RUN_ID, code: 1, error: 'boom' });
+    expect(osNotifications.shown).toEqual(['Claude finished in proj-a', 'Error in proj-a: boom']);
     osNotifications.supported = false;
   });
 

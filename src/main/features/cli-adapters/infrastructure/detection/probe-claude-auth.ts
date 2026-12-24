@@ -14,6 +14,7 @@
  *
  * Raw process output is NEVER logged or surfaced — may contain partial tokens.
  */
+import { mainText } from '../../../../shared/i18n/main-text';
 import { execFile } from 'node:child_process';
 import type { AuthProbeResult } from '../../domain/runtime-agent-def';
 
@@ -35,7 +36,7 @@ export function probeClaudeAuthStatus(
     let child: ReturnType<typeof execFile> | null = null;
     const timer = setTimeout(() => {
       child?.kill();
-      safeResolve({ status: 'unknown', message: 'Auth probe timed out.' });
+      safeResolve({ status: 'unknown', message: mainText('main.detection.timedOut') });
     }, AUTH_PROBE_TIMEOUT_MS);
 
     try {
@@ -69,7 +70,7 @@ export function probeClaudeAuthStatus(
           ) {
             safeResolve({
               status: 'missing',
-              message: "Claude is not logged in. Run `claude login` in your terminal.",
+              message: mainText('main.detection.claudeNotLoggedIn'),
             });
             return;
           }

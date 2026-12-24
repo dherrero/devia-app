@@ -25,16 +25,12 @@ import {
 } from '../infrastructure/telegram-client';
 import { TelegramPoller } from '../infrastructure/telegram-poller';
 import { attachmentLabel, type RemoteMediaKind } from './attachment-note';
-import { BOT_COMMANDS } from './commands';
+import { buildBotCommands } from './commands';
+import type { Translator } from '../../../shared/i18n/translator';
 
 /** How long to wait for the rest of a media album (Telegram sends each item in
  *  the group as a separate update sharing one `media_group_id`). */
 const DEFAULT_MEDIA_GROUP_MS = 700;
-
-/** Greeting pushed to the chat when the controller connects (app launch or
- *  settings restart) so the user knows Devia is live and listening. */
-const CONNECTED_NOTICE =
-  '🟢 *Devia conectado* — escuchando en este chat. Escribe /help para ver los comandos.';
 
 /** A downloaded Telegram attachment handed to the command handler. */
 export interface RemoteAttachment {
@@ -157,6 +153,7 @@ export type RemoteMessageHandler = (msg: IncomingMessage) => Promise<void> | voi
 
 export interface TelegramControllerDeps {
   config: ConfigRepository;
+  translator: Translator;
   /** Emit a status change to the renderer (wired to `remoteControl:status`). */
   emitStatus: (status: RemoteControlStatus) => void;
   /** Handles an authorised message. Defaults to a help/ack handler; Fase C
@@ -197,6 +194,8 @@ export class TelegramController {
   private poller: TelegramPoller | null = null;
   private status: RemoteControlStatus = { state: 'disabled' };
   private allowedChatId = 0;
+  /** Language the native command menu was last registered in. */
+  private commandsLanguage = '';
   /** Unix seconds at connection time; messages older than this are ignored. */
   private startedAtSec = 0;
   /** In-flight media albums, keyed by `media_group_id`. */
@@ -265,11 +264,7 @@ export class TelegramController {
     // so re-running BotFather's `/setcommands` (which writes to `default`)
     // never fights us back. Best effort: a failed registration must not
     // abort startup. Re-registering on every connect is idempotent.
-    void this.client
-      .setMyCommands(BOT_COMMANDS, { scope: { type: 'chat', chat_id: chatId } })
-      .catch((err: unknown) => {
-        console.warn('[telegram] setMyCommands failed:', describeError(err));
-      });
+    this.registerCommands(this.client, chatId);
 
     this.startedAtSec = Math.floor((this.deps.now?.() ?? Date.now()) / 1000);
     this.poller = new TelegramPoller({
@@ -285,7 +280,23 @@ export class TelegramController {
     // explicit start/restart path), never on transient poll-error reconnects in
     // handleUpdate, so a flaky network doesn't spam the chat. Best-effort: a
     // failed greeting must not abort startup.
-    void this.push(CONNECTED_NOTICE).catch(() => { /* greeting is best-effort */ });
+    void this.push(this.deps.translator.t('telegram.connected')).catch(() => { /* greeting is best-effort */ });
+  }
+
+  /** The `/` menu is stored by Telegram: register it again when the app language changes. */
+  refreshLanguage(): void {
+    if (this.client && this.allowedChatId && this.deps.translator.language() !== this.commandsLanguage) {
+      this.registerCommands(this.client, this.allowedChatId);
+    }
+  }
+
+  private registerCommands(client: TelegramClient, chatId: number): void {
+    this.commandsLanguage = this.deps.translator.language();
+    void client
+      .setMyCommands(buildBotCommands(this.deps.translator.t), { scope: { type: 'chat', chat_id: chatId } })
+      .catch((err: unknown) => {
+        console.warn('[telegram] setMyCommands failed:', describeError(err));
+      });
   }
 
   stop(): void {
@@ -407,6 +418,11 @@ export class TelegramController {
     return { name: file.name, mime: file.mime, data };
   }
 
+  /** Placeholder used when no command router is wired. */
+  private readonly defaultHandler: RemoteMessageHandler = async (msg) => {
+    await msg.reply(this.deps.translator.t('telegram.default_ack'));
+  };
+
   private makeClient(token: string): TelegramClient {
     return this.deps.createClient ? this.deps.createClient(token) : new TelegramClient({ token });
   }
@@ -453,7 +469,7 @@ export class TelegramController {
       replyFiles: (files) => this.sendFiles(files),
       deleteSelf: async () => (await this.client?.deleteMessage(msg.chat.id, msg.message_id)) ?? false,
     };
-    await (this.deps.onMessage ?? defaultHandler)(incoming);
+    await (this.deps.onMessage ?? this.defaultHandler)(incoming);
   }
 
   /**
@@ -538,7 +554,7 @@ export class TelegramController {
     if (!caption) {
       await client.sendMessage(
         chatId,
-        `📎 Recibí ${items.length} archivo(s) sin instrucción. Reenvíalos con un texto que describa qué quieres que haga.`,
+        this.deps.translator.t('telegram.no_instruction', { count: items.length }),
       );
       return;
     }
@@ -547,15 +563,15 @@ export class TelegramController {
     for (const item of items) {
       try {
         const info = await client.getFile(item.fileId);
-        if (!info.file_path) throw new Error('sin file_path');
+        if (!info.file_path) throw new Error('missing file_path');
         const buffer = await client.downloadFile(info.file_path);
         attachments.push({ name: filenameFor(item, info.file_path), mime: item.mime ?? '', kind: item.kind, buffer });
       } catch {
-        failures.push(attachmentLabel(item.kind, item.mime));
+        failures.push(attachmentLabel(item.kind, this.deps.translator.t, item.mime));
       }
     }
     if (failures.length > 0) {
-      await client.sendMessage(chatId, `⚠️ No se pudieron descargar: ${failures.join(', ')}`);
+      await client.sendMessage(chatId, this.deps.translator.t('telegram.download_failed', { files: failures.join(', ') }));
     }
     if (attachments.length === 0) return;
     const incoming: IncomingMessage = {
@@ -564,7 +580,7 @@ export class TelegramController {
       replyFile: (file) => this.sendFiles([file]),
       replyFiles: (files) => this.sendFiles(files),
     };
-    await (this.deps.onMessage ?? defaultHandler)(incoming);
+    await (this.deps.onMessage ?? this.defaultHandler)(incoming);
   }
 }
 
@@ -631,8 +647,3 @@ export function describeError(err: unknown): string {
   if (code === 'EISDIR') return 'read-error';
   return 'network-error';
 }
-
-/** Placeholder handler used until Fase C wires the real command router. */
-const defaultHandler: RemoteMessageHandler = async (msg) => {
-  await msg.reply('Devia conectado. El control remoto está activo.');
-};

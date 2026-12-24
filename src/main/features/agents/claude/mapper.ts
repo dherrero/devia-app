@@ -13,7 +13,7 @@ import type { MapperDeps } from '../infrastructure/mapper-deps';
 import { buildDefInvocation } from '../shared/def-invocation';
 import { openStreamSession } from '../shared/stream-session';
 import { createClaudeStreamParser } from './decoder';
-import { ENTERPRISE_NOTICE, prepareClaudeMcp } from './mcp';
+import { enterpriseNotice, prepareClaudeMcp } from './mcp';
 import { buildClaudeAgents, writeClaudeAgentsFile } from './subagents';
 
 const UI_SERVER_ID = 'devia-ui';
@@ -54,7 +54,7 @@ export class ClaudeMapper implements AgentMapper {
   resolveDelivery(plan: AgentRunPlan): DeliveryResolution {
     if (this.enterprise()) {
       console.warn('[devia:run] enterprise MCP config detected — passing neither --mcp-config nor --strict-mcp-config (T-88)');
-      return { mcpServerIds: [], skills: 'none', subagents: plan.harness.subagents.length > 0 ? 'native' : 'none', notices: [ENTERPRISE_NOTICE] };
+      return { mcpServerIds: [], skills: 'none', subagents: plan.harness.subagents.length > 0 ? 'native' : 'none', notices: [enterpriseNotice()] };
     }
     const ids = [...plan.harness.mcp.user, ...plan.harness.mcp.devia].map((s) => s.id);
     return {

@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     execArgv: ['--disable-warning=ExperimentalWarning'],
+    setupFiles: ['src/main/shared/i18n/test-setup.ts'],
     include: ['src/main/**/*.test.ts', 'src/shared/**/*.test.ts', 'tools/**/*.test.ts'],
     coverage: {
       provider: 'v8',

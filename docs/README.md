@@ -102,6 +102,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [reference/agents-matrix.md](reference/agents-matrix.md) | Every agent: format, prompt strategy, continuity, MCP delivery |
 | [reference/mcp-servers.md](reference/mcp-servers.md) | Devia's bundled MCP servers and their tools |
 | [reference/i18n.md](reference/i18n.md) | Languages and parity tooling |
+| [reference/i18n-glossary.md](reference/i18n-glossary.md) | Terms kept in English and form of address per language |
 | [reference/ipc-channels.md](reference/ipc-channels.md) | IPC channels by prefix |
 
 ### Deep dives (history and design records)

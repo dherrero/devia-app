@@ -457,7 +457,7 @@ export class SettingsModalComponent implements OnInit {
       if (!result.accepted) {
         this.defaultAgentId.set(this.persistedAgentId);
         void this.viewAgent(this.persistedAgentId);
-        this.errorBanner.set(result.rejectedReason ?? 'No se pudo seleccionar el agente.');
+        this.errorBanner.set(result.rejectedReason ?? this.translate.instant('modals.settings_ui.agent_select_failed'));
         return;
       }
 

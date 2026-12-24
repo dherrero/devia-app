@@ -497,7 +497,7 @@ describe('openAcpSession — resume', () => {
   it('falls back to newSession with a status when loadSession fails', async () => {
     const { child } = resume({ ...resumable, failAt: 'loadSession' });
     await waitFor(() => finished(child));
-    expect(child.events).toContainEqual({ type: 'status', label: 'Previous session not found; starting a new one' });
+    expect(child.events).toContainEqual({ type: 'status', label: 'No se encontró la sesión anterior; se empieza una nueva', notice: true });
     expect(child.record.newSession).toBeDefined();
     expect(child.events).toContainEqual({ type: 'session_started', agentSessionId: 'fake-session-1' });
     expect(child.events.at(-1)).toEqual({ type: 'turn_end', stopReason: 'completed' });
@@ -517,7 +517,7 @@ describe('openAcpSession — resume', () => {
     expect(child.record.loadSession).toBeUndefined();
     expect(child.record.newSession).toBeDefined();
     const warnings = child.events.filter(
-      (e) => e.type === 'status' && e.label.startsWith('The agent cannot resume sessions'),
+      (e) => e.type === 'status' && e.label.startsWith('El agente no puede reanudar sesiones'),
     );
     expect(warnings).toHaveLength(1);
   });
@@ -625,7 +625,7 @@ describe('openAcpSession — images, modes and model', () => {
     const { child } = start({ ...SIMPLE, modelSupport: 'none' }, { plan: makePlan({ model: 'kimi-k2' }) });
     await waitFor(() => finished(child));
     const notes = child.events.filter(
-      (e) => e.type === 'status' && e.label === 'Model selection is not supported by the agent; using its default',
+      (e) => e.type === 'status' && e.label === 'El agente no permite elegir modelo; se usa el suyo por defecto',
     );
     expect(notes).toHaveLength(1);
     expect(child.events.at(-1)).toMatchObject({ type: 'turn_end', stopReason: 'completed' });

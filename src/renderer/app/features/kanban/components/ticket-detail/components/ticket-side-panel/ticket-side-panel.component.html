@@ -1,7 +1,7 @@
 <div class="side-field">
-  <span class="side-lbl">Columna</span>
+  <span class="side-lbl">{{ 'sdd.ticket.column' | translate }}</span>
   <dv-select
-    ariaLabel="Columna"
+    [ariaLabel]="'sdd.ticket.column' | translate"
     [ngModel]="form().column"
     (ngModelChange)="setColumn($event)">
     @for (col of columnOptions; track col) {
@@ -17,23 +17,23 @@
     class="done-check"
     [ngModel]="form().column === 'done'"
     (valueChange)="toggleDone($event)"
-    label="Marcar como hecha" />
+    [label]="'sdd.ticket.mark_done' | translate" />
 }
 
 <div class="hr"></div>
 
 <div class="side-field">
-  <span class="side-lbl">Prioridad</span>
+  <span class="side-lbl">{{ 'sdd.ticket.priority' | translate }}</span>
   <dv-select
-    ariaLabel="Prioridad"
+    [ariaLabel]="'sdd.ticket.priority' | translate"
     [disabled]="true"
     [ngModel]="priorityValue"
-    [options]="priorityOptions"
+    [options]="priorityOptions()"
   />
 </div>
 
 <label class="side-field">
-  <span class="side-lbl">Vencimiento</span>
+  <span class="side-lbl">{{ 'sdd.ticket.due' | translate }}</span>
   <dv-datepicker
     [ngModel]="form().dueDate"
     [class.is-overdue]="isDueDateOverdue(form().dueDate)"
@@ -41,17 +41,17 @@
 </label>
 
 <label class="side-field">
-  <span class="side-lbl">Versión</span>
+  <span class="side-lbl">{{ 'sdd.ticket.version' | translate }}</span>
   <dv-input class="mono-input" placeholder="v0.0.0" disabled />
 </label>
 
 <div class="side-field">
-  <span class="side-lbl">Spec ID</span>
+  <span class="side-lbl">{{ 'sdd.ticket.spec_id' | translate }}</span>
   <span class="side-val side-mono">{{ task().specId }}</span>
 </div>
 
 <div class="side-field">
-  <span class="side-lbl">Dependencias</span>
+  <span class="side-lbl">{{ 'sdd.ticket.dependencies' | translate }}</span>
   <span class="side-val side-mono side-accent">
     {{ task().dependsOn.length ? task().dependsOn.join(', ') : '—' }}
   </span>
@@ -60,7 +60,7 @@
 <div class="hr"></div>
 
 <div class="side-field">
-  <span class="side-lbl">Etiquetas</span>
+  <span class="side-lbl">{{ 'sdd.ticket.labels' | translate }}</span>
   <div class="side-tags">
     <span class="tag-chip tag-spec">{{ task().specId }}</span>
     @for (dep of task().dependsOn; track dep) {

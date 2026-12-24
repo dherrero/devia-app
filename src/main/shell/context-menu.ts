@@ -1,4 +1,5 @@
 import { Menu, type BrowserWindow, type ContextMenuParams, type MenuItemConstructorOptions } from 'electron';
+import type { Translate } from '../shared/i18n/translator';
 
 const MAX_SUGGESTIONS = 5;
 const FALLBACK_SPELLCHECK_LANGUAGES = ['es-ES', 'en-US'];
@@ -20,34 +21,35 @@ export interface ContextMenuActions {
 export function buildContextMenuTemplate(
   params: ContextMenuInput,
   actions: ContextMenuActions,
+  t: Translate,
 ): MenuItemConstructorOptions[] {
   const items: MenuItemConstructorOptions[] = [];
 
   if (params.misspelledWord) {
     const suggestions = params.dictionarySuggestions.slice(0, MAX_SUGGESTIONS);
     if (suggestions.length === 0) {
-      items.push({ label: 'Sin sugerencias', enabled: false });
+      items.push({ label: t('native.menu.noSuggestions'), enabled: false });
     }
     for (const suggestion of suggestions) {
       items.push({ label: suggestion, click: () => actions.replaceMisspelling(suggestion) });
     }
     const word = params.misspelledWord;
     items.push(
-      { label: 'Añadir al diccionario', click: () => actions.addToDictionary(word) },
+      { label: t('native.menu.addToDictionary'), click: () => actions.addToDictionary(word) },
       { type: 'separator' },
     );
   }
 
   if (params.isEditable) {
     items.push(
-      { label: 'Cortar', role: 'cut', enabled: params.editFlags.canCut },
-      { label: 'Copiar', role: 'copy', enabled: params.editFlags.canCopy },
-      { label: 'Pegar', role: 'paste', enabled: params.editFlags.canPaste },
+      { label: t('native.menu.cut'), role: 'cut', enabled: params.editFlags.canCut },
+      { label: t('native.menu.copy'), role: 'copy', enabled: params.editFlags.canCopy },
+      { label: t('native.menu.paste'), role: 'paste', enabled: params.editFlags.canPaste },
       { type: 'separator' },
-      { label: 'Seleccionar todo', role: 'selectAll', enabled: params.editFlags.canSelectAll },
+      { label: t('native.menu.selectAll'), role: 'selectAll', enabled: params.editFlags.canSelectAll },
     );
   } else if (params.selectionText.trim()) {
-    items.push({ label: 'Copiar', role: 'copy' });
+    items.push({ label: t('native.menu.copy'), role: 'copy' });
   }
 
   while (items.at(-1)?.type === 'separator') items.pop();
@@ -75,13 +77,13 @@ export function pickSpellCheckerLanguages(preferred: readonly string[], availabl
   return [...picked];
 }
 
-export function installContextMenu(win: BrowserWindow): void {
+export function installContextMenu(win: BrowserWindow, t: Translate): void {
   const contents = win.webContents;
   contents.on('context-menu', (_event, params) => {
     const template = buildContextMenuTemplate(params, {
       replaceMisspelling: (word) => contents.replaceMisspelling(word),
       addToDictionary: (word) => contents.session.addWordToSpellCheckerDictionary(word),
-    });
+    }, t);
     if (template.length === 0) return;
     Menu.buildFromTemplate(template).popup({ window: win });
   });

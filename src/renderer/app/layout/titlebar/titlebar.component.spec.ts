@@ -76,8 +76,8 @@ describe('TitlebarComponent (HT-TB-01)', () => {
       '.dv-theme-toggle__btn',
     );
 
-    expect(buttons[0]?.getAttribute('aria-label')).toBe('Cambiar a modo claro');
-    expect(buttons[1]?.getAttribute('aria-label')).toBe('Cambiar a tema Violet');
+    expect(buttons[0]?.getAttribute('aria-label')).toBe('Switch to light mode');
+    expect(buttons[1]?.getAttribute('aria-label')).toBe('Switch to Violet theme');
   });
 
   it('maps shared toggle values back to ThemeService.setTheme', () => {
@@ -144,9 +144,9 @@ describe('TitlebarComponent (HT-TB-01)', () => {
     const controls = host.querySelectorAll<HTMLButtonElement>('.window-controls dv-button button');
 
     expect(controls).toHaveLength(3);
-    expect(controls[0]?.getAttribute('aria-label')).toBe('Close window');
-    expect(controls[1]?.getAttribute('aria-label')).toBe('Minimize window');
-    expect(controls[2]?.getAttribute('aria-label')).toBe('Maximize or restore window');
+    expect(controls[0]?.getAttribute('aria-label')).toBe('common.window.close');
+    expect(controls[1]?.getAttribute('aria-label')).toBe('common.window.minimize');
+    expect(controls[2]?.getAttribute('aria-label')).toBe('common.window.maximize');
   });
 
   it('routes custom window controls through ElectronApiService', () => {
@@ -191,9 +191,9 @@ describe('TitlebarComponent (HT-TB-01)', () => {
     );
 
     expect(controls.map((control) => control.getAttribute('aria-label'))).toEqual([
-      'Minimize window',
-      'Maximize or restore window',
-      'Close window',
+      'common.window.minimize',
+      'common.window.maximize',
+      'common.window.close',
     ]);
   });
 

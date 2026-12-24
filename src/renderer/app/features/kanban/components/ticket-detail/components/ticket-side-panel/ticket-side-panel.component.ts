@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   CheckboxComponent, DatepickerComponent, InputComponent, SelectComponent,
   SelectOptionComponent, type SelectOption,
@@ -35,9 +36,12 @@ export interface TicketForm {
 export class TicketSidePanelComponent {
   readonly columnOptions: readonly KanbanColumn[] = ['backlog', 'todo', 'in_progress', 'blocked', 'done'];
   readonly priorityValue = '';
-  readonly priorityOptions: SelectOption[] = [
-    { value: '', label: 'Sin prioridad' },
-  ];
+  private readonly translate = inject(TranslateService);
+  private readonly lang = toSignal(this.translate.onLangChange);
+  readonly priorityOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return [{ value: '', label: this.translate.instant('sdd.ticket.no_priority') }];
+  });
 
   readonly task = input.required<KanbanTaskView>();
   readonly form = model.required<TicketForm>();

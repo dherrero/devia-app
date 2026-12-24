@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  inject,
+} from '@angular/core';
+import { DV_LABELS } from '../../labels';
 import {
   DvChatAvatarComponent,
   type DvChatAvatarSpeakFrames,
@@ -13,6 +19,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DvAiBubbleComponent {
+  protected readonly labels = inject(DV_LABELS);
   readonly content = input('');
   readonly avatarLabel = input('AI');
   /** When set, the avatar renders this image instead of the text label. */

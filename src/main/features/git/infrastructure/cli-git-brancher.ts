@@ -8,6 +8,7 @@ import type {
   CheckoutResult,
 } from '../../../../shared/domain/git';
 import type { GitBrancher } from '../domain/ports';
+import { mainText } from '../../../shared/i18n/main-text';
 
 // Tail of the git stderr/stdout surfaced in the toast when a checkout fails.
 // Long enough to carry a useful error, short enough to stay readable.
@@ -70,9 +71,9 @@ export class CliGitBrancher implements GitBrancher {
 
   async checkout(projectName: string, ref: BranchCheckoutRef): Promise<CheckoutResult> {
     const { workspaceRoot } = this.config.get();
-    if (!workspaceRoot) return { ok: false, message: 'Workspace no configurado.' };
+    if (!workspaceRoot) return { ok: false, message: mainText('main.workspace.notConfigured') };
     const cwd = this.resolveCwd(projectName);
-    if (!cwd) return { ok: false, message: 'El proyecto no es un repositorio git.' };
+    if (!cwd) return { ok: false, message: mainText('main.git.notRepo') };
 
     const { args, branch } = this.buildCheckoutArgs(ref, cwd);
     try {
@@ -82,7 +83,7 @@ export class CliGitBrancher implements GitBrancher {
       const e = err as { stderr?: Buffer | string; stdout?: Buffer | string; message?: string };
       const raw = (e.stderr?.toString() || e.stdout?.toString() || e.message || '').trim();
       const tail = raw.slice(-ERR_TAIL_LIMIT);
-      return { ok: false, branch, message: tail || 'No se pudo cambiar de rama.' };
+      return { ok: false, branch, message: tail || mainText('main.git.checkoutFailed') };
     }
   }
 

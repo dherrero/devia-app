@@ -7,6 +7,7 @@
  * value. The runtime matchers (`grok.matchers.ts`) stay the source of truth on
  * an actual failed run.
  */
+import { mainText } from '../../../../shared/i18n/main-text';
 import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import type { AuthProbeResult } from '../../domain/runtime-agent-def';
@@ -46,7 +47,7 @@ function detect(env: NodeJS.ProcessEnv): AuthProbeResult {
     }
     return {
       status: 'missing',
-      message: 'Grok no tiene credenciales. Define GROK_API_KEY o guarda apiKey en ~/.grok/user-settings.json.',
+      message: mainText('main.detection.grokNoCredentials'),
     };
   } catch {
     return { status: 'unknown' };

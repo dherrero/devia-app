@@ -7,7 +7,7 @@
                             [items]="modeItems()"
                             [value]="mode()"
                             (valueChange)="setMode($event === 'off' ? 'off' : $event === 'always' ? 'always' : 'sensitive')"
-                            ariaLabel="dual review mode">
+                            [ariaLabel]="'modals.settings_ui.dual_review_mode' | translate">
     </dv-button-toggle-group>
 
     @if (mode() !== 'off') {

@@ -1,7 +1,7 @@
-<div class="section-lbl">Responder</div>
+<div class="section-lbl">{{ 'sdd.ticket.reply' | translate }}</div>
 <dv-textarea
   [rows]="3"
-  [placeholder]="placeholder()"
+  [placeholder]="placeholder() | translate"
   [ngModel]="draft()"
   (ngModelChange)="draft.set($event)"
   (keydown.meta.enter)="send()"
@@ -9,6 +9,6 @@
 <div class="reply-actions">
   <dv-button variant="secondary" size="sm" [disabled]="!draft().trim()" (clicked)="send()">
     <dv-icon [icon]="LucideSend" size="sm" />
-    Enviar respuesta
+    {{ 'sdd.ticket.send_reply' | translate }}
   </dv-button>
 </div>

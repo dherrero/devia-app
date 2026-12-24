@@ -71,7 +71,7 @@ describe('AcpMapper', () => {
 
   it('plan mode with planEnforcement none warns, apply mode does not, and a policy profile never warns', () => {
     const warned = mapper().resolveDelivery(planWith({ mode: 'plan' }));
-    expect(warned.notices).toEqual(['Plan mode is not enforced by Kimi CLI: it may still modify files.']);
+    expect(warned.notices).toEqual(['Kimi CLI no impone el modo plan: aún puede modificar archivos.']);
     expect(mapper().resolveDelivery(planWith({ mode: 'apply' })).notices).toEqual([]);
     expect(mapper().resolveDelivery(planWith({ mode: 'apply-yolo' })).notices).toEqual([]);
     const enforced = mapper({ ...KIMI, planEnforcement: 'permission-policy' });

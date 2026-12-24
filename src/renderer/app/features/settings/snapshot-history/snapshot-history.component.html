@@ -6,10 +6,10 @@
           </span>
           <div class="snap-header-text">
             <h2 class="snap-title" id="snap-title">{{ 'snapshot.history.title' | translate }}</h2>
-            <p class="snap-subtitle" id="snap-desc">{{ rows().length }} snapshots</p>
+            <p class="snap-subtitle" id="snap-desc">{{ 'snapshot.count' | translate:{ count: rows().length } }}</p>
           </div>
         </div>
-        <dv-button variant="ghost" size="sm" iconOnly ariaLabel="Cerrar" (clicked)="ref?.close()">
+        <dv-button variant="ghost" size="sm" iconOnly [ariaLabel]="'common.close' | translate" (clicked)="ref?.close()">
           <dv-icon [icon]="LucideX" size="sm" />
         </dv-button>
       </header>
@@ -18,17 +18,17 @@
         <dv-search-input
           class="snap-search"
           size="sm"
-          placeholder="Buscar snapshot..."
-          ariaLabel="Buscar snapshot"
+          [placeholder]="'snapshot.search_placeholder' | translate"
+          [ariaLabel]="'snapshot.search_label' | translate"
           [ngModel]="query()"
           (ngModelChange)="query.set($event)"
-          clearAriaLabel="Limpiar búsqueda"
+          [clearAriaLabel]="'ui_kit.search' | translate"
         />
         <dv-button-toggle-group
-          [items]="filterItems"
+          [items]="filterItems()"
           [value]="filter()"
           (valueChange)="setFilter($event)"
-          ariaLabel="Filtro de snapshots"
+          [ariaLabel]="'snapshot.filter_label' | translate"
         />
       </div>
 
@@ -41,7 +41,7 @@
           </div>
         } @else if (filteredRows().length === 0) {
           <div class="snap-empty">
-            <span class="snap-empty-title">Sin resultados</span>
+            <span class="snap-empty-title">{{ 'common.no_results' | translate }}</span>
           </div>
         } @else {
           <ul class="snap-list" role="list">
@@ -89,10 +89,10 @@
       </section>
 
       <footer class="snap-footer">
-        <div class="snap-hint"><kbd>Esc</kbd> para cerrar</div>
+        <div class="snap-hint"><kbd>Esc</kbd> {{ 'snapshot.to_close' | translate }}</div>
         <div class="snap-footer-actions">
           <dv-button variant="secondary" type="button" (clicked)="ref?.close()">{{ 'snapshot.history.close' | translate }}</dv-button>
-          <dv-button variant="primary" type="button" (clicked)="createSnapshot()">Crear snapshot</dv-button>
+          <dv-button variant="primary" type="button" (clicked)="createSnapshot()">{{ 'snapshot.create' | translate }}</dv-button>
         </div>
       </footer>
     </div>

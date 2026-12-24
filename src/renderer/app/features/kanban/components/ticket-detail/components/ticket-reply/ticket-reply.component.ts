@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, IconComponent, TextareaComponent } from '@devia/ui';
+import { TranslateModule } from '@ngx-translate/core';
 import { LucideSend } from '@lucide/angular';
 
 import type { KanbanTaskView } from '../../../../../../../types/devia';
@@ -13,7 +14,7 @@ import type { KanbanTaskView } from '../../../../../../../types/devia';
   selector: 'ds-ticket-reply',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, IconComponent, TextareaComponent, FormsModule],
+  imports: [ButtonComponent, IconComponent, TextareaComponent, FormsModule, TranslateModule],
   templateUrl: './ticket-reply.component.html',
   styleUrl: './ticket-reply.component.scss',
   host: {
@@ -29,8 +30,8 @@ export class TicketReplyComponent {
   readonly draft = signal('');
 
   readonly placeholder = computed(() => this.task().blockReason === 'user'
-    ? 'Responde al agente... Ctrl+Enter para enviar'
-    : 'Añade contexto o comentario... Ctrl+Enter para enviar');
+    ? 'sdd.ticket.reply_agent'
+    : 'sdd.ticket.reply_comment');
 
   send(): void {
     const body = this.draft().trim();

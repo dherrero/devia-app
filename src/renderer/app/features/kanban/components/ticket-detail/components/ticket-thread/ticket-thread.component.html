@@ -1,11 +1,11 @@
-<div class="section-lbl">Conversación</div>
+<div class="section-lbl">{{ 'sdd.ticket.conversation' | translate }}</div>
 @for (m of task().thread; track m.id) {
   <article class="thread-msg" [ngClass]="messageClass(m)">
     <div class="msg-author">
       @if (m.author === 'system') {
         <span class="sys-icon">
           <dv-icon [icon]="sysIcon(m.systemEvent)" size="sm" />
-          sistema
+          {{ 'sdd.ticket.system' | translate }}
         </span>
       } @else if (m.author === 'agent') {
         <span class="sys-icon">
@@ -18,7 +18,7 @@
       <span>·</span>
       <time>{{ timeLabel(m.createdAt) }}</time>
       @if (isQuestionMessage(m)) {
-        <span>· pregunta</span>
+        <span>{{ 'sdd.ticket.question_tag' | translate }}</span>
       }
     </div>
     <p class="msg-text">

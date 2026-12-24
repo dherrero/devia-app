@@ -60,7 +60,15 @@
     "delete_session_hint_inactive": "यह क्रिया पूर्ववत नहीं की जा सकती।",
     "delete_session_confirm": "हटाएँ",
     "delete_session_cancel": "रद्द करें",
-    "stop_all": "सभी प्रक्रियाएँ रोकें"
+    "stop_all": "सभी प्रक्रियाएँ रोकें",
+    "session_switch_blocked_running": "इस सेशन में एक एजेंट काम कर रहा है। उसके पूरा होने (या रोकने) तक आप सेशन नहीं बदल सकते।",
+    "session_delete_blocked_running": "एजेंट के काम करते समय सेशन नहीं हटाया जा सकता। पूरा होने दें (या उसे रोकें)।",
+    "session_switch_blocked_queue": "इस सेशन के निर्देश कतार में हैं; बदलने से पहले कतार खाली करें या प्रतीक्षा करें।",
+    "session_agent_tooltip": "{{agent}} से शुरू",
+    "session_agent_mismatch_tooltip": "{{agent}} से शुरू — मौजूदा एजेंट से जारी रखने पर संदर्भ सौंप दिया जाएगा",
+    "session_in_other_pane": "यह सेशन पहले से किसी दूसरे पैनल में खुला है।",
+    "session_mounted_badge": "स्प्लिट पैनल में खोलें",
+    "session_mounted_label": "पैनल"
   },
   "titlebar": {
     "actions_tooltip": "क्रियाएँ",
@@ -77,7 +85,13 @@
   },
   "mode": {
     "auto_plan_toast": "प्लान मोड स्वचालित रूप से सक्षम किया गया। आप इसे कभी भी बदल सकते हैं।",
-    "auto_apply_toast": "अप्लाई मोड स्वचालित रूप से सक्षम किया गया। आप इसे कभी भी बदल सकते हैं।"
+    "auto_apply_toast": "अप्लाई मोड स्वचालित रूप से सक्षम किया गया। आप इसे कभी भी बदल सकते हैं।",
+    "plan_label": "Plan",
+    "plan_tooltip": "Plan: एजेंट फ़ाइलें पढ़ सकता है पर बदल नहीं सकता।",
+    "apply_label": "लागू करें",
+    "apply_tooltip": "लागू करें: एजेंट निहित मंज़ूरी के साथ फ़ाइलें बदलता है।",
+    "yolo_label": "YOLO",
+    "yolo_tooltip": "YOLO: सभी पुष्टियाँ छोड़ देता है। सावधानी से उपयोग करें।"
   },
   "statusbar": {
     "keep_awake_on": "कंप्यूटर को जगाए रखें: चालू",
@@ -101,7 +115,25 @@
     "context_compactions": "{{count}} संपीड़न",
     "cost_tooltip": "सत्र की कुल लागत",
     "cost_turn": "टर्न {{turn}}: ${{cost}}",
-    "no_model": "कोई मॉडल नहीं"
+    "no_model": "कोई मॉडल नहीं",
+    "switch_branch": "ब्रांच बदलें",
+    "pull_behind": "रिमोट से {{count}} commit खींचें",
+    "token_meter": "एजेंट का token उपयोग",
+    "ahead": "रिमोट से {{count}} commit आगे",
+    "behind": "रिमोट से {{count}} commit पीछे",
+    "changes_label": "{{count}} बदलाव",
+    "changes_tooltip": "{{count}} बदली या अनट्रैक्ड फ़ाइलें",
+    "agent_picker_title": "इस प्रोजेक्ट का एजेंट",
+    "agent_picker_hint": "केवल इस प्रोजेक्ट पर लागू। डिफ़ॉल्ट एजेंट सेटिंग्स में चुनें।",
+    "agent_use_default": "डिफ़ॉल्ट एजेंट इस्तेमाल करें",
+    "agent_picker_hint_session": "केवल इस पैनल के सेशन पर लागू। प्रोजेक्ट का एजेंट वही रहेगा।",
+    "agent_use_project": "प्रोजेक्ट का एजेंट इस्तेमाल करें",
+    "agent_open_settings": "एजेंट सेटिंग्स…",
+    "agent_change_blocked": "एजेंट बदलने से पहले चल रहे निर्देश के पूरा होने तक रुकें।",
+    "agent_change_failed": "एजेंट बदला नहीं जा सका।",
+    "agent_fallback_warning": "एजेंट \"{{agent}}\" उपलब्ध नहीं है; अगले स्तर से चलाया जा रहा है।",
+    "behind_count": "{{count}} पीछे",
+    "ahead_count": "{{count}} आगे"
   },
   "chat": {
     "tab_chat": "चैट",
@@ -139,7 +171,23 @@
       "for_telegram": "Telegram के लिए",
       "for_telegram_hint": "जवाब पूरा होने पर Devia इसे Telegram चैट में भेजता है"
     },
-    "tab_editor": "एडिटर"
+    "tab_editor": "एडिटर",
+    "menu_mcp": "MCP सर्वर",
+    "menu_sub_agents": "प्रोजेक्ट के सब-एजेंट",
+    "checkpoint": {
+      "task_closed": "टास्क {{task}} बंद है और संदर्भ {{percent}}% पर है। नए सेशन में जारी रखने का अच्छा समय है: स्थिति पहले ही सहेजी जा चुकी है।",
+      "spec_done": "spec {{spec}} पूरा हुआ। नए सेशन में जारी रखने का अच्छा समय है: स्थिति पहले ही सहेजी जा चुकी है।",
+      "continue": "नए सेशन में जारी रखें",
+      "continue_hint": "चल रहा काम रोकता है, कतार खाली करता है और साफ़ थ्रेड शुरू करता है; पिछला सेशन सूची में रहता है।",
+      "dismiss": "अभी नहीं",
+      "resume_message": "चेकपॉइंट से नए सेशन में फिर शुरू करें"
+    },
+    "run_interrupted": "ऐप बंद होने पर काम बीच में रुक गया। आप पिछला संदेश दोबारा भेज सकते हैं।",
+    "handoff_title": "सेशन {{from}} से शुरू · {{to}} से जारी",
+    "handoff_toggle": "सौंपा गया संदर्भ देखें",
+    "handoff_toggle_hide": "संदर्भ छिपाएँ",
+    "handoff_request_display": "हैंडऑफ़ सारांश बन रहा है…",
+    "no_retry_instruction": "दोबारा चलाने के लिए कोई पिछला निर्देश नहीं है।"
   },
   "message_bubble": {
     "retry": "पुनः प्रयास करें",
@@ -377,7 +425,12 @@
       "error_not_object": "JSON रूट पर एक ऑब्जेक्ट होना चाहिए।",
       "toast_read_error": "bases.json नहीं पढ़ा जा सका: {{error}}",
       "toast_success": "सहेजा गया · {{count}} टेम्पलेट{{plural}}",
-      "toast_write_error": "सहेजा नहीं जा सका: {{error}}"
+      "toast_write_error": "सहेजा नहीं जा सका: {{error}}",
+      "editor_label": "बेस JSON संपादक",
+      "empty_object": "ऑब्जेक्ट खाली है",
+      "valid_one": "✓ मान्य JSON · {{count}} प्रविष्टि",
+      "valid_many": "✓ मान्य JSON · {{count}} प्रविष्टियाँ",
+      "keys_hint": "Tab: इंडेंट - Ctrl+S: सहेजें"
     },
     "new_folder": {
       "title": "नया फ़ोल्डर",
@@ -385,7 +438,9 @@
       "location_root": "वर्कस्पेस के रूट में बनाया जाएगा।",
       "placeholder": "फ़ोल्डर-नाम",
       "cancel": "रद्द करें",
-      "create": "बनाएँ"
+      "create": "बनाएँ",
+      "name_label": "फ़ोल्डर का नाम",
+      "name_empty": "नाम खाली नहीं हो सकता।"
     },
     "new_from_base": {
       "title": "टेम्पलेट से नया",
@@ -409,7 +464,8 @@
       "new_session": "नया सत्र",
       "continuing": "जारी",
       "loading": "लोड हो रहा है…",
-      "close": "बंद करें"
+      "close": "बंद करें",
+      "summary": "सारांश"
     },
     "workspace": {
       "title": "अपना वर्कस्पेस चुनें",
@@ -417,14 +473,16 @@
       "none_selected": "कोई चयनित नहीं",
       "browse": "ब्राउज़…",
       "start": "शुरू करें",
-      "dialog_title": "वर्कस्पेस चुनें"
+      "dialog_title": "वर्कस्पेस चुनें",
+      "path_label": "वर्कस्पेस पथ"
     },
     "rename_folder": {
       "title": "फ़ोल्डर का नाम बदलें",
       "location": "<code>{{path}}</code> का नाम बदला जा रहा है",
       "placeholder": "नया-नाम",
       "cancel": "रद्द करें",
-      "rename": "नाम बदलें"
+      "rename": "नाम बदलें",
+      "name_unchanged": "नाम नहीं बदला।"
     },
     "skills": {
       "title": "प्रोजेक्ट स्किल्स",
@@ -466,7 +524,15 @@
       "close": "बंद करें",
       "remove": "हटाएँ",
       "remove_confirm_title": "स्किल हटाएँ",
-      "remove_confirm_message": "क्या स्किल “{{name}}” हटाएँ? यह क्रिया पूर्ववत नहीं की जा सकती।"
+      "remove_confirm_message": "क्या स्किल “{{name}}” हटाएँ? यह क्रिया पूर्ववत नहीं की जा सकती।",
+      "install_ok_undo": "Skill इंस्टॉल हुई। पूर्ववत करने के लिए क्लिक करें।",
+      "undo_ok": "बदलाव वापस किए गए।",
+      "undo_partial_error": "कुछ फ़ाइलों में त्रुटि के साथ पूर्ववत पूरा हुआ।",
+      "undo_drift": "कुछ फ़ाइलें इंस्टॉल के बाद बदली थीं और रखी गईं।",
+      "badge_project": "प्रोजेक्ट",
+      "badge_global": "वैश्विक",
+      "active": "सक्रिय",
+      "commands": "कमांड"
     },
     "settings": {
       "tab_remote_control": "रिमोट कंट्रोल",
@@ -572,7 +638,92 @@
       "style_label": "शैली",
       "style_rounded": "गोलाकार",
       "style_sharp": "कोणीय",
-      "tab_templates": "टेम्पलेट (bases)"
+      "tab_templates": "टेम्पलेट (bases)",
+      "worktree_baseref_label": "सेशन worktree की बेस ब्रांच",
+      "worktree_baseref_default": "रिपॉज़िटरी की डिफ़ॉल्ट ब्रांच (अनुशंसित)",
+      "worktree_baseref_current": "मौजूदा ब्रांच (HEAD)",
+      "worktree_baseref_hint": "हर अतिरिक्त स्प्लिट पैनल अपने worktree में काम करता है। डिफ़ॉल्ट ब्रांच के साथ हर सेशन साफ़ शुरू होता है और आपकी मौजूदा ब्रांच के commit विरासत में नहीं लेता। पहले से बने worktree पर असर नहीं।",
+      "auto_continue_label": "सेशन अपने-आप जारी रखें",
+      "auto_continue_hint": "सब्सक्रिप्शन खाते की सीमा खत्म होने से रुका सेशन Devia अपने-आप जारी रखेगा।",
+      "cross_agent_heading": "दूसरे एजेंटों के workers",
+      "cross_agent_enabled_label": "एजेंट को दूसरे एजेंटों को काम सौंपने दें",
+      "cross_agent_cost_warning": "हर worker उस एजेंट के CLI का पूरा रन है और अपना कोटा खर्च करता है, जैसे आप खुद चलाते। डिफ़ॉल्ट रूप से बंद।",
+      "cross_agent_max_concurrent": "एक साथ workers (अधिकतम 8)",
+      "cross_agent_max_per_turn": "प्रति टर्न workers",
+      "cross_agent_timeout_sec": "इतने सेकंड बाद worker रोकें",
+      "checkpoint_heading": "साफ़ विभाजन के सुझाव",
+      "checkpoint_enabled_label": "स्वाभाविक सीमाओं पर नया सेशन सुझाएँ",
+      "checkpoint_hint": "जब कोई टास्क बंद हो, योजना मंज़ूर हो या spec पूरा हो और संदर्भ भारी हो, तो Devia नए सेशन में जारी रखने का सुझाव देता है और चेकपॉइंट सहेजता है। जो एजेंट अपना संदर्भ नहीं बताते, उन्हें सुझाव केवल spec पूरा होने पर मिलता है।",
+      "checkpoint_threshold": "इतने संदर्भ भराव से सुझाव दें (%)",
+      "guards_heading": "जोखिम भरे टूल कॉल पर गार्ड",
+      "guards_enabled_label": "एजेंटों के टूल कॉल पर नज़र रखें",
+      "guards_hint": "Devia एजेंट के हर टूल कॉल को जाँचता है और जोखिम दिखने पर चेतावनी देता है या रन रोकता है। कॉल भेजे जाने के बाद ही पता चलता है; यह उसे रोकता नहीं और सैंडबॉक्स नहीं है।",
+      "guards_action_warn": "चेतावनी दें",
+      "guards_action_stop": "रन रोकें",
+      "guards_rule_destructive-shell": "रूट, होम या वाइल्डकार्ड का ज़बरन रिकर्सिव डिलीट (rm -rf)",
+      "guards_rule_force-push": "Force-push",
+      "guards_rule_hard-reset": "git reset --hard",
+      "guards_rule_secret-file-write": "गुप्त फ़ाइलें लिखना (.env, कुंजियाँ)",
+      "guards_rule_edit-without-read": "ऐसी फ़ाइल बदलना जिसे एजेंट ने पढ़ा नहीं",
+      "tab_ui_tools": "इंटरफ़ेस टूल",
+      "ui_tools": {
+        "title": "एजेंट को दिए जाने वाले टूल",
+        "hint": "हर स्कीमा हर टर्न में कैश किए प्रॉम्प्ट प्रीफ़िक्स के साथ जाता है। बंद करने पर वह सभी रन से हट जाता है।",
+        "total": "सक्रिय सेट की लागत प्रति टर्न ~{{tokens}} token",
+        "cost": "~{{tokens}} tk",
+        "agent_unsupported": "«{{agent}}» एजेंट MCP समर्थन नहीं करता: उसे इनमें से कोई टूल नहीं मिलेगा।",
+        "grants_title": "«हमेशा अनुमति» वाली कार्रवाइयाँ",
+        "grants_hint": "ये हूबहू मिलान से चलती हैं, प्रीफ़िक्स से कभी नहीं। ज़रूरत न रहे तो रद्द करें।",
+        "grants_empty": "इस प्रोजेक्ट में कोई पूर्व-अनुमत कार्रवाई नहीं।",
+        "revoke": "अनुमति हटाएँ",
+        "revoke_all": "सभी हटाएँ"
+      },
+      "snapshot_label": "कॉन्फ़िगरेशन बदलाव का इतिहास",
+      "snapshot_hint": "(हर विनाशकारी बदलाव से पहले अपने-आप स्नैपशॉट)",
+      "snapshot_button": "इतिहास देखें",
+      "set_default_agent": "डिफ़ॉल्ट एजेंट बनाएँ",
+      "test_ready": "✓ उपयोग के लिए तैयार ({{version}})",
+      "test_no_auth": "✗ साइन इन नहीं {{message}}",
+      "test_unverified": "✓ {{version}} · साइन-इन सत्यापित नहीं",
+      "tab_starter_kit": "स्टार्टर किट",
+      "starter_kit_heading": "Devia Method",
+      "starter_kit_hint": "सॉफ़्टवेयर बनाने का Devia का अपना तरीका, जो हर एजेंट में शामिल है: एजेंट बनाने से पहले आपकी ज़रूरत स्पष्ट करता है, आपके साथ डिज़ाइन करता है, बोर्ड पर छोटे चरणों में योजना बनाता है, पहले टेस्ट लिखता है और पूरा कहने से पहले जाँचता है। हर एजेंट के साथ एक जैसा।",
+      "starter_kit_global_label": "Devia Method इस्तेमाल करें",
+      "starter_kit_on": "चालू",
+      "starter_kit_off": "बंद",
+      "dual_review_mode_off": "बंद",
+      "starter_kit_project_label": "यह प्रोजेक्ट",
+      "starter_kit_project_follow": "वैश्विक का पालन करें",
+      "starter_kit_project_hint": "केवल इस प्रोजेक्ट के लिए वैश्विक स्विच को बदलता है।",
+      "starter_kit_version": "{{name}} {{version}} · {{count}} skills",
+      "verification_heading": "टास्क सत्यापन",
+      "verification_hint": "एजेंट के kanban_verify_task बुलाने पर Devia ये कमांड चलाता है। इन्हें केवल आप बदल सकते हैं; एजेंट कभी नहीं जोड़ सकता।",
+      "verification_mode_label": "जब टास्क का सत्यापन पास न हो",
+      "verification_mode_warn": "चेतावनी: टास्क बंद होता है और असत्यापित चिह्नित होता है।",
+      "verification_mode_block": "रोकें: सत्यापन पास होने तक टास्क बंद नहीं हो सकता।",
+      "verification_label_placeholder": "नाम (जैसे Tests)",
+      "verification_command_placeholder": "कमांड (जैसे npm)",
+      "verification_args_placeholder": "आर्ग्युमेंट, हर पंक्ति में एक",
+      "verification_add": "कमांड जोड़ें",
+      "verification_remove": "हटाएँ",
+      "verification_save": "सहेजें",
+      "verification_saved": "सहेजा गया।",
+      "verification_command_required": "हर पंक्ति में कमांड चाहिए।",
+      "verification_error": "सहेजा नहीं जा सका।",
+      "dual_review_error": "सहेजा नहीं जा सका।",
+      "verification_no_project": "सत्यापन सेट करने के लिए प्रोजेक्ट चुनें।",
+      "dual_review_heading": "दोहरी समीक्षा",
+      "dual_review_hint": "दो अलग एजेंट आपके commit किए काम की स्वतंत्र समीक्षा करते हैं; दोनों के मंज़ूर करने पर ही मंज़ूरी मानी जाती है। हर समीक्षा उस एजेंट का कोटा खर्च करती है।",
+      "dual_review_mode_sensitive": "संवेदनशील काम",
+      "dual_review_mode_always": "हमेशा",
+      "dual_review_reviewers_label": "समीक्षक (डिफ़ॉल्ट रूप से स्वचालित)",
+      "dual_review_auto": "स्वचालित",
+      "dual_review_same_agent": "दोनों समीक्षक अलग एजेंट होने चाहिए।",
+      "starter_kit_native": "{{agent}} में पहले से विकास पद्धति इंस्टॉल है, इसलिए Devia अपनी अलग से नहीं जोड़ेगा।",
+      "starter_kit_unavailable": "शामिल किट तैयार नहीं हो सकी; एजेंट उसके बिना चलेंगे।",
+      "starter_kit_skills_heading": "शामिल skills",
+      "starter_kit_effective_on": "इस प्रोजेक्ट में सक्रिय।",
+      "starter_kit_effective_off": "इस प्रोजेक्ट में सक्रिय नहीं।"
     },
     "session_import": {
       "title": "एजेंट सत्र आयात करें",
@@ -597,6 +748,111 @@
       "replay_badge": "रीप्ले",
       "resumable_hint": "जारी रखने पर एजेंट की असली वार्तालाप पूरे संदर्भ के साथ फिर से शुरू होती है।",
       "replay_hint": "नेटिव रिज़्यूम नहीं: अगली बारी में इतिहास फिर से जोड़ा जाता है।"
+    },
+    "create_project": {
+      "cancel": "रद्द करें",
+      "title": "Devia में नया प्रोजेक्ट",
+      "location": "<code>{{path}}</code> के अंदर बनेगा",
+      "type_blank": "खाली प्रोजेक्ट",
+      "type_blank_sub": "शुरुआत से बनाएँ",
+      "type_base": "बेस प्रोजेक्ट",
+      "type_base_sub": "टेम्पलेट से",
+      "type_import": "आयात",
+      "type_import_sub": "रिपॉज़िटरी क्लोन करें",
+      "base_label": "टेम्पलेट",
+      "base_empty_hint": "अभी कोई टेम्पलेट नहीं। ⚙ → टेम्पलेट संपादित करें में बनाएँ।",
+      "url_label": "रिपॉज़िटरी URL",
+      "repo_url": "रिपॉज़िटरी URL",
+      "url_placeholder": "https://github.com/user/repo.git",
+      "name_label": "प्रोजेक्ट का नाम",
+      "name_placeholder": "mera-project",
+      "name_hint": "केवल अक्षर, अंक, डॉट, डैश और अंडरस्कोर।",
+      "name_taken": "इस नाम का प्रोजेक्ट यहाँ पहले से है।",
+      "intent_import_label": "आप इस प्रोजेक्ट के साथ क्या करना चाहते हैं?",
+      "intent_import_placeholder": "जैसे: टेस्ट और CI जोड़ना, प्रमाणीकरण मॉड्यूल रिफ़ैक्टर करना…",
+      "create": "बनाएँ",
+      "magic": "जादू शुरू करें…",
+      "error": "प्रोजेक्ट नहीं बन सका",
+      "type_label": "प्रोजेक्ट का प्रकार",
+      "name_detected": "प्रोजेक्ट का नाम अपने-आप पहचाना जाता है।",
+      "context_label": "शुरुआती संदर्भ",
+      "intent_label": "प्रोजेक्ट का उद्देश्य",
+      "context_placeholder": "बताएँ कि आप इस प्रोजेक्ट के साथ क्या करना चाहते हैं…",
+      "intent_placeholder": "आप क्या बनाना चाहते हैं? एजेंट इसे शुरुआती बिंदु मानेगा।",
+      "context_hint": "एजेंट योजना के लिए इसे शुरुआती संदर्भ के रूप में इस्तेमाल करेगा।",
+      "clone_output": "क्लोन आउटपुट"
+    },
+    "branch_switcher": {
+      "title": "ब्रांच बदलें",
+      "local": "लोकल ब्रांच",
+      "remote": "रिमोट ब्रांच",
+      "search_placeholder": "ब्रांच खोजें…",
+      "loading": "ब्रांच लोड हो रही हैं…",
+      "empty": "कोई मिलती ब्रांच नहीं"
+    },
+    "install_audit": {
+      "heading": "इंस्टॉल से पहले जाँचें",
+      "intro": "Devia ने इंस्टॉल से पहले इसे स्कैन किया। स्कैन केवल पहचान करता है, गारंटी नहीं: जो मिला उसे पढ़ें और निर्णय लें।",
+      "level_warn": "चेतावनी",
+      "level_severe": "गंभीर",
+      "ack_label": "मैं जोखिम समझता हूँ",
+      "confirm": "फिर भी इंस्टॉल करें",
+      "back": "वापस",
+      "blocked_note": "गंभीर निष्कर्षों की पुष्टि होने तक इंस्टॉलेशन अस्वीकार किया गया।",
+      "rule_incomplete_scan": "फ़ोल्डर का कुछ हिस्सा स्कैन नहीं हुआ (बहुत अधिक फ़ाइलें या गहराई)",
+      "rule_binary_script": "ऐसी स्क्रिप्ट जिसे टेक्स्ट की तरह नहीं पढ़ा जा सकता",
+      "rule_oversize_args": "स्कैन के लिए आर्ग्युमेंट बहुत अधिक या बहुत लंबे हैं",
+      "rule_unknown": "देखने की ज़रूरत",
+      "rule_download_exec": "एक ही चरण में कोड डाउनलोड करके चलाता है",
+      "rule_eval_download": "डाउनलोड किया कोड चलाता है",
+      "rule_destructive_rm": "रूट, होम या सब कुछ मिटाता है",
+      "rule_secret_read": "कुंजियाँ या .env फ़ाइलें पढ़ता या भेजता है",
+      "rule_symlink_outside": "फ़ोल्डर के बाहर जाने वाला लिंक",
+      "rule_hidden_unicode": "SKILL.md में छिपे या उल्टे अक्षर",
+      "rule_prompt_injection": "एजेंट के निर्देशों को दरकिनार करने की कोशिश वाला टेक्स्ट",
+      "rule_executable_file": "एक निष्पादन योग्य फ़ाइल",
+      "rule_binary_file": "एक बाइनरी फ़ाइल",
+      "rule_not_scanned": "बहुत बड़ा या बहुत फ़ाइलें: पूरा स्कैन नहीं हुआ",
+      "rule_not_found": "स्रोत में skill नहीं मिली",
+      "rule_secret_in_args": "आर्ग्युमेंट में लिखा गया गुप्त मान",
+      "rule_broad_path": "पूरी डिस्क या होम फ़ोल्डर तक पहुँच देता है",
+      "rule_unpinned_package": "बिना तय संस्करण वाला पैकेज",
+      "rule_env_not_allowed": "अनुमत सूची से बाहर का एनवायरनमेंट वेरिएबल",
+      "rule_remote_transport": "रिमोट सर्वर से जुड़ता है"
+    },
+    "settings_ui": {
+      "nav_sections": "अनुभाग",
+      "nav_aria": "सेटिंग्स के अनुभाग",
+      "heading_workspace": "मुख्य डायरेक्टरी",
+      "heading_history": "इतिहास",
+      "heading_locale": "स्थानीयकरण",
+      "config_file": "कॉन्फ़िगरेशन फ़ाइल",
+      "agent_search_placeholder": "एजेंट खोजें...",
+      "agent_search_aria": "एजेंट खोजें",
+      "agent_list_aria": "उपलब्ध एजेंट",
+      "badge_planned": "नियोजित",
+      "badge_planned_title": "समर्थन नियोजित है, अभी चलाया नहीं जा सकता",
+      "badge_configured": "कॉन्फ़िगर",
+      "badge_not_configured": "कॉन्फ़िगर नहीं",
+      "auth_ok_title": "साइन इन है: एजेंट इस्तेमाल हो सकता है",
+      "auth_missing_title": "साइन इन नहीं: {{detail}}",
+      "auth_missing_default": "एजेंट के CLI से साइन इन करें",
+      "auth_unknown_title": "पता नहीं चल सकता कि साइन इन है या नहीं; पहला संदेश भेजने पर पता चलेगा",
+      "secret_set": "मान सेट है",
+      "secret_edit": "संपादित करें",
+      "theme_heading": "थीम",
+      "square_corners": "चौकोर कोने (Navy शैली)",
+      "square_corners_aria": "चौकोर कोने",
+      "dual_review_mode": "दोहरी समीक्षा मोड",
+      "verification_mode": "सत्यापन मोड",
+      "memory_provider": "मेमोरी प्रदाता",
+      "memory_scope": "मेमोरी का दायरा",
+      "method_global": "पद्धति, वैश्विक",
+      "method_project": "पद्धति, प्रोजेक्ट",
+      "agent_config": "{{name}} का कॉन्फ़िगरेशन",
+      "unsaved": "बिना सहेजे बदलाव",
+      "esc_close": "बंद करने के लिए Esc",
+      "agent_select_failed": "एजेंट चुना नहीं जा सका।"
     }
   },
   "queue": {
@@ -627,14 +883,34 @@
     "close_aria": "बंद करें",
     "context_high_warning": "संदर्भ लगभग भर गया है; एजेंट जल्द ही इतिहास को संपीड़ित करेगा।",
     "session_import_offer": "हमें एजेंट सत्र मिले जिन्हें आप Devia में आयात कर सकते हैं।",
-    "session_import_action": "सत्र आयात करें"
+    "session_import_action": "सत्र आयात करें",
+    "agent_handoff_pending": "यह सेशन {{from}} से शुरू हुआ था। जारी रखने पर Devia अपनी मेमोरी और इतिहास से संदर्भ सौंपेगा — नए एजेंट के पहले संदेश में सारांश जुड़ेगा।",
+    "agent_handoff_pending_multi": "यह सेशन {{from}} से शुरू हुआ था (और {{count}} अन्य खुले सेशन)। जारी रखने पर Devia अपनी मेमोरी और इतिहास से संदर्भ सौंपेगा — नए एजेंट के पहले संदेश में सारांश जुड़ेगा।",
+    "agent_handoff_request_action": "{{from}} से सारांश माँगें"
   },
   "app_state": {
     "process_finished": "✓ एजेंट ने {{project}} में पूरा किया",
     "git_sync_success": "✓ {{message}}",
     "git_sync_error": "✗ {{message}}",
     "git_sync_failed": "✗ Sync विफल: {{error}}",
-    "process_error": "त्रुटि: {{error}}"
+    "process_error": "त्रुटि: {{error}}",
+    "git_checkout_success": "✓ {{message}}",
+    "git_pull_success": "✓ {{message}}",
+    "git_checkout_error": "✗ {{message}}",
+    "git_pull_error": "✗ {{message}}",
+    "git_checkout_failed": "✗ ब्रांच नहीं बदली जा सकी: {{error}}",
+    "git_checkout_blocked_split": "स्प्लिट व्यू में ब्रांच नहीं बदली जा सकती।",
+    "git_checkout_blocked_running": "एजेंट के चलते समय ब्रांच नहीं बदली जा सकती।",
+    "git_pull_failed": "✗ खींचा नहीं जा सका: {{error}}",
+    "git_pull_blocked_running": "एजेंट के चलते समय pull नहीं हो सकता।",
+    "guard_warn": "⚠ गार्ड {{rule}}: {{description}}",
+    "guard_stop": "⛔ Devia ने यह रन रोक दिया: गार्ड {{rule}}। {{description}} कॉल पहले ही भेजा जा चुका था और चल भी सकता है।",
+    "guard_repeat": "⚠ गार्ड {{rule}} इस रन में बार-बार मिल रहा है; दोबारा घोषित नहीं होगा।",
+    "no_retry_prompt": "दोबारा चलाने के लिए कोई प्रॉम्प्ट नहीं",
+    "session_delete_failed": "सेशन हटाया नहीं जा सका: {{error}}",
+    "guard_stopped": "गार्ड ने रोका: कॉल पहले ही भेजा जा चुका था और चल भी सकता है।",
+    "plan_run": "स्वीकृत योजना चलाएँ: {{title}}",
+    "plan_run_yolo": "स्वीकृत योजना चलाएँ (बिना पूछे): {{title}}"
   },
   "rightRail": {
     "terminal_tooltip": "एकीकृत टर्मिनल ({{shortcut}})",
@@ -650,7 +926,20 @@
     "error": "निर्देशिका नहीं पढ़ी जा सकी",
     "empty": "कोई फ़ाइल नहीं",
     "splitter_tooltip": "आकार बदलने के लिए खींचें · पुनर्स्थापित करने के लिए डबल-क्लिक",
-    "toolbar_aria": "दायाँ साइड पैनल"
+    "toolbar_aria": "दायाँ साइड पैनल",
+    "docker_tooltip": "Docker Compose",
+    "docker_header": "Docker",
+    "docker_deploy": "चालू करें (up -d --build)",
+    "docker_down": "रोकें (down)",
+    "docker_logs": "लॉग देखें",
+    "docker_clear": "आउटपुट साफ़ करें",
+    "docker_empty": "अभी कोई आउटपुट नहीं। स्टैक चालू करने के लिए ▶ दबाएँ।",
+    "docker_detecting": "Docker कॉन्फ़िगरेशन जाँचा जा रहा है…",
+    "docker_no_compose": "यह प्रोजेक्ट Docker से लोकल नहीं चल सकता (रूट में compose फ़ाइल नहीं है)।",
+    "docker_not_found": "प्रोजेक्ट में compose फ़ाइल नहीं मिली।",
+    "docker_search": "प्रोजेक्ट में compose खोजें",
+    "docker_searching": "खोज रहे हैं…",
+    "docker_using": "{{file}} इस्तेमाल हो रही है"
   },
   "splash": {
     "preparing": "एजेंट तैयार किए जा रहे हैं"
@@ -658,13 +947,65 @@
   "snapshot": {
     "history": {
       "delete_confirm_title": "स्नैपशॉट हटाएँ",
-      "delete_confirm_message": "क्या यह स्नैपशॉट हटाएँ? यह क्रिया पूर्ववत नहीं की जा सकती।"
-    }
+      "delete_confirm_message": "क्या यह स्नैपशॉट हटाएँ? यह क्रिया पूर्ववत नहीं की जा सकती।",
+      "close": "बंद करें",
+      "title": "बदलाव इतिहास",
+      "empty": "अभी कोई बदलाव दर्ज नहीं।",
+      "files": "फ़ाइलें",
+      "restore": "बहाल करें",
+      "pin": "पिन करें (अपने-आप सफ़ाई से बचाता है)",
+      "unpin": "अनपिन करें",
+      "delete": "हटाएँ",
+      "restore_ok": "बहाली पूरी हुई।",
+      "restore_partial": "कुछ फ़ाइलों में त्रुटि के साथ बहाली पूरी हुई।",
+      "restore_drift": "कुछ फ़ाइलें स्नैपशॉट के बाद बदली थीं और रखी गईं।"
+    },
+    "count": "{{count}} स्नैपशॉट",
+    "search_placeholder": "स्नैपशॉट खोजें...",
+    "search_label": "स्नैपशॉट खोजें",
+    "filter_label": "स्नैपशॉट फ़िल्टर",
+    "to_close": "बंद करने के लिए",
+    "create": "स्नैपशॉट बनाएँ",
+    "filter_all": "सभी",
+    "filter_auto": "स्वचालित",
+    "filter_manual": "मैनुअल"
   },
   "sub_agents": {
     "modal": {
       "remove_confirm_title": "सब-एजेंट हटाएँ",
-      "remove_confirm_message": "क्या सब-एजेंट “{{name}}” हटाएँ? यह क्रिया पूर्ववत नहीं की जा सकती।"
+      "remove_confirm_message": "क्या सब-एजेंट “{{name}}” हटाएँ? यह क्रिया पूर्ववत नहीं की जा सकती।",
+      "title": "प्रोजेक्ट के सब-एजेंट",
+      "remove": "हटाएँ",
+      "save": "सहेजें",
+      "close": "बंद करें",
+      "tab_project": "प्रोजेक्ट",
+      "tab_catalog": "कैटलॉग",
+      "tab_custom": "कस्टम",
+      "project_empty": "इस प्रोजेक्ट में अभी कोई सब-एजेंट नहीं।",
+      "remove_ok": "सब-एजेंट हटाया गया।",
+      "install": "इंस्टॉल करें",
+      "install_ok": "सब-एजेंट इंस्टॉल हुआ।",
+      "toggle_on": "इस CLI के लिए चालू करें",
+      "toggle_off": "इस CLI के लिए बंद करें",
+      "cli_unsupported": "यह CLI सब-एजेंट समर्थन नहीं करता (एकल एजेंट मोड)।",
+      "tools_none": "(कोई टूल घोषित नहीं)",
+      "field_description": "विवरण",
+      "field_tools": "टूल (कॉमा से अलग)",
+      "field_tools_placeholder": "Read, Grep, Edit, Bash",
+      "field_body": "प्रॉम्प्ट / Markdown बॉडी",
+      "field_body_placeholder": "# मेरा सब-एजेंट…",
+      "field_agents": "लक्ष्य एजेंट",
+      "empty_title": "कोई सब-एजेंट इंस्टॉल नहीं",
+      "empty_sub": "कैटलॉग देखें या अपना बनाएँ।",
+      "name": "नाम",
+      "name_placeholder": "agent-ka-naam",
+      "desc_placeholder": "एजेंट का संक्षिप्त विवरण",
+      "permissions_warning": "सब-एजेंट इंस्टॉल करने से पहले हर CLI को ज़रूरी अनुमतियाँ दें।"
+    },
+    "badge": {
+      "label": "सब-एजेंट ({{count}})",
+      "tooltip": "प्रोजेक्ट के सब-एजेंट प्रबंधित करें",
+      "auto_import_toast": "Devia को इस प्रोजेक्ट में {{count}} सब-एजेंट मिले।"
     }
   },
   "mcp": {
@@ -680,11 +1021,75 @@
       "edit_ok": "सर्वर अपडेट हो गया।",
       "edit_missing": "वह सर्वर अब मौजूद नहीं है।",
       "save": "सहेजें",
-      "cancel_edit": "संपादन रद्द करें"
+      "cancel_edit": "संपादन रद्द करें",
+      "title": "MCP सर्वर",
+      "remove": "हटाएँ",
+      "close": "बंद करें",
+      "tab_catalog": "कैटलॉग",
+      "tab_custom": "कस्टम",
+      "install": "इंस्टॉल करें",
+      "field_description": "विवरण",
+      "field_agents": "लक्ष्य एजेंट",
+      "field_name": "नाम",
+      "tab_installed": "इंस्टॉल किए हुए",
+      "installed_empty": "अभी कोई MCP सर्वर इंस्टॉल नहीं।",
+      "probe": "जाँचें",
+      "probe_ok": "OK",
+      "status_unchecked": "जाँचा नहीं गया",
+      "status_connected": "जुड़ा हुआ",
+      "status_error": "त्रुटि",
+      "probe_fail": "सर्वर ने जवाब नहीं दिया।",
+      "remove_ok": "सर्वर हटाया गया।",
+      "install_ok": "सर्वर इंस्टॉल हुआ।",
+      "env_required": "आवश्यक",
+      "field_command": "कमांड",
+      "field_args": "आर्ग्युमेंट (स्पेस से अलग)",
+      "field_args_placeholder": "-y @scope/package",
+      "field_env": "एनवायरनमेंट वेरिएबल (हर पंक्ति में एक, KEY=value)",
+      "env_show": "मान दिखाएँ",
+      "env_hide": "मान छिपाएँ",
+      "field_env_placeholder": "GITHUB_TOKEN=ghp_xxx",
+      "field_scope": "दायरा",
+      "scope_global": "वैश्विक (उपयोगकर्ता)",
+      "scope_project": "केवल यह प्रोजेक्ट"
+    },
+    "badge": {
+      "label": "MCP ({{count}})"
+    },
+    "tool_chip": {
+      "tooltip": "MCP सर्वर से मिला टूल"
+    },
+    "catalog": {
+      "context7": "फ़्रेमवर्क और लाइब्रेरी का ताज़ा दस्तावेज़। एजेंट पैकेज नाम से ला सकता है।",
+      "sequential-thinking": "Anthropic का योजना सहायक — जटिल कोड बदलाव से पहले विस्तृत तर्क।",
+      "filesystem": "आपके बताए पथ तक सीमित सुरक्षित फ़ाइल पहुँच।",
+      "github": "GitHub issues, PR और कोड खोज पढ़ें और लिखें। repo स्कोप वाला PAT चाहिए।",
+      "playwright": "ब्राउज़र स्वचालन। एजेंट पेज खोल सकता है, क्लिक कर सकता है, फ़ॉर्म भर सकता है और स्क्रीनशॉट ले सकता है।",
+      "memory": "स्थायी key-value मेमोरी, जिसे एजेंट सेशनों के बीच पढ़-लिख सकता है।",
+      "fetch": "HTTP उपयोगिता — किसी भी URL को Markdown के रूप में एजेंट के लिए लाता है।",
+      "git": "एक रिपॉज़िटरी तक सीमित git कार्य (log, blame, ब्रांच)।"
     }
   },
   "common": {
-    "cancel": "रद्द करें"
+    "cancel": "रद्द करें",
+    "save": "सहेजें",
+    "close": "बंद करें",
+    "delete": "हटाएँ",
+    "resize_hint": "आकार बदलने के लिए खींचें · रीसेट के लिए दो बार क्लिक",
+    "loading": "लोड हो रहा है...",
+    "no_description": "कोई विवरण नहीं।",
+    "creating": "बन रहा है...",
+    "retry": "फिर कोशिश करें",
+    "later": "बाद में",
+    "no_results": "कोई परिणाम नहीं",
+    "error": "त्रुटि",
+    "indeterminate": "अनिश्चित",
+    "window": {
+      "controls": "विंडो नियंत्रण",
+      "minimize": "विंडो छोटी करें",
+      "maximize": "विंडो बड़ी करें या बहाल करें",
+      "close": "विंडो बंद करें"
+    }
   },
   "ui_tools": {
     "region_aria": "एजेंट इंटरफ़ेस टूल",
@@ -1127,6 +1532,763 @@
   },
   "sdd": {
     "show_archived": "संग्रहीत दिखाएँ",
-    "archived_tag": "संग्रहीत"
+    "archived_tag": "संग्रहीत",
+    "create": "बनाएँ",
+    "dual_review_title": "दोहरी समीक्षा",
+    "close_spec_yes": "बंद करें",
+    "ticket": {
+      "description": "विवरण",
+      "mark_done": "पूरा चिह्नित करें",
+      "unblock": "अवरोध हटाएँ",
+      "linked_commit": "जुड़ा commit",
+      "send_reply": "जवाब भेजें",
+      "reply": "जवाब दें",
+      "reply_agent": "एजेंट को जवाब दें... भेजने के लिए Ctrl+Enter",
+      "reply_comment": "संदर्भ या टिप्पणी जोड़ें... भेजने के लिए Ctrl+Enter",
+      "column": "कॉलम",
+      "priority": "प्राथमिकता",
+      "due": "अंतिम तिथि",
+      "version": "संस्करण",
+      "spec_id": "spec ID",
+      "dependencies": "निर्भरताएँ",
+      "labels": "लेबल",
+      "no_priority": "कोई प्राथमिकता नहीं",
+      "conversation": "बातचीत",
+      "system": "सिस्टम",
+      "question_tag": "· प्रश्न",
+      "blocked_banner": "अवरुद्ध — एजेंट को आपका जवाब चाहिए",
+      "blocked_by": "{{reason}} से अवरुद्ध।",
+      "needs_info": "आगे बढ़ने से पहले एजेंट को जानकारी चाहिए।",
+      "delete_title": "टास्क हटाएँ",
+      "delete_message": "\"{{id}}\" हटाएँ? इसे पूर्ववत नहीं किया जा सकता।"
+    },
+    "later": "बाद में",
+    "bootstrap_title": "Devia में प्रोजेक्ट सेट करें",
+    "bootstrap_intent": "«{{name}}» के लिए आपके मन में क्या है?",
+    "intent_label": "आप क्या बनाना चाहते हैं?",
+    "bootstrap": {
+      "what_to_build": "आप क्या बनाना चाहते हैं?",
+      "continue_title": "Devia के साथ जारी रखें",
+      "analyzing": "प्रोजेक्ट का विश्लेषण और वातावरण तैयार हो रहा है...",
+      "has_spec": "इस प्रोजेक्ट में spec पहले से सहेजा है। Devia उसे अपने-आप लोड करेगा और आप जारी रख सकेंगे।",
+      "spec_detected": "spec मिला:",
+      "spec_ready": "· जारी रखने के लिए तैयार।",
+      "extra_context": "और संदर्भ जोड़ें",
+      "optional": "(वैकल्पिक)",
+      "extra_placeholder": "जैसे: आज मैं प्रमाणीकरण मॉड्यूल पर ध्यान देना चाहता हूँ...",
+      "what_to_build_label": "आप क्या बनाना चाहते हैं",
+      "intent_example": "जैसे: OAuth लॉगिन, रीयल-टाइम सिंक और पुश सूचनाओं वाला टास्क ऐप। स्टैक: React + Node.js + PostgreSQL।",
+      "continue": "जारी रखें",
+      "configure_title": "इस प्रोजेक्ट को सेट करें!",
+      "intro": "Devia को बताएँ कि आप क्या बनाना चाहते हैं। इस विवरण से वह शुरुआती योजना बनाएगा और आपके स्टैक के लिए एजेंट सेट करेगा।"
+    },
+    "intent_placeholder": "जैसे: सिंक और लॉगिन वाला टू-डू ऐप…",
+    "start": "शुरू करें",
+    "bootstrap_started": "प्रोजेक्ट शुरू हो रहा है…",
+    "bootstrap_error": "प्रोजेक्ट शुरू नहीं हो सका",
+    "start_default_message": "प्रोजेक्ट तैयार करें और टास्क की योजना बनाएँ।",
+    "planning_in_progress": "योजना पहले से बन रही है; पूरा होने पर टास्क दिखेंगे।",
+    "kanban_title": "Kanban",
+    "new_task": "नया टास्क",
+    "all_specs": "सभी spec",
+    "export_all": "सभी spec",
+    "new_task_placeholder": "टास्क का शीर्षक",
+    "board_empty_title": "इस प्रोजेक्ट में अभी backlog नहीं है",
+    "board_empty_sub": "Devia को बताएँ कि आप क्या करना चाहते हैं, वह टास्क योजना तैयार करेगा।",
+    "prepare_project": "प्रोजेक्ट तैयार करें",
+    "spec_finished": "spec पूरा हुआ",
+    "close_spec": "spec बंद करें",
+    "close_spec_confirm": "यह spec बंद करें? यह संग्रहित होकर बोर्ड से छिप जाएगा।",
+    "spec_closed": "spec {{spec}} बंद",
+    "board_planning_title": "एजेंट योजना बना रहा है…",
+    "board_planning_sub": "एजेंट के योजना बनाते ही टास्क यहाँ दिखेंगे।",
+    "col_backlog": "Backlog",
+    "col_todo": "करना है",
+    "col_in_progress": "जारी",
+    "col_blocked": "अवरुद्ध",
+    "col_done": "पूरा",
+    "col_empty": "कोई टास्क नहीं",
+    "unread": "अपठित संदेश",
+    "verification_title": "सत्यापन",
+    "verification_verified": "सत्यापित",
+    "verification_unverified": "बिना पास सत्यापन के बंद",
+    "verification_failed": "सत्यापन विफल",
+    "verification_timeout": "समय समाप्त",
+    "verification_exit": "निकास",
+    "dual_review_approved": "दोनों समीक्षकों ने मंज़ूर किया",
+    "dual_review_concerns": "आपत्तियों के साथ मंज़ूर",
+    "dual_review_incomplete": "समीक्षा अधूरी",
+    "dual_review_commits": "{{count}} commit की समीक्षा",
+    "dual_review_untrusted": "निर्णय पर भरोसा नहीं (इसने फ़ाइलें बदलीं)",
+    "has_commit": "जुड़ा commit है",
+    "block_dependency": "निर्भरता",
+    "block_user": "उपयोगकर्ता की प्रतीक्षा",
+    "block_subagent": "सब-एजेंट",
+    "loading": "लोड हो रहा है…",
+    "thread_empty": "अभी कोई गतिविधि नहीं",
+    "author_user": "आप",
+    "author_agent": "एजेंट",
+    "reply_to_agent": "एजेंट को जवाब दें…",
+    "reply_placeholder": "टिप्पणी लिखें…",
+    "mark_done": "पूरा चिह्नित करें",
+    "unblock": "अवरोध हटाएँ",
+    "send": "भेजें",
+    "notifications": "सूचनाएँ",
+    "notifications_empty": "कोई सूचना नहीं",
+    "clear": "साफ़ करें",
+    "wake_dependency": "“{{task}}” की निर्भरता पूरी हुई",
+    "wake_dispatch": "टास्क {{task}} जारी रखें",
+    "event": {
+      "moved": "कार्ड खिसकाया गया",
+      "closed": "बंद",
+      "closed_commit": "बंद · {{commit}}",
+      "verified": "सत्यापित · {{commit}}",
+      "verification_failed": "सत्यापन विफल · {{commit}}",
+      "dual_review": "दोहरी समीक्षा · {{verdict}} · {{commit}}",
+      "blocked_user": "उपयोगकर्ता की प्रतीक्षा",
+      "blocked_dependency": "{{target}} से अवरुद्ध",
+      "blocked_subagent": "{{target}} को सौंपा",
+      "unblocked": "अवरोध हटा",
+      "unblocked_user": "उपयोगकर्ता ने जवाब दिया",
+      "subagent_returned": "सब-एजेंट का सार तैयार",
+      "subagent_invoked": "@{{name}} बुलाया गया",
+      "commit_linked": "Commit {{commit}}",
+      "dep_resolved": "निर्भरता {{dep}} बंद"
+    },
+    "notif": {
+      "user_input": "एजेंट को आपका जवाब चाहिए",
+      "task_done": "टास्क पूरा हुआ",
+      "task_blocked": "टास्क अवरुद्ध",
+      "unblocked": "टास्क का अवरोध हटा",
+      "dependency_resolved": "निर्भरता पूरी हुई"
+    },
+    "notifications_with_count": "सूचनाएँ, {{count}} अपठित",
+    "export_title": "कानबन निर्यात करें",
+    "export_intro": "निर्यात के लिए spec चुनें। फ़ाइल में उनके टास्क, स्थिति, टिप्पणियाँ और सब-एजेंट लॉग शामिल हैं और इसे दूसरे प्रोजेक्ट में आयात किया जा सकता है।",
+    "export_confirm": "निर्यात करें ({{count}})",
+    "export_done": "कानबन निर्यात हुआ: {{specs}} spec और {{tasks}} टास्क।",
+    "export_dropped": "{{count}} निर्भरताएँ निर्यात न हुए टास्क की ओर थीं और हटा दी गईं।",
+    "import_title": "कानबन आयात करें",
+    "import_done": "कानबन आयात हुआ: {{created}} नए, {{updated}} अपडेट, {{skipped}} अपरिवर्तित।",
+    "transfer_error": {
+      "nothing_selected": "कोई spec चयनित नहीं।",
+      "too_large": "फ़ाइल आयात के लिए बहुत बड़ी है।",
+      "malformed": "फ़ाइल खराब है या मान्य JSON नहीं है।",
+      "read_failed": "फ़ाइल पढ़ी नहीं जा सकी।",
+      "write_failed": "फ़ाइल सहेजी नहीं जा सकी।",
+      "not_an_export": "यह फ़ाइल Devia कानबन निर्यात नहीं है।",
+      "unsupported_version": "यह फ़ाइल ऐसे निर्यात संस्करण की है जिसे Devia का यह संस्करण नहीं समझता।",
+      "invalid_project": "प्रोजेक्ट मान्य नहीं है।",
+      "unknown": "कार्य पूरा नहीं हो सका।"
+    },
+    "board": {
+      "search": "कार्ड खोजें...",
+      "filter_priority": "प्राथमिकता से छाँटें",
+      "stats": "{{columns}} कॉलम · {{cards}} कार्ड",
+      "close": "बोर्ड बंद करें",
+      "column_options": "कॉलम के विकल्प",
+      "card_title": "कार्ड का शीर्षक",
+      "form_hint": "बनाने के लिए Enter · रद्द करने के लिए Esc",
+      "add_card": "कार्ड जोड़ें"
+    },
+    "priority": {
+      "all": "सभी प्राथमिकताएँ",
+      "high": "उच्च",
+      "medium": "मध्यम",
+      "low": "निम्न"
+    }
+  },
+  "panes": {
+    "split_vertical": "दो कॉलम में बाँटें",
+    "split_horizontal": "इस कॉलम को दो पंक्तियों में बाँटें",
+    "close": "यह चैट बंद करें",
+    "close_running_title": "एक प्रोसेस चल रही है",
+    "close_running_body": "इस चैट में एक एजेंट काम कर रहा है। बंद करने पर प्रोसेस रुक जाएगी और उसके worktree का बिना कमिट वाला काम हट जाएगा।",
+    "close_dirty_title": "इस चैट में बिना सहेजा काम",
+    "close_dirty_body": "इस चैट के worktree में {{count}} बिना commit वाले बदलाव हैं। बंद करने पर वे हट जाएँगे; चैट इतिहास बना रहेगा।",
+    "cancel": "रद्द करें",
+    "no_isolation_confirm_cancel": "रद्द करें",
+    "close_anyway": "फिर भी बंद करें",
+    "no_isolation_chip": "कोई आइसोलेशन नहीं",
+    "no_isolation_confirm_title": "बिना आइसोलेशन वाला पैनल",
+    "no_isolation_confirm_message": "इस पैनल का अपना worktree नहीं है: एजेंट मुख्य पैनल वाली फ़ाइलों पर ही काम करेगा और बदलाव टकरा सकते हैं। फिर भी जारी रखें?",
+    "no_isolation_confirm_ok": "बिना आइसोलेशन जारी रखें",
+    "worktree_recreated_toast": "Worktree उसकी ब्रांच से फिर बनाया गया: सेशन के commit वापस मिल गए; बिना commit वाला काम खो गया।"
+  },
+  "auto_resume": {
+    "cancel": "रद्द करें",
+    "text": "उपयोग सीमा पूरी हो गई। मैं {{time}} बजे अपने-आप जारी करूँगा।"
+  },
+  "worker_bubble": {
+    "cancel": "रद्द करें",
+    "state_done": "पूरा",
+    "role_implementer": "कार्यान्वयनकर्ता",
+    "role_reviewer": "समीक्षक",
+    "state_queued": "प्रतीक्षा में",
+    "state_running": "काम कर रहा है",
+    "state_failed": "विफल",
+    "state_cancelled": "रद्द",
+    "state_timeout": "समय समाप्त",
+    "cancel_aria": "यह worker रद्द करें",
+    "expand": "दिखाएँ",
+    "collapse": "छिपाएँ"
+  },
+  "claude_login": {
+    "cancel": "रद्द करें",
+    "title": "Claude लॉगिन नवीनीकृत करें",
+    "starting": "साइन-इन शुरू हो रहा है…",
+    "step_open": "1. किसी भी डिवाइस पर यह लिंक खोलें और Claude में साइन इन करें।",
+    "step_code": "2. पेज पर दिखा कोड पेस्ट करें।",
+    "copy": "लिंक कॉपी करें",
+    "copied": "लिंक कॉपी हुआ",
+    "code_label": "साइन-इन कोड",
+    "code_placeholder": "कोड यहाँ पेस्ट करें",
+    "send": "साइन इन करें",
+    "try_again": "फिर कोशिश करें",
+    "errors": {
+      "busy": "एक और साइन-इन पहले से चल रहा है। पहले उसे पूरा या रद्द करें।",
+      "not_installed": "इस मशीन पर Claude Code इंस्टॉल नहीं है।",
+      "no_url": "Claude ने समय पर साइन-इन लिंक नहीं दिया। फिर कोशिश करें।",
+      "spawn_failed": "साइन-इन शुरू नहीं हो सका। फिर कोशिश करें।",
+      "rejected": "कोड स्वीकार नहीं हुआ। नया साइन-इन शुरू करके फिर कोशिश करें।",
+      "timeout": "साइन-इन में बहुत समय लगा और रद्द हो गया। फिर कोशिश करें।",
+      "process_exited": "साइन-इन पूरा होने से पहले समाप्त हो गया। फिर कोशिश करें।",
+      "no_session": "कोई साइन-इन चालू नहीं है। फिर कोशिश करें।"
+    }
+  },
+  "theme": {
+    "picker_aria": "थीम चुनें",
+    "violet_light": "बैंगनी · हल्का",
+    "violet_dark": "बैंगनी · गहरा",
+    "navy_light": "नेवी · हल्का",
+    "navy_dark": "नेवी · गहरा"
+  },
+  "starter_kit": {
+    "intro": {
+      "later": "अभी नहीं",
+      "title_on": "Devia Method चालू है",
+      "body_on": "अब Devia आपके एजेंटों को एक विकास पद्धति से चलाता है: पहले स्पष्ट करें, योजना बनाएँ, टेस्ट करें, सत्यापित करें। इसे कभी भी सेटिंग्स में बंद कर सकते हैं।",
+      "title_off": "Devia Method आज़माएँ?",
+      "body_off": "Devia किसी भी एजेंट को विकास पद्धति से चला सकता है: पहले स्पष्ट करें, छोटे चरणों में योजना, पहले टेस्ट, खत्म करने से पहले सत्यापन।",
+      "keep": "समझ गया",
+      "disable": "बंद करें",
+      "enable": "चालू करें",
+      "more": "विवरण"
+    }
+  },
+  "main": {
+    "run": {
+      "cancelledGuard": "गार्ड ने रोका: कॉल पहले ही भेजा जा चुका था और चल भी सकता है।",
+      "folderGone": "प्रोजेक्ट फ़ोल्डर अब मौजूद नहीं: {{path}}। प्रोजेक्ट हटाएँ या फ़ोल्डर बहाल करें।",
+      "worktreeUnavailable": "Worktree आइसोलेशन उपलब्ध नहीं (git रिपॉज़िटरी या commit नहीं); प्रोजेक्ट फ़ोल्डर में चल रहा है।",
+      "agentUnavailable": "एजेंट \"{{agent}}\" इस रन के लिए उपलब्ध नहीं।",
+      "externalMemory": "Devia की मेमोरी के साथ बाहरी मेमोरी ({{servers}}) मिली। टकराव से बचने के लिए सेटिंग्स → मेमोरी में \"Devia\" को मेमोरी प्रदाता चुनें।",
+      "spawnFailed": "{{bin}} शुरू नहीं हो सका: {{detail}}",
+      "cancelledUser": "आपने रद्द किया।",
+      "cancelledIdle": "निष्क्रियता के कारण रद्द (5 मिनट बिना आउटपुट)।",
+      "cancelledQuestion": "रद्द: आपने 5 मिनट में प्रश्न का जवाब नहीं दिया।",
+      "exitCode": "{{bin}} कोड {{code}} के साथ बंद हुआ",
+      "enterpriseMcp": "MCP कॉन्फ़िगरेशन कंपनी प्रबंधित करती है: इस रन में Devia अपने MCP सर्वर (कानबन/मेमोरी/प्रश्न) नहीं जोड़ता; एजेंट संगठन की MCP नीति मानता है और प्रश्न कार्ड नहीं खोल सकेगा — वह सादे टेक्स्ट में पूछेगा।",
+      "sessionNotFound": "पिछला सेशन नहीं मिला; नया शुरू हो रहा है",
+      "cannotResume": "एजेंट सेशन फिर शुरू नहीं कर सकता; बातचीत का संदर्भ नहीं रखा जाता",
+      "modelUnsupported": "एजेंट मॉडल चुनने नहीं देता; उसका डिफ़ॉल्ट इस्तेमाल होगा",
+      "imageOutside": "इमेज पथ workspace के बाहर है: {{path}}",
+      "attachSave": "अटैचमेंट सहेजे नहीं जा सके: {{detail}}",
+      "unknownCode": "अज्ञात",
+      "planNotEnforced": "{{agent}} plan मोड को लागू नहीं करता: वह फिर भी फ़ाइलें बदल सकता है।",
+      "mcpUnsupported": "MCP सर्वर कॉन्फ़िगर हैं पर {{agent}} उन्हें सपोर्ट नहीं करता; इस रन में अनदेखा किया गया।"
+    },
+    "attachment": {
+      "totalTooBig": "अटैचमेंट का कुल आकार {{total}} है; प्रति संदेश सीमा {{max}} है",
+      "fileTooBig": "\"{{name}}\" का आकार {{size}} है; प्रति फ़ाइल सीमा {{max}} है"
+    },
+    "detection": {
+      "geminiNoCredentials": "Gemini CLI के पास क्रेडेंशियल नहीं। GEMINI_API_KEY सेट करें या `gemini` चलाकर लॉगिन पूरा करें।",
+      "opencodeNoProvider": "OpenCode में कोई प्रदाता कॉन्फ़िगर नहीं। `opencode auth login` चलाएँ या API कुंजी सेट करें (जैसे ANTHROPIC_API_KEY)।",
+      "notFound": "PATH में बाइनरी नहीं मिली।",
+      "notExecutable": "बाइनरी निष्पादन योग्य नहीं।",
+      "timeout": "पहचान में बहुत समय लगा।",
+      "failed": "पहचान विफल।",
+      "timedOut": "साइन-इन जाँच का समय समाप्त हो गया।",
+      "claudeNotLoggedIn": "Claude में लॉग इन नहीं है। अपने टर्मिनल में `claude login` चलाएँ।",
+      "cursorNotLoggedIn": "Cursor Agent में लॉग इन नहीं है। अपने टर्मिनल में `cursor-agent login` चलाएँ।",
+      "grokNoCredentials": "Grok के पास क्रेडेंशियल नहीं हैं। GROK_API_KEY सेट करें या ~/.grok/user-settings.json में apiKey सहेजें।"
+    },
+    "clone": {
+      "urlRequired": "रिपॉज़िटरी URL ज़रूरी है",
+      "urlDash": "अमान्य रिपॉज़िटरी URL (\"-\" से शुरू नहीं हो सकता)",
+      "urlChars": "अमान्य रिपॉज़िटरी URL (स्पेस या कंट्रोल अक्षर)",
+      "exitCode": "git clone कोड {{code}} के साथ बंद हुआ",
+      "badName": "अमान्य प्रोजेक्ट नाम (केवल अक्षर, अंक, ., _ और -)"
+    },
+    "workspace": {
+      "folderExistsAt": "{{path}} पर पहले से एक फ़ोल्डर है",
+      "moveRoot": "वर्कस्पेस रूट को हिलाया नहीं जा सकता",
+      "projectMissing": "प्रोजेक्ट मौजूद नहीं",
+      "targetMissing": "गंतव्य फ़ोल्डर मौजूद नहीं",
+      "busyProject": "प्रोजेक्ट में प्रोसेस चल रही हैं",
+      "nameTakenInTarget": "गंतव्य फ़ोल्डर में इस नाम का प्रोजेक्ट पहले से है",
+      "folderExists": "इस नाम का फ़ोल्डर पहले से है",
+      "projectExistsAt": "\"{{path}}\" पर प्रोजेक्ट पहले से है",
+      "renameRoot": "वर्कस्पेस रूट का नाम नहीं बदला जा सकता",
+      "folderMissing": "फ़ोल्डर मौजूद नहीं",
+      "busyFolder": "फ़ोल्डर में प्रोसेस चल रही हैं",
+      "trashRoot": "वर्कस्पेस रूट हटाया नहीं जा सकता",
+      "jsonNotObject": "JSON के रूट पर ऑब्जेक्ट होना चाहिए।",
+      "outside": "पथ वर्कस्पेस के बाहर है",
+      "badName": "अमान्य नाम",
+      "emptyName": "खाली नाम",
+      "badJson": "अमान्य JSON: {{detail}}",
+      "notConfigured": "कोई workspace कॉन्फ़िगर नहीं है",
+      "notFound": "{{path}} मौजूद नहीं है"
+    },
+    "docker": {
+      "unknownAction": "अज्ञात कार्रवाई: {{action}}"
+    },
+    "git": {
+      "notRepo": "प्रोजेक्ट git रिपॉज़िटरी नहीं है।",
+      "checkoutFailed": "ब्रांच नहीं बदली जा सकी।",
+      "noDefaultBranch": "रिपॉज़िटरी की मुख्य ब्रांच नहीं पहचानी जा सकी।",
+      "synced": "{{branch}} से सिंक हुआ।",
+      "syncFailed": "सिंक विफल।",
+      "pullFailed": "Pull विफल।",
+      "noPreview": "({{size}} KB — पूर्वावलोकन नहीं)",
+      "moreLines": "({{count}} और पंक्तियाँ, काटी गईं)",
+      "diffCut": "(diff काटा गया, बहुत पंक्तियाँ)"
+    },
+    "mcp": {
+      "badConfig": "अमान्य कॉन्फ़िगरेशन",
+      "unconfirmedFindings": "ऑडिट में अपुष्ट गंभीर निष्कर्ष मिले",
+      "projectRequired": "scope=project के लिए projectPath ज़रूरी है",
+      "auditFailedNoInstall": "सर्वर का ऑडिट नहीं हो सका; इंस्टॉल नहीं होगा",
+      "auditFailed": "सर्वर का ऑडिट नहीं हो सका"
+    },
+    "sessions": {
+      "badId": "सेशन id मान्य UUID नहीं",
+      "missing": "सेशन मौजूद नहीं",
+      "noMessages": "(कोई संदेश नहीं)"
+    },
+    "skills": {
+      "badRequest": "अमान्य अनुरोध",
+      "discoveryGone": "वह खोज अब मौजूद नहीं; स्रोत फिर खोजें",
+      "badName": "अमान्य skill नाम",
+      "sourceAuditFailed": "स्रोत का ऑडिट नहीं हो सका",
+      "noneFound": "स्रोत में कोई SKILL.md नहीं मिली",
+      "noneSelected": "इंस्टॉल के लिए कोई skill नहीं बताई गई",
+      "noTarget": "कम से कम एक लक्ष्य एजेंट चुनें",
+      "notInSource": "! स्रोत में skill \"{{name}}\" नहीं मिली",
+      "auditFailedNoInstall": "skill का ऑडिट नहीं हो सका; इंस्टॉल नहीं होगी",
+      "nameRequired": "skill का नाम नहीं है",
+      "noAgentDir": "एजेंट {{agent}} के लिए कोई फ़ोल्डर नहीं",
+      "emptySource": "खाली स्रोत",
+      "localPathMissing": "लोकल पथ मौजूद नहीं: {{path}}",
+      "subPathMissing": "रिपॉज़िटरी का उप-पथ मौजूद नहीं: {{path}}",
+      "cache": "कैश: {{path}}",
+      "cloneFailed": "git clone विफल ({{code}}): {{detail}}",
+      "nameRules": "अमान्य skill नाम (केवल अक्षर, अंक, \".\", \"_\" और \"-\", बिना स्पेस, अक्षर या अंक से शुरू)",
+      "unknownAgent": "अज्ञात एजेंट: {{agent}}"
+    },
+    "snapshot": {
+      "emptyBlob": "खाली स्नैपशॉट blob"
+    },
+    "subAgents": {
+      "badProject": "अमान्य प्रोजेक्ट",
+      "badName": "अमान्य नाम (केवल a-z0-9_-, अधिकतम 64 अक्षर, अक्षर या अंक से शुरू)"
+    },
+    "telegramFile": {
+      "albumKinds": "एल्बम में फ़ोटो और वीडियो साथ, या केवल दस्तावेज़, या केवल ऑडियो हो सकते हैं",
+      "download": "फ़ाइल डाउनलोड नहीं हो सकी (HTTP {{status}})",
+      "noBinary": "fetch क्लाइंट बाइनरी डाउनलोड समर्थन नहीं करता",
+      "over50": "\"{{name}}\" Telegram की 50 MB सीमा से बड़ी है",
+      "over10": "\"{{name}}\" फ़ोटो की 10 MB सीमा से बड़ी है",
+      "albumSize": "एल्बम में 2 से {{max}} फ़ाइलें होनी चाहिए"
+    },
+    "agents": {
+      "unknownAdapter": "अज्ञात अडैप्टर"
+    }
+  },
+  "upgrade": {
+    "toast": {
+      "title": "Pro खाता ज़रूरी",
+      "body": "यह सुविधा केवल Pro प्लान में है।",
+      "body_pinned": "प्रोजेक्ट पिन करने के लिए Pro खाता चाहिए।",
+      "body_multi-execution": "एक साथ कई एजेंट चलाने के लिए Pro खाता चाहिए।",
+      "body_context-overflow": "बातचीत मॉडल की संदर्भ सीमा से बड़ी है। Pro लंबी बातचीत अपने-आप संक्षिप्त करता है।",
+      "cta": "Pro सक्रिय करें",
+      "close_aria": "खारिज करें"
+    }
+  },
+  "compression": {
+    "upgrade_required": "बातचीत मॉडल की संदर्भ सीमा से बड़ी है। Pro लंबी बातचीत अपने-आप संक्षिप्त करता है।",
+    "summarized": "पिछले {{count}} टर्न का सारांश",
+    "optimizing": "बातचीत अनुकूलित हो रही है…"
+  },
+  "pinned": {
+    "title": "पिन किए प्रोजेक्ट",
+    "body": "यह सुविधा Pro खातों के लिए जल्द आ रही है।"
+  },
+  "multi_execution": {
+    "title": "मल्टी-एक्ज़ीक्यूशन",
+    "body": "एक ही प्रोजेक्ट पर कई एजेंट समानांतर चलाएँ। केवल Pro।"
+  },
+  "registry_viewer": {
+    "close": "बंद करें"
+  },
+  "skill_registry": {
+    "badge_label": "Skills ({{count}})",
+    "badge_tooltip": "इस प्रोजेक्ट का skill सूचकांक देखें"
+  },
+  "agent_error": {
+    "actions": {
+      "retry": "फिर कोशिश करें",
+      "login": "साइन इन करें",
+      "open_settings": "सेटिंग्स खोलें",
+      "pick_model": "मॉडल चुनें",
+      "enable_auto_continue": "स्वतः-जारी चालू करें",
+      "copy_details": "विवरण कॉपी करें"
+    },
+    "details": "तकनीकी विवरण",
+    "copied": "विवरण कॉपी हुआ",
+    "auto_continue_enabled": "स्वतः-जारी चालू",
+    "usage_limit": {
+      "title": "उपयोग सीमा पूरी",
+      "cause_auto": "आपका प्लान उपयोग सीमा पर पहुँच गया है। Devia {{time}} बजे यह सेशन अपने-आप जारी करेगा।",
+      "cause_manual": "आपका प्लान उपयोग सीमा पर पहुँच गया है। यह {{time}} बजे रीसेट होगा। स्वतः-जारी चालू करें और अगली बार Devia आपके सेशन फिर शुरू कर देगा।",
+      "cause_notime": "आपका प्लान उपयोग सीमा पर पहुँच गया है। विंडो रीसेट होने पर आप आगे बढ़ सकेंगे।"
+    },
+    "auth_required": {
+      "title": "एजेंट साइन इन नहीं है",
+      "cause": "एजेंट के CLI में साइन इन करें या सेटिंग्स › निष्पादन में उसकी API कुंजी सेट करें।"
+    },
+    "login_expired": {
+      "title": "आपका Claude लॉगिन समाप्त हो गया है",
+      "cause": "आपके सब्सक्रिप्शन लॉगिन की सीमा पूरी हो गई और वह अपने-आप नवीनीकृत नहीं हो सकता। जारी रखने के लिए फिर साइन इन करें।"
+    },
+    "image_too_large": {
+      "title": "एक छवि बहुत बड़ी है",
+      "cause": "हर छवि की सीमा 5 MB है। संलग्न छवि छोटी करके फिर भेजें।"
+    },
+    "context_too_large": {
+      "title": "बातचीत बहुत लंबी है",
+      "cause": "संदेश, अटैचमेंट या इतिहास मॉडल की क्षमता से अधिक हैं। नया सेशन शुरू करें या संदेश छोटा करें।"
+    },
+    "model_unavailable": {
+      "title": "मॉडल उपलब्ध नहीं",
+      "cause": "मॉडल मौजूद नहीं है या आपके खाते को पहुँच नहीं है। सेटिंग्स › निष्पादन में दूसरा चुनें।"
+    },
+    "transient": {
+      "title": "अस्थायी विफलता",
+      "cause": "प्रदाता या नेटवर्क में क्षणिक समस्या हुई। थोड़ी देर में फिर कोशिश करें।"
+    },
+    "rate_limited": {
+      "title": "बहुत अधिक अनुरोध",
+      "cause": "प्रदाता अनुरोध सीमित कर रहा है। थोड़ा रुककर फिर कोशिश करें।"
+    },
+    "provider_quota": {
+      "title": "क्रेडिट या कोटा समाप्त",
+      "cause": "कोटा या बैलेंस खत्म होने से प्रदाता अनुरोध अस्वीकार करता है। अपना प्लान जाँचें या मॉडल बदलें।"
+    },
+    "invalid_provider_key": {
+      "title": "प्रदाता की API कुंजी मान्य नहीं",
+      "cause_default": "Devia में {{agent}} के लिए कोई मॉडल नहीं चुना था, इसलिए उसने अपना डिफ़ॉल्ट इस्तेमाल किया। उस प्रदाता की API कुंजी जाँचें या सेटिंग्स › निष्पादन में मॉडल चुनें।",
+      "cause_default_env": "Devia में {{agent}} के लिए कोई मॉडल नहीं चुना था, इसलिए उसने अपना डिफ़ॉल्ट इस्तेमाल किया। एनवायरनमेंट वेरिएबल {{envVar}} से मिली कुंजी मान्य नहीं है: उसे ठीक करें या हटाएँ, या सेटिंग्स › निष्पादन में मॉडल चुनें।",
+      "cause_model": "{{agent}} मॉडल {{model}} इस्तेमाल करता है, पर प्रदाता API कुंजी अस्वीकार करता है। वह कुंजी जाँचें।",
+      "cause_model_env": "{{agent}} मॉडल {{model}} इस्तेमाल करता है, पर प्रदाता एनवायरनमेंट वेरिएबल {{envVar}} से मिली कुंजी अस्वीकार करता है। उसे ठीक करें या हटाएँ।",
+      "cause": "प्रदाता API कुंजी अस्वीकार करता है। वह कुंजी जाँचें।"
+    },
+    "no_provider": {
+      "title": "कोई प्रदाता कॉन्फ़िगर नहीं",
+      "cause": "एजेंट में प्रदाता कॉन्फ़िगर करें या सेटिंग्स › निष्पादन में मॉडल चुनें।"
+    },
+    "openrouter_policy": {
+      "title": "OpenRouter यह मॉडल रोकता है",
+      "cause": "आपकी OpenRouter डेटा नीति इस मॉडल के सभी एंडपॉइंट बाहर करती है। openrouter.ai/settings/privacy पर बदलें या दूसरा मॉडल चुनें।"
+    },
+    "ollama_down": {
+      "title": "Ollama चालू नहीं है",
+      "cause": "इसे `ollama serve` से शुरू करें और फिर कोशिश करें।"
+    },
+    "codex_mcp_sandbox": {
+      "title": "Codex ने एक MCP टूल रद्द किया",
+      "cause": "Codex का प्रबंधित सैंडबॉक्स (macOS/Linux पर apply मोड) Devia के MCP टूल रद्द करता है। apply-yolo या plan मोड आज़माएँ।"
+    },
+    "copilot_access": {
+      "title": "आपके खाते पर Copilot उपलब्ध नहीं",
+      "cause": "आपके खाते या संगठन के लिए सक्रिय GitHub Copilot सब्सक्रिप्शन चाहिए।"
+    },
+    "not_installed": {
+      "title": "एजेंट नहीं मिला",
+      "cause": "एजेंट की निष्पादन फ़ाइल इंस्टॉल नहीं है या PATH में नहीं है। इंस्टॉल करें और सेटिंग्स › निष्पादन जाँचें।"
+    },
+    "enterprise_mcp": {
+      "title": "Claude का MCP कॉन्फ़िगरेशन आपका संगठन प्रबंधित करता है",
+      "cause": "हर रन में MCP सर्वर नहीं जोड़े जा सकते। DEVIA_ASSUME_ENTERPRISE_MCP=1 सेट करें ताकि Devia उन्हें छोड़े, या IT से Devia के सर्वर जोड़ने को कहें।"
+    },
+    "unknown": {
+      "title": "एजेंट विफल हुआ",
+      "cause": "Devia इस त्रुटि को नहीं पहचानता। तकनीकी विवरण में एजेंट का लौटाया संदेश है।"
+    },
+    "quota_exceeded": {
+      "title": "कोटा या बैलेंस समाप्त",
+      "cause": "प्रदाता का प्लान या बैलेंस अभी और अनुरोध की अनुमति नहीं देता। अपना प्लान जाँचें।"
+    }
+  },
+  "native": {
+    "dialog": {
+      "exportKanban": "कानबन निर्यात करें",
+      "importKanban": "कानबन आयात करें",
+      "pickFolder": "फ़ोल्डर चुनें",
+      "pickFile": "फ़ाइल चुनें"
+    },
+    "menu": {
+      "noSuggestions": "कोई सुझाव नहीं",
+      "addToDictionary": "शब्दकोश में जोड़ें",
+      "cut": "काटें",
+      "copy": "कॉपी करें",
+      "paste": "पेस्ट करें",
+      "selectAll": "सब चुनें"
+    },
+    "notification": {
+      "done": "Claude ने {{project}} में काम पूरा किया",
+      "error": "{{project}} में त्रुटि: {{error}}"
+    }
+  },
+  "telegram": {
+    "cmd": {
+      "projects": "प्रोजेक्ट की सूची (किसी फ़ोल्डर की सामग्री देखने के लिए उसमें जाएँ)",
+      "use": "सक्रिय प्रोजेक्ट या फ़ोल्डर चुनता है (बिना आर्ग्युमेंट: रूट पर लौटें)",
+      "status": "सक्रिय प्रोजेक्ट, ब्रांच, चालू रन, एजेंट और मोड",
+      "stop": "चालू रन रोकता है",
+      "clean": "एजेंट सेशन फिर शुरू करता है",
+      "sync": "प्रोजेक्ट को मुख्य ब्रांच पर लाकर pull करता है (साफ़ ट्री और दूसरी ब्रांच ज़रूरी)",
+      "mode": "रन का अनुमति मोड",
+      "agent": "सक्रिय एजेंट दिखाता है",
+      "subagents": "सक्रिय प्रोजेक्ट में दूसरे एजेंटों के workers की सूची",
+      "killsub": "एक worker (id से) या प्रोजेक्ट के सभी रद्द करता है",
+      "exec": "shell कमांड चलाता है (उपनाम: !<command>, सक्षम होने पर)",
+      "help": "यह मदद दिखाता है"
+    },
+    "arg": {
+      "path": "[पथ]",
+      "project": "[प्रोजेक्ट]",
+      "command": "<कमांड>"
+    },
+    "help": {
+      "title": "*Devia — रिमोट कंट्रोल*",
+      "intro": "कोई भी टेक्स्ट लिखें, वह सक्रिय प्रोजेक्ट में निर्देश के रूप में चलेगा।",
+      "mirror": "बातचीत ऐप में दिखती है और एजेंट का जवाब यहाँ आता है।",
+      "commands": "*कमांड*"
+    },
+    "connected": "🟢 *Devia जुड़ा है* — इस चैट में सुन रहा है। कमांड देखने के लिए /help लिखें।",
+    "no_instruction": "📎 मुझे बिना निर्देश {{count}} फ़ाइलें मिलीं। क्या करना है, यह लिखकर दोबारा भेजें।",
+    "download_failed": "⚠️ डाउनलोड नहीं हो सका: {{files}}",
+    "default_ack": "Devia जुड़ा है। रिमोट कंट्रोल सक्रिय है।",
+    "attachment": {
+      "photo": "छवि",
+      "video": "वीडियो",
+      "audio": "ऑडियो",
+      "document": "दस्तावेज़",
+      "pdf": "PDF"
+    },
+    "checkpoint": {
+      "spec_done": "✅ spec {{spec}} पूरा हुआ। नए सेशन का अच्छा समय: स्थिति बोर्ड और मेमोरी में सहेजी है।",
+      "task_closed": "✂️ टास्क {{task}} बंद। नए सेशन का अच्छा समय: स्थिति बोर्ड और मेमोरी में सहेजी है।",
+      "task_closed_context": "✂️ टास्क {{task}} बंद और संदर्भ {{percent}} % पर है। नए सेशन का अच्छा समय: स्थिति बोर्ड और मेमोरी में सहेजी है।"
+    },
+    "guard": {
+      "stop": "⛔ गार्ड {{rule}} ने रन रोका ({{tool}}){{detail}}। कॉल पहले ही भेजा जा चुका था और चल भी सकता है।",
+      "warn": "⚠️ गार्ड {{rule}} की चेतावनी ({{tool}}){{detail}}।",
+      "repeat": "⚠️ गार्ड {{rule}} इस रन में बार-बार मिल रहा है; दोबारा नहीं बताऊँगा।"
+    },
+    "card": {
+      "other": "✏️ अन्य…",
+      "submit": "✅ भेजें",
+      "multi_hint": "जो चाहें उन पर निशान लगाएँ और भेजें दबाएँ।",
+      "yes": "✅ हाँ",
+      "always": "✅ हाँ, हमेशा",
+      "no": "❌ नहीं",
+      "plan_steps": "चरण:",
+      "plan_risks": "⚠️ जोखिम: {{risks}}",
+      "plan_cut": "(योजना कटी हुई: पूरी Devia में है।)",
+      "approve": "✅ मंज़ूर करें",
+      "approve_yolo": "⚡ बिना पूछे मंज़ूर करें",
+      "keep_planning": "✏️ योजना जारी रखें",
+      "review_title": "🔍 बदलावों की समीक्षा",
+      "review_cut": "(समीक्षा कटी हुई: पूरी Devia में है।)",
+      "review_accept": "✅ स्वीकार करें",
+      "role_tasks": "{{role}} के टास्क",
+      "main_agent": "मुख्य एजेंट ({{agent}})"
+    },
+    "role": {
+      "implementer": "कार्यान्वयन",
+      "reviewer": "समीक्षा"
+    },
+    "ask": {
+      "inactive": "यह प्रश्न अब सक्रिय नहीं",
+      "expired": "⌛ समय समाप्त",
+      "orphan_note": "⏸ एजेंट रुक गया। आपका जवाब सेशन जारी करेगा।",
+      "resume_busy": "एजेंट अभी व्यस्त है: पूरा होने पर अपना जवाब दोबारा दबाएँ।",
+      "answered_desktop": "✔ Devia में जवाब दिया गया",
+      "need_selection": "कम से कम एक विकल्प चुनें",
+      "type_answer": "✏️ अपना जवाब चैट में लिखें।",
+      "how_multi": "कॉमा से अलग संख्याओं में जवाब दें (जैसे 1,3)।",
+      "how_other": "संख्या से जवाब दें या अपना जवाब लिखें।",
+      "how_number": "संख्या से जवाब दें।",
+      "not_delivered": "आपका जवाब नहीं पहुँचा सका: एजेंट अब इंतज़ार नहीं कर रहा।",
+      "not_understood": "मैं आपका जवाब नहीं समझा।",
+      "frame_prefix": "आपके प्रश्न का मेरा जवाब",
+      "frame_confirm": "एजेंट नए टर्न में यह कार्रवाई फिर माँगेगा।"
+    },
+    "assign": {
+      "intro": "चुनें कि कई एजेंटों से विकास करना है या नहीं:",
+      "line": "{{number}} {{role}} के टास्क: {{options}}",
+      "how": "हर पंक्ति के अक्षर से जवाब दें, जैसे: {{example}}",
+      "retry": "इनके लिए आपका जवाब नहीं समझा: {{roles}}। केवल वही पंक्तियाँ भेजें, जैसे: {{first}}. b",
+      "pending": "मेरा एक प्रश्न बाकी है। हर पंक्ति के अक्षर से जवाब दें या skip लिखें।",
+      "skipped": "✅ बँटवारा नहीं: मुख्य एजेंट सब करेगा।",
+      "received": "✅ असाइनमेंट मिला। एजेंट आगे बढ़ रहा है।"
+    },
+    "login": {
+      "busy": "साइन-इन पहले से चल रहा है (शायद डेस्कटॉप ऐप में)।",
+      "not_installed": "इस कंप्यूटर पर Claude Code इंस्टॉल नहीं है।",
+      "no_url": "Claude ने समय पर लिंक नहीं लौटाया।",
+      "spawn_failed": "साइन-इन शुरू नहीं हो सका।",
+      "rejected": "कोड स्वीकार नहीं हुआ। यह नया लिंक है।",
+      "timeout": "साइन-इन में बहुत समय लगा और रद्द हो गया। नया शुरू करने के लिए संदेश दोबारा भेजें।",
+      "process_exited": "साइन-इन पूरा होने से पहले समाप्त हो गया। नया शुरू करने के लिए संदेश दोबारा भेजें।",
+      "no_session": "कोई साइन-इन चालू नहीं है। शुरू करने के लिए संदेश दोबारा भेजें।",
+      "also_retry": "⏳ {{project}} भी उसी कोड से दोबारा चलाया जाएगा।",
+      "start_failed": "⚠️ Claude साइन-इन शुरू नहीं कर सका: {{reason}}",
+      "link": "🔑 आपका Claude सेशन समाप्त हो गया है।\n1. किसी भी डिवाइस पर यह लिंक खोलें और साइन इन करें:\n{{url}}\n2. पेज पर दिखा कोड यहाँ पेस्ट करें।\n(छोड़ने के लिए \"cancel\" लिखें।)",
+      "cancelled": "Claude साइन-इन रद्द।",
+      "renewed": "✅ Claude सेशन नवीनीकृत। आपका पिछला संदेश दोबारा भेजा जा रहा है…"
+    },
+    "worker": {
+      "queued": "कतार में",
+      "running": "काम कर रहा",
+      "done": "पूरा",
+      "failed": "विफल",
+      "cancelled": "रद्द",
+      "timeout": "समय समाप्त"
+    },
+    "mode": {
+      "plan": "plan (केवल पढ़ें)",
+      "apply": "लागू करें (बदलाव करता है)",
+      "yolo": "yolo (बिना अनुमति) ⚡",
+      "changed": "🧭 मोड → {{mode}}",
+      "set": "✅ मोड: {{mode}}",
+      "current": "मौजूदा मोड: {{mode}}\n/mode plan|apply|yolo इस्तेमाल करें।",
+      "invalid": "अमान्य मोड। /mode plan|apply|yolo इस्तेमाल करें।",
+      "no_project": "कोई सक्रिय प्रोजेक्ट नहीं। /use <project> और फिर /mode इस्तेमाल करें।"
+    },
+    "run": {
+      "no_text": "_(जवाब में कोई टेक्स्ट नहीं)_",
+      "stopped": "⏹️ *रोका गया*",
+      "completed": "✅ *पूरा* (कोड {{code}})",
+      "files_follow": "📎 आगे {{count}} फ़ाइलें आ रही हैं",
+      "files_not_sent": "⏹️ रन रोका गया: {{count}} फ़ाइलें नहीं भेजीं",
+      "send_failed": "⚠️ भेज नहीं सका: {{files}}",
+      "heartbeat": "⏳ अभी भी *{{project}}* पर काम जारी… ({{minutes}} मिनट)",
+      "launch_failed": "निर्देश शुरू नहीं हो सका (रन इंजन तैयार नहीं)।",
+      "queued": "🕒 *{{project}}* में कतार में (#{{position}})।",
+      "started": "▶️ *{{project}}* में चल रहा है…"
+    },
+    "no_active_project": "कोई सक्रिय प्रोजेक्ट नहीं। Devia में प्रोजेक्ट खोलें या /use <project> इस्तेमाल करें।",
+    "no_active_project_short": "कोई सक्रिय प्रोजेक्ट नहीं। /use <project> इस्तेमाल करें।",
+    "attachments_unavailable": "इस संस्करण में अटैचमेंट उपलब्ध नहीं।",
+    "workers_unavailable": "इस संस्करण में दूसरे एजेंटों के workers उपलब्ध नहीं।",
+    "exec": {
+      "usage": "उपयोग: /exec `<command>` या `!<command>`।",
+      "disabled": "🔒 shell कमांड बंद हैं। सेटिंग्स › रिमोट कंट्रोल में चालू करें।",
+      "no_project": "कमांड चलाने के लिए कोई सक्रिय प्रोजेक्ट नहीं।",
+      "running": "⚙️ *{{project}}* में चल रहा है: `{{command}}`",
+      "no_output": "(कोई आउटपुट नहीं)",
+      "timeout": "⏱️ समय समाप्त",
+      "code": "कोड {{code}}"
+    },
+    "projects": {
+      "title": "📁 *प्रोजेक्ट*",
+      "contents": "📁 `{{path}}` *की सामग्री*",
+      "back_root": "⬆️ `/use` _(रूट पर लौटें)_",
+      "no_subfolders": "_(कोई सबफ़ोल्डर नहीं)_",
+      "none": "_(वर्कस्पेस में कोई प्रोजेक्ट नहीं)_"
+    },
+    "use": {
+      "root": "🏠 रूट पर लौट आए। कोई सक्रिय प्रोजेक्ट नहीं।\nचुनने के लिए /projects इस्तेमाल करें।",
+      "not_found": "प्रोजेक्ट `{{name}}` नहीं मिला। सूची के लिए /projects इस्तेमाल करें।",
+      "active": "✅ सक्रिय प्रोजेक्ट: *{{project}}*\nमोड: {{mode}}",
+      "folder": "📂 *{{project}}* चुना — यह फ़ोल्डर है, चलने योग्य प्रोजेक्ट नहीं।\nसामग्री के लिए /projects इस्तेमाल करें।"
+    },
+    "status": {
+      "none": "कोई सक्रिय प्रोजेक्ट नहीं।\nएजेंट: {{agent}}",
+      "title": "*स्थिति*",
+      "project": "प्रोजेक्ट: *{{project}}*",
+      "agent": "एजेंट: {{agent}}",
+      "mode": "मोड: {{mode}}",
+      "running": "🟢 चल रहा है",
+      "idle": "⚪ निष्क्रिय",
+      "no_git": "🌿 ब्रांच: _(कोई git रिपॉज़िटरी नहीं)_",
+      "branch": "🌿 ब्रांच: `{{branch}}` · {{state}}{{note}}",
+      "dirty": "● बिना commit वाले बदलाव",
+      "clean": "✓ साफ़",
+      "default_branch": "_(डिफ़ॉल्ट: {{branch}})_",
+      "context": "🧠 संदर्भ: {{percent}}% · {{used}} / {{window}} token",
+      "context_tokens": "🧠 संदर्भ: {{used}} token",
+      "cost": "💸 लागत: ${{cost}}"
+    },
+    "sync": {
+      "no_project": "कोई सक्रिय प्रोजेक्ट नहीं। /use `<path>` इस्तेमाल करें।",
+      "unavailable": "Git सिंक उपलब्ध नहीं।",
+      "not_repo": "*{{project}}* git रिपॉज़िटरी नहीं है।",
+      "no_default": "*{{project}}* की मुख्य ब्रांच नहीं मिली। `git fetch` चलाकर फिर कोशिश करें।",
+      "already": "आप *{{project}}* में पहले से `{{branch}}` पर हैं। सिंक करने को कुछ नहीं।",
+      "dirty": "*{{project}}* में `{{branch}}` पर बिना commit वाले बदलाव हैं। सिंक से पहले commit या stash करें।",
+      "running": "🔄 *{{project}}* सिंक हो रहा है: `{{from}}` → `{{to}}`…",
+      "failed": "❌ सिंक विफल।"
+    },
+    "agent": "सक्रिय एजेंट: *{{agent}}*\nऐप के फ़ुटर (प्रोजेक्ट एजेंट) या सेटिंग्स (डिफ़ॉल्ट) में बदलें।",
+    "workers": {
+      "none": "*{{project}}* में कोई worker नहीं।",
+      "list": "*{{project}}* के workers\n{{lines}}\n/killsub <id> या /killsub all से रद्द करें।"
+    },
+    "killsub": {
+      "usage": "उपयोग: /killsub <id> या /killsub all (id के लिए /subagents)।",
+      "all": "⏹️ *{{project}}* के {{count}} worker रद्द किए।",
+      "none": "*{{project}}* में रद्द करने को कोई worker नहीं था।",
+      "one": "⏹️ Worker {{id}} रद्द।",
+      "not_found": "id {{id}} वाला कोई चालू worker नहीं।"
+    },
+    "stop": {
+      "no_project": "रोकने को कोई प्रोजेक्ट नहीं। /stop <project> इस्तेमाल करें या चुनें।",
+      "done": "⏹️ *{{project}}* रोका गया।",
+      "nothing": "*{{project}}* में कुछ नहीं चल रहा था।"
+    },
+    "clean": {
+      "no_project": "/clean <project> इस्तेमाल करें या सक्रिय प्रोजेक्ट चुनें।",
+      "done": "🧹 *{{project}}* में सेशन फिर शुरू। अगला निर्देश शुरुआत से चलेगा।"
+    },
+    "unknown_command": "अज्ञात कमांड: {{command}}। /help इस्तेमाल करें।"
+  },
+  "ui_kit": {
+    "loading": "लोड हो रहा है",
+    "assistant": "सहायक",
+    "user": "उपयोगकर्ता",
+    "closeAlert": "अलर्ट बंद करें",
+    "close": "बंद करें",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "search": "खोजें",
+    "searchPlaceholder": "खोजें…",
+    "noResults": "कोई परिणाम नहीं",
+    "noOptions": "कोई विकल्प नहीं",
+    "pickDate": "तारीख चुनें",
+    "clearDate": "तारीख साफ़ करें",
+    "openCalendar": "कैलेंडर खोलें",
+    "previousMonth": "पिछला महीना",
+    "nextMonth": "अगला महीना",
+    "toLightMode": "लाइट मोड पर जाएँ",
+    "toDarkMode": "डार्क मोड पर जाएँ",
+    "toVioletTheme": "Violet थीम पर जाएँ",
+    "toNavyTheme": "Navy थीम पर जाएँ"
   }
 }

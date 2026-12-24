@@ -14,7 +14,7 @@ Interfaz gráfica de Devia. Una Single Page Application escrita en Angular 21 co
 | Change detection | OnPush en todos los componentes |
 | Markdown | marked 18 + DOMPurify 3 (con fallback a texto plano) |
 | Terminal | xterm.js 5.5 + addon-fit + addon-web-links |
-| i18n | @ngx-translate/core 15 (10 idiomas) |
+| i18n | @ngx-translate/core 15 (11 idiomas) |
 | Voz | @xenova/transformers 2.17 (Whisper, local) |
 | Tests | Vitest 4 + @analogjs/vitest-angular + jsdom |
 
@@ -53,7 +53,7 @@ renderer/
 ├── assets/
 │   ├── images/             Logo Devia.PNG
 │   ├── icons/              Iconos SVG de tech stacks
-│   └── i18n/               JSON de traducciones (es, en, fr, de, pt, it, ar, hi, zh, ru)
+│   └── i18n/               JSON de traducciones (es, en, ca, fr, de, pt, it, ar, hi, zh, ru)
 │
 └── types/
     └── devia.d.ts          Tipo de window.devia (contextBridge)
@@ -188,17 +188,17 @@ Ejemplos:
 
 ## Internacionalización (i18n)
 
-10 idiomas soportados: `es`, `en`, `fr`, `de`, `pt`, `it`, `ar`, `hi`, `zh`, `ru`.
+11 idiomas soportados: `es`, `en`, `ca`, `fr`, `de`, `pt`, `it`, `ar`, `hi`, `zh`, `ru`.
 
 - Ficheros en `renderer/assets/i18n/<lang>.json`.
 - Pipe `| translate` en templates: `{{ 'key' | translate }}`.
 - Pipe con parámetros: `{{ 'key' | translate:{ name: value } }}`.
 - Cambio en tiempo real sin recargar la app.
-- Fallback a `es` si falta una clave en el idioma activo.
+- Fallback a `en` si falta una clave en el idioma activo.
 
 Para añadir una clave nueva:
-1. Añade la clave en `es.json` (idioma base).
-2. Añade la misma clave en los demás JSON (si tienes las traducciones).
+1. Añade la clave en `en.json` (idioma de referencia).
+2. Tradúcela en los otros 10 JSON; el test de paridad lo exige.
 3. Usa `| translate` en el template — nunca strings en español hardcodeados.
 
 ---

@@ -58,6 +58,7 @@ import {
 import { isWorkerRunKey, type AssignQuestion } from '../../../../shared/domain/cross-agent';
 import type { AssignAgentsInput } from '../../../../shared/domain/ui-tools';
 import type { RemoteCard } from '../../../../shared/domain/remote-card';
+import type { Translate } from '../../../../shared/domain/language';
 import { normalizeCrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
 import { shouldOfferDualReview } from '../../../../shared/domain/dual-review';
 import type { McpServerRegistry } from '../../mcp';
@@ -72,6 +73,7 @@ import type { ChatMessage } from '../../../../shared/domain/chat';
 import type { DeviaConfig } from '../../../../shared/domain/config';
 import { RunFileGate, rebindArchivedRunFile, type RunFileAdmission } from '../../../shared/outbound-file-gate';
 import type { RunFile, RunFileSource } from '../../../shared/run-gateway';
+import { mainText } from '../../../shared/i18n/main-text';
 
 
 /**
@@ -278,6 +280,8 @@ export class RunInstructionUseCase {
 
   constructor(private readonly deps: {
     config: ConfigRepository;
+    /** Language of what this use case writes for a person (chat cards). */
+    translate?: Translate;
     sessions: SessionStore;
     state: StateStore;
     registry: ProcessTrackingRegistry;
@@ -564,7 +568,7 @@ export class RunInstructionUseCase {
         saved = this.deps.attachments.saveAll(attachmentPayloads);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        handlers.onProcessEnd({ runId, code: 1, error: `Error guardando adjuntos: ${message}` });
+        handlers.onProcessEnd({ runId, code: 1, error: mainText('main.run.attachSave', { detail: message }) });
         return;
       }
     }
@@ -580,7 +584,7 @@ export class RunInstructionUseCase {
     const cfg = this.deps.config.get();
     if (!cfg.workspaceRoot) {
       console.log('[devia:run] early-exit: no workspaceRoot');
-      handlers.onProcessEnd({ runId, code: 1, error: 'Workspace no configurado' });
+      handlers.onProcessEnd({ runId, code: 1, error: mainText('main.workspace.notConfigured') });
       return;
     }
 
@@ -595,7 +599,7 @@ export class RunInstructionUseCase {
       handlers.onProcessEnd({
         runId,
         code: 1,
-        error: `La carpeta del proyecto ya no existe: ${cwdResult.resolvedPath}. Quita el proyecto o restaura la carpeta.`,
+        error: mainText('main.run.folderGone', { path: cwdResult.resolvedPath }),
       });
       return;
     }
@@ -614,7 +618,7 @@ export class RunInstructionUseCase {
     const imagePaths: string[] = [];
     const escapingPath = findEscapingImagePath(imagePaths, cwd);
     if (escapingPath !== null) {
-      handlers.onProcessEnd({ runId, code: 1, error: `Image path is outside workspace: ${escapingPath}` });
+      handlers.onProcessEnd({ runId, code: 1, error: mainText('main.run.imageOutside', { path: escapingPath }) });
       return;
     }
 
@@ -639,12 +643,13 @@ export class RunInstructionUseCase {
         cwd = ref.worktreeDir;
         console.log(`[devia:run] worktree cwd → "${cwd}" (created=${ensured.created})`);
       } else {
-        const reason = ensured.ok ? 'fuera de la raíz de worktrees' : ensured.code;
+        const reason = ensured.ok ? 'outside the worktrees root' : ensured.code;
         console.log(`[devia:run] worktree isolation unavailable (${reason}); using project cwd`);
         handlers.onClaudeOutput(
           JSON.stringify({
             type: 'status',
-            label: 'Aislamiento por worktree no disponible (repo sin git o sin commits); ejecutando en el directorio del proyecto.',
+            notice: true,
+            label: mainText('main.run.worktreeUnavailable'),
           }),
           runId,
         );
@@ -665,7 +670,7 @@ export class RunInstructionUseCase {
         handlers.onProcessEnd({
           runId,
           code: 1,
-          error: `El agente "${agentIdOverride}" no está disponible para este run.`,
+          error: mainText('main.run.agentUnavailable', { agent: agentIdOverride }),
         });
         return;
       }
@@ -1151,7 +1156,7 @@ export class RunInstructionUseCase {
     // The mapper's notices (enterprise MCP policy, unsupported MCP — UC-FIX-005)
     // appear in the chat bubble right after the stream opens.
     for (const label of runNotices) {
-      handlers.onClaudeOutput(JSON.stringify({ type: 'status', label }), runId);
+      handlers.onClaudeOutput(JSON.stringify({ type: 'status', label, notice: true }), runId);
     }
 
     // E-DSK-13 #322: provider-neutral coexistence warning — when Devia's memory
@@ -1163,7 +1168,8 @@ export class RunInstructionUseCase {
         handlers.onClaudeOutput(
           JSON.stringify({
             type: 'status',
-            label: `Memoria externa detectada (${external.join(', ')}) junto a la memoria de Devia. Para evitar solapamientos, elige "Devia" como proveedor de memoria en Ajustes → Memoria.`,
+            notice: true,
+            label: mainText('main.run.externalMemory', { servers: external.join(', ') }),
           }),
           runId,
         );
@@ -1234,6 +1240,7 @@ export class RunInstructionUseCase {
     // answer back: devia-ui cards, the agent's own dialogs, the kill timer.
     const interaction = new RunInteraction({
       runId,
+      ...(this.deps.translate !== undefined && { translate: this.deps.translate }),
       agentId: def.id,
       projectName,
       projectCheckout,

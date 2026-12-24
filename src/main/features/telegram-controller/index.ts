@@ -14,6 +14,7 @@ import { powerMonitor } from 'electron';
 import type { Feature, FeatureContext } from '../../shared/feature';
 import type { ConfigRepository } from '../../shared/ports';
 import { TelegramController, type RemoteMessageHandler } from './application/telegram-controller';
+import type { Translator } from '../../shared/i18n/translator';
 import { registerTelegramControllerIpc } from './ipc/telegram.ipc';
 import type { IncomingCallback } from './application/card-resolver';
 
@@ -31,6 +32,7 @@ export { createShellRunner, type ShellRunner } from './infrastructure/shell-runn
 
 export interface TelegramControllerFeatureDeps {
   config: ConfigRepository;
+  translator: Translator;
   /**
    * Authorised-message handler. Injected by the composition root (Fase C wires
    * the command router). When absent, a built-in help/ack handler is used.
@@ -61,6 +63,7 @@ export function buildTelegramControllerFeature(
     register(ctx: FeatureContext) {
       controller = new TelegramController({
         config: deps.config,
+        translator: deps.translator,
         emitStatus: (status) => ctx.send('remoteControl:status', status),
         ...(deps.onMessage !== undefined && { onMessage: deps.onMessage }),
         ...(deps.onCallback !== undefined && { onCallback: deps.onCallback }),

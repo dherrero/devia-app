@@ -158,7 +158,7 @@ export class SubAgentsModalComponent {
       ...(view.readonly !== undefined && { readonly: view.readonly }),
     });
     if (!result.ok) {
-      this.toast.show(result.error ?? 'Error', { kind: 'error' });
+      this.toast.show(result.error ?? this.translate.instant('common.error'), { kind: 'error' });
     }
   }
 
@@ -177,7 +177,7 @@ export class SubAgentsModalComponent {
     if (result.ok) {
       this.toast.show(this.translate.instant('sub_agents.modal.remove_ok'), { kind: 'success' });
     } else {
-      this.toast.show(result.error ?? 'Error', { kind: 'error' });
+      this.toast.show(result.error ?? this.translate.instant('common.error'), { kind: 'error' });
     }
   }
 
@@ -230,7 +230,7 @@ export class SubAgentsModalComponent {
         this.form.set(emptyForm());
         this.active.set('project');
       } else {
-        this.toast.show(result.error ?? 'Error', { kind: 'error' });
+        this.toast.show(result.error ?? this.translate.instant('common.error'), { kind: 'error' });
       }
     } finally {
       this.installing.set(false);

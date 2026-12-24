@@ -3,6 +3,7 @@ import { skillNameError } from '../../../../shared/domain/skill';
 import { auditSkillFiles } from '../../../../shared/domain/install-audit';
 import { findSkillsByName } from '../infrastructure/skill-installer';
 import { readSkillFiles } from '../infrastructure/skill-file-reader';
+import { mainText } from '../../../shared/i18n/main-text';
 
 const MAX_SKILLS = 200;
 
@@ -16,11 +17,11 @@ export class AuditSkillsUseCase {
 
   execute(req: SkillAuditRequest): SkillAuditResult {
     const fail = (error: string): SkillAuditResult => ({ ok: false, error, skills: [] });
-    if (typeof req?.discoveryId !== 'string' || !Array.isArray(req.skills)) return fail('Petición inválida');
+    if (typeof req?.discoveryId !== 'string' || !Array.isArray(req.skills)) return fail(mainText('main.skills.badRequest'));
     const root = this.discoverer.pathFor(req.discoveryId);
-    if (!root) return fail('La exploración ya no existe; vuelve a buscar la fuente');
+    if (!root) return fail(mainText('main.skills.discoveryGone'));
     const names = req.skills.filter((n): n is string => typeof n === 'string').slice(0, MAX_SKILLS);
-    if (names.some((n) => skillNameError(n) !== null)) return fail('Nombre de skill inválido');
+    if (names.some((n) => skillNameError(n, mainText) !== null)) return fail(mainText('main.skills.badName'));
     try {
       const found = findSkillsByName(root, names);
       return {
@@ -36,7 +37,7 @@ export class AuditSkillsUseCase {
         }),
       };
     } catch {
-      return fail('No se pudo auditar la fuente');
+      return fail(mainText('main.skills.sourceAuditFailed'));
     }
   }
 }

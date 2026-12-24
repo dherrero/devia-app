@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import type { BasesStore, ProjectFileSystem } from '../domain/ports';
 import type { ConfigRepository } from '../../../shared/ports';
 import type { NewFromBaseResult } from '../../../../shared/domain/base';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Creates a new project from a base defined in `bases.json`. Mirrors the
@@ -23,7 +24,7 @@ export class NewFromBaseUseCase {
   execute(baseName: string, name: string, parentPath: string): NewFromBaseResult {
     const { workspaceRoot } = this.deps.config.get();
     if (!workspaceRoot) {
-      throw new Error('Workspace no configurado');
+      throw new Error(mainText('main.workspace.notConfigured'));
     }
 
     const map = this.deps.bases.read();
@@ -37,7 +38,7 @@ export class NewFromBaseUseCase {
     const dst = path.join(workspaceRoot, fullPath);
 
     if (this.deps.fileSystem.exists(dst)) {
-      throw new Error(`Ya existe un proyecto en "${fullPath}"`);
+      throw new Error(mainText('main.workspace.projectExistsAt', { path: fullPath }));
     }
 
     if (base.repository) {

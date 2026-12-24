@@ -10,5 +10,8 @@
   "include": [
     "src/renderer/**/*.ts",
     "src/shared/**/*.ts"
+  ],
+  "exclude": [
+    "src/shared/**/*.test.ts"
   ]
 }

@@ -19,6 +19,7 @@ import { isCodeModeAgent } from '../../code-mode/domain/code-mode-agents';
 import type { SnapshotCapturer } from '../../../shared/ports';
 import { auditMcpConfig, missingAcknowledgement, type AuditFinding } from '../../../../shared/domain/install-audit';
 import type { AgentAuditLog } from '../../security/audit-log';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Add or update an MCP server in the Devia catalog and materialise
@@ -68,7 +69,7 @@ export class InstallMcpUseCase {
   /** S-72: what the audit finds in a candidate, without installing anything. */
   audit(req: InstallMcpRequest): { ok: boolean; findings: AuditFinding[]; error?: string } {
     const validated = this.validate(req);
-    if (!validated) return { ok: false, findings: [], error: 'Configuración inválida' };
+    if (!validated) return { ok: false, findings: [], error: mainText('main.mcp.badConfig') };
     return { ok: true, findings: this.findingsFor(validated) };
   }
 
@@ -122,10 +123,10 @@ export class InstallMcpUseCase {
     };
     const validated = validateServerConfig(candidate);
     if (!validated) {
-      return { ok: false, affectedFiles: [], error: 'Configuración inválida' };
+      return { ok: false, affectedFiles: [], error: mainText('main.mcp.badConfig') };
     }
     if (req.scope === 'project' && !req.projectPath) {
-      return { ok: false, affectedFiles: [], error: 'projectPath requerido para scope=project' };
+      return { ok: false, affectedFiles: [], error: mainText('main.mcp.projectRequired') };
     }
 
     // S-72: audit BEFORE anything is snapshotted or written; fail closed.
@@ -136,7 +137,7 @@ export class InstallMcpUseCase {
         this.trail('install-audit:blocked', validated.id);
         return {
           ok: false, blocked: true, findings, affectedFiles: [],
-          error: 'La auditoría encontró hallazgos graves sin confirmar',
+          error: mainText('main.mcp.unconfirmedFindings'),
         };
       }
       const severe = findings.filter((f) => f.level === 'severe');
@@ -144,7 +145,7 @@ export class InstallMcpUseCase {
       if (severe.length > 0) this.trail('install-audit:confirmed', validated.id);
     } catch {
       this.trail('install-audit:failed', validated.id);
-      return { ok: false, blocked: true, affectedFiles: [], error: 'No se pudo auditar el servidor; no se instala' };
+      return { ok: false, blocked: true, affectedFiles: [], error: mainText('main.mcp.auditFailedNoInstall') };
     }
 
     // 2. Resolve per-agent targets + snapshot the files we'll touch.

@@ -10,6 +10,7 @@
  *     | "please log in" | "not authenticated"  → missing
  *   anything else / ENOENT / timeout           → unknown
  */
+import { mainText } from '../../../../shared/i18n/main-text';
 import { execFile } from 'node:child_process';
 import type { AuthProbeResult } from '../../domain/runtime-agent-def';
 
@@ -25,7 +26,7 @@ export function probeCursorAgentAuthStatus(
     let child: ReturnType<typeof execFile> | null = null;
     const timer = setTimeout(() => {
       child?.kill();
-      safeResolve({ status: 'unknown', message: 'Auth probe timed out.' });
+      safeResolve({ status: 'unknown', message: mainText('main.detection.timedOut') });
     }, AUTH_PROBE_TIMEOUT_MS);
 
     try {
@@ -48,7 +49,7 @@ export function probeCursorAgentAuthStatus(
           ) {
             safeResolve({
               status: 'missing',
-              message: 'Cursor-agent is not logged in. Run `cursor-agent login` in your terminal.',
+              message: mainText('main.detection.cursorNotLoggedIn'),
             });
             return;
           }

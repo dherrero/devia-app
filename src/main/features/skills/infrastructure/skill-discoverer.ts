@@ -15,6 +15,7 @@ import {
   materialiseSource,
   type MaterialisedSource,
 } from './source-fetcher';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /** Bounds the recursive scan so we don't walk node_modules / .git. */
 const SCAN_MAX_DEPTH = 5;
@@ -63,7 +64,7 @@ export class SkillDiscoverer {
       return {
         ok: false,
         skills: [],
-        error: 'No se encontraron SKILL.md en la fuente indicada',
+        error: mainText('main.skills.noneFound'),
       };
     }
 
@@ -158,7 +159,7 @@ export class SkillDiscoverer {
     const fm = parseFrontmatter(raw);
     const relativePath = path.relative(root, dir) || '.';
     const name = fm.name ?? path.basename(dir);
-    const invalid = skillNameError(name);
+    const invalid = skillNameError(name, mainText);
     return {
       name,
       description: fm.description ?? '',

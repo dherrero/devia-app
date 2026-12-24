@@ -1,14 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { attachmentLabel, buildAttachmentInstruction } from './attachment-note';
+import { testTranslator } from '../../../shared/i18n/testing';
+
+const { t } = testTranslator();
 
 describe('attachmentLabel', () => {
   it('maps kinds to Spanish labels', () => {
-    expect(attachmentLabel('photo')).toBe('Imagen');
-    expect(attachmentLabel('video')).toBe('Vídeo');
-    expect(attachmentLabel('audio')).toBe('Audio');
-    expect(attachmentLabel('voice')).toBe('Audio');
-    expect(attachmentLabel('document')).toBe('Documento');
-    expect(attachmentLabel('document', 'application/pdf')).toBe('PDF');
+    expect(attachmentLabel('photo', t)).toBe('Imagen');
+    expect(attachmentLabel('video', t)).toBe('Vídeo');
+    expect(attachmentLabel('audio', t)).toBe('Audio');
+    expect(attachmentLabel('voice', t)).toBe('Audio');
+    expect(attachmentLabel('document', t)).toBe('Documento');
+    expect(attachmentLabel('document', t, 'application/pdf')).toBe('PDF');
   });
 });
 

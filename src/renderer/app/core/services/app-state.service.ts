@@ -1420,7 +1420,7 @@ export class AppStateService implements OnDestroy {
   async retryLastPrompt(project: string): Promise<boolean> {
     const prompt = this.lastPrompts.get(project);
     if (!prompt) {
-      this.toast.show('No hay prompt para reintentar', { kind: 'error' });
+      this.toast.show(this.translate.instant('app_state.no_retry_prompt'), { kind: 'error' });
       return false;
     }
     try {
@@ -1512,7 +1512,7 @@ export class AppStateService implements OnDestroy {
         return;
       }
       this.toast.show(
-        `No se pudo borrar la sesión: ${(err as Error).message}`,
+        this.translate.instant('app_state.session_delete_failed', { error: (err as Error).message }),
         { kind: 'error', durationMs: 8000 },
       );
     }
@@ -1984,9 +1984,9 @@ export class AppStateService implements OnDestroy {
         // and stamps `cancelReason` on the system message so the bubble can
         // hide the Retry button for user-initiated cancels.
         const cancelText =
-          e.cancelReason === 'user' ? 'Cancelado por ti.' :
-          e.cancelReason === 'idle' ? 'Cancelado por inactividad (5 min sin salida).' :
-          e.cancelReason === 'guard' ? 'Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.' :
+          e.cancelReason === 'user' ? this.translate.instant('main.run.cancelledUser') :
+          e.cancelReason === 'idle' ? this.translate.instant('main.run.cancelledIdle') :
+          e.cancelReason === 'guard' ? this.translate.instant('app_state.guard_stopped') :
           null;
         // REV-TS-CLI-11-04: classification is stored as a typed field on the
         // message (errorClassification) rather than encoded into the text string.
@@ -2323,6 +2323,10 @@ export class AppStateService implements OnDestroy {
         // status event. TS-CLI-08 will surface it in the status bar.
         if (isRealModel(event.model)) {
           updated.model = event.model;
+          changed = true;
+        }
+        if (event.notice === true) {
+          updated.text = (updated.text ?? '') + `⚠️ ${event.label}\n\n`;
           changed = true;
         }
         break;

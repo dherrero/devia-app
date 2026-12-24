@@ -54,8 +54,8 @@ export class DialogService {
       data: {
         title: options.title,
         message: options.message,
-        confirmLabel: options.confirmLabel ?? 'Confirmar',
-        cancelLabel: options.cancelLabel ?? 'Cancelar',
+        confirmLabel: options.confirmLabel,
+        cancelLabel: options.cancelLabel,
         danger: options.danger ?? false,
         disableClose: false,
       } satisfies DialogData,
