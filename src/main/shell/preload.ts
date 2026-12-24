@@ -309,6 +309,12 @@ const bridge: DeviaBridge = {
     onRunEnded:   (cb)              => { ipcRenderer.on('routines:run-ended', (_e, d) => cb(d)); },
   },
 
+  keepAwake: {
+    get:       ()   => ipcRenderer.invoke('keepAwake:get'),
+    set:       (on) => ipcRenderer.invoke('keepAwake:set', on),
+    onChanged: (cb) => { ipcRenderer.on('keepAwake:changed', (_e, d) => cb(d)); },
+  },
+
   // Dual review setting per project (S-69).
   dualReview: {
     get: (projectPath) => ipcRenderer.invoke('cross-agent:dual-review:get', projectPath),

@@ -321,6 +321,11 @@ export class ElectronApiService {
   }
 
   // Starter kits (S-38).
+  // Keep computer awake (S-103).
+  keepAwakeGet() { return this.api.keepAwake.get(); }
+  keepAwakeSet(on: boolean) { return this.api.keepAwake.set(on); }
+  onKeepAwakeChanged(cb: Parameters<typeof this.api.keepAwake.onChanged>[0]) { this.api.keepAwake.onChanged(cb); }
+
   // Routines (S-86).
   routinesList() { return this.api.routines.list(); }
   routinesSave(input: Parameters<typeof this.api.routines.save>[0]) { return this.api.routines.save(input); }

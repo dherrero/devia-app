@@ -1,4 +1,5 @@
 import type { AuditFinding } from '../domain/install-audit';
+import type { KeepAwakeStatus } from '../domain/keep-awake';
 import type { CheckpointPlanDecision, CheckpointSuggestion } from '../domain/checkpoint';
 import type { GuardTriggeredEvent } from '../domain/guards';
 import type { ProjectVerification } from '../domain/verification';
@@ -803,6 +804,13 @@ export interface DeviaBridge {
     activeRuns(): Promise<RoutineRunStartedEvent[]>;
     onRunStarted(cb: (e: RoutineRunStartedEvent) => void): void;
     onRunEnded(cb: (e: RoutineRunEndedEvent) => void): void;
+  };
+
+  /** S-103: the footer switch that keeps the computer from suspending. */
+  readonly keepAwake: {
+    get(): Promise<KeepAwakeStatus>;
+    set(on: boolean): Promise<KeepAwakeStatus>;
+    onChanged(cb: (status: KeepAwakeStatus) => void): void;
   };
 
   /** Dual review (S-69): the per-project mode and fixed reviewers. */

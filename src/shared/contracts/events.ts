@@ -1,4 +1,5 @@
 import type { CheckpointSuggestion } from '../domain/checkpoint';
+import type { KeepAwakeStatus } from '../domain/keep-awake';
 import type { GuardTriggeredEvent } from '../domain/guards';
 import type { UserFacingError } from '../domain/user-facing-error';
 import type { DeviaConfigView } from '../domain/config';
@@ -343,6 +344,7 @@ export interface RendererEvents {
   'routines:run-started': RoutineRunStartedPayload;
   'routines:run-ended': RoutineRunEndedPayload;
   'sdd:notification': SddNotificationPayload;
+  'keepAwake:changed': KeepAwakeStatus;
   'remoteControl:status': RemoteControlStatus;
   'remoteControl:select-project': RemoteSelectProjectEvent;
   'runMode:changed': RunModeChangedEvent;

@@ -14,6 +14,7 @@ import {
 import { AppStateService } from '../../core/services/app-state.service';
 import { ElectronApiService } from '../../core/services/electron-api.service';
 import { KeyboardShortcutsService } from '../../core/layout/keyboard-shortcuts.service';
+import { KeepAwakeToggleComponent } from './keep-awake-toggle/keep-awake-toggle.component';
 import { AgentPickerComponent } from './agent-picker/agent-picker.component';
 import { BranchSwitcherComponent } from '../../features/git/branch-switcher/branch-switcher.component';
 
@@ -21,7 +22,7 @@ import { BranchSwitcherComponent } from '../../features/git/branch-switcher/bran
   selector: 'ds-statusbar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, DecimalPipe, FormsModule, IconComponent, SelectComponent, TranslateModule, TooltipDirective],
+  imports: [KeepAwakeToggleComponent, ButtonComponent, DecimalPipe, FormsModule, IconComponent, SelectComponent, TranslateModule, TooltipDirective],
   templateUrl: './statusbar.component.html',
   styleUrl: './statusbar.component.scss',
 })

@@ -118,6 +118,11 @@
     "auto_apply_toast": "Apply mode enabled automatically. You can change it anytime."
   },
   "statusbar": {
+    "keep_awake_on": "Keep computer awake: on",
+    "keep_awake_off": "Keep computer awake: off",
+    "keep_awake_warn_routines": "Your scheduled tasks will not run if the computer sleeps or shuts down.",
+    "keep_awake_warn_routines_remote": "Your scheduled tasks will not run if the computer sleeps or shuts down. Devia may also stop responding remotely.",
+    "keep_awake_warn_remote": "Devia may stop responding remotely if the computer sleeps or shuts down.",
     "uncommitted": "Uncommitted changes",
     "clean": "Working tree clean",
     "pull": "Return to {{branch}} and pull",
