@@ -95,6 +95,8 @@ import { ensureWorktreeSync } from '../features/git/infrastructure/cli-git-workt
 import { resolveAndValidateCwd } from '../features/cli-adapters/infrastructure/resolve-cwd';
 import { RunModeStore } from '../shared/run-mode-store';
 import { ConfigChangeBus } from '../shared/config-change-bus';
+import { createLanguageFileLoader } from '../shared/i18n/load-language-file';
+import { createTranslator } from '../shared/i18n/translator';
 import { seedRunModes } from '../shared/seed-run-modes';
 import type { RunMode } from '../../shared/domain/run-capabilities';
 import { auditSendFile } from '../shared/outbound-file-gate';
@@ -155,6 +157,11 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   let activeAtStartup: ReadonlySet<string> | null = null;
   const runGateway   = new RunGateway();                  // E-DSK-14 (runner ↔ remote)
   const configChanges = new ConfigChangeBus();            // saved-config changes: workspace publishes, claude-runner reacts (S-45)
+  const translator   = createTranslator({               // main-process i18n (S-107), same JSON as the renderer
+    load: createLanguageFileLoader(app.getAppPath()),
+    configLanguage: () => config.get().language,
+    systemLocale: () => app.getLocale(),
+  });
   const runModes     = new RunModeStore();                // run mode per session, shared app ↔ Telegram
   const claudeLogin  = createClaudeLoginService();         // one login at a time, shared by the app and Telegram
 
