@@ -17,6 +17,23 @@ export interface PersistedPanesSkeleton {
 const SKELETON_KEY_PREFIX = 'devia.panesLayout.';
 
 /**
+ * S-104: every session held by a saved split layout, of any project. Throws when
+ * storage cannot be read, so the caller never mistakes that for "none".
+ */
+export function savedPaneSessionIds(): string[] {
+  const ids: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(SKELETON_KEY_PREFIX)) continue;
+    const { columns } = JSON.parse(localStorage.getItem(key)!) as PersistedPanesSkeleton;
+    for (const column of columns) {
+      for (const id of column.panes) if (typeof id === 'string') ids.push(id);
+    }
+  }
+  return ids;
+}
+
+/**
  * Store of the split-view layout per base project (S-13 T-143).
  *
  * Root-scoped on purpose: the `ChatPanesContainerComponent` is destroyed and

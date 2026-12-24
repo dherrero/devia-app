@@ -20,7 +20,8 @@ export class PruneSessionsUseCase {
     pause?: () => Promise<void>;
   }) {}
 
-  async execute(): Promise<{ deleted: number }> {
+  /** `mounted`: sessions saved in split-pane layouts, which only the renderer knows. */
+  async execute(mounted: ReadonlySet<string> = new Set()): Promise<{ deleted: number }> {
     const days = this.deps.days();
     const protectedIds = this.deps.protectedIds();
     if (days === null || protectedIds === null) return { deleted: 0 };
@@ -34,7 +35,7 @@ export class PruneSessionsUseCase {
       try {
         const info = this.deps.store.inspectStored(ref);
         if (!info || info.lastUsedAt >= cutoff) continue;
-        if (protectedIds.has(ref.sessionId) || this.deps.isInUse(ref.sessionId)) continue;
+        if (protectedIds.has(ref.sessionId) || mounted.has(ref.sessionId) || this.deps.isInUse(ref.sessionId)) continue;
         if (this.deps.store.deleteStored(ref)) deleted++;
       } catch (err: unknown) {
         console.warn(`[sessions] cleanup skipped ${ref.sessionId}:`, err);

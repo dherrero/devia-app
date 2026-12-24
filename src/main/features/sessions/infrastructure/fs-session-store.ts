@@ -168,8 +168,10 @@ export class FsSessionStore implements SessionStore, SessionRetentionStore {
     for (const ref of this.listStored()) {
       onDisk.add(ref.sessionId);
       const found = this.readStored(ref);
-      const stats = found && statsOf(found.session);
-      if (stats) out.push(stats);
+      try {
+        const stats = found && statsOf(found.session);
+        if (stats) out.push(stats);
+      } catch { /* skip malformed session */ }
     }
     for (const [sessionId, stats] of Object.entries(this.readStatsArchive() ?? {})) {
       if (!onDisk.has(sessionId)) out.push(stats);

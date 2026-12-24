@@ -42,6 +42,7 @@ export class ElectronApiService {
   listSessions(projectPath: string) { return this.api.listSessions(projectPath); }
   switchSession(projectPath: string, sessionId: string) { return this.api.switchSession(projectPath, sessionId); }
   adoptSession(baseProject: string, runKey: string, sessionId: string) { return this.api.adoptSession(baseProject, runKey, sessionId); }
+  reportMountedSessions(sessionIds: string[]) { return this.api.reportMountedSessions(sessionIds); }
   deleteSession(projectPath: string, sessionId: string) { return this.api.deleteSession(projectPath, sessionId); }
   scanSessionImport() { return this.api.scanSessionImport(); }
   runSessionImport(

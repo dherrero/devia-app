@@ -35,10 +35,31 @@ describe('SettingsWorkspaceSectionComponent — session retention (S-104)', () =
     expect(el.querySelector('.retention-days')).toBeNull();
   });
 
-  it.each([['7', 7], ['0', 1], ['-4', 1], ['9999', 3650], ['2.6', 3]])('reads %s as %i days', (raw, days) => {
+  it.each([['7', 7], ['9999', 3650], ['2.6', 3]])('reads %s as %i days', (raw, days) => {
     const { comp } = mount();
     comp.setRetentionDays(raw);
     expect(comp.retention().days).toBe(days);
+  });
+
+  it.each(['0', '-4'])('does not take %s as "delete after one day"', (raw) => {
+    const { comp } = mount();
+    comp.setRetentionDays(raw);
+    expect(comp.retention().days).toBe(30);
+  });
+
+  it('shows the value actually kept once the field loses focus', async () => {
+    const { fixture, comp, el } = mount();
+    const field = () => el.querySelector<HTMLInputElement>('.retention-days input')!;
+    await fixture.whenStable();
+    comp.beginDaysEdit();
+    comp.setRetentionDays('0');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    comp.endDaysEdit();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(field().value).toBe('30');
   });
 
   it('goes back to the previous value when the field is emptied', () => {

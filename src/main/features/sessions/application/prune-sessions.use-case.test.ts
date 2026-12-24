@@ -59,6 +59,12 @@ describe('PruneSessionsUseCase (S-104)', () => {
     expect(deleted).toEqual(['old']);
   });
 
+  it('keeps the sessions mounted in a saved split layout', async () => {
+    const { useCase, deleted } = build({ pane: 99, old: 99 });
+    await useCase.execute(new Set(['pane']));
+    expect(deleted).toEqual(['old']);
+  });
+
   it('keeps a session opened while the cleanup is under way', async () => {
     const inUse = new Set<string>();
     const { useCase, deleted } = build({ first: 99, second: 99 }, {

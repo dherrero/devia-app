@@ -50,6 +50,7 @@ const bridge: DeviaBridge = {
   listSessions:     (projectPath)                 => ipcRenderer.invoke('sessions:list', projectPath),
   switchSession:    (projectPath, sId)            => ipcRenderer.invoke('session:switch', projectPath, sId),
   adoptSession:     (baseProject, runKey, sId)    => ipcRenderer.invoke('session:adopt', baseProject, runKey, sId),
+  reportMountedSessions: (ids)           => ipcRenderer.invoke('sessions:mounted', ids),
   deleteSession:    (projectPath, sId)            => ipcRenderer.invoke('session:delete', projectPath, sId),
   scanSessionImport: ()                           => ipcRenderer.invoke('session-import:scan'),
   runSessionImport:  (selections, opts)           => ipcRenderer.invoke('session-import:run', selections, opts),

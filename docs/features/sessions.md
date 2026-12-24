@@ -16,7 +16,7 @@ Persists each project's chat history on disk, with a native-agent identity per s
 - Busy guards in main (authoritative, also for Telegram/queue races): `SwitchSession`/`AdoptSession` throw `SESSION_BUSY` (a run is active) and `SESSION_QUEUE_PENDING` (parked items would dispatch into the new session); `DeleteSession` throws `SESSION_BUSY` only for the ACTIVE session. Codes are untranslated; the renderer maps them to i18n toasts.
 - A session produced by a routine run carries `routine: { id, name, runId }` (S-86, [routines.md](routines.md)): `parsePersistedSession` keeps a well-formed marker and drops a malformed one, `SaveChatUseCase` (both save paths) never erases it, `ListSessionsUseCase` exposes it as `SessionMeta.routine`, and it is written under the BASE project with the run's own session id, so it is listed but never the project's active session. The sidebar card shows the routines icon at the far right of its second row and cannot be opened while the run is alive.
 - Deleting a session that carries `worktreeBranch` also tears down its worktree and branch (best effort, after the history delete).
-- **Automatic cleanup (S-104).** At startup, after the window's first paint, `PruneSessionsUseCase` deletes sessions unused for more than `sessionRetention.days` (config; on by default, 30 days, 1–3650; Settings › Workspace › History). Age is the newest of `updatedAt` and the file time. Kept: each project's active session, sessions in use, unreadable files. Nothing is deleted if `settings.json` or `state.json` cannot be read, or the setting is malformed. Git worktrees and branches are left alone. Each deleted session's cost is first saved to `~/.devia-app/session-stats-archive.json`, so the all-time total does not drop. The renderer gets `sessions:pruned` and reloads the list.
+- **Automatic cleanup (S-104).** At startup, once the window reports the sessions held by saved split layouts (`sessions:mounted`), `PruneSessionsUseCase` deletes sessions unused for more than `sessionRetention.days` (config; on by default, 30 days, 1–3650; Settings › Workspace › History). Age is the newest of `updatedAt` and the file time. Kept: each project's active session and the last one seen for it (`~/.devia-app/retention-active-sessions.json`), sessions in saved split layouts or in use, unreadable files. A broken `settings.json` also turns the feature off. Nothing is deleted if `settings.json` or `state.json` cannot be read, or the setting is malformed. Git worktrees and branches are left alone. Each deleted session's cost is first saved to `~/.devia-app/session-stats-archive.json`, so the all-time total does not drop. The renderer gets `sessions:pruned` and reloads the list.
 - Sidebar shows an agent badge per session (`SessionMeta.agentId`, warning tint when it differs from the active agent) and a "Panel" badge for sessions mounted in a split pane.
 
 ## Does NOT
@@ -40,7 +40,7 @@ Persists each project's chat history on disk, with a native-agent identity per s
 
 ## IPC / MCP surface
 
-- `chats:loadAll`, `chats:save`, `chats:save-as`, `sessions:list`, `sessions:active-stats`, `stats:aggregate`, `session:switch`, `session:adopt`, `session:delete`, `session:reset`, `session:handoff`, `sessions:pruned`.
+- `chats:loadAll`, `chats:save`, `chats:save-as`, `sessions:list`, `sessions:active-stats`, `stats:aggregate`, `session:switch`, `session:adopt`, `session:delete`, `session:reset`, `session:handoff`, `sessions:pruned`, `sessions:mounted`.
 
 ## Persistence
 

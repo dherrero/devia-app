@@ -1,5 +1,6 @@
 import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
+import { savedPaneSessionIds } from '../../features/chat/panes/panes-layout.store';
 import { ElectronApiService } from './electron-api.service';
 import { HANDOFF_PENDING_TOAST_TAG, ToastService } from './toast.service';
 import { agentErrorText } from '../utils/agent-error-text';
@@ -725,7 +726,24 @@ export class AppStateService implements OnDestroy {
   private readonly splashStartMs = Date.now();
 
   // ── Bootstrap ─────────────────────────────────────────────────────────
+  /**
+   * S-104: listen first, then report, so the panel can never miss the result of
+   * the cleanup that the report starts.
+   */
+  private async startSessionCleanup() {
+    this.api.onSessionsPruned(() => {
+      const project = this.selectedProject();
+      if (project) void this.refreshSessions(project);
+    });
+    try {
+      await this.api.reportMountedSessions(savedPaneSessionIds());
+    } catch (err) {
+      console.error('[sessions] cleanup not started:', err);
+    }
+  }
+
   async init() {
+    void this.startSessionCleanup();
     // Body classes drive platform-specific titlebar tweaks. titleBarOverlay
     // (set in main.js) renders the native min/max/close buttons on the right
     // for every OS except macOS — which uses its own traffic lights on the
@@ -1765,11 +1783,6 @@ export class AppStateService implements OnDestroy {
   // ── IPC bridge ────────────────────────────────────────────────────────
   private wireBridgeEvents() {
     this.api.onConfigChanged((cfg) => this.config.set(cfg));
-    // S-104: sessions removed by the startup cleanup must leave the panel.
-    this.api.onSessionsPruned(() => {
-      const project = this.selectedProject();
-      if (project) void this.refreshSessions(project);
-    });
     // S-53: a project/session agent (or the global default) changed — ask main again.
     this.api.onEffectiveAgentChanged(() => this.effectiveAgentTick.update((n) => n + 1));
     this.api.onNotificationClick((e) => void this.navigateToProject(e.project));

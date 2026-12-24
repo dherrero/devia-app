@@ -29,7 +29,7 @@ import {
   FsSessionStore,
   loadRetentionDays,
   PruneSessionsUseCase,
-  readProtectedSessionIds,
+  rememberActiveSessions,
 } from '../features/sessions';
 import { buildSessionImportFeature } from '../features/session-import';
 import { buildSessionStats } from '../../shared/domain/session-stats';
@@ -774,7 +774,10 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   ctx.ipc.handle(IPC.appVersion, () => app.getVersion());
 
   // ── Phase 4: hydrate persisted state, then register IPC handlers. ────────
-  activeAtStartup = readProtectedSessionIds(path.join(config.deviaDir(), 'state.json'));
+  activeAtStartup = rememberActiveSessions(
+    path.join(config.deviaDir(), 'state.json'),
+    path.join(config.deviaDir(), 'retention-active-sessions.json'),
+  );
   stateStore.load();
   // Put each project back in the run mode its active session was left in.
   seedRunModes(registry, sessionStore, runModes);

@@ -1,5 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent, InputComponent, SelectComponent, ToggleComponent } from '@devia/ui';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -27,6 +27,8 @@ export class SettingsWorkspaceSectionComponent {
   /** S-104: startup cleanup of old sessions. */
   readonly retention = model.required<SessionRetentionSettings>();
   private daysBeforeEdit: number | null = null;
+  /** What is being typed; `null` shows the value actually kept. */
+  readonly daysDraft = signal<string | null>(null);
   /** The language chosen in the dialog (previewed live, persisted only by the dialog's Save). */
   readonly language = model.required<string>();
 
@@ -50,13 +52,19 @@ export class SettingsWorkspaceSectionComponent {
     this.daysBeforeEdit = this.retention().days;
   }
 
+  endDaysEdit(): void {
+    this.daysBeforeEdit = null;
+    this.daysDraft.set(null);
+  }
+
   setRetentionDays(raw: string): void {
     this.daysBeforeEdit ??= this.retention().days;
+    this.daysDraft.set(raw);
     const typed = Number(raw);
-    // Emptying the field must not keep a half-erased number: that would delete more.
-    const days = raw.trim() === '' || !Number.isFinite(typed)
+    // Empty or below the minimum (0 reads as "never") must not delete more.
+    const days = raw.trim() === '' || !Number.isFinite(typed) || typed < MIN_RETENTION_DAYS
       ? this.daysBeforeEdit
-      : Math.min(MAX_RETENTION_DAYS, Math.max(MIN_RETENTION_DAYS, Math.round(typed)));
+      : Math.min(MAX_RETENTION_DAYS, Math.round(typed));
     this.retention.update((r) => ({ ...r, days }));
   }
 

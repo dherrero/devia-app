@@ -327,6 +327,12 @@ describe('retention', () => {
     expect(total().grandTotalCostUsd).toBe(0.75);
   });
 
+  it('leaves a session whose cost cannot be derived out of the total', () => {
+    store.save('one', { ...makeSession(ID_A), stats });
+    store.save('one', { ...makeSession(ID_B), messages: [null] });
+    expect(total().grandTotalCostUsd).toBe(0.5);
+  });
+
   it('does not count an archived cost twice while the session still exists', () => {
     store.save('one', { ...makeSession(ID_A), stats });
     fs.writeFileSync(archive(), JSON.stringify({ [ID_A]: stats }));

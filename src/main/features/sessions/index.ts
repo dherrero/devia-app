@@ -21,7 +21,7 @@ import { registerSessionsIpc } from './ipc/sessions.ipc';
 
 export { FsSessionStore } from './infrastructure/fs-session-store';
 export { PruneSessionsUseCase } from './application/prune-sessions.use-case';
-export { loadRetentionDays, readProtectedSessionIds } from './infrastructure/retention-guards';
+export { loadRetentionDays, rememberActiveSessions } from './infrastructure/retention-guards';
 
 export interface SessionsDeps {
   registry: ProjectRegistry;
@@ -79,13 +79,24 @@ export function buildSessionsFeature(deps: SessionsDeps): Feature {
     id: 'sessions',
     register(ctx: FeatureContext) {
       registerSessionsIpc(ctx, { loadChats, loadActiveStats, aggregateStats, saveChat, listSessions, switchSession, adoptSession, deleteSession });
-    },
-    // After the first paint, i.e. while the splash is still up.
-    async onReady(ctx: FeatureContext) {
-      const result = await deps.prune?.execute();
-      if (!result?.deleted) return;
-      console.log(`[sessions] deleted ${result.deleted} old session(s)`);
-      ctx.send(IPC.sessionsPruned, { deleted: result.deleted });
+      registerCleanup(ctx, deps.prune);
     },
   };
+}
+
+/**
+ * S-104: the cleanup runs once per launch, when the window reports (during the
+ * splash) which sessions its split layouts hold. No report, no deletion.
+ */
+function registerCleanup(ctx: FeatureContext, prune: SessionsDeps['prune']): void {
+  let started = false;
+  ctx.ipc.handle(IPC.sessionsMounted, (_e, ids: unknown) => {
+    if (!prune || started || !Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) return;
+    started = true;
+    void prune.execute(new Set(ids as string[])).then(({ deleted }) => {
+      if (deleted === 0) return;
+      console.log(`[sessions] deleted ${deleted} old session(s)`);
+      ctx.send(IPC.sessionsPruned, { deleted });
+    }).catch((err: unknown) => console.warn('[sessions] cleanup failed:', err));
+  });
 }

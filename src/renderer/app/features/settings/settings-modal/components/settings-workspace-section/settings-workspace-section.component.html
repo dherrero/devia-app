@@ -42,9 +42,10 @@
         type="number"
         size="sm"
         inputmode="numeric"
-        [ngModel]="'' + retention().days"
+        [ngModel]="daysDraft() ?? '' + retention().days"
         [ariaLabel]="'modals.settings.retention_days_label' | translate"
         (focused)="beginDaysEdit()"
+        (blurred)="endDaysEdit()"
         (valueChange)="setRetentionDays($event)"
       />
     </label>
