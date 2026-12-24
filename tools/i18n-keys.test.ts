@@ -28,13 +28,18 @@ describe('flatten', () => {
   });
 
   it('ignores non-string leaves instead of stringifying them', () => {
-    expect(flatten({ a: 1, b: true, c: null, d: ['x'], e: 'ok' })).toEqual({ e: 'ok' });
+    expect(flatten({ a: 1, b: true, c: null, d: ['x'], e: 'ok' })).toEqual({
+      e: 'ok',
+    });
   });
 });
 
 describe('placeholdersOf', () => {
   it('collects names, deduplicated and sorted', () => {
-    expect(placeholdersOf('{{b}} and {{a}} and {{b}} again')).toEqual(['a', 'b']);
+    expect(placeholdersOf('{{b}} and {{a}} and {{b}} again')).toEqual([
+      'a',
+      'b',
+    ]);
   });
 
   it('tolerates inner spacing', () => {
@@ -50,7 +55,10 @@ describe('extractMissing', () => {
   it('returns only what the language lacks, in reference order', () => {
     const lang = { chat: { send: 'Enviar' } };
 
-    expect(Object.keys(extractMissing(REF, lang))).toEqual(['chat.queued', 'panes.close']);
+    expect(Object.keys(extractMissing(REF, lang))).toEqual([
+      'chat.queued',
+      'panes.close',
+    ]);
   });
 
   it('is empty for a complete language', () => {
@@ -60,7 +68,9 @@ describe('extractMissing', () => {
   it('is stable: extracting twice gives an identical document', () => {
     const lang = { chat: { send: 'Enviar' } };
 
-    expect(serialize(extractMissing(REF, lang))).toBe(serialize(extractMissing(REF, lang)));
+    expect(serialize(extractMissing(REF, lang))).toBe(
+      serialize(extractMissing(REF, lang)),
+    );
   });
 });
 
@@ -115,7 +125,9 @@ describe('mergeTranslations', () => {
     });
 
     it('when a placeholder was lost in translation', () => {
-      const result = mergeTranslations(REF, lang(), { 'chat.queued': 'En cola' });
+      const result = mergeTranslations(REF, lang(), {
+        'chat.queued': 'En cola',
+      });
 
       // A lost interpolation is broken text on screen, not a typo.
       expect(result.doc).toBeUndefined();
@@ -124,14 +136,18 @@ describe('mergeTranslations', () => {
     });
 
     it('when a placeholder was renamed', () => {
-      const result = mergeTranslations(REF, lang(), { 'chat.queued': 'En cola en el #{{posicion}}' });
+      const result = mergeTranslations(REF, lang(), {
+        'chat.queued': 'En cola en el #{{posicion}}',
+      });
 
       expect(result.doc).toBeUndefined();
       expect(result.errors[0]).toContain('placeholders differ');
     });
 
     it('when a value is not a string', () => {
-      const result = mergeTranslations(REF, lang(), { 'panes.close': 3 as unknown as string });
+      const result = mergeTranslations(REF, lang(), {
+        'panes.close': 3 as unknown as string,
+      });
 
       expect(result.doc).toBeUndefined();
       expect(result.errors[0]).toContain('expected a string');
@@ -139,7 +155,9 @@ describe('mergeTranslations', () => {
   });
 
   it('accepts a placeholder moved to a different position', () => {
-    const result = mergeTranslations(REF, lang(), { 'chat.queued': '#{{pos}} en la cola' });
+    const result = mergeTranslations(REF, lang(), {
+      'chat.queued': '#{{pos}} en la cola',
+    });
 
     expect(result.errors).toEqual([]);
     expect(result.applied).toEqual(['chat.queued']);
@@ -160,20 +178,31 @@ describe('mergeTranslations', () => {
 });
 
 describe('round trip against the real files', () => {
-  const DIR = path.resolve(__dirname, '..', 'src', 'renderer', 'assets', 'i18n');
+  const DIR = path.resolve(
+    __dirname,
+    '..',
+    'src',
+    'renderer',
+    'assets',
+    'i18n',
+  );
   const read = (lang: string): JsonDoc =>
     JSON.parse(readFileSync(path.join(DIR, `${lang}.json`), 'utf8')) as JsonDoc;
 
-  it.each(['ca', 'de', 'es', 'fr', 'it', 'pt'])('extracts nothing for the complete language %s', (lang) => {
-    expect(extractMissing(read('en'), read(lang))).toEqual({});
-  });
+  it.each(['ar', 'ca', 'de', 'es', 'fr', 'hi', 'it', 'pt', 'ru', 'zh'])(
+    'extracts nothing for %s',
+    (lang) => {
+      expect(extractMissing(read('en'), read(lang))).toEqual({});
+    },
+  );
 
   it('merging an UNTRANSLATED extract changes nothing at all', () => {
     // Everything blank → every key skipped → the document must come back
     // byte-identical, including key order.
     const before = read('de');
     const blanks: FlatMap = {};
-    for (const key of Object.keys(extractMissing(read('en'), before))) blanks[key] = '';
+    for (const key of Object.keys(extractMissing(read('en'), before)))
+      blanks[key] = '';
 
     const result = mergeTranslations(read('en'), before, blanks);
 
