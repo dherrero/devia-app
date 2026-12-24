@@ -7,6 +7,7 @@ import type {
   SnapshotRestoreResult,
 } from '../../../../shared/domain/snapshot';
 import { SnapshotStore } from '../infrastructure/snapshot-store';
+import { mainText } from '../../../shared/i18n/main-text';
 
 export interface RestoreOptions {
   /**
@@ -74,7 +75,7 @@ export class SnapshotRestoreUseCase {
           if (!buf) {
             (failed as Array<{ path: string; error: string }>).push({
               path: entry.path,
-              error: 'Blob de snapshot vacío',
+              error: mainText('main.snapshot.emptyBlob'),
             });
             continue;
           }

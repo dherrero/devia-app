@@ -300,7 +300,6 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
         ...(userError !== undefined && { userError }),
         ...(classifiedError !== undefined && {
           failoverReason: classifiedError.reason,
-          ...(classifiedError.hint !== undefined && { failoverHint: classifiedError.hint }),
           ...(classifiedError.retryAfterSeconds !== undefined && {
             retryAfterSeconds: classifiedError.retryAfterSeconds,
           }),

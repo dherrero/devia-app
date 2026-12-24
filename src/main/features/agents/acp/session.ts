@@ -11,6 +11,7 @@ import { AcpConnection, webStreamsFromChild, type AcpMcpServerSpec, type AcpProm
 import { createEventMapState, mapPromptUsage, mapSessionUpdate, mapStopReason } from './event-map';
 import { decidePermission, rejectOption, type AcpPermissionOption } from './permissions';
 import type { AcpAgentProfile } from './profile';
+import { mainText } from '../../../shared/i18n/main-text';
 
 type PermissionOutcome = { outcome: 'selected'; optionId: string } | { outcome: 'cancelled' };
 
@@ -21,7 +22,6 @@ const IMAGE_MIME: Readonly<Record<string, string>> = {
   '.gif': 'image/gif',
   '.webp': 'image/webp',
 };
-const MODEL_UNSUPPORTED_STATUS = 'Model selection is not supported by the agent; using its default';
 const EXITED_MESSAGE = 'ACP session exited before completion';
 const DEFAULT_PERMISSION_TITLE = 'The agent asks permission for an action';
 
@@ -199,12 +199,12 @@ export function openAcpSession(options: AcpSessionOptions): AgentSession {
           const loaded = await connection.loadSession({ sessionId: resumeId, cwd: plan.cwd, mcpServers });
           return { sessionId: resumeId, modes: loaded.modes };
         } catch {
-          io.emit({ type: 'status', label: 'Previous session not found; starting a new one' });
+          io.emit({ type: 'status', label: mainText('main.run.sessionNotFound'), notice: true });
         } finally {
           replaying = false;
         }
       } else {
-        io.emit({ type: 'status', label: 'The agent cannot resume sessions; conversation context is not carried over' });
+        io.emit({ type: 'status', label: mainText('main.run.cannotResume'), notice: true });
       }
     }
     const created = await connection.newSession({ cwd: plan.cwd, mcpServers });
@@ -218,7 +218,7 @@ export function openAcpSession(options: AcpSessionOptions): AgentSession {
     }
     if (plan.model && plan.model !== 'default') {
       const applied = await connection.setModel(id, plan.model).catch(() => false);
-      if (!applied) io.emit({ type: 'status', label: MODEL_UNSUPPORTED_STATUS });
+      if (!applied) io.emit({ type: 'status', label: mainText('main.run.modelUnsupported'), notice: true });
     }
   };
 

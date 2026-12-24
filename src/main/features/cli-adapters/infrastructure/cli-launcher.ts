@@ -27,6 +27,7 @@ import { createRawStreamLogger, shouldEnableRawLogger } from './raw-stream-logge
 
 import type { CancelReason, ErrorClassification } from '../../../../shared/domain/agent-event';
 import type { ClassifiedError } from '../../../../shared/domain/cli-errors';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * True when the app is not packaged (development mode).
@@ -241,7 +242,7 @@ export class ChildProcessCliLauncher implements CliLauncher {
       }) as ChildProcessByStdio<Writable | null, Readable, Readable>;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      handlers.onError(`No se pudo lanzar ${def.bin}: ${message}`);
+      handlers.onError(mainText('main.run.spawnFailed', { bin: def.bin, detail: message }));
       return NOT_SPAWNED;
     }
 
@@ -334,10 +335,10 @@ export class ChildProcessCliLauncher implements CliLauncher {
       // reason to render the right system message and toggle the Retry button.
       if (pendingCancelReason !== undefined) {
         const label =
-          pendingCancelReason === 'user' ? 'Cancelado por ti.' :
-          pendingCancelReason === 'idle' ? 'Cancelado por inactividad (5 min sin salida).' :
-          pendingCancelReason === 'guard' ? 'Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.' :
-          'Cancelado: no respondiste a la pregunta en 5 minutos.';
+          pendingCancelReason === 'user' ? mainText('main.run.cancelledUser') :
+          pendingCancelReason === 'idle' ? mainText('main.run.cancelledIdle') :
+          pendingCancelReason === 'guard' ? mainText('main.run.cancelledGuard') :
+          mainText('main.run.cancelledQuestion');
         logger.onFail(label);
         handlers.onError(label, undefined, signal ?? undefined, pendingCancelReason);
         return;
@@ -352,7 +353,7 @@ export class ChildProcessCliLauncher implements CliLauncher {
 
       if (code !== 0 && !isNaturalExit) {
         const tail = stderrBuf.trim().slice(-800)
-          || `${def.bin} salió con código ${code ?? 'desconocido'}`;
+          || mainText('main.run.exitCode', { bin: def.bin, code: code ?? 'desconocido' });
         const classified = classify(def.id, tail);
         const classification = classifyError(def.id, tail);
         logger.onFail(tail);

@@ -2325,6 +2325,10 @@ export class AppStateService implements OnDestroy {
           updated.model = event.model;
           changed = true;
         }
+        if (event.notice === true) {
+          updated.text = (updated.text ?? '') + `⚠️ ${event.label}\n\n`;
+          changed = true;
+        }
         break;
 
       case 'thinking_start':

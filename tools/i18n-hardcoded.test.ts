@@ -211,3 +211,58 @@ describe('renderer has no hard-coded text', () => {
     expect(findings).toEqual([]);
   });
 });
+
+/** Spanish by its letters, or by a few words English never uses (for the unaccented phrases). */
+const SPANISH_LETTERS = /[áéíóúñ¿¡ÁÉÍÓÚÑ]/;
+const SPANISH_PHRASE = /(^| )(el|la|los|las|del|que|para|por|una|con|sin|ya|hay) |^(No se|Sin |Cancelado|Ruta |Archivo |Nombre |Carpeta )/i;
+
+/** Text written in Spanish on purpose: prompts and notes read by agents, and dev logs. */
+const AGENT_FACING = [
+  // Fallback wording only: the app translates `agent_error.<code>` (agent-error-i18n.test.ts).
+  'features/cli-adapters/infrastructure/explain/',
+  'features/routines/',
+  'features/sdd/prepare/prompts.ts',
+  'shared/agent-transcript-logger.ts',
+  'domain/attachment.ts',
+  'domain/handoff.ts',
+  'domain/conversation-replay.ts',
+  'domain/auto-mode.ts',
+  'domain/language.ts',
+];
+const AGENT_FACING_TEXT = ['## Mensaje actual del usuario', 'Traspaso de sesión'];
+
+export function findSpanishText(source: string): string[] {
+  const file = ts.createSourceFile('x.ts', source, ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && node.expression.getText(file).startsWith('console.')) return;
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      const text = node.text.trim();
+      if (SPANISH_LETTERS.test(text) || SPANISH_PHRASE.test(text)) found.push(text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
+
+describe('main process has no hard-coded Spanish', () => {
+  it('flags accented and unaccented sentences, not log lines', () => {
+    expect(findSpanishText("fail('Petición'); fail('Sin directorio'); console.warn('falló'); const k = 'del';")).toEqual([
+      'Petición',
+      'Sin directorio',
+    ]);
+  });
+
+  it('every user-facing message goes through mainText', () => {
+    const findings = [...sources(path.join(ROOT, 'src', 'main')), ...sources(path.join(ROOT, 'src', 'shared'))]
+      .filter((file) => !AGENT_FACING.some((part) => file.split(path.sep).join('/').includes(part)))
+      .flatMap((file) =>
+        findSpanishText(readFileSync(file, 'utf8'))
+          .filter((text) => !AGENT_FACING_TEXT.some((allowed) => text.startsWith(allowed)))
+          .map((text) => `${path.relative(ROOT, file)}: ${text}`),
+      );
+
+    expect(findings).toEqual([]);
+  });
+});

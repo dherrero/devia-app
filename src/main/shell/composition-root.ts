@@ -1,3 +1,4 @@
+import { setMainTranslate } from '../shared/i18n/main-text';
 import { ipcMain, app, safeStorage, type BrowserWindow } from 'electron';
 import * as fs from 'node:fs';
 import { resolveInsideWorkspace } from '../shared/workspace-paths';
@@ -164,6 +165,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     configLanguage: () => config.get().language,
     systemLocale: () => app.getLocale(),
   });
+  setMainTranslate(translator.t);
   const runModes     = new RunModeStore();                // run mode per session, shared app ↔ Telegram
   const claudeLogin  = createClaudeLoginService();         // one login at a time, shared by the app and Telegram
 

@@ -7,12 +7,12 @@ import {
 } from '../../../shared/claude-defaults';
 import { writeTempMcpConfig } from '../../mcp/infrastructure/temp-config-writer';
 import type { AgentRunPlan } from '../domain';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /** S-24's server: its Claude grant and hook are swept on every Claude run. */
 const LEGACY_ASK_SERVER_ID = 'devia-ask';
 
-export const ENTERPRISE_NOTICE =
-  'Configuración MCP gestionada por la empresa: Devia no inyecta sus servidores MCP (kanban/memoria/preguntas) en este run; el agente usa la política MCP de la organización y no podrá abrir tarjetas de pregunta — preguntará en texto plano.';
+export const enterpriseNotice = (): string => mainText('main.run.enterpriseMcp');
 
 export interface ClaudeMcpArtifacts {
   readonly args: string[];

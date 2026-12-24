@@ -9,6 +9,7 @@ import type {
   RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import { resolveInsideWorkspace } from '../../../shared/workspace-paths';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Move a project or folder to the OS trash. When trashing a folder we cascade:
@@ -31,7 +32,7 @@ export class TrashProjectUseCase {
 
   async execute(projectPath: string): Promise<true> {
     const { abs, root } = resolveInsideWorkspace(this.deps.config, projectPath);
-    if (abs === root) throw new Error('No se puede borrar la raíz del workspace');
+    if (abs === root) throw new Error(mainText('main.workspace.trashRoot'));
     if (!this.deps.fileSystem.exists(abs)) throw new Error('No existe');
 
     const prefix = projectPath + '/';

@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import type { ConfigRepository } from './ports';
+import { mainText } from './i18n/main-text';
 
 export interface ResolvedPath {
   abs: string;
@@ -15,13 +16,13 @@ export class WorkspaceNotConfiguredError extends Error {
 
 export class PathOutsideWorkspaceError extends Error {
   constructor() {
-    super('Path fuera del workspace');
+    super(mainText('main.workspace.outside'));
     this.name = 'PathOutsideWorkspaceError';
   }
 }
 
 export class InvalidLeafNameError extends Error {
-  constructor(message = 'Nombre inválido') {
+  constructor(message = mainText('main.workspace.badName')) {
     super(message);
     this.name = 'InvalidLeafNameError';
   }
@@ -34,7 +35,7 @@ export class InvalidLeafNameError extends Error {
  */
 export function validateLeafName(raw: string | undefined): string {
   const trimmed = (raw ?? '').trim();
-  if (!trimmed) throw new InvalidLeafNameError('Nombre vacío');
+  if (!trimmed) throw new InvalidLeafNameError(mainText('main.workspace.emptyName'));
   if (trimmed === '.' || trimmed === '..') throw new InvalidLeafNameError();
   if (trimmed.includes('/') || trimmed.includes('\\')) throw new InvalidLeafNameError();
   if (trimmed.startsWith('.')) throw new InvalidLeafNameError();

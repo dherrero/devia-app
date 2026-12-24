@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import type { BasesStore } from '../domain/ports';
 import type { ConfigRepository } from '../../../shared/ports';
 import type { BasesMap } from '../../../../shared/domain/base';
+import { mainText } from '../../../shared/i18n/main-text';
 
 const FILENAME = 'bases.json';
 const SEED_TEMPLATE: BasesMap = {
@@ -58,10 +59,10 @@ export class FsBasesStore implements BasesStore {
     try {
       parsed = JSON.parse(text);
     } catch (err) {
-      throw new Error(`JSON inválido: ${(err as Error).message}`);
+      throw new Error(mainText('main.workspace.badJson', { detail: (err as Error).message }));
     }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      throw new Error('El JSON debe ser un objeto en la raíz.');
+      throw new Error(mainText('main.workspace.jsonNotObject'));
     }
     const dir = this.config.deviaDir();
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });

@@ -5,6 +5,7 @@ import type { GitSyncResult } from '../../../../shared/domain/git';
 import type { GitSyncer } from '../domain/ports';
 import { detectDefaultBranchLocal } from './cli-git-inspector';
 import { execFileSyncOnPath } from '../../cli-adapters/infrastructure/path-command';
+import { mainText } from '../../../shared/i18n/main-text';
 
 // Tail of the git stderr/stdout to surface in the toast if sync fails. Long
 // enough to carry a useful error, short enough to stay readable.
@@ -19,7 +20,7 @@ export class CliGitSyncer implements GitSyncer {
 
     const cwd = path.join(workspaceRoot, projectName);
     if (!fs.existsSync(path.join(cwd, '.git'))) {
-      return { ok: false, message: 'El proyecto no es un repositorio git.' };
+      return { ok: false, message: mainText('main.git.notRepo') };
     }
 
     // Local detection first; if origin/HEAD isn't set, fall through to a
@@ -28,18 +29,18 @@ export class CliGitSyncer implements GitSyncer {
     // `git remote add origin` without a `git clone` or `git fetch`).
     const branch = detectDefaultBranchLocal(cwd) ?? detectDefaultBranchRemote(cwd);
     if (!branch) {
-      return { ok: false, message: 'No se pudo detectar la rama principal del repositorio.' };
+      return { ok: false, message: mainText('main.git.noDefaultBranch') };
     }
 
     try {
       execFileSyncOnPath('git', ['checkout', branch], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
       execFileSyncOnPath('git', ['pull', '--ff-only'], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-      return { ok: true, branch, message: `Sincronizado con ${branch}.` };
+      return { ok: true, branch, message: mainText('main.git.synced', { branch }) };
     } catch (err) {
       const e = err as { stderr?: Buffer; stdout?: Buffer; message: string };
       const raw = (e.stderr?.toString() || e.stdout?.toString() || e.message).trim();
       const tail = raw.slice(-ERR_TAIL_LIMIT);
-      return { ok: false, branch, message: tail || 'Sync falló.' };
+      return { ok: false, branch, message: tail || mainText('main.git.syncFailed') };
     }
   }
 
@@ -50,7 +51,7 @@ export class CliGitSyncer implements GitSyncer {
     // resolve (not join) so an absolute path is honoured as-is.
     const cwd = path.resolve(workspaceRoot, projectName);
     if (!fs.existsSync(path.join(cwd, '.git'))) {
-      return { ok: false, message: 'El proyecto no es un repositorio git.' };
+      return { ok: false, message: mainText('main.git.notRepo') };
     }
 
     try {
@@ -60,7 +61,7 @@ export class CliGitSyncer implements GitSyncer {
       const e = err as { stderr?: Buffer; stdout?: Buffer; message: string };
       const raw = (e.stderr?.toString() || e.stdout?.toString() || e.message).trim();
       const tail = raw.slice(-ERR_TAIL_LIMIT);
-      return { ok: false, message: tail || 'Pull falló.' };
+      return { ok: false, message: tail || mainText('main.git.pullFailed') };
     }
   }
 }

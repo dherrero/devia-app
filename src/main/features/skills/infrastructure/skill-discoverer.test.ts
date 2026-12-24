@@ -6,9 +6,9 @@ import { SkillDiscoverer } from './skill-discoverer';
 import { skillNameError } from '../../../../shared/domain/skill';
 
 describe('skillNameError (T-693)', () => {
-  it.each(['qa-skill', 'a', 'my.skill_2', '0day', 'Frontend-Design'])('accepts %s', (n) => expect(skillNameError(n)).toBeNull());
+  it.each(['qa-skill', 'a', 'my.skill_2', '0day', 'Frontend-Design'])('accepts %s', (n) => expect(skillNameError(n, (key) => key)).toBeNull());
   it.each(['[esto no es yaml valido', 'Has Spaces', 'Code Review', '-lead', '.hidden', '../x', 'a/b', ''])('rejects %j', (n) => {
-    expect(skillNameError(n)).not.toBeNull();
+    expect(skillNameError(n, (key) => key)).not.toBeNull();
   });
 });
 

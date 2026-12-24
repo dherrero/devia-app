@@ -8,6 +8,7 @@ import { resolveInsideWorkspace } from '../../shared/workspace-paths';
 import { ensureAgentDefaults } from '../../shared/agent-defaults';
 import { cloneUrlError } from './clone-url';
 import { spawnOnPath } from '../cli-adapters/infrastructure/path-command';
+import { mainText } from '../../shared/i18n/main-text';
 
 const NAME_RE = /^[a-zA-Z0-9._-]+$/;
 const CLONE_TIMEOUT_MS = 10 * 60 * 1000;
@@ -57,7 +58,7 @@ function streamProc(
       if (outTail) onOutput(outTail);
       if (errTail) onOutput(errTail);
       if (code === 0) resolve();
-      else reject(new Error(`git clone terminó con código ${code ?? 'desconocido'}`));
+      else reject(new Error(mainText('main.clone.exitCode', { code: code ?? 'desconocido' })));
     });
   });
 }
@@ -76,7 +77,7 @@ async function runClone(
 
     const name = (payload.projectName ?? '').trim();
     if (!name || !NAME_RE.test(name)) {
-      throw new Error('Nombre de proyecto inválido (solo letras, números, ., _ y -)');
+      throw new Error(mainText('main.clone.badName'));
     }
 
     const parentPath = payload.parentPath ?? '';
@@ -84,7 +85,7 @@ async function runClone(
     resolveInsideWorkspace(config, parentPath);
     const fullPath = parentPath ? `${parentPath}/${name}` : name;
     const { abs: dst } = resolveInsideWorkspace(config, fullPath);
-    if (fs.existsSync(dst)) throw new Error(`Ya existe una carpeta en ${fullPath}`);
+    if (fs.existsSync(dst)) throw new Error(mainText('main.workspace.folderExistsAt', { path: fullPath }));
 
     onOutput(`$ git clone -- ${url} ${dst}`);
     const proc = spawnOnPath('git', ['clone', '--', url, dst], { stdio: ['ignore', 'pipe', 'pipe'] });

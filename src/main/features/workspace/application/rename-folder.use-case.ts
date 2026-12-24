@@ -11,6 +11,7 @@ import {
   resolveInsideWorkspace,
   validateLeafName,
 } from '../../../shared/workspace-paths';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Renames a folder (or any project directory). Refuses if any descendant
@@ -33,21 +34,21 @@ export class RenameFolderUseCase {
   execute(folderPath: string, newName: string): string {
     const leaf = validateLeafName(newName);
     const { abs: absFrom, root } = resolveInsideWorkspace(this.deps.config, folderPath);
-    if (absFrom === root) throw new Error('No se puede renombrar la raíz del workspace');
-    if (!this.deps.fileSystem.exists(absFrom)) throw new Error('La carpeta no existe');
+    if (absFrom === root) throw new Error(mainText('main.workspace.renameRoot'));
+    if (!this.deps.fileSystem.exists(absFrom)) throw new Error(mainText('main.workspace.folderMissing'));
 
     const parentRel = path.dirname(folderPath);
     const newRel = parentRel === '.' ? leaf : `${parentRel}/${leaf}`;
 
     const runningDescendants = this.findRunningDescendants(folderPath);
     if (runningDescendants.length > 0) {
-      throw new Error('Hay procesos activos dentro de la carpeta');
+      throw new Error(mainText('main.workspace.busyFolder'));
     }
 
     const { abs: absTo } = resolveInsideWorkspace(this.deps.config, newRel);
     if (absTo === absFrom) return newRel;
     if (this.deps.fileSystem.exists(absTo)) {
-      throw new Error('Ya existe una carpeta con ese nombre');
+      throw new Error(mainText('main.workspace.folderExists'));
     }
 
     this.deps.fileSystem.rename(absFrom, absTo);

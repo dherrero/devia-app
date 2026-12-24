@@ -563,7 +563,7 @@ export class TelegramController {
     for (const item of items) {
       try {
         const info = await client.getFile(item.fileId);
-        if (!info.file_path) throw new Error('sin file_path');
+        if (!info.file_path) throw new Error('missing file_path');
         const buffer = await client.downloadFile(info.file_path);
         attachments.push({ name: filenameFor(item, info.file_path), mime: item.mime ?? '', kind: item.kind, buffer });
       } catch {

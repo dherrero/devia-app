@@ -7,6 +7,7 @@ import type {
   RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import { resolveInsideWorkspace } from '../../../shared/workspace-paths';
+import { mainText } from '../../../shared/i18n/main-text';
 
 export class MoveProjectUseCase {
   constructor(private readonly deps: {
@@ -20,13 +21,13 @@ export class MoveProjectUseCase {
 
   execute(sourcePath: string, targetFolderPath: string): string {
     const { abs: absFrom, root } = resolveInsideWorkspace(this.deps.config, sourcePath);
-    if (absFrom === root) throw new Error('No se puede mover la raíz del workspace');
-    if (!this.deps.fileSystem.exists(absFrom)) throw new Error('El proyecto no existe');
+    if (absFrom === root) throw new Error(mainText('main.workspace.moveRoot'));
+    if (!this.deps.fileSystem.exists(absFrom)) throw new Error(mainText('main.workspace.projectMissing'));
 
     const absTarget = targetFolderPath
       ? resolveInsideWorkspace(this.deps.config, targetFolderPath).abs
       : root;
-    if (!this.deps.fileSystem.exists(absTarget)) throw new Error('La carpeta destino no existe');
+    if (!this.deps.fileSystem.exists(absTarget)) throw new Error(mainText('main.workspace.targetMissing'));
 
     const leaf = path.basename(sourcePath);
     const newRel = targetFolderPath ? `${targetFolderPath}/${leaf}` : leaf;
@@ -35,12 +36,12 @@ export class MoveProjectUseCase {
 
     const runningDescendants = this.findRunningDescendants(sourcePath);
     if (runningDescendants.length > 0) {
-      throw new Error('Hay procesos activos en el proyecto');
+      throw new Error(mainText('main.workspace.busyProject'));
     }
 
     const { abs: absTo } = resolveInsideWorkspace(this.deps.config, newRel);
     if (this.deps.fileSystem.exists(absTo)) {
-      throw new Error('Ya existe un proyecto con ese nombre en la carpeta destino');
+      throw new Error(mainText('main.workspace.nameTakenInTarget'));
     }
 
     this.deps.fileSystem.rename(absFrom, absTo);

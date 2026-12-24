@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Source-handling primitives shared by the discoverer (clones to a temp
@@ -89,11 +90,11 @@ export function looksLikeLocalPath(source: string): boolean {
  */
 export async function materialiseSource(source: string): Promise<MaterialisedSource> {
   const s = (source ?? '').trim();
-  if (!s) throw new Error('Source vacío');
+  if (!s) throw new Error(mainText('main.skills.emptySource'));
 
   if (looksLikeLocalPath(s)) {
     const abs = path.isAbsolute(s) ? s : path.resolve(s);
-    if (!fs.existsSync(abs)) throw new Error(`Ruta local inexistente: ${abs}`);
+    if (!fs.existsSync(abs)) throw new Error(mainText('main.skills.localPathMissing', { path: abs }));
     return { scanRoot: abs, tempDir: '', isLocal: true };
   }
 
@@ -108,7 +109,7 @@ export async function materialiseSource(source: string): Promise<MaterialisedSou
   const scanRoot = subPath ? path.join(tempDir, subPath) : tempDir;
   if (!fs.existsSync(scanRoot)) {
     cleanup(tempDir);
-    throw new Error(`La subruta del repo no existe: ${subPath}`);
+    throw new Error(mainText('main.skills.subPathMissing', { path: subPath ?? '' }));
   }
   return { scanRoot, tempDir, isLocal: false };
 }
@@ -164,7 +165,7 @@ function runGitClone(url: string, dst: string): Promise<void> {
     proc.on('close', (code) => {
       clearTimeout(timer);
       if (code === 0) resolve();
-      else reject(new Error(`git clone falló (${code ?? 'timeout'}): ${stderr.trim().slice(0, 400)}`));
+      else reject(new Error(mainText('main.skills.cloneFailed', { code: code ?? 'timeout', detail: stderr.trim().slice(0, 400) })));
     });
   });
 }

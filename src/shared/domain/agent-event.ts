@@ -61,7 +61,8 @@ export interface SubagentInfo {
 }
 
 export type AgentEvent =
-  | { type: 'status'; label: string; model?: string; ttftMs?: number }
+  // `notice`: a warning the user must read; other statuses are progress only.
+  | { type: 'status'; label: string; notice?: boolean; model?: string; ttftMs?: number }
   | { type: 'text_delta'; delta: string }
   | { type: 'thinking_delta'; delta: string }
   | { type: 'thinking_start' }

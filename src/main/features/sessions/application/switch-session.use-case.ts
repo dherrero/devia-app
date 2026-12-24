@@ -7,6 +7,7 @@ import type {
 import type { SessionStats } from '../../../../shared/domain/session-stats';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import { extractSessionIdentity } from '../../../../shared/domain/session';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Switch the active session for a project: load its messages and update the
@@ -53,10 +54,10 @@ export class SwitchSessionUseCase {
       throw new Error('SESSION_QUEUE_PENDING');
     }
     if (!this.deps.sessions.isValidSessionId(sessionId)) {
-      throw new Error('Session id no es un UUID válido');
+      throw new Error(mainText('main.sessions.badId'));
     }
     const session = this.deps.sessions.load(projectPath, sessionId);
-    if (!session) throw new Error('La sesión no existe');
+    if (!session) throw new Error(mainText('main.sessions.missing'));
 
     const record = this.deps.registry.getOrCreate(projectPath);
     record.activeSessionId = sessionId;

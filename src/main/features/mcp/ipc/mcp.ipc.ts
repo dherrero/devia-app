@@ -10,6 +10,7 @@ import type { InstallMcpUseCase } from '../application/install-mcp.use-case';
 import type { RemoveMcpUseCase } from '../application/remove-mcp.use-case';
 import type { ProbeMcpUseCase } from '../application/probe-mcp.use-case';
 import type { SetMcpExposureUseCase } from '../application/set-mcp-exposure.use-case';
+import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * IPC adapter for MCP management (#272/273/274).
@@ -72,7 +73,7 @@ export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps):
     try {
       return deps.install.audit(req as McpInstallIpcRequest);
     } catch {
-      return { ok: false, findings: [], error: 'No se pudo auditar el servidor' };
+      return { ok: false, findings: [], error: mainText('main.mcp.auditFailed') };
     }
   });
 

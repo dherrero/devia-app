@@ -2135,5 +2135,120 @@
       "done": "Claude terminó en {{project}}",
       "error": "Error en {{project}}: {{error}}"
     }
+  },
+  "main": {
+    "attachment": {
+      "totalTooBig": "los adjuntos suman {{total}}; el máximo por envío es {{max}}",
+      "fileTooBig": "\"{{name}}\" ocupa {{size}}; el máximo por archivo es {{max}}"
+    },
+    "run": {
+      "folderGone": "La carpeta del proyecto ya no existe: {{path}}. Quita el proyecto o restaura la carpeta.",
+      "worktreeUnavailable": "Aislamiento por worktree no disponible (repo sin git o sin commits); ejecutando en el directorio del proyecto.",
+      "agentUnavailable": "El agente \"{{agent}}\" no está disponible para este run.",
+      "externalMemory": "Memoria externa detectada ({{servers}}) junto a la memoria de Devia. Para evitar solapamientos, elige \"Devia\" como proveedor de memoria en Ajustes → Memoria.",
+      "spawnFailed": "No se pudo lanzar {{bin}}: {{detail}}",
+      "cancelledUser": "Cancelado por ti.",
+      "cancelledIdle": "Cancelado por inactividad (5 min sin salida).",
+      "cancelledGuard": "Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.",
+      "cancelledQuestion": "Cancelado: no respondiste a la pregunta en 5 minutos.",
+      "exitCode": "{{bin}} salió con código {{code}}",
+      "enterpriseMcp": "Configuración MCP gestionada por la empresa: Devia no inyecta sus servidores MCP (kanban/memoria/preguntas) en este run; el agente usa la política MCP de la organización y no podrá abrir tarjetas de pregunta — preguntará en texto plano.",
+      "sessionNotFound": "No se encontró la sesión anterior; se empieza una nueva",
+      "cannotResume": "El agente no puede reanudar sesiones; no se conserva el contexto de la conversación",
+      "modelUnsupported": "El agente no permite elegir modelo; se usa el suyo por defecto"
+    },
+    "detection": {
+      "geminiNoCredentials": "Gemini CLI no tiene credenciales. Define GEMINI_API_KEY o ejecuta `gemini` y completa el login.",
+      "opencodeNoProvider": "OpenCode no tiene proveedor configurado. Ejecuta `opencode auth login` o define una API key (p. ej. ANTHROPIC_API_KEY).",
+      "notFound": "No se encuentra el binario en el PATH.",
+      "notExecutable": "El binario no es ejecutable.",
+      "timeout": "La detección tardó demasiado.",
+      "failed": "La detección ha fallado."
+    },
+    "clone": {
+      "urlRequired": "La URL del repositorio es obligatoria",
+      "urlDash": "URL de repositorio inválida (no puede empezar por \"-\")",
+      "urlChars": "URL de repositorio inválida (espacios o caracteres de control)",
+      "exitCode": "git clone terminó con código {{code}}",
+      "badName": "Nombre de proyecto inválido (solo letras, números, ., _ y -)"
+    },
+    "workspace": {
+      "folderExistsAt": "Ya existe una carpeta en {{path}}",
+      "moveRoot": "No se puede mover la raíz del workspace",
+      "projectMissing": "El proyecto no existe",
+      "targetMissing": "La carpeta destino no existe",
+      "busyProject": "Hay procesos activos en el proyecto",
+      "nameTakenInTarget": "Ya existe un proyecto con ese nombre en la carpeta destino",
+      "folderExists": "Ya existe una carpeta con ese nombre",
+      "projectExistsAt": "Ya existe un proyecto en \"{{path}}\"",
+      "renameRoot": "No se puede renombrar la raíz del workspace",
+      "folderMissing": "La carpeta no existe",
+      "busyFolder": "Hay procesos activos dentro de la carpeta",
+      "trashRoot": "No se puede borrar la raíz del workspace",
+      "jsonNotObject": "El JSON debe ser un objeto en la raíz.",
+      "outside": "Path fuera del workspace",
+      "badName": "Nombre inválido",
+      "emptyName": "Nombre vacío",
+      "badJson": "JSON inválido: {{detail}}"
+    },
+    "docker": {
+      "unknownAction": "Acción desconocida: {{action}}"
+    },
+    "git": {
+      "notRepo": "El proyecto no es un repositorio git.",
+      "checkoutFailed": "No se pudo cambiar de rama.",
+      "noDefaultBranch": "No se pudo detectar la rama principal del repositorio.",
+      "synced": "Sincronizado con {{branch}}.",
+      "syncFailed": "Sync falló.",
+      "pullFailed": "Pull falló.",
+      "noPreview": "({{size}} KB — sin previsualización)",
+      "moreLines": "({{count}} líneas más, recortado)",
+      "diffCut": "(diff recortado, demasiadas líneas)"
+    },
+    "mcp": {
+      "badConfig": "Configuración inválida",
+      "unconfirmedFindings": "La auditoría encontró hallazgos graves sin confirmar",
+      "projectRequired": "projectPath requerido para scope=project",
+      "auditFailedNoInstall": "No se pudo auditar el servidor; no se instala",
+      "auditFailed": "No se pudo auditar el servidor"
+    },
+    "sessions": {
+      "badId": "Session id no es un UUID válido",
+      "missing": "La sesión no existe"
+    },
+    "skills": {
+      "badRequest": "Petición inválida",
+      "discoveryGone": "La exploración ya no existe; vuelve a buscar la fuente",
+      "badName": "Nombre de skill inválido",
+      "sourceAuditFailed": "No se pudo auditar la fuente",
+      "noneFound": "No se encontraron SKILL.md en la fuente indicada",
+      "noneSelected": "No se indicó ninguna skill a instalar",
+      "noTarget": "Selecciona al menos un agente destino",
+      "notInSource": "! Skill \"{{name}}\" no encontrada en la fuente",
+      "auditFailedNoInstall": "No se pudo auditar la skill; no se instala",
+      "nameRequired": "Falta el nombre del skill",
+      "noAgentDir": "Sin directorio para el agente {{agent}}",
+      "emptySource": "Source vacío",
+      "localPathMissing": "Ruta local inexistente: {{path}}",
+      "subPathMissing": "La subruta del repo no existe: {{path}}",
+      "cache": "Caché: {{path}}",
+      "cloneFailed": "git clone falló ({{code}}): {{detail}}",
+      "nameRules": "Nombre de skill no válido (solo letras, números, \".\", \"_\" y \"-\", sin espacios, y debe empezar por letra o número)"
+    },
+    "snapshot": {
+      "emptyBlob": "Blob de snapshot vacío"
+    },
+    "subAgents": {
+      "badProject": "Proyecto inválido",
+      "badName": "Nombre inválido (sólo a-z0-9_-, ≤ 64 chars, empieza con alfanumérico)"
+    },
+    "telegramFile": {
+      "albumKinds": "Un álbum solo admite fotos y vídeos juntos, o solo documentos, o solo audios",
+      "download": "No se pudo descargar el archivo (HTTP {{status}})",
+      "noBinary": "El cliente fetch no admite descargas binarias",
+      "over50": "\"{{name}}\" supera el límite de 50 MB de Telegram",
+      "over10": "\"{{name}}\" supera el límite de 10 MB para fotos",
+      "albumSize": "Un álbum necesita entre 2 y {{max}} archivos"
+    }
   }
 }
