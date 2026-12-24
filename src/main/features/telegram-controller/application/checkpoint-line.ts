@@ -1,4 +1,5 @@
 import type { CheckpointBoundary } from '../../../../shared/domain/checkpoint';
+import type { Translate } from '../../../../shared/domain/language';
 
 /**
  * The one line the chat gets when Devia suggests a clean cut (S-70). Telegram
@@ -10,10 +11,11 @@ export function checkpointLine(event: {
   specId: string;
   taskId?: string;
   contextPercent: number | null;
-}): string {
-  if (event.boundary === 'spec_done') {
-    return `✅ Spec ${event.specId} terminado. Buen momento para una sesión nueva: el estado ya está guardado en el tablero y en la memoria.`;
-  }
-  const context = event.contextPercent === null ? '' : ` y el contexto va al ${Math.round(event.contextPercent)} %`;
-  return `✂️ Tarea ${event.taskId ?? ''} cerrada${context}. Buen momento para una sesión nueva: el estado ya está guardado en el tablero y en la memoria.`.replace('Tarea  cerrada', 'Tarea cerrada');
+}, t: Translate): string {
+  if (event.boundary === 'spec_done') return t('telegram.checkpoint.spec_done', { spec: event.specId });
+  const task = event.taskId ?? '';
+  const line = event.contextPercent === null
+    ? t('telegram.checkpoint.task_closed', { task })
+    : t('telegram.checkpoint.task_closed_context', { task, percent: Math.round(event.contextPercent) });
+  return task === '' ? line.replace(/ {2,}/g, ' ') : line;
 }

@@ -58,6 +58,7 @@ import {
 import { isWorkerRunKey, type AssignQuestion } from '../../../../shared/domain/cross-agent';
 import type { AssignAgentsInput } from '../../../../shared/domain/ui-tools';
 import type { RemoteCard } from '../../../../shared/domain/remote-card';
+import type { Translate } from '../../../../shared/domain/language';
 import { normalizeCrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
 import { shouldOfferDualReview } from '../../../../shared/domain/dual-review';
 import type { McpServerRegistry } from '../../mcp';
@@ -278,6 +279,8 @@ export class RunInstructionUseCase {
 
   constructor(private readonly deps: {
     config: ConfigRepository;
+    /** Language of what this use case writes for a person (chat cards). */
+    translate?: Translate;
     sessions: SessionStore;
     state: StateStore;
     registry: ProcessTrackingRegistry;
@@ -1234,6 +1237,7 @@ export class RunInstructionUseCase {
     // answer back: devia-ui cards, the agent's own dialogs, the kill timer.
     const interaction = new RunInteraction({
       runId,
+      ...(this.deps.translate !== undefined && { translate: this.deps.translate }),
       agentId: def.id,
       projectName,
       projectCheckout,

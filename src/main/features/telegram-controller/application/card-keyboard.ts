@@ -8,11 +8,10 @@
  * question always travels in the message text; a long label is cut on its
  * button and written out in full under the question.
  */
+import type { Translate } from '../../../../shared/domain/language';
 import type { RemoteCard } from '../../../../shared/domain/remote-card';
 import type { InlineKeyboard } from '../infrastructure/telegram-client';
 
-export const OTHER_LABEL = '✏️ Otra…';
-export const SUBMIT_LABEL = '✅ Enviar';
 const MAX_BUTTON_CHARS = 40;
 const MAX_CALLBACK_BYTES = 64;
 
@@ -64,6 +63,7 @@ export function renderStep(
   token: string,
   card: RemoteCard,
   stepIndex: number,
+  t: Translate,
   selected: ReadonlySet<number> = new Set(),
 ): RenderedStep {
   const step = card.steps[stepIndex];
@@ -77,7 +77,7 @@ export function renderStep(
       ...step.options.map((o, i) => `${i + 1}. ${o.label}${o.description ? ` — ${o.description}` : ''}`),
     );
   }
-  if (step.multiSelect) lines.push('', 'Marca las que quieras y pulsa Enviar.');
+  if (step.multiSelect) lines.push('', t('telegram.card.multi_hint'));
 
   const keyboard: InlineKeyboard = step.options.map((o, i) => [
     {
@@ -86,10 +86,10 @@ export function renderStep(
     },
   ]);
   if (step.multiSelect) {
-    keyboard.push([{ text: SUBMIT_LABEL, callback_data: encodeAction(token, stepIndex, { kind: 'submit' }) }]);
+    keyboard.push([{ text: t('telegram.card.submit'), callback_data: encodeAction(token, stepIndex, { kind: 'submit' }) }]);
   }
   if (step.other) {
-    keyboard.push([{ text: OTHER_LABEL, callback_data: encodeAction(token, stepIndex, { kind: 'other' }) }]);
+    keyboard.push([{ text: t('telegram.card.other'), callback_data: encodeAction(token, stepIndex, { kind: 'other' }) }]);
   }
   return { text: lines.join('\n'), keyboard };
 }

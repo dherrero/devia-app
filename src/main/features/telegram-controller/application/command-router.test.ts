@@ -18,6 +18,9 @@ import { DEFAULT_CONFIG, type DeviaConfig } from '../../../../shared/domain/conf
 import { buildAssignQuestion, type WorkerRun } from '../../../../shared/domain/cross-agent';
 import { REMOTE_COMMANDS } from './commands';
 import { buildAskUserCard, buildAssignCard } from '../../../../shared/domain/remote-card';
+import { testTranslator } from '../../../shared/i18n/testing';
+
+const translator = testTranslator();
 
 const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
@@ -72,14 +75,14 @@ const assistantLine = (text: string): string =>
 
 describe('createCommandRouter — instructions', () => {
   it('replies with help for /help', async () => {
-    const router = createCommandRouter({ gateway: new RunGateway(), activeProject: mutableProject('p'), ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway: new RunGateway(), activeProject: mutableProject('p'), ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('/help', replies));
     expect(replies[0]).toContain('control remoto');
   });
 
   it('warns when no project is active', async () => {
-    const router = createCommandRouter({ gateway: new RunGateway(), activeProject: mutableProject(null), ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway: new RunGateway(), activeProject: mutableProject(null), ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('haz algo', replies));
     expect(replies[0]).toContain('No hay proyecto activo');
@@ -90,7 +93,7 @@ describe('createCommandRouter — instructions', () => {
     const submitted: Array<{ project: string; text: string }> = [];
     gateway.bindSubmit((project, text) => { submitted.push({ project, text }); return { queued: false }; });
 
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject('devia/app'),
       ports: fakePorts(),
@@ -119,7 +122,7 @@ describe('createCommandRouter — instructions', () => {
       const gateway = new RunGateway();
       gateway.bindSubmit(() => ({ queued: false }));
       // No heartbeatMs override → exercises the real 2-minute default.
-      const router = createCommandRouter({
+      const router = createCommandRouter({ translator,
         gateway,
         activeProject: mutableProject('Eviatech/devia'),
         ports: fakePorts(),
@@ -149,7 +152,7 @@ describe('createCommandRouter — instructions', () => {
   it('reports a queued instruction', async () => {
     const gateway = new RunGateway();
     gateway.bindSubmit(() => ({ queued: true, position: 3 }));
-    const router = createCommandRouter({ gateway, activeProject: mutableProject('devia/app'), ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway, activeProject: mutableProject('devia/app'), ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('otra cosa', replies));
     expect(replies[0]).toContain('Encolada (#3)');
@@ -158,7 +161,7 @@ describe('createCommandRouter — instructions', () => {
   it('surfaces an error footer when the run fails', async () => {
     const gateway = new RunGateway();
     gateway.bindSubmit(() => ({ queued: false }));
-    const router = createCommandRouter({ gateway, activeProject: mutableProject('p'), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9 });
+    const router = createCommandRouter({ translator, gateway, activeProject: mutableProject('p'), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9 });
     const replies: string[] = [];
     await router(makeMsg('algo', replies));
     gateway.publish({ type: 'end', project: 'p', code: 1, error: 'boom' });
@@ -169,7 +172,7 @@ describe('createCommandRouter — instructions', () => {
 
 describe('createCommandRouter — project commands', () => {
   it('/projects lists the root with copy-paste /use prefixes, icons and marks', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('standalone'),
       ports: fakePorts({ isRunning: (p) => p === 'standalone' }),
@@ -185,7 +188,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/projects browses into the active container folder', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('Eviatech'),
       ports: fakePorts(),
@@ -200,7 +203,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/use resolves a nested path', async () => {
     const active = mutableProject(null);
-    const router = createCommandRouter({ gateway: new RunGateway(), activeProject: active, ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway: new RunGateway(), activeProject: active, ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('/use Eviatech/devia', replies));
     expect(active.get()).toBe('Eviatech/devia');
@@ -209,7 +212,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/use without an argument returns to the root, clearing the active project', async () => {
     const active = mutableProject('Eviatech/devia');
-    const router = createCommandRouter({ gateway: new RunGateway(), activeProject: active, ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway: new RunGateway(), activeProject: active, ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('/use', replies));
     expect(active.get()).toBeNull();
@@ -218,7 +221,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/use warns when the target is a container folder', async () => {
     const active = mutableProject(null);
-    const router = createCommandRouter({ gateway: new RunGateway(), activeProject: active, ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway: new RunGateway(), activeProject: active, ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('/use Eviatech', replies));
     expect(active.get()).toBe('Eviatech');
@@ -228,7 +231,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/use a runnable project notifies the desktop to switch', async () => {
     const switched: string[] = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject(null),
       ports: fakePorts(),
@@ -240,7 +243,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/use a container folder does not switch the desktop', async () => {
     const switched: string[] = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject(null),
       ports: fakePorts(),
@@ -251,14 +254,14 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/use rejects an unknown project', async () => {
-    const router = createCommandRouter({ gateway: new RunGateway(), activeProject: mutableProject(null), ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway: new RunGateway(), activeProject: mutableProject(null), ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('/use nope', replies));
     expect(replies[0]).toContain('No encuentro');
   });
 
   it('/status reports project, running state and agent', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({ isRunning: () => true, agentLabel: () => 'claude (opus)' }),
@@ -271,7 +274,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/status includes the active project branch and dirty state', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -286,7 +289,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/status shows a clean branch without the default-branch note', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -301,7 +304,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/status reports when the active project is not a git repo', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({ gitInfo: () => null }),
@@ -312,7 +315,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/status shows context % and accumulated cost (S-7)', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -331,7 +334,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/status omits the context line but shows cost when no tokens were reported', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -348,7 +351,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/sync runs the syncer when on a non-default clean branch', async () => {
     const calls: string[] = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -365,7 +368,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/sync refuses when already on the default branch', async () => {
     const calls: string[] = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -381,7 +384,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/sync refuses when the working tree is dirty', async () => {
     const calls: string[] = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -396,7 +399,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/sync refuses when the project is not a git repo', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -410,7 +413,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/sync refuses when the default branch is unknown', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -424,7 +427,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/sync warns when there is no active project', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject(null),
       ports: fakePorts({ syncGit: async () => ({ ok: true, message: 'sync' }) }),
@@ -435,7 +438,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/sync surfaces the syncer error when it fails', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -450,7 +453,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/sync reports unavailable when the port is not wired', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({
@@ -466,7 +469,7 @@ describe('createCommandRouter — project commands', () => {
     const gateway = new RunGateway();
     const stopped: string[] = [];
     gateway.bindStop((p) => { stopped.push(p); return true; });
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({ isRunning: () => true }),
@@ -481,7 +484,7 @@ describe('createCommandRouter — project commands', () => {
     const gateway = new RunGateway();
     const reset: string[] = [];
     gateway.bindResetSession((p) => { reset.push(p); return true; });
-    const router = createCommandRouter({ gateway, activeProject: mutableProject('devia/app'), ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway, activeProject: mutableProject('devia/app'), ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('/clean', replies));
     expect(reset).toEqual(['devia/app']);
@@ -489,7 +492,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('rejects unknown commands', async () => {
-    const router = createCommandRouter({ gateway: new RunGateway(), activeProject: mutableProject('p'), ports: fakePorts() });
+    const router = createCommandRouter({ translator, gateway: new RunGateway(), activeProject: mutableProject('p'), ports: fakePorts() });
     const replies: string[] = [];
     await router(makeMsg('/wat now', replies));
     expect(replies[0]).toContain('no reconocido');
@@ -497,7 +500,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/exec is blocked when shell is disabled', async () => {
     const runShell = vi.fn();
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({ allowShell: () => false, runShell }),
@@ -510,7 +513,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/exec and ! run the command when shell is enabled', async () => {
     const runShell = vi.fn(async () => ({ code: 0, output: 'file1\nfile2', timedOut: false }));
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject('devia/app'),
       ports: fakePorts({ allowShell: () => true, runShell }),
@@ -526,7 +529,7 @@ describe('createCommandRouter — project commands', () => {
     const gateway = new RunGateway();
     const modes: Array<string | undefined> = [];
     gateway.bindSubmit((_p, _t, opts) => { modes.push(opts?.mode); return { queued: false }; });
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway, activeProject: mutableProject('devia/app'), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9,
     });
     const replies: string[] = [];
@@ -541,7 +544,7 @@ describe('createCommandRouter — project commands', () => {
     const modes: Array<string | undefined> = [];
     gateway.bindSubmit((_p, _t, opts) => { modes.push(opts?.mode); return { queued: false }; });
     const runModes = new RunModeStore();
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway, runModes, activeProject: mutableProject('devia/app'), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9,
     });
     const replies: string[] = [];
@@ -561,7 +564,7 @@ describe('createCommandRouter — project commands', () => {
     const modes: Array<string | undefined> = [];
     gateway.bindSubmit((_p, _t, opts) => { modes.push(opts?.mode); return { queued: false }; });
     const runModes = new RunModeStore();
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway, runModes, activeProject: mutableProject('devia/app'), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9,
     });
     const replies: string[] = [];
@@ -575,7 +578,7 @@ describe('createCommandRouter — project commands', () => {
   });
 
   it('/agent shows the active agent', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(), activeProject: mutableProject('p'), ports: fakePorts({ agentLabel: () => 'codex' }),
     });
     const replies: string[] = [];
@@ -585,7 +588,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/agent and /status ask for the agent OF THE ACTIVE PROJECT, and /agent points at the footer (S-53)', async () => {
     const agentLabel = vi.fn((project?: string) => (project === 'devia/app' ? 'codex' : 'claude'));
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(), activeProject: mutableProject('devia/app'), ports: fakePorts({ agentLabel }),
     });
     const replies: string[] = [];
@@ -600,7 +603,7 @@ describe('createCommandRouter — project commands', () => {
 
   it('/status without an active project still reports the default agent', async () => {
     const agentLabel = vi.fn(() => 'claude');
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(), activeProject: mutableProject(null), ports: fakePorts({ agentLabel }),
     });
     const replies: string[] = [];
@@ -616,7 +619,7 @@ describe('createCommandRouter — attachments', () => {
     const submitted: Array<{ project: string; text: string }> = [];
     gateway.bindSubmit((project, text) => { submitted.push({ project, text }); return { queued: false }; });
     const saved: Array<{ name: string; mime: string }> = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject('Eviatech/devia'),
       ports: fakePorts({ saveAttachment: (p) => { saved.push({ name: p.name, mime: p.mime }); return `/saved/${p.name}`; } }),
@@ -637,7 +640,7 @@ describe('createCommandRouter — attachments', () => {
   });
 
   it('warns when there is no active project for an attachment', async () => {
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway: new RunGateway(),
       activeProject: mutableProject(null),
       ports: fakePorts({ saveAttachment: () => '/x' }),
@@ -656,7 +659,7 @@ describe('createCommandRouter — routine runs are silent (S-86)', () => {
   it('never mirrors, forwards or announces anything of a routine run, even with the mirror on', async () => {
     const gateway = new RunGateway();
     const pushed: string[] = [];
-    createCommandRouter({
+    createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject(null),
       ports: fakePorts(),
@@ -676,7 +679,7 @@ describe('createCommandRouter — routine runs are silent (S-86)', () => {
   it('a normal project run is still mirrored in the same setup', async () => {
     const gateway = new RunGateway();
     const pushed: string[] = [];
-    createCommandRouter({
+    createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject(null),
       ports: fakePorts(),
@@ -694,7 +697,7 @@ describe('createCommandRouter — desktop → chat mirror', () => {
   it('mirrors a desktop-initiated run: user prompt + labelled agent reply', async () => {
     const gateway = new RunGateway();
     const pushed: string[] = [];
-    createCommandRouter({
+    createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject(null),
       ports: fakePorts(),
@@ -721,7 +724,7 @@ describe('createCommandRouter — desktop → chat mirror', () => {
   it('does not mirror when mirrorDesktop is off', async () => {
     const gateway = new RunGateway();
     const pushed: string[] = [];
-    createCommandRouter({
+    createCommandRouter({ translator,
       gateway, activeProject: mutableProject(null), ports: fakePorts(),
       pushChat: async (t) => { pushed.push(t); }, mirrorDesktop: () => false,
     });
@@ -736,7 +739,7 @@ describe('createCommandRouter — desktop → chat mirror', () => {
     gateway.bindSubmit(() => ({ queued: false }));
     const replies: string[] = [];
     const pushed: string[] = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway, activeProject: mutableProject('Eviatech/devia'), ports: fakePorts(),
       now: () => 0, heartbeatMs: 1e9,
       pushChat: async (t) => { pushed.push(t); }, mirrorDesktop: () => true,
@@ -784,7 +787,7 @@ describe('createCommandRouter — files (S-32)', () => {
     const gateway = new RunGateway();
     gateway.bindSubmit(() => ({ queued: false }));
     const outcomes: string[] = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway, activeProject: mutableProject(P), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9,
       onFileOutcome: (ctx, f, outcome) => outcomes.push(`${ctx.agentId ?? '-'}:${f.name}:${outcome}`),
     });
@@ -948,6 +951,8 @@ describe('createCommandRouter — files (S-32)', () => {
         code: 'invalid_provider_key',
         title: 'La clave de openai no es válida',
         cause: 'PI usó su modelo por defecto. Revisa OPENAI_API_KEY o elige un modelo en Ajustes › Ejecución.',
+        variant: 'default_env',
+        params: { agent: 'PI', envVar: 'OPENAI_API_KEY' },
         actions: [],
         details: 'OpenAI API error (401): raw',
       },
@@ -955,8 +960,8 @@ describe('createCommandRouter — files (S-32)', () => {
     await flush();
     const text = log[log.length - 1]?.value ?? '';
     expect(text).toContain('❌ *Error*');
-    expect(text).toContain('La clave de openai no es válida');
-    expect(text).toContain('Revisa OPENAI API KEY o elige un modelo');
+    expect(text).toContain('La clave de API del proveedor no es válida');
+    expect(text).toContain('variable de entorno OPENAI API KEY');
     // Markdown-significant characters are stripped so Telegram never rejects the message.
     expect(text).not.toContain('OPENAI_API_KEY');
     expect(text).toContain('OpenAI API error (401): raw');
@@ -976,7 +981,7 @@ describe('createCommandRouter — files (S-32)', () => {
   it('the desktop mirror uploads through pushChatFile(s)', async () => {
     const gateway = new RunGateway();
     const pushed: string[] = [];
-    createCommandRouter({
+    createCommandRouter({ translator,
       gateway, activeProject: mutableProject(null), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9,
       pushChat: async (t) => { pushed.push(t); },
       pushChatFile: async (f) => { pushed.push(`file:${f.name}`); },
@@ -994,12 +999,12 @@ describe('createCommandRouter — files (S-32)', () => {
 
   it('the desktop mirror audits failed:not-connected when the bot is disconnected', async () => {
     const gateway = new RunGateway();
-    const controller = new TelegramController({
+    const controller = new TelegramController({ translator: testTranslator(),
       config: { get: () => ({ ...DEFAULT_CONFIG }), set: () => undefined } as unknown as ConfigRepository,
       emitStatus: () => undefined,
     });
     const outcomes: string[] = [];
-    createCommandRouter({
+    createCommandRouter({ translator,
       gateway, activeProject: mutableProject(null), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9,
       pushChat: (t) => controller.push(t),
       pushChatFile: (f) => controller.pushFile(f),
@@ -1116,7 +1121,7 @@ describe('createCommandRouter — assignment question and workers (S-56 T12)', (
     gateway.bindSubmit((_p, text) => { submitted.push(text); return { queued: false }; });
     const answers: Array<{ project: string; callId: string; text: string }> = [];
     gateway.bindToolResult((project, callId, text) => answers.push({ project, callId, text }));
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject(PROJECT),
       ports: fakePorts(over),
@@ -1358,7 +1363,7 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
     gateway.bindToolResult((project, callId, text) => answers.push({ project, callId, text }));
     const sent: Array<{ text: string; keyboard: Array<Array<{ text: string; callback_data: string }>> }> = [];
     const edits: Array<{ id: number; text: string }> = [];
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject(PROJECT),
       ports: fakePorts(),
@@ -1493,7 +1498,7 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
       runId: 'r1' as never,
       callId: 'call-2',
       tool: 'assign_agents',
-      card: buildAssignCard(question, 'claude'),
+      card: buildAssignCard(question, 'claude', translator.t),
       assign: { question, mainAgentId: 'claude' },
     });
     await flush();
@@ -1505,7 +1510,7 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
     const sent: string[] = [];
     const answers: string[] = [];
     gateway.bindToolResult((_p, _c, text) => answers.push(text));
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject(PROJECT),
       ports: fakePorts(),
@@ -1530,7 +1535,7 @@ describe('createCommandRouter — cards as buttons (S-76)', () => {
   it('S-77: without a button transport a desktop run is not announced in the chat', async () => {
     const gateway = new RunGateway();
     const pushed: string[] = [];
-    createCommandRouter({
+    createCommandRouter({ translator,
       gateway,
       activeProject: mutableProject(PROJECT),
       ports: fakePorts(),
@@ -1582,7 +1587,7 @@ describe('createCommandRouter — Claude login renewal (S-80)', () => {
       cancel: vi.fn(),
     };
     const active = mutableProject(P);
-    const router = createCommandRouter({
+    const router = createCommandRouter({ translator,
       gateway, activeProject: active, ports: fakePorts(), now: () => 0, heartbeatMs: 1e9,
       ...(opts.withPort !== false && { claudeLogin: login as never }),
     });

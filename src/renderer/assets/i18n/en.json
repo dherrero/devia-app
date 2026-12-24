@@ -1899,5 +1899,221 @@
     "run_pr": "Pull request",
     "created_by_agent": "Created by an agent",
     "pr_chip": "opens a PR"
+  },
+  "telegram": {
+    "cmd": {
+      "projects": "Lists the projects (enter a folder to see what it holds)",
+      "use": "Picks the active project or folder (no argument: back to the root)",
+      "status": "Active project, branch, current run, agent and mode",
+      "stop": "Stops the current run",
+      "clean": "Restarts the agent session",
+      "sync": "Switches the project to its main branch and pulls (needs a clean tree and another branch)",
+      "mode": "Permission mode of the runs",
+      "agent": "Shows the active agent",
+      "subagents": "Lists the other-agent workers of the active project",
+      "killsub": "Cancels one worker (by id) or all of the project",
+      "exec": "Runs a shell command (alias: !<command>, when enabled)",
+      "help": "Shows this help"
+    },
+    "arg": {
+      "path": "[path]",
+      "project": "[project]",
+      "command": "<command>"
+    },
+    "help": {
+      "title": "*Devia — remote control*",
+      "intro": "Type any text and it runs as an instruction in the active project.",
+      "mirror": "The conversation shows up in the app and the agent’s reply comes back here.",
+      "commands": "*Commands*"
+    },
+    "connected": "🟢 *Devia connected* — listening in this chat. Type /help to see the commands.",
+    "no_instruction": "📎 I got {{count}} file(s) with no instruction. Send them again with a text saying what you want done.",
+    "download_failed": "⚠️ Could not download: {{files}}",
+    "default_ack": "Devia connected. Remote control is active.",
+    "attachment": {
+      "photo": "Image",
+      "video": "Video",
+      "audio": "Audio",
+      "document": "Document",
+      "pdf": "PDF"
+    },
+    "checkpoint": {
+      "spec_done": "✅ Spec {{spec}} finished. A good moment for a new session: the state is saved on the board and in memory.",
+      "task_closed": "✂️ Task {{task}} closed. A good moment for a new session: the state is saved on the board and in memory.",
+      "task_closed_context": "✂️ Task {{task}} closed and the context is at {{percent}} %. A good moment for a new session: the state is saved on the board and in memory."
+    },
+    "guard": {
+      "stop": "⛔ Run stopped by guard {{rule}} ({{tool}}){{detail}}. The call had already been issued and may have run.",
+      "warn": "⚠️ Warning from guard {{rule}} ({{tool}}){{detail}}.",
+      "repeat": "⚠️ Guard {{rule}} keeps matching in this run; I will not mention it again."
+    },
+    "card": {
+      "other": "✏️ Other…",
+      "submit": "✅ Send",
+      "multi_hint": "Tick the ones you want and press Send.",
+      "yes": "✅ Yes",
+      "always": "✅ Yes, always",
+      "no": "❌ No",
+      "plan_steps": "Steps:",
+      "plan_risks": "⚠️ Risks: {{risks}}",
+      "plan_cut": "(Plan cut short: the full one is in Devia.)",
+      "approve": "✅ Approve",
+      "approve_yolo": "⚡ Approve without asking",
+      "keep_planning": "✏️ Keep planning",
+      "review_title": "🔍 Change review",
+      "review_cut": "(Review cut short: the full one is in Devia.)",
+      "review_accept": "✅ Accept",
+      "role_tasks": "{{role}} tasks",
+      "main_agent": "Main agent ({{agent}})"
+    },
+    "role": {
+      "implementer": "implementation",
+      "reviewer": "review"
+    },
+    "ask": {
+      "inactive": "This question is no longer active",
+      "expired": "⌛ Expired",
+      "orphan_note": "⏸ The agent stopped. Your answer will continue the session.",
+      "resume_busy": "The agent is still busy: tap your answer again when it finishes.",
+      "answered_desktop": "✔ Answered in Devia",
+      "need_selection": "Tick at least one option",
+      "type_answer": "✏️ Type your answer in the chat.",
+      "how_multi": "Reply with the numbers separated by commas (for example 1,3).",
+      "how_other": "Reply with the number, or type your answer.",
+      "how_number": "Reply with the number.",
+      "not_delivered": "I could not deliver your answer: the agent is no longer waiting.",
+      "not_understood": "I did not understand your answer.",
+      "frame_prefix": "My answer to your question",
+      "frame_confirm": "The agent will ask for this action again from a new turn."
+    },
+    "assign": {
+      "intro": "Choose whether to develop with several agents:",
+      "line": "{{number}} {{role}} tasks: {{options}}",
+      "how": "Reply with the letter of each line, for example: {{example}}",
+      "retry": "I did not understand your answer for: {{roles}}. Reply only those lines, for example: {{first}}. b",
+      "pending": "I have a pending question. Reply with the letter of each line, or type skip.",
+      "skipped": "✅ Not split: the main agent does everything.",
+      "received": "✅ Assignment received. The agent carries on."
+    },
+    "login": {
+      "busy": "a sign-in is already in progress (maybe in the desktop app).",
+      "not_installed": "Claude Code is not installed on this computer.",
+      "no_url": "Claude did not return the link in time.",
+      "spawn_failed": "the sign-in could not be started.",
+      "rejected": "The code was not accepted. Here is a new link.",
+      "timeout": "The sign-in took too long and was cancelled. Send your message again to start another.",
+      "process_exited": "The sign-in ended before completing. Send your message again to start another.",
+      "no_session": "There is no sign-in in progress. Send your message again to start one.",
+      "also_retry": "⏳ {{project}} will also be retried with the same code.",
+      "start_failed": "⚠️ I could not start the Claude sign-in: {{reason}}",
+      "link": "🔑 Your Claude session has expired.\n1. Open this link on any device and sign in:\n{{url}}\n2. Paste here the code the page shows.\n(Type \"cancel\" to give up.)",
+      "cancelled": "Claude sign-in cancelled.",
+      "renewed": "✅ Claude session renewed. Resending your last message…"
+    },
+    "worker": {
+      "queued": "queued",
+      "running": "working",
+      "done": "done",
+      "failed": "failed",
+      "cancelled": "cancelled",
+      "timeout": "timed out"
+    },
+    "mode": {
+      "plan": "plan (read only)",
+      "apply": "apply (makes changes)",
+      "yolo": "yolo (no permissions) ⚡",
+      "changed": "🧭 Mode → {{mode}}",
+      "set": "✅ Mode: {{mode}}",
+      "current": "Current mode: {{mode}}\nUse /mode plan|apply|yolo.",
+      "invalid": "Invalid mode. Use /mode plan|apply|yolo.",
+      "no_project": "No active project. Use /use <project> and then /mode."
+    },
+    "run": {
+      "no_text": "_(no reply text)_",
+      "stopped": "⏹️ *Stopped*",
+      "completed": "✅ *Done* (code {{code}})",
+      "files_follow": "📎 {{count}} file(s) to follow",
+      "files_not_sent": "⏹️ Run stopped: I did not send {{count}} file(s)",
+      "send_failed": "⚠️ I could not send: {{files}}",
+      "heartbeat": "⏳ Still working on *{{project}}*… ({{minutes}} min)",
+      "launch_failed": "The instruction could not be launched (the run engine is not ready).",
+      "queued": "🕒 Queued (#{{position}}) in *{{project}}*.",
+      "started": "▶️ Running in *{{project}}*…"
+    },
+    "no_active_project": "No active project. Open a project in Devia or use /use <project>.",
+    "no_active_project_short": "No active project. Use /use <project>.",
+    "attachments_unavailable": "Attachments are not available in this version.",
+    "workers_unavailable": "Other-agent workers are not available in this version.",
+    "exec": {
+      "usage": "Usage: /exec `<command>` or `!<command>`.",
+      "disabled": "🔒 Shell commands are disabled. Enable them in Settings › Remote control.",
+      "no_project": "No active project to run the command in.",
+      "running": "⚙️ Running in *{{project}}*: `{{command}}`",
+      "no_output": "(no output)",
+      "timeout": "⏱️ Timeout",
+      "code": "code {{code}}"
+    },
+    "projects": {
+      "title": "📁 *Projects*",
+      "contents": "📁 *Contents of* `{{path}}`",
+      "back_root": "⬆️ `/use` _(back to the root)_",
+      "no_subfolders": "_(no subfolders)_",
+      "none": "_(no projects in the workspace)_"
+    },
+    "use": {
+      "root": "🏠 Back at the root. No active project.\nUse /projects to pick one.",
+      "not_found": "I cannot find the project `{{name}}`. Use /projects to see the list.",
+      "active": "✅ Active project: *{{project}}*\nMode: {{mode}}",
+      "folder": "📂 Selected *{{project}}* — it is a folder, not a runnable project.\nUse /projects to see what it holds."
+    },
+    "status": {
+      "none": "No active project.\nAgent: {{agent}}",
+      "title": "*Status*",
+      "project": "Project: *{{project}}*",
+      "agent": "Agent: {{agent}}",
+      "mode": "Mode: {{mode}}",
+      "running": "🟢 running",
+      "idle": "⚪ idle",
+      "no_git": "🌿 Branch: _(no git repository)_",
+      "branch": "🌿 Branch: `{{branch}}` · {{state}}{{note}}",
+      "dirty": "● uncommitted changes",
+      "clean": "✓ clean",
+      "default_branch": "_(default: {{branch}})_",
+      "context": "🧠 Context: {{percent}}% · {{used}} / {{window}} tokens",
+      "context_tokens": "🧠 Context: {{used}} tokens",
+      "cost": "💸 Cost: ${{cost}}"
+    },
+    "sync": {
+      "no_project": "No active project. Use /use `<path>`.",
+      "unavailable": "Git sync is not available.",
+      "not_repo": "*{{project}}* is not a git repository.",
+      "no_default": "No main branch detected for *{{project}}*. Run `git fetch` and try again.",
+      "already": "You are already on `{{branch}}` in *{{project}}*. Nothing to sync.",
+      "dirty": "*{{project}}* has uncommitted changes on `{{branch}}`. Commit or stash them before syncing.",
+      "running": "🔄 Syncing *{{project}}*: `{{from}}` → `{{to}}`…",
+      "failed": "❌ Sync failed."
+    },
+    "agent": "Active agent: *{{agent}}*\nChange it from the app footer (project agent) or in Settings (default).",
+    "workers": {
+      "none": "No workers in *{{project}}*.",
+      "list": "Workers of *{{project}}*\n{{lines}}\nCancel with /killsub <id> or /killsub all."
+    },
+    "killsub": {
+      "usage": "Usage: /killsub <id> or /killsub all (see the ids with /subagents).",
+      "all": "⏹️ Cancelled {{count}} worker(s) of *{{project}}*.",
+      "none": "There were no workers to cancel in *{{project}}*.",
+      "one": "⏹️ Worker {{id}} cancelled.",
+      "not_found": "No running worker with id {{id}}."
+    },
+    "stop": {
+      "no_project": "No project to stop. Use /stop <project> or select one.",
+      "done": "⏹️ Stopped *{{project}}*.",
+      "nothing": "Nothing was running in *{{project}}*."
+    },
+    "clean": {
+      "no_project": "Use /clean <project> or select an active one.",
+      "done": "🧹 Session restarted in *{{project}}*. The next instruction starts from scratch."
+    },
+    "unknown_command": "Unknown command: {{command}}. Use /help."
   }
 }

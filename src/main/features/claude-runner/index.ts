@@ -20,6 +20,7 @@ import { NullAuditLog } from '../security/audit-log';
 import { LauncherBackedAgentRunner } from './infrastructure/cli-runner-adapter';
 import type { MapperRegistry } from '../agents';
 
+import type { Translate } from '../../../shared/domain/language';
 import { RunInstructionUseCase } from './application/run-instruction.use-case';
 import { StopProjectUseCase } from './application/stop-project.use-case';
 import { StopAllUseCase } from './application/stop-all.use-case';
@@ -31,6 +32,7 @@ export { InMemoryProjectRegistry } from './infrastructure/in-memory-project-regi
 
 export interface ClaudeRunnerDeps {
   config: ConfigRepository;
+  translate: Translate;
   sessions: SessionStore;
   state: StateStore;
   attachments: AttachmentEnricher;
@@ -206,6 +208,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
 
   const runInstruction = new RunInstructionUseCase({
     config: deps.config,
+    translate: deps.translate,
     sessions: deps.sessions,
     state: deps.state,
     registry: deps.registry,

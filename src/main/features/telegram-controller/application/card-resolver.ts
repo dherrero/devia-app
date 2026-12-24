@@ -17,6 +17,7 @@
  * When the transport cannot draw buttons (not connected, or the send failed)
  * the same card is asked as numbered text and a typed number answers it.
  */
+import type { Translate } from '../../../../shared/domain/language';
 import { frameOrphanAnswer } from '../../../../shared/domain/orphan-card';
 import { composeRemoteAnswer, renderOtherAnswer, type RemoteCard, type RemoteCardStep } from '../../../../shared/domain/remote-card';
 import {
@@ -51,6 +52,7 @@ export interface RemoteAskRequest {
 }
 
 export interface CardResolverDeps {
+  t: Translate;
   gateway: { answerTool(project: string, callId: string, answer: string): boolean };
   /** Absent → every card is asked as numbered text. */
   cards?: CardTransport;
@@ -64,18 +66,6 @@ export interface CardResolverDeps {
   /** S-81: an orphaned card was answered here; the desktop closes its copy without sending anything. */
   onOrphanAnswered?(project: string, callId: string, answer: string): void;
 }
-
-export const INACTIVE_TEXT = 'Esta pregunta ya no está activa';
-export const EXPIRED_SUFFIX = '⌛ Caducada';
-export const ORPHAN_NOTE = '⏸ El agente se detuvo. Tu respuesta continuará la sesión.';
-export const RESUME_BUSY_TEXT = 'El agente sigue ocupado: vuelve a pulsar tu respuesta cuando termine.';
-const FRAME_LABELS = {
-  prefix: 'Mi respuesta a tu pregunta',
-  confirmNote: 'El agente volverá a pedir esta acción desde un turno nuevo.',
-};
-export const ANSWERED_ON_DESKTOP_SUFFIX = '✔ Respondida en Devia';
-const NEED_SELECTION_TEXT = 'Marca al menos una opción';
-const TYPE_ANSWER_TEXT = '✏️ Escribe tu respuesta en el chat.';
 
 interface PendingCard {
   token: string;
@@ -112,21 +102,23 @@ export interface CardResolver {
   settleAnswered(project: string, callId: string): Promise<void>;
 }
 
-function numbered(step: RemoteCardStep): string {
+function numbered(step: RemoteCardStep, t: Translate): string {
   const options = step.options.map((o, i) => `${i + 1}. ${o.label}${o.description ? ` — ${o.description}` : ''}`);
   const how = step.options.length === 0
-    ? TYPE_ANSWER_TEXT
+    ? t('telegram.ask.type_answer')
     : step.multiSelect
-      ? 'Responde con los números separados por comas (por ejemplo 1,3).'
+      ? t('telegram.ask.how_multi')
       : step.other
-        ? 'Responde con el número, o escribe tu respuesta.'
-        : 'Responde con el número.';
+        ? t('telegram.ask.how_other')
+        : t('telegram.ask.how_number');
   const head = `${step.header ? `${step.header}\n` : ''}${step.question}`;
   return options.length === 0 ? `${head}\n\n${how}` : `${head}\n\n${options.join('\n')}\n\n${how}`;
 }
 
 export function createCardResolver(deps: CardResolverDeps): CardResolver {
   const pending = new Map<string, PendingCard>();
+  const { t } = deps;
+  const expiredSuffix = (): string => t('telegram.ask.expired');
 
   const stepOf = (p: PendingCard): RemoteCardStep => p.card.steps[p.step] as RemoteCardStep;
 
@@ -153,8 +145,8 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     }
     const delivered = deps.gateway.answerTool(p.project, p.callId, answer);
     if (!delivered) {
-      await deps.say(p.project, 'No pude entregar tu respuesta: el agente ya no está esperando.');
-      await settle(p, EXPIRED_SUFFIX);
+      await deps.say(p.project, t('telegram.ask.not_delivered'));
+      await settle(p, expiredSuffix());
       return;
     }
     await settle(p, `✔ ${summary(p)}`);
@@ -174,7 +166,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
         createdAt: Date.now(),
       },
       answer,
-      FRAME_LABELS,
+      { prefix: t('telegram.ask.frame_prefix'), confirmNote: t('telegram.ask.frame_confirm') },
     );
     // S-83: an orphaned plan is not a question to answer but a decision to carry out. Approving
     // starts the execution itself (the dead run cannot), keeping planning resumes in plan mode.
@@ -198,7 +190,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     p.selected = new Set();
     p.awaitingText = false;
     pending.set(p.token, p);
-    await deps.say(p.project, RESUME_BUSY_TEXT);
+    await deps.say(p.project, t('telegram.ask.resume_busy'));
     await ask(p).catch(() => undefined);
   };
 
@@ -222,19 +214,19 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     if (p.textMode || !deps.cards) {
       p.textMode = true;
       p.awaitingText = true;
-      await deps.say(p.project, numbered(step));
+      await deps.say(p.project, numbered(step, t));
       return;
     }
     if (step.options.length === 0) {
       // Nothing to tap: the message is just the question, and the next line typed answers it.
       p.awaitingText = true;
-      const { text } = renderStep(p.token, p.card, p.step);
-      await deps.cards.send(`${text}\n\n${TYPE_ANSWER_TEXT}`, []).then((id) => {
+      const { text } = renderStep(p.token, p.card, p.step, t);
+      await deps.cards.send(`${text}\n\n${t('telegram.ask.type_answer')}`, []).then((id) => {
         if (id !== undefined) p.messageId = id;
       });
       return;
     }
-    const rendered = renderStep(p.token, p.card, p.step, p.selected);
+    const rendered = renderStep(p.token, p.card, p.step, t, p.selected);
     if (p.messageId !== undefined) {
       await deps.cards.edit(p.messageId, rendered.text, rendered.keyboard);
       return;
@@ -243,7 +235,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     if (id === undefined) {
       p.textMode = true;
       p.awaitingText = true;
-      await deps.say(p.project, numbered(step));
+      await deps.say(p.project, numbered(step, t));
       return;
     }
     p.messageId = id;
@@ -289,7 +281,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     const decoded = decodeAction(cb.data);
     const p = decoded ? pending.get(decoded.token) : undefined;
     if (!decoded || !p || p.messageId !== cb.messageId || decoded.step !== p.step) {
-      await cb.answer(INACTIVE_TEXT).catch(() => undefined);
+      await cb.answer(t('telegram.ask.inactive')).catch(() => undefined);
       return;
     }
     const step = stepOf(p);
@@ -297,7 +289,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     if (action.kind === 'option') {
       const option = step.options[action.index];
       if (!option || step.multiSelect) {
-        await cb.answer(INACTIVE_TEXT).catch(() => undefined);
+        await cb.answer(t('telegram.ask.inactive')).catch(() => undefined);
         return;
       }
       // Claim the card before anything is awaited: a second tap must find it gone.
@@ -308,23 +300,23 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     }
     if (action.kind === 'toggle') {
       if (!step.options[action.index] || !step.multiSelect) {
-        await cb.answer(INACTIVE_TEXT).catch(() => undefined);
+        await cb.answer(t('telegram.ask.inactive')).catch(() => undefined);
         return;
       }
       if (p.selected.has(action.index)) p.selected.delete(action.index);
       else p.selected.add(action.index);
       await cb.answer().catch(() => undefined);
-      const rendered = renderStep(p.token, p.card, p.step, p.selected);
+      const rendered = renderStep(p.token, p.card, p.step, t, p.selected);
       await deps.cards?.edit(cb.messageId, rendered.text, rendered.keyboard);
       return;
     }
     if (action.kind === 'submit') {
       if (!step.multiSelect) {
-        await cb.answer(INACTIVE_TEXT).catch(() => undefined);
+        await cb.answer(t('telegram.ask.inactive')).catch(() => undefined);
         return;
       }
       if (p.selected.size === 0) {
-        await cb.answer(NEED_SELECTION_TEXT).catch(() => undefined);
+        await cb.answer(t('telegram.ask.need_selection')).catch(() => undefined);
         return;
       }
       const chosen = [...p.selected].sort((a, b) => a - b).map((i) => step.options[i]).filter((o) => o !== undefined);
@@ -335,13 +327,13 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     }
     // "Otra…": the next typed message is this step's answer.
     if (!step.other) {
-      await cb.answer(INACTIVE_TEXT).catch(() => undefined);
+      await cb.answer(t('telegram.ask.inactive')).catch(() => undefined);
       return;
     }
     p.awaitingText = true;
-    await cb.answer(TYPE_ANSWER_TEXT).catch(() => undefined);
-    const rendered = renderStep(p.token, p.card, p.step, p.selected);
-    await deps.cards?.edit(cb.messageId, `${rendered.text}\n\n${TYPE_ANSWER_TEXT}`, rendered.keyboard);
+    await cb.answer(t('telegram.ask.type_answer')).catch(() => undefined);
+    const rendered = renderStep(p.token, p.card, p.step, t, p.selected);
+    await deps.cards?.edit(cb.messageId, `${rendered.text}\n\n${t('telegram.ask.type_answer')}`, rendered.keyboard);
   };
 
   const takeText = async (project: string, text: string): Promise<boolean> => {
@@ -364,7 +356,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
         return true;
       }
       if (!step.other) {
-        await deps.say(project, `No entendí tu respuesta.\n${numbered(step)}`);
+        await deps.say(project, `${t('telegram.ask.not_understood')}\n${numbered(step, t)}`);
         return true;
       }
     }
@@ -375,7 +367,7 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
   const expire = async (project: string): Promise<void> => {
     const gone = [...pending.values()].filter((p) => p.project === project);
     for (const p of gone) pending.delete(p.token);
-    await Promise.all(gone.map((p) => settle(p, EXPIRED_SUFFIX)));
+    await Promise.all(gone.map((p) => settle(p, expiredSuffix())));
   };
 
   const settleAnswered = async (project: string, callId: string): Promise<void> => {
@@ -383,10 +375,10 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     if (!p) return;
     pending.delete(p.token);
     if (p.messageId === undefined) {
-      await deps.say(p.project, ANSWERED_ON_DESKTOP_SUFFIX);
+      await deps.say(p.project, t('telegram.ask.answered_desktop'));
       return;
     }
-    await settle(p, ANSWERED_ON_DESKTOP_SUFFIX);
+    await settle(p, t('telegram.ask.answered_desktop'));
   };
 
   const orphan = async (project: string): Promise<void> => {
@@ -396,11 +388,11 @@ export function createCardResolver(deps: CardResolverDeps): CardResolver {
     await Promise.all(
       mine.map(async (p) => {
         if (p.messageId !== undefined && deps.cards && !p.textMode) {
-          const rendered = renderStep(p.token, p.card, p.step, p.selected);
-          await deps.cards.edit(p.messageId, `${rendered.text}\n\n${ORPHAN_NOTE}`, rendered.keyboard).catch(() => undefined);
+          const rendered = renderStep(p.token, p.card, p.step, t, p.selected);
+          await deps.cards.edit(p.messageId, `${rendered.text}\n\n${t('telegram.ask.orphan_note')}`, rendered.keyboard).catch(() => undefined);
           return;
         }
-        await deps.say(p.project, ORPHAN_NOTE).catch(() => undefined);
+        await deps.say(p.project, t('telegram.ask.orphan_note')).catch(() => undefined);
       }),
     );
   };

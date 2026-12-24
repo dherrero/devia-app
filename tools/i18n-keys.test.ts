@@ -213,7 +213,7 @@ describe('round trip against the real files', () => {
     // 495 → 517: +22 (T-698). 22 hard-coded Spanish strings of Settings moved into modals.settings_ui (es/en/de; the other eight languages fall back to English for them), and German completed.
     // 517 → 534: +17 for kanban export/import (S-97, es/en only; S-27 translates).
     // 534 → 661: +127 hard-coded renderer strings moved into en/es (S-107; translated in the same branch).
-    expect(Object.keys(missing).length).toBe(661);
+    expect(Object.keys(missing).length).toBe(829);
     expect(Object.keys(missing).filter((key) => key.startsWith('codeGraph.'))).toEqual([]);
   });
 

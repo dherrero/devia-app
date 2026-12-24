@@ -37,3 +37,6 @@ export function resolveLanguage(tag: string | null | undefined): string {
   const primary = normalized.split(/[-_]/)[0] ?? '';
   return SUPPORTED_CODES.has(primary) ? primary : DEFAULT_LANGUAGE;
 }
+
+/** A `translate`-pipe equivalent handed to code that writes user-facing text outside Angular. */
+export type Translate = (key: string, params?: Record<string, string | number>) => string;

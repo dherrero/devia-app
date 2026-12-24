@@ -400,6 +400,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   }, 3000).unref();
   const remoteShellRunner = createShellRunner(config);
   const commandRouter = createCommandRouter({
+      translator,
       gateway: runGateway,
       runModes,
       activeProject: new ConfigActiveProjectStore(config),
@@ -479,10 +480,12 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       claudeLogin,
   });
   const telegramBuilt = buildTelegramControllerFeature({
+    translator,
     config,
     onMessage: commandRouter,
     onCallback: (cb) => commandRouter.handleCallback(cb),
   });
+  configChanges.subscribe(() => telegramBuilt.controller.refreshLanguage());
 
   // S-56: workers of other agents for the Devia Method loop. Off by default (config);
   // `execute()` offers `devia_spawn_agent` only when it is on and 2+ agents are usable.
@@ -613,6 +616,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildClaudeRunnerFeature({
       mappers,
       config,
+      translate: translator.t,
       effectiveAgent,
       sessions: sessionStore, state: stateStore,
       attachments, outbox, tech, registry,

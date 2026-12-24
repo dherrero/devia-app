@@ -3,14 +3,12 @@ import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, bui
 import { buildAssignQuestion, parseAssignReply } from '../../../../shared/domain/cross-agent';
 import type { InlineKeyboard } from '../infrastructure/telegram-client';
 import {
-  ANSWERED_ON_DESKTOP_SUFFIX,
-  EXPIRED_SUFFIX,
-  INACTIVE_TEXT,
-  ORPHAN_NOTE,
-  RESUME_BUSY_TEXT,
   createCardResolver,
   type IncomingCallback,
 } from './card-resolver';
+import { testTranslator } from '../../../shared/i18n/testing';
+
+const { t: tr } = testTranslator();
 
 function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; resume?: boolean | 'absent' } = {}) {
   const resumed: Array<{ project: string; text: string; mode?: string }> = [];
@@ -20,7 +18,7 @@ function setup(opts: { cards?: boolean; sendFails?: boolean; deliver?: boolean; 
   const said: string[] = [];
   const answers: Array<{ project: string; callId: string; answer: string }> = [];
   let nextId = 100;
-  const resolver = createCardResolver({
+  const resolver = createCardResolver({ t: tr,
     gateway: {
       answerTool: (project, callId, answer) => {
         answers.push({ project, callId, answer });
@@ -80,7 +78,7 @@ describe('card resolver — buttons', () => {
     const { cb, toasts } = t.tap(999, t.dataOf(0));
     await t.resolver.handleCallback(cb);
     expect(t.answers).toEqual([]);
-    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(toasts).toEqual([tr('telegram.ask.inactive')]);
   });
 
   it('answers once on a double tap', async () => {
@@ -95,7 +93,7 @@ describe('card resolver — buttons', () => {
     const t = setup();
     const { cb, toasts } = t.tap(100, 'zzzzzz:0:o0');
     await t.resolver.handleCallback(cb);
-    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(toasts).toEqual([tr('telegram.ask.inactive')]);
     expect(t.answers).toEqual([]);
   });
 
@@ -103,7 +101,7 @@ describe('card resolver — buttons', () => {
     const t = setup();
     const { cb, toasts } = t.tap(100, 'not ours');
     await t.resolver.handleCallback(cb);
-    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(toasts).toEqual([tr('telegram.ask.inactive')]);
   });
 
   it('resolves two pending cards independently', async () => {
@@ -180,13 +178,13 @@ describe('card resolver — buttons', () => {
     await t.resolver.handleCallback(t.tap(100, first).cb);
     const { cb, toasts } = t.tap(100, first);
     await t.resolver.handleCallback(cb);
-    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(toasts).toEqual([tr('telegram.ask.inactive')]);
     expect(t.answers).toEqual([]);
   });
 
   it('a confirmation answers with the exact desktop strings and "always" only from its own button', async () => {
     const t = setup();
-    const card = buildConfirmCard({ action: 'git push' }, true);
+    const card = buildConfirmCard({ action: 'git push' }, true, tr);
     await t.resolver.present({ project: 'proj', callId: 'c1', tool: 'confirm', card });
     const rows = t.sent[0]?.keyboard ?? [];
     expect(rows.map((r) => r[0]?.text)).toEqual(['✅ Sí', '✅ Sí, siempre', '❌ No']);
@@ -208,7 +206,7 @@ describe('card resolver — buttons', () => {
     await t.resolver.present({ ...REQ, card: two });
     await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
     expect(t.said.at(-1)).toMatch(/ya no está esperando/);
-    expect(t.edits.at(-1)?.text).toContain(EXPIRED_SUFFIX);
+    expect(t.edits.at(-1)?.text).toContain(tr('telegram.ask.expired'));
   });
 });
 
@@ -216,7 +214,7 @@ describe('card resolver — assign_agents', () => {
   it('asks one step per role and answers with the "n. key" lines parseAssignReply reads', async () => {
     const t = setup();
     const question = buildAssignQuestion(['implementer', 'reviewer'], ['claude', 'pi'], 'claude');
-    await t.resolver.present({ project: 'proj', callId: 'a1', tool: 'assign_agents', card: buildAssignCard(question, 'claude') });
+    await t.resolver.present({ project: 'proj', callId: 'a1', tool: 'assign_agents', card: buildAssignCard(question, 'claude', tr) });
     expect(t.sent[0]?.text).toContain('(1/2)');
     await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
     expect(t.answers).toEqual([]);
@@ -233,11 +231,11 @@ describe('card resolver — expiry', () => {
     const t = setup();
     await t.resolver.present({ ...REQ, card: two });
     await t.resolver.expire('proj');
-    expect(t.edits.at(-1)?.text).toContain(EXPIRED_SUFFIX);
+    expect(t.edits.at(-1)?.text).toContain(tr('telegram.ask.expired'));
     expect(t.edits.at(-1)?.keyboard).toBeUndefined();
     const { cb, toasts } = t.tap(100, t.dataOf(0));
     await t.resolver.handleCallback(cb);
-    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(toasts).toEqual([tr('telegram.ask.inactive')]);
     expect(t.answers).toEqual([]);
   });
 
@@ -254,11 +252,11 @@ describe('card resolver — answered on the desktop (S-77)', () => {
     const t = setup();
     await t.resolver.present({ ...REQ, card: two });
     await t.resolver.settleAnswered('proj', 'call-1');
-    expect(t.edits.at(-1)?.text).toContain(ANSWERED_ON_DESKTOP_SUFFIX);
+    expect(t.edits.at(-1)?.text).toContain(tr('telegram.ask.answered_desktop'));
     expect(t.edits.at(-1)?.keyboard).toBeUndefined();
     const { cb, toasts } = t.tap(100, t.dataOf(0));
     await t.resolver.handleCallback(cb);
-    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(toasts).toEqual([tr('telegram.ask.inactive')]);
     expect(t.answers).toEqual([]);
   });
 
@@ -266,7 +264,7 @@ describe('card resolver — answered on the desktop (S-77)', () => {
     const t = setup({ cards: false });
     await t.resolver.present({ ...REQ, card: two });
     await t.resolver.settleAnswered('proj', 'call-1');
-    expect(t.said.at(-1)).toBe(ANSWERED_ON_DESKTOP_SUFFIX);
+    expect(t.said.at(-1)).toBe(tr('telegram.ask.answered_desktop'));
     expect(await t.resolver.takeText('proj', '1')).toBe(false);
   });
 
@@ -313,7 +311,7 @@ describe('card resolver — text fallback', () => {
 
   it('re-asks when a confirmation gets something that is not a number', async () => {
     const t = setup({ cards: false });
-    await t.resolver.present({ project: 'proj', callId: 'c1', tool: 'confirm', card: buildConfirmCard({ action: 'x' }, false) });
+    await t.resolver.present({ project: 'proj', callId: 'c1', tool: 'confirm', card: buildConfirmCard({ action: 'x' }, false, tr) });
     expect(await t.resolver.takeText('proj', 'quizá')).toBe(true);
     expect(t.answers).toEqual([]);
     expect(t.said.at(-1)).toContain('No entendí');
@@ -340,7 +338,7 @@ describe('card resolver — misc', () => {
 });
 
 describe('card resolver — orphaned cards (S-81)', () => {
-  const confirm = buildConfirmCard({ action: 'rm -rf dist' }, false);
+  const confirm = buildConfirmCard({ action: 'rm -rf dist' }, false, tr);
 
   it('orphan() keeps the buttons and adds a note that the agent stopped', async () => {
     const t = setup();
@@ -349,7 +347,7 @@ describe('card resolver — orphaned cards (S-81)', () => {
     const edit = t.edits.at(-1);
     expect(edit?.id).toBe(100);
     expect(edit?.keyboard?.length).toBeGreaterThan(0);
-    expect(edit?.text).toContain(ORPHAN_NOTE);
+    expect(edit?.text).toContain(tr('telegram.ask.orphan_note'));
   });
 
   it('a tap on an orphan resumes the session with the framed answer and never touches the dead run', async () => {
@@ -398,7 +396,7 @@ describe('card resolver — orphaned cards (S-81)', () => {
     await t.resolver.present({ ...REQ, card: two });
     await t.resolver.orphan('proj');
     await t.resolver.handleCallback(t.tap(100, t.dataOf(0)).cb);
-    expect(t.said.at(-1)).toBe(RESUME_BUSY_TEXT);
+    expect(t.said.at(-1)).toBe(tr('telegram.ask.resume_busy'));
     await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
     expect(t.resumed).toHaveLength(2);
   });
@@ -407,7 +405,7 @@ describe('card resolver — orphaned cards (S-81)', () => {
     const t = setup({ resume: 'absent' });
     await t.resolver.present({ ...REQ, card: two });
     await t.resolver.orphan('proj');
-    expect(t.edits.at(-1)?.text).toContain(EXPIRED_SUFFIX);
+    expect(t.edits.at(-1)?.text).toContain(tr('telegram.ask.expired'));
   });
 
   it('expire() still closes an orphan (/stop, /reset)', async () => {
@@ -417,13 +415,13 @@ describe('card resolver — orphaned cards (S-81)', () => {
     await t.resolver.expire('proj');
     const { cb, toasts } = t.tap(100, t.dataOf(0));
     await t.resolver.handleCallback(cb);
-    expect(toasts).toEqual([INACTIVE_TEXT]);
+    expect(toasts).toEqual([tr('telegram.ask.inactive')]);
     expect(t.resumed).toEqual([]);
   });
 });
 
 describe('plan cards (S-83)', () => {
-  const planCard = buildPlanCard({ title: 'Mi plan', plan: 'Hacer X', steps: [{ id: 'step-1', text: 'Uno' }] });
+  const planCard = buildPlanCard({ title: 'Mi plan', plan: 'Hacer X', steps: [{ id: 'step-1', text: 'Uno' }] }, tr);
   const PLAN_REQ = { project: 'proj', callId: 'plan-1', tool: 'plan_approve' as const, card: planCard };
 
   it('draws the plan with its three buttons and answers the run with the exact decision', async () => {
@@ -469,7 +467,7 @@ describe('plan cards (S-83)', () => {
 describe('card resolver — orphaned review (S-102)', () => {
   it('a comment typed after the run ended resumes the session with it', async () => {
     const t = setup();
-    await t.resolver.present({ project: 'proj', callId: 'r1', tool: 'request_review', card: buildReviewCard({ intro: 'Mira' }) });
+    await t.resolver.present({ project: 'proj', callId: 'r1', tool: 'request_review', card: buildReviewCard({ intro: 'Mira' }, tr) });
     await t.resolver.orphan('proj');
     await t.resolver.handleCallback(t.tap(100, t.dataOf(1)).cb);
     await t.resolver.takeText('proj', 'revisa x');

@@ -14,9 +14,12 @@ import {
   type OutboundFileStat,
 } from './telegram-controller';
 import { TelegramApiError, type BotCommand, type TelegramClient, type TelegramUpdate, type TelegramMessage } from '../infrastructure/telegram-client';
-import { BOT_COMMANDS } from './commands';
+import { buildBotCommands } from './commands';
 import type { ConfigRepository } from '../../../shared/ports';
 import { DEFAULT_CONFIG, type DeviaConfig, type TelegramIntegrationConfig } from '../../../../shared/domain/config';
+import { testTranslator } from '../../../shared/i18n/testing';
+
+const translator = testTranslator();
 
 function fakeConfig(telegram: Partial<TelegramIntegrationConfig>): ConfigRepository {
   const cfg: DeviaConfig = {
@@ -103,7 +106,7 @@ const never = <T>(): Promise<T> => new Promise<T>(() => { /* never resolves */ }
 describe('TelegramController', () => {
   it('stays disabled when Telegram is off', async () => {
     const statuses: string[] = [];
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: false }),
       emitStatus: (s) => statuses.push(s.state),
     });
@@ -112,7 +115,7 @@ describe('TelegramController', () => {
   });
 
   it('connects with a valid token and reports the bot username', async () => {
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       createClient: () => fakeClient({ username: 'devia_bot' }),
@@ -125,7 +128,7 @@ describe('TelegramController', () => {
   });
 
   it('wake() is safe to call when the bot is not running', () => {
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: false }),
       emitStatus: vi.fn(),
     });
@@ -133,7 +136,7 @@ describe('TelegramController', () => {
   });
 
   it('reports auth-error when getMe is rejected with 401', async () => {
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'bad', chatId: '999' }),
       emitStatus: vi.fn(),
       createClient: () => fakeClient({ getMeError: new TelegramApiError('Unauthorized', { statusCode: 401, authError: true }) }),
@@ -144,7 +147,7 @@ describe('TelegramController', () => {
   });
 
   it('rejects an invalid chat id', async () => {
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: 'not-a-number' }),
       emitStatus: vi.fn(),
       createClient: () => fakeClient({ username: 'b' }),
@@ -161,7 +164,7 @@ describe('TelegramController', () => {
       { update_id: 2, message: { message_id: 2, date: NOW_SEC + 5, chat: { id: 111, type: 'private' }, text: 'other-chat' } },
       { update_id: 3, message: { message_id: 3, date: NOW_SEC - 100, chat: { id: 999, type: 'private' }, text: 'stale' } },
     ];
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       onMessage,
@@ -176,7 +179,7 @@ describe('TelegramController', () => {
   });
 
   it('testToken returns ok + username for a valid token', async () => {
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({}),
       emitStatus: vi.fn(),
       createClient: () => fakeClient({ username: 'probe_bot' }),
@@ -188,7 +191,7 @@ describe('TelegramController', () => {
   it('replies through the live client', async () => {
     const sent: Array<{ chatId: number | string; text: string }> = [];
     const onMessage = vi.fn(async (m: IncomingMessage) => { await m.reply('pong'); });
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       onMessage,
@@ -205,7 +208,7 @@ describe('TelegramController', () => {
   it('lets the handler delete the message it received', async () => {
     const deleted: Array<{ chatId: number | string; messageId: number }> = [];
     const onMessage = vi.fn(async (m: IncomingMessage) => { await m.deleteSelf?.(); });
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       onMessage,
@@ -226,7 +229,7 @@ describe('TelegramController', () => {
       update_id: 1,
       message: { message_id: 1, date: NOW_SEC + 5, chat: { id: 999, type: 'private' }, caption: 'mira esto', photo: [{ file_id: 'P1' }] },
     };
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       onMessage,
@@ -249,7 +252,7 @@ describe('TelegramController', () => {
       update_id: 1,
       message: { message_id: 1, date: NOW_SEC + 5, chat: { id: 999, type: 'private' }, photo: [{ file_id: 'P1' }] },
     };
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       onMessage,
@@ -270,7 +273,7 @@ describe('TelegramController', () => {
       { update_id: 1, message: { message_id: 1, date: NOW_SEC + 5, chat: { id: 999, type: 'private' }, media_group_id: 'g1', caption: 'analiza estas', photo: [{ file_id: 'P1' }] } },
       { update_id: 2, message: { message_id: 2, date: NOW_SEC + 5, chat: { id: 999, type: 'private' }, media_group_id: 'g1', photo: [{ file_id: 'P2' }] } },
     ];
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       onMessage,
@@ -288,7 +291,7 @@ describe('TelegramController', () => {
 
   it('registers the canonical command list at chat scope on connect', async () => {
     const setCommands: Array<{ commands: readonly BotCommand[]; opts?: { scope?: unknown; language_code?: string } | undefined }> = [];
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       createClient: () => fakeClient({ username: 'b', setCommands }),
@@ -297,7 +300,7 @@ describe('TelegramController', () => {
     await c.start();
     await flush();
     expect(setCommands).toHaveLength(1);
-    expect(setCommands[0]?.commands).toEqual(BOT_COMMANDS);
+    expect(setCommands[0]?.commands).toEqual(buildBotCommands(translator.t));
     // Chat scope is the whole point of the registration: anything left at a
     // narrower scope by a previous bot owner (e.g. the old agent-controler)
     // would otherwise override our default-scope writes.
@@ -305,8 +308,31 @@ describe('TelegramController', () => {
     c.stop();
   });
 
-  it('survives a failing setMyCommands call (best-effort)', async () => {
+  it('registers the / menu again when the app language changes, and only then (S-107)', async () => {
+    const setCommands: Array<{ commands: readonly BotCommand[] }> = [];
+    let language = 'es';
     const c = new TelegramController({
+      translator: { language: () => language, t: (key, params) => testTranslator(language).t(key, params) },
+      config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
+      emitStatus: vi.fn(),
+      createClient: () => fakeClient({ setCommands }),
+      now: () => NOW_MS,
+    });
+    c.refreshLanguage();
+    await c.start();
+    await flush();
+    c.refreshLanguage();
+    language = 'en';
+    c.refreshLanguage();
+    await flush();
+    expect(setCommands).toHaveLength(2);
+    expect(setCommands[1]?.commands).toEqual(buildBotCommands(testTranslator('en').t));
+    expect(setCommands[1]?.commands).not.toEqual(setCommands[0]?.commands);
+    c.stop();
+  });
+
+  it('survives a failing setMyCommands call (best-effort)', async () => {
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       createClient: () =>
@@ -321,7 +347,7 @@ describe('TelegramController', () => {
 
   it('greets the chat once on connect', async () => {
     const sent: Array<{ chatId: number | string; text: string }> = [];
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       createClient: () => fakeClient({ username: 'b', sent }),
@@ -356,7 +382,7 @@ describe('TelegramController', () => {
       client: Parameters<typeof fakeClient>[0],
       openFile: OpenOutboundFile = fakeOpen(),
     ): Promise<TelegramController> => {
-      const c = new TelegramController({
+      const c = new TelegramController({ translator,
         config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
         emitStatus: vi.fn(),
         createClient: () => fakeClient({ username: 'b', ...client }),
@@ -369,7 +395,7 @@ describe('TelegramController', () => {
 
     it('pushFile/pushFiles reject with not-connected when disconnected (never a silent success)', async () => {
       const openFile = fakeOpen();
-      const c = new TelegramController({ config: fakeConfig({ enabled: false }), emitStatus: vi.fn(), openFile });
+      const c = new TelegramController({ translator, config: fakeConfig({ enabled: false }), emitStatus: vi.fn(), openFile });
       const one = await c.pushFile(outbound('a.pdf', 'document')).catch((e: unknown) => e);
       const many = await c.pushFiles([outbound('a.pdf', 'document'), outbound('b.pdf', 'document')]).catch((e: unknown) => e);
       expect(describeError(one)).toBe('not-connected');
@@ -383,7 +409,7 @@ describe('TelegramController', () => {
         await m.replyFile?.(outbound('informe.pdf', 'document', 'el informe', 2));
       });
       const openFile = fakeOpen({ size: 2, fill: 7 });
-      const c = new TelegramController({
+      const c = new TelegramController({ translator,
         config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
         emitStatus: vi.fn(), onMessage,
         createClient: () => fakeClient({ username: 'b', batch: [msg({})], uploads }),
@@ -580,7 +606,7 @@ describe('TelegramController — inline button taps (S-76)', () => {
         return true as const;
       },
     } as unknown as TelegramClient;
-    const c = new TelegramController({
+    const c = new TelegramController({ translator,
       config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
       emitStatus: vi.fn(),
       createClient: () => client,

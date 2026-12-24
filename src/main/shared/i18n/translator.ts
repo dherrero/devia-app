@@ -1,7 +1,6 @@
-import { DEFAULT_LANGUAGE, isSupportedLanguage, resolveLanguage } from '../../../shared/domain/language';
+import { DEFAULT_LANGUAGE, isSupportedLanguage, resolveLanguage, type Translate } from '../../../shared/domain/language';
 
-export type TranslateParams = Record<string, string | number>;
-export type Translate = (key: string, params?: TranslateParams) => string;
+export type { Translate };
 
 /** Main-process counterpart of the renderer's `translate` pipe: same JSON files, same keys. */
 export interface Translator {

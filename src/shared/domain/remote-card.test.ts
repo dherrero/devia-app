@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { buildAskUserCard, buildAssignCard, buildConfirmCard, buildPlanCard, buildReviewCard, composeRemoteAnswer, isRemoteCardTool, renderOtherAnswer, PLAN_CARD_TEXT_LIMIT } from './remote-card';
 import { buildAssignQuestion } from './cross-agent';
 import { classifyUiDecision, renderRequestReviewResult } from './ui-tools';
+import { testTranslator } from '../../main/shared/i18n/testing';
+
+const { t } = testTranslator();
 
 describe('buildAskUserCard', () => {
   it('maps the agent options to buttons whose answer is the label', () => {
@@ -29,7 +32,7 @@ describe('buildAskUserCard', () => {
 
 describe('buildConfirmCard', () => {
   it('answers with the same strings the desktop card produces', () => {
-    const card = buildConfirmCard({ action: 'rm -rf dist' }, true);
+    const card = buildConfirmCard({ action: 'rm -rf dist' }, true, t);
     const [yes, always, no] = card.steps[0]?.options ?? [];
     expect(classifyUiDecision('confirm', yes?.answer ?? '')).toBe('yes');
     expect(classifyUiDecision('confirm', always?.answer ?? '')).toBe('always');
@@ -37,18 +40,18 @@ describe('buildConfirmCard', () => {
   });
 
   it('offers "always" only when allowed', () => {
-    expect(buildConfirmCard({ action: 'x' }, false).steps[0]?.options).toHaveLength(2);
+    expect(buildConfirmCard({ action: 'x' }, false, t).steps[0]?.options).toHaveLength(2);
   });
 
   it('flags danger in the text', () => {
-    expect(buildConfirmCard({ action: 'x', danger: true }, false).steps[0]?.question.startsWith('⚠️')).toBe(true);
+    expect(buildConfirmCard({ action: 'x', danger: true }, false, t).steps[0]?.question.startsWith('⚠️')).toBe(true);
   });
 });
 
 describe('buildAssignCard', () => {
   it('builds one step per role and answers in the "n. key" form parseAssignReply reads', () => {
     const q = buildAssignQuestion(['implementer', 'reviewer'], ['claude', 'codex'], 'claude');
-    const card = buildAssignCard(q, 'claude');
+    const card = buildAssignCard(q, 'claude', t);
     expect(card.steps).toHaveLength(2);
     expect(composeRemoteAnswer(card, ['1. b', '2. a'])).toBe('1. b\n2. a');
   });
@@ -73,7 +76,7 @@ describe('buildPlanCard (S-83)', () => {
   });
 
   it('shows title, plan, steps and risks in one step', () => {
-    const card = buildPlanCard(plan);
+    const card = buildPlanCard(plan, t);
     expect(card.tool).toBe('plan_approve');
     expect(card.steps).toHaveLength(1);
     const q = card.steps[0]!.question;
@@ -85,7 +88,7 @@ describe('buildPlanCard (S-83)', () => {
   });
 
   it('offers approve, approve yolo and keep planning with the exact agent results', () => {
-    const [step] = buildPlanCard(plan).steps;
+    const [step] = buildPlanCard(plan, t).steps;
     expect(step!.options).toHaveLength(3);
     expect(step!.options.map((o) => classifyUiDecision('plan_approve', o.answer))).toEqual([
       'approved_and_run',
@@ -96,7 +99,7 @@ describe('buildPlanCard (S-83)', () => {
   });
 
   it('turns typed text into a keep-planning comment', () => {
-    const [step] = buildPlanCard(plan).steps;
+    const [step] = buildPlanCard(plan, t).steps;
     expect(step!.other).toBe(true);
     const answer = renderOtherAnswer(step!, 'añade tests');
     expect(classifyUiDecision('plan_approve', answer)).toBe('keep_planning');
@@ -109,7 +112,7 @@ describe('buildPlanCard (S-83)', () => {
   });
 
   it('cuts a very long plan to fit one chat message', () => {
-    const q = buildPlanCard({ title: 't', plan: 'x'.repeat(10000) }).steps[0]!.question;
+    const q = buildPlanCard({ title: 't', plan: 'x'.repeat(10000) }, t).steps[0]!.question;
     expect(q.length).toBeLessThanOrEqual(PLAN_CARD_TEXT_LIMIT + 200);
     expect(q).toContain('…');
   });
@@ -117,7 +120,7 @@ describe('buildPlanCard (S-83)', () => {
 
 describe('buildReviewCard (S-102)', () => {
   it('shows intro and files with one tap to accept and a free-text comment', () => {
-    const card = buildReviewCard({ intro: 'Mira el store', paths: ['a.ts'] });
+    const card = buildReviewCard({ intro: 'Mira el store', paths: ['a.ts'] }, t);
     expect(card.tool).toBe('request_review');
     expect(card.steps).toHaveLength(1);
     const step = card.steps[0]!;
@@ -130,12 +133,12 @@ describe('buildReviewCard (S-102)', () => {
   });
 
   it('reads a typed answer as the review comments', () => {
-    const step = buildReviewCard({}).steps[0]!;
+    const step = buildReviewCard({}, t).steps[0]!;
     expect(renderOtherAnswer(step, 'revisa x')).toBe(renderRequestReviewResult({ decision: 'send', prompt: 'revisa x' }));
   });
 
   it('cuts a text too long for one chat message', () => {
-    const { question } = buildReviewCard({ intro: 'x'.repeat(5000) }).steps[0]!;
+    const { question } = buildReviewCard({ intro: 'x'.repeat(5000) }, t).steps[0]!;
     expect(question.length).toBeLessThan(PLAN_CARD_TEXT_LIMIT + 100);
     expect(question).toContain('recortada');
   });

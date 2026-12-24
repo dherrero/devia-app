@@ -4,17 +4,19 @@
  * desktop composer produces (`buildAttachmentInstruction`).
  */
 
+import type { Translate } from '../../../../shared/domain/language';
+
 export { buildAttachmentInstruction, type AttachedFile } from '../../../../shared/domain/attachment';
 
 export type RemoteMediaKind = 'photo' | 'document' | 'video' | 'audio' | 'voice';
 
-/** Human-readable label for a media kind (Spanish, user-facing). */
-export function attachmentLabel(kind: RemoteMediaKind, mime?: string): string {
+/** Human-readable label for a media kind. */
+export function attachmentLabel(kind: RemoteMediaKind, t: Translate, mime?: string): string {
   switch (kind) {
-    case 'photo': return 'Imagen';
-    case 'video': return 'Vídeo';
+    case 'photo': return t('telegram.attachment.photo');
+    case 'video': return t('telegram.attachment.video');
     case 'audio':
-    case 'voice': return 'Audio';
-    default:      return mime?.includes('pdf') ? 'PDF' : 'Documento';
+    case 'voice': return t('telegram.attachment.audio');
+    default:      return t(mime?.includes('pdf') ? 'telegram.attachment.pdf' : 'telegram.attachment.document');
   }
 }
