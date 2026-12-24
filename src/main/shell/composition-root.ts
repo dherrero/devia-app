@@ -66,6 +66,7 @@ import { createHarnessCatalog } from '../features/claude-runner/infrastructure/h
 import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
+import { buildKeepAwakeFeature } from '../features/keep-awake';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -574,6 +575,14 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         return false;
       }
     },
+    onChange: () => keepAwakeBuilt.refresh(),
+  });
+
+  // S-103: holds the computer awake for Telegram and routines (or as the user chose).
+  const keepAwakeBuilt = buildKeepAwakeFeature({
+    config,
+    configChanges,
+    hasScheduledWork: () => routinesBuilt.hasScheduledWork(),
   });
 
   const features: Feature[] = [
@@ -749,6 +758,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildPinnedProjectsFeature({ registry, state: stateStore, tech, store: pinnedStore }),
     // S-86: scheduled and recurring AI runs (built above the array).
     routinesBuilt.feature,
+    keepAwakeBuilt.feature,
     // E-DSK-14: Telegram remote control.
     telegramBuilt.feature,
   ];

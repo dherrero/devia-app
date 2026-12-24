@@ -153,6 +153,9 @@ export interface DeviaConfig {
   /** Per-project verification commands for `kanban_verify_task` (S-68). */
   verification?: VerificationConfig;
 
+  /** S-103: the user's "keep computer awake" choice. Absent = never touched (see `resolveKeepAwake`). */
+  keepAwake?: boolean;
+
   /** Remote-control settings (E-DSK-14). Telegram is the only integration today. */
   remoteControl: RemoteControlConfig;
 

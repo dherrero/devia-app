@@ -80,6 +80,11 @@
     "auto_apply_toast": "Mode Apply activé automatiquement. Vous pouvez le changer à tout moment."
   },
   "statusbar": {
+    "keep_awake_on": "Garder l’ordinateur éveillé : activé",
+    "keep_awake_off": "Garder l’ordinateur éveillé : désactivé",
+    "keep_awake_warn_routines": "Vos tâches planifiées ne s’exécuteront pas si l’ordinateur se met en veille ou s’éteint.",
+    "keep_awake_warn_routines_remote": "Vos tâches planifiées ne s’exécuteront pas si l’ordinateur se met en veille ou s’éteint. Devia pourrait aussi ne plus répondre à distance.",
+    "keep_awake_warn_remote": "Devia pourrait ne plus répondre à distance si l’ordinateur se met en veille ou s’éteint.",
     "uncommitted": "Modifications non commitées",
     "clean": "Working tree propre",
     "pull": "Revenir à {{branch}} et pull",
@@ -651,6 +656,8 @@
     "preparing": "Préparation des agents"
   },
   "sdd": {
+    "show_archived": "Afficher les archivés",
+    "archived_tag": "archivé",
     "notifications": "Notifications",
     "notifications_with_count": "Notifications, {{count}} non lues"
   },

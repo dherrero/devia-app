@@ -80,6 +80,11 @@
     "auto_apply_toast": "已自动启用 Apply 模式。你可以随时更改。"
   },
   "statusbar": {
+    "keep_awake_on": "保持电脑唤醒：已开启",
+    "keep_awake_off": "保持电脑唤醒：已关闭",
+    "keep_awake_warn_routines": "如果电脑进入睡眠或关机，计划任务将不会运行。",
+    "keep_awake_warn_routines_remote": "如果电脑进入睡眠或关机，计划任务将不会运行。Devia 也可能停止响应远程操作。",
+    "keep_awake_warn_remote": "如果电脑进入睡眠或关机，Devia 可能停止响应远程操作。",
     "uncommitted": "未提交的更改",
     "clean": "工作树干净",
     "pull": "返回 {{branch}} 并拉取",
@@ -1119,5 +1124,9 @@
     "run_pr": "Pull Request",
     "created_by_agent": "由智能体创建",
     "pr_chip": "打开 PR"
+  },
+  "sdd": {
+    "show_archived": "显示已归档",
+    "archived_tag": "已归档"
   }
 }

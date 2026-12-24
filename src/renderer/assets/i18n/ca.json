@@ -80,6 +80,11 @@
     "auto_apply_toast": "Mode Apply activat automàticament. Pots canviar-lo quan vulguis."
   },
   "statusbar": {
+    "keep_awake_on": "Equip sempre despert: activat",
+    "keep_awake_off": "Equip sempre despert: desactivat",
+    "keep_awake_warn_routines": "Les tasques programades no s'executaran si l'equip se suspèn o s'apaga.",
+    "keep_awake_warn_routines_remote": "Les tasques programades no s'executaran si l'equip se suspèn o s'apaga. Devia també pot deixar de respondre en remot.",
+    "keep_awake_warn_remote": "Devia pot deixar de respondre en remot si l'equip se suspèn o s'apaga.",
     "uncommitted": "Canvis sense confirmar",
     "clean": "Arbre de treball net",
     "pull": "Tornar a {{branch}} i fer pull",
@@ -651,6 +656,8 @@
     "preparing": "Preparant agents"
   },
   "sdd": {
+    "show_archived": "Mostra els arxivats",
+    "archived_tag": "arxivat",
     "notifications": "Notificacions",
     "notifications_with_count": "Notificacions, {{count}} sense llegir"
   },

@@ -63,7 +63,7 @@ describe('StatusbarComponent — centered group (S-1 T-3)', () => {
   let stub: StatusbarStub;
   const shortcuts = { openSettings: vi.fn() };
   const dialogs = { open: vi.fn() };
-  const api = { getAppVersion: () => Promise.resolve('9.9.9'), setAgentModel: vi.fn(), getConfig: vi.fn() };
+  const api = { keepAwakeGet: () => Promise.resolve({ enabled: false, scheduledRoutines: false, telegram: false }), onKeepAwakeChanged: vi.fn(), getAppVersion: () => Promise.resolve('9.9.9'), setAgentModel: vi.fn(), getConfig: vi.fn() };
 
   beforeEach(async () => {
     stub = makeStub();

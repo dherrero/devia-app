@@ -31,7 +31,7 @@ Lets the user schedule AI work that Devia launches by itself: a free prompt, or 
 
 ## Does NOT
 
-- Does NOT run while the app is closed or the machine is asleep; it only recovers at the next start (within the grace).
+- Does NOT run while the app is closed or the machine is asleep; it only recovers at the next start (within the grace). [keep-awake](keep-awake.md) holds back idle sleep while there is scheduled work.
 - Does NOT reuse sessions: every run starts a fresh one, and never touches the project's own session.
 - Does NOT notify through Telegram or the OS.
 - Does NOT open a PR for a run that did not complete, and never deletes a worktree it could not prove empty or published.

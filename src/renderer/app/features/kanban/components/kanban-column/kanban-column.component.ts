@@ -39,6 +39,7 @@ export class KanbanColumnComponent {
   readonly specTitles = input.required<Record<string, string | undefined>>();
   readonly showSpecTag = input.required<boolean>();
   readonly quickAddOpen = input.required<boolean>();
+  readonly readOnly = input(false);
 
   readonly cardOpened = output<KanbanCardView>();
   readonly dropped = output<CdkDragDrop<KanbanCardView[]>>();

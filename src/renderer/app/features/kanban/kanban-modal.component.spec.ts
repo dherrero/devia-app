@@ -3,7 +3,7 @@
  * a control it does not have nor leave a blank band under the header (T-635/T-694).
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { of } from 'rxjs';
 import { Dialog } from '@angular/cdk/dialog';
 import { Router } from '@angular/router';
@@ -15,6 +15,8 @@ import { AppStateService } from '../../core/services/app-state.service';
 import { ElectronApiService } from '../../core/services/electron-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { KanbanStateService } from './services/kanban-state.service';
+import { activeBoard } from './utils/kanban-filters';
+import type { KanbanBoardView } from '../../../types/devia';
 
 describe('KanbanModalComponent shell (T-635, T-694)', () => {
   const close = vi.fn();
@@ -35,7 +37,7 @@ describe('KanbanModalComponent shell (T-635, T-694)', () => {
       providers: [
         { provide: AppStateService, useValue: { selectedProject: signal('tienda-qa'), isRunning: () => false } },
         { provide: ElectronApiService, useValue: {} },
-        { provide: KanbanStateService, useValue: { board, loadBoard: vi.fn(), isPlanning: () => false } },
+        { provide: KanbanStateService, useValue: { board, fullBoard: board, loadBoard: vi.fn(), isPlanning: () => false } },
         { provide: Dialog, useValue: { open: vi.fn() } },
         { provide: DialogService, useValue: {} },
         { provide: Router, useValue: { navigateByUrl: vi.fn() } },
@@ -154,7 +156,7 @@ describe('KanbanModalComponent export / import (S-97)', () => {
       providers: [
         { provide: AppStateService, useValue: { selectedProject: signal('tienda-qa'), isRunning: () => false } },
         { provide: ElectronApiService, useValue: { kanbanExport: exportKanban, kanbanImport: importKanban } },
-        { provide: KanbanStateService, useValue: { board, loadBoard: vi.fn(), isPlanning: () => false } },
+        { provide: KanbanStateService, useValue: { board, fullBoard: board, loadBoard: vi.fn(), isPlanning: () => false } },
         { provide: Dialog, useValue: { open: dialogOpen } },
         { provide: DialogService, useValue: {} },
         { provide: Router, useValue: { navigateByUrl: vi.fn() } },
@@ -224,5 +226,149 @@ describe('KanbanModalComponent export / import (S-97)', () => {
     await mount().importBoard();
     expect(importKanban).toHaveBeenCalledWith('tienda-qa');
     expect(toastShow).toHaveBeenCalledWith(expect.stringContaining('sdd.import_done'), { kind: 'success' });
+  });
+});
+
+describe('KanbanModalComponent archived specs (S-105)', () => {
+  const fullBoard = signal<KanbanBoardView | null>(null);
+  const board = computed(() => {
+    const full = fullBoard();
+    return full && activeBoard(full);
+  });
+  const createTask = vi.fn();
+
+  const spec = (id: string, archivedAt?: number) => ({
+    id, uuid: `u-${id}`, title: id, description: '', createdAt: 1, updatedAt: 1,
+    ...(archivedAt !== undefined && { archivedAt }),
+  });
+  const task = (id: string, specId: string) => ({
+    id, specId, title: id, column: 'done' as const, dependsOn: [], sortIndex: 0,
+    unreadCount: 0, subagentNames: [], hasCommit: false,
+  });
+  const view = (specs: ReturnType<typeof spec>[]): KanbanBoardView => ({
+    projectPath: 'tienda-qa',
+    specs,
+    tasks: [task('T-1', 'S-1'), task('T-2', 'S-2')],
+  });
+
+  function mount() {
+    const fixture = TestBed.createComponent(KanbanModalComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const values = (c: KanbanModalComponent) => c.specFilterOptions().map((o) => o.value);
+  const doneIds = (c: KanbanModalComponent) => c.cardsIn('done').map((t) => t.id);
+
+  function selectArchived() {
+    const fixture = mount();
+    const c = fixture.componentInstance;
+    c.showArchived.set(true);
+    c.specFilter.set('S-2');
+    fixture.detectChanges();
+    return { fixture, c };
+  }
+
+  beforeEach(() => {
+    createTask.mockReset();
+    fullBoard.set(view([spec('S-1'), spec('S-2', 5)]));
+    TestBed.configureTestingModule({
+      imports: [KanbanModalComponent, TranslateModule.forRoot()],
+      providers: [
+        { provide: AppStateService, useValue: { selectedProject: signal('tienda-qa'), isRunning: () => false } },
+        { provide: ElectronApiService, useValue: { kanbanCreateTask: createTask } },
+        { provide: KanbanStateService, useValue: { board, fullBoard, loadBoard: vi.fn(), isPlanning: () => false } },
+        { provide: Dialog, useValue: { open: vi.fn() } },
+        { provide: DialogService, useValue: {} },
+        { provide: Router, useValue: { navigateByUrl: vi.fn() } },
+        { provide: ToastService, useValue: { show: vi.fn() } },
+        { provide: DialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+  });
+
+  it('hides archived specs from the filter by default', () => {
+    expect(values(mount().componentInstance)).toEqual(['', 'S-1']);
+  });
+
+  it('lists archived specs in warn tone when checked, without mixing their cards', () => {
+    const fixture = mount();
+    const c = fixture.componentInstance;
+    c.showArchived.set(true);
+    fixture.detectChanges();
+
+    expect(values(c)).toEqual(['', 'S-1', 'S-2']);
+    expect(c.specFilterOptions().map((o) => o.tone)).toEqual([undefined, undefined, 'warn']);
+    expect(c.specFilterOptions()[0]!.label).toContain('(1)');
+    expect(c.specFilterOptions()[2]!.label).toContain('sdd.archived_tag');
+    expect(doneIds(c)).toEqual(['T-1']);
+  });
+
+  it('shows an archived spec\'s cards read-only', async () => {
+    const { fixture, c } = selectArchived();
+
+    expect(doneIds(c)).toEqual(['T-2']);
+    expect(c.viewingArchived()).toBe(true);
+    expect(c.finishedSpec()).toBeNull();
+    await c.createQuick('todo', 'x');
+    c.toggleCreate();
+    expect(createTask).not.toHaveBeenCalled();
+    expect(c.creating()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.dsk-quick-add-btn')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('ds-kanban-card.cdk-drag-disabled')).not.toBeNull();
+  });
+
+  it('closes an open create form when an archived spec is selected', () => {
+    const fixture = mount();
+    const c = fixture.componentInstance;
+    c.toggleCreate();
+    c.showArchived.set(true);
+    c.specFilter.set('S-2');
+    fixture.detectChanges();
+    expect(c.creating()).toBe(false);
+  });
+
+  it('falls back to all specs when unchecked', () => {
+    const { fixture, c } = selectArchived();
+
+    c.showArchived.set(false);
+    fixture.detectChanges();
+
+    expect(c.specFilter()).toBe('');
+    expect(doneIds(c)).toEqual(['T-1']);
+  });
+
+  it('keeps the filter reachable when every spec is archived', () => {
+    fullBoard.set(view([spec('S-1', 4), spec('S-2', 5)]));
+    const fixture = mount();
+    const box = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.dsk-show-archived input');
+
+    box!.click();
+    fixture.detectChanges();
+
+    expect(values(fixture.componentInstance)).toEqual(['', 'S-1', 'S-2']);
+  });
+
+  it('follows a spec reopened while selected', () => {
+    const { fixture, c } = selectArchived();
+
+    fullBoard.set(view([spec('S-1'), spec('S-2')]));
+    fixture.detectChanges();
+
+    expect(c.viewingArchived()).toBe(false);
+    expect(doneIds(c)).toEqual(['T-2']);
+  });
+
+  it('does not leak cards when the selected spec is archived with the box unchecked', () => {
+    fullBoard.set(view([spec('S-1'), spec('S-2')]));
+    const fixture = mount();
+    const c = fixture.componentInstance;
+    c.specFilter.set('S-2');
+    fixture.detectChanges();
+
+    fullBoard.set(view([spec('S-1'), spec('S-2', 9)]));
+    fixture.detectChanges();
+
+    expect(doneIds(c)).toEqual(['T-1']);
   });
 });

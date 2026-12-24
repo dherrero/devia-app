@@ -94,6 +94,11 @@
     "yolo_tooltip": "YOLO: überspringt ALLE Bestätigungen. Mit Vorsicht verwenden."
   },
   "statusbar": {
+    "keep_awake_on": "Computer wach halten: ein",
+    "keep_awake_off": "Computer wach halten: aus",
+    "keep_awake_warn_routines": "Deine geplanten Aufgaben werden nicht ausgeführt, wenn der Computer in den Ruhezustand geht oder ausgeschaltet wird.",
+    "keep_awake_warn_routines_remote": "Deine geplanten Aufgaben werden nicht ausgeführt, wenn der Computer in den Ruhezustand geht oder ausgeschaltet wird. Devia reagiert dann möglicherweise auch aus der Ferne nicht mehr.",
+    "keep_awake_warn_remote": "Devia reagiert möglicherweise nicht mehr aus der Ferne, wenn der Computer in den Ruhezustand geht oder ausgeschaltet wird.",
     "uncommitted": "Uncommittete Änderungen",
     "clean": "Working tree sauber",
     "pull": "Zurück zu {{branch}} und pull",
@@ -820,6 +825,8 @@
     "preparing": "Agenten werden vorbereitet"
   },
   "sdd": {
+    "show_archived": "Archivierte anzeigen",
+    "archived_tag": "archiviert",
     "notifications": "Benachrichtigungen",
     "notifications_with_count": "Benachrichtigungen, {{count}} ungelesen",
     "bootstrap_title": "Projekt in Devia einrichten",
