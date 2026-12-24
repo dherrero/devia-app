@@ -42,6 +42,7 @@ export class ElectronApiService {
   listSessions(projectPath: string) { return this.api.listSessions(projectPath); }
   switchSession(projectPath: string, sessionId: string) { return this.api.switchSession(projectPath, sessionId); }
   adoptSession(baseProject: string, runKey: string, sessionId: string) { return this.api.adoptSession(baseProject, runKey, sessionId); }
+  reportMountedSessions(sessionIds: string[]) { return this.api.reportMountedSessions(sessionIds); }
   deleteSession(projectPath: string, sessionId: string) { return this.api.deleteSession(projectPath, sessionId); }
   scanSessionImport() { return this.api.scanSessionImport(); }
   runSessionImport(
@@ -174,6 +175,7 @@ export class ElectronApiService {
   onProcessStart   = this.api.onProcessStart.bind(this.api);
   onSessionHandoff = this.api.onSessionHandoff.bind(this.api);
   onSessionReset   = this.api.onSessionReset.bind(this.api);
+  onSessionsPruned = this.api.onSessionsPruned.bind(this.api);
   onAutoResumeScheduled = this.api.onAutoResumeScheduled.bind(this.api);
   onAutoResumeCancelled = this.api.onAutoResumeCancelled.bind(this.api);
   onProcessEnd     = this.api.onProcessEnd.bind(this.api);

@@ -72,7 +72,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `agents` | S-30: one mapper per agent behind the `AgentMapper` port (`claude/`, `pi/`, `opencode/`, generic `acp/`, `LegacyMapper`) with typed wire contracts and golden fixtures | [agents](docs/features/agents.md) |
 | `cli-adapters` | Agent defs (binary, models, flags, auth probes), detection, spawn-only launcher, legacy stream parsers, error classification, raw CLI log capture | [cli-adapters](docs/features/cli-adapters.md) |
 | `workspace` | Config persistence, project listing, tech detection, new-from-base, trash/move | [workspace](docs/features/workspace.md) |
-| `sessions` | Per-project chat history on disk (`~/.devia-app/sessions/`), switch/adopt/delete, stats rollups | [sessions](docs/features/sessions.md) |
+| `sessions` | Per-project chat history on disk (`~/.devia-app/sessions/`), switch/adopt/delete, stats rollups, startup cleanup of old sessions | [sessions](docs/features/sessions.md) |
 | `session-import` | Import existing Claude, Codex and Grok sessions with native resume | [session-import](docs/features/session-import.md) |
 | `queue` | Per-session instruction queue (add, reorder, pause) | [queue](docs/features/queue.md) |
 | `terminal` | node-pty terminal per project | [terminal](docs/features/terminal.md) |

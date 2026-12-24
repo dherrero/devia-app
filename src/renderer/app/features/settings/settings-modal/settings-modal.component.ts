@@ -35,6 +35,7 @@ import { SettingsRemoteSectionComponent } from './components/settings-remote-sec
 import { SettingsWorkspaceSectionComponent } from './components/settings-workspace-section/settings-workspace-section.component';
 import { DEFAULT_CROSS_AGENT_CONFIG, normalizeCrossAgentConfig, type CrossAgentConfig } from '../../../../../shared/domain/cross-agent-config';
 import { normalizeGuardSettings, type GuardSettings } from '../../../../../shared/domain/guards';
+import { DEFAULT_SESSION_RETENTION, normalizeSessionRetention, type SessionRetentionSettings } from '../../../../../shared/domain/session-retention';
 import { DEFAULT_CHECKPOINT_SETTINGS, normalizeCheckpointSettings, type CheckpointSettings } from '../../../../../shared/domain/checkpoint';
 
 function isDarkTheme(theme: Theme): boolean {
@@ -192,6 +193,7 @@ export class SettingsModalComponent implements OnInit {
     crossAgent: this.crossAgent(),
     checkpoint: this.checkpoint(),
     guards: this.guards(),
+    retention: this.retention(),
     remote: this.remoteForm(),
     // Appearance is applied live (localStorage) but reverts on close-without-save.
     // Tracking it here marks the form dirty so Save enables and commits it.
@@ -229,6 +231,9 @@ export class SettingsModalComponent implements OnInit {
   readonly crossAgent = signal<CrossAgentConfig>({ ...DEFAULT_CROSS_AGENT_CONFIG });
   readonly checkpoint = signal<CheckpointSettings>({ ...DEFAULT_CHECKPOINT_SETTINGS });
   readonly guards = signal<GuardSettings>(normalizeGuardSettings(undefined));
+
+  /** S-104: startup cleanup of old sessions. */
+  readonly retention = signal<SessionRetentionSettings>({ ...DEFAULT_SESSION_RETENTION });
 
   /** Per-agent switch: resume a session cut short by the account's usage limit. */
   readonly autoContinueSessions = signal<Record<string, boolean>>({});
@@ -281,6 +286,7 @@ export class SettingsModalComponent implements OnInit {
     this.crossAgent.set(normalizeCrossAgentConfig(cfg.crossAgent));
     this.checkpoint.set(normalizeCheckpointSettings(cfg.checkpoint));
     this.guards.set(normalizeGuardSettings(cfg.guards));
+    this.retention.set(normalizeSessionRetention(cfg.sessionRetention));
 
     // E-DSK-14: hydrate the remote-control form (the remote section loads the
     // current connection status itself when mounted).
@@ -403,6 +409,7 @@ export class SettingsModalComponent implements OnInit {
         crossAgent: this.crossAgent(),
         checkpoint: this.checkpoint(),
         guards: this.guards(),
+        sessionRetention: this.retention(),
         // S-1: persist the memory toggles, preserving engramImported/at.
         memory: {
           ...persistedMemory,

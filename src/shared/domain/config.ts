@@ -1,3 +1,4 @@
+import { DEFAULT_SESSION_RETENTION, type SessionRetentionSettings } from './session-retention';
 import type { StarterKitsConfig } from './starter-kit';
 import type { VerificationConfig } from './verification';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from './cross-agent-config';
@@ -168,6 +169,9 @@ export interface DeviaConfig {
   /** S-56: workers of other agents for the Devia Method loop. Off by default. */
   crossAgent?: CrossAgentConfig;
 
+  /** S-104: delete sessions unused for N days at startup. Absent = on, 30 days. */
+  sessionRetention?: SessionRetentionSettings;
+
   /** S-70: suggest a clean cut at the kanban's natural boundaries. On by default. */
   checkpoint?: CheckpointSettings;
   /** Tool-call guards (S-71): detect risky calls an agent emitted; warn or stop. */
@@ -221,6 +225,7 @@ export const DEFAULT_CONFIG: Readonly<DeviaConfig> = Object.freeze({
   crossAgent: DEFAULT_CROSS_AGENT_CONFIG,
   checkpoint: DEFAULT_CHECKPOINT_SETTINGS,
   guards: DEFAULT_GUARD_SETTINGS,
+  sessionRetention: DEFAULT_SESSION_RETENTION,
   worktreePerSession: false,
   worktreeBaseRef: 'default-branch',
 });
