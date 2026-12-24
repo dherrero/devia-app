@@ -651,7 +651,7 @@
       "cross_agent_max_concurrent": "Worker gleichzeitig (max. 8)",
       "cross_agent_max_per_turn": "Worker pro Durchgang",
       "cross_agent_timeout_sec": "Worker stoppen nach (Sekunden)",
-      "tab_ui_tools": "Oberflächen-Tools",
+      "tab_ui_tools": "UI-Tools",
       "ui_tools": {
         "title": "Dem Agenten angebotene Tools",
         "hint": "Jedes Schema steckt in jedem Durchgang im gecachten Prompt-Präfix. Wenn du eines ausschaltest, wird es allen Läufen vorenthalten.",
