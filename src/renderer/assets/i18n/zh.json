@@ -60,7 +60,15 @@
     "delete_session_hint_inactive": "此操作无法撤销。",
     "delete_session_confirm": "删除",
     "delete_session_cancel": "取消",
-    "stop_all": "停止所有进程"
+    "stop_all": "停止所有进程",
+    "session_switch_blocked_running": "有智能体正在此会话中工作。在它完成（或你停止它）之前无法切换。",
+    "session_delete_blocked_running": "智能体工作时无法删除会话。请等待完成（或停止它）。",
+    "session_switch_blocked_queue": "此会话有排队的指令；请清空队列或等待后再切换。",
+    "session_agent_tooltip": "以 {{agent}} 开始",
+    "session_agent_mismatch_tooltip": "以 {{agent}} 开始——用当前智能体继续时会移交上下文",
+    "session_in_other_pane": "此会话已在另一个面板中打开。",
+    "session_mounted_badge": "在分屏面板中打开",
+    "session_mounted_label": "面板"
   },
   "titlebar": {
     "actions_tooltip": "操作",
@@ -77,7 +85,13 @@
   },
   "mode": {
     "auto_plan_toast": "已自动启用 Plan 模式。你可以随时更改。",
-    "auto_apply_toast": "已自动启用 Apply 模式。你可以随时更改。"
+    "auto_apply_toast": "已自动启用 Apply 模式。你可以随时更改。",
+    "plan_label": "Plan",
+    "plan_tooltip": "Plan：智能体可以读取但不能修改文件。",
+    "apply_label": "应用",
+    "apply_tooltip": "应用：智能体修改文件，视为默认批准。",
+    "yolo_label": "YOLO",
+    "yolo_tooltip": "YOLO：跳过所有确认。请谨慎使用。"
   },
   "statusbar": {
     "keep_awake_on": "保持电脑唤醒：已开启",
@@ -101,7 +115,25 @@
     "context_compactions": "{{count}} 次压缩",
     "cost_tooltip": "本次会话累计费用",
     "cost_turn": "第 {{turn}} 轮：${{cost}}",
-    "no_model": "无模型"
+    "no_model": "无模型",
+    "switch_branch": "切换分支",
+    "pull_behind": "从远程拉取 {{count}} 个提交",
+    "token_meter": "智能体 token 用量",
+    "ahead": "领先远程 {{count}} 个提交",
+    "behind": "落后远程 {{count}} 个提交",
+    "changes_label": "{{count}} 处更改",
+    "changes_tooltip": "{{count}} 个已修改或未跟踪的文件",
+    "agent_picker_title": "此项目的智能体",
+    "agent_picker_hint": "仅适用于此项目。默认智能体在设置中选择。",
+    "agent_use_default": "使用默认智能体",
+    "agent_picker_hint_session": "仅适用于此面板的会话。项目的智能体保持不变。",
+    "agent_use_project": "使用项目的智能体",
+    "agent_open_settings": "智能体设置…",
+    "agent_change_blocked": "请等当前指令执行完再更换智能体。",
+    "agent_change_failed": "无法更换智能体。",
+    "agent_fallback_warning": "智能体“{{agent}}”不可用；改用下一级设置运行。",
+    "behind_count": "落后 {{count}}",
+    "ahead_count": "领先 {{count}}"
   },
   "chat": {
     "tab_chat": "聊天",
@@ -139,7 +171,23 @@
       "for_telegram": "用于 Telegram",
       "for_telegram_hint": "回复完成后，Devia 会将其发送到 Telegram 聊天"
     },
-    "tab_editor": "编辑器"
+    "tab_editor": "编辑器",
+    "menu_mcp": "MCP 服务器",
+    "menu_sub_agents": "项目子智能体",
+    "checkpoint": {
+      "task_closed": "任务 {{task}} 已关闭，上下文已用 {{percent}}%。现在适合在新会话中继续：状态已保存。",
+      "spec_done": "spec {{spec}} 已完成。现在适合在新会话中继续：状态已保存。",
+      "continue": "在新会话中继续",
+      "continue_hint": "停止当前运行、清空队列并开始全新对话；之前的会话保留在列表中。",
+      "dismiss": "暂不",
+      "resume_message": "在新会话中从检查点恢复"
+    },
+    "run_interrupted": "关闭应用时运行被中断。你可以重试最后一条消息。",
+    "handoff_title": "会话由 {{from}} 开始 · 由 {{to}} 继续",
+    "handoff_toggle": "查看移交的上下文",
+    "handoff_toggle_hide": "隐藏上下文",
+    "handoff_request_display": "正在生成移交摘要…",
+    "no_retry_instruction": "没有可重试的上一条指令。"
   },
   "message_bubble": {
     "retry": "重试",
@@ -377,7 +425,12 @@
       "error_not_object": "JSON 根必须是对象。",
       "toast_read_error": "无法读取 bases.json:{{error}}",
       "toast_success": "已保存 · {{count}} 个模板{{plural}}",
-      "toast_write_error": "保存失败:{{error}}"
+      "toast_write_error": "保存失败:{{error}}",
+      "editor_label": "基础 JSON 编辑器",
+      "empty_object": "对象为空",
+      "valid_one": "✓ JSON 有效 · {{count}} 项",
+      "valid_many": "✓ JSON 有效 · {{count}} 项",
+      "keys_hint": "Tab：缩进 - Ctrl+S：保存"
     },
     "new_folder": {
       "title": "新建文件夹",
@@ -385,7 +438,9 @@
       "location_root": "将在工作区根目录创建。",
       "placeholder": "文件夹名称",
       "cancel": "取消",
-      "create": "创建"
+      "create": "创建",
+      "name_label": "文件夹名称",
+      "name_empty": "名称不能为空。"
     },
     "new_from_base": {
       "title": "从模板新建",
@@ -409,7 +464,8 @@
       "new_session": "新会话",
       "continuing": "继续中",
       "loading": "加载中…",
-      "close": "关闭"
+      "close": "关闭",
+      "summary": "概要"
     },
     "workspace": {
       "title": "选择你的工作区",
@@ -417,14 +473,16 @@
       "none_selected": "未选择",
       "browse": "浏览…",
       "start": "开始",
-      "dialog_title": "选择工作区"
+      "dialog_title": "选择工作区",
+      "path_label": "工作区路径"
     },
     "rename_folder": {
       "title": "重命名文件夹",
       "location": "正在重命名 <code>{{path}}</code>",
       "placeholder": "新名称",
       "cancel": "取消",
-      "rename": "重命名"
+      "rename": "重命名",
+      "name_unchanged": "名称未更改。"
     },
     "skills": {
       "title": "项目技能",
@@ -466,7 +524,15 @@
       "close": "关闭",
       "remove": "删除",
       "remove_confirm_title": "删除技能",
-      "remove_confirm_message": "确定删除技能“{{name}}”吗?此操作无法撤销。"
+      "remove_confirm_message": "确定删除技能“{{name}}”吗?此操作无法撤销。",
+      "install_ok_undo": "skill 已安装。点击撤销。",
+      "undo_ok": "已还原更改。",
+      "undo_partial_error": "撤销完成，但部分文件出错。",
+      "undo_drift": "部分文件在安装后已更改，予以保留。",
+      "badge_project": "项目",
+      "badge_global": "全局",
+      "active": "启用",
+      "commands": "命令"
     },
     "settings": {
       "tab_remote_control": "远程控制",
@@ -572,7 +638,92 @@
       "style_label": "风格",
       "style_rounded": "圆角",
       "style_sharp": "直角",
-      "tab_templates": "模板 (bases)"
+      "tab_templates": "模板 (bases)",
+      "worktree_baseref_label": "会话 worktree 的基础分支",
+      "worktree_baseref_default": "仓库默认分支（推荐）",
+      "worktree_baseref_current": "当前分支 (HEAD)",
+      "worktree_baseref_hint": "每个额外的分屏面板都在自己的 worktree 中工作。使用默认分支时，每个会话都从干净状态开始，不继承你当前分支的提交。不影响已创建的 worktree。",
+      "auto_continue_label": "自动继续会话",
+      "auto_continue_hint": "因订阅账户额度用尽而中断的会话，Devia 会自动继续。",
+      "cross_agent_heading": "其他智能体的 workers",
+      "cross_agent_enabled_label": "允许智能体把任务交给其他智能体",
+      "cross_agent_cost_warning": "每个 worker 都是对应智能体 CLI 的一次完整运行，消耗它自己的额度，与你亲自运行相同。默认关闭。",
+      "cross_agent_max_concurrent": "同时运行的 workers（最多 8）",
+      "cross_agent_max_per_turn": "每轮 workers 数",
+      "cross_agent_timeout_sec": "worker 超时停止（秒）",
+      "checkpoint_heading": "干净切分建议",
+      "checkpoint_enabled_label": "在自然边界处建议开启新会话",
+      "checkpoint_hint": "当任务关闭、计划获批或 spec 完成且上下文较大时，Devia 会建议在新会话中继续并保存检查点。不报告上下文的智能体仅在 spec 完成时收到建议。",
+      "checkpoint_threshold": "上下文占用达到此值时建议 (%)",
+      "guards_heading": "高风险工具调用防护",
+      "guards_enabled_label": "监视智能体的工具调用",
+      "guards_hint": "Devia 会检查智能体发出的每次工具调用，当看起来有风险时提醒你或停止运行。它在智能体发出调用之后才检测到，并不能阻止，也不是沙箱。",
+      "guards_action_warn": "提醒",
+      "guards_action_stop": "停止运行",
+      "guards_rule_destructive-shell": "对根目录、主目录或通配符的强制递归删除 (rm -rf)",
+      "guards_rule_force-push": "Force-push",
+      "guards_rule_hard-reset": "git reset --hard",
+      "guards_rule_secret-file-write": "写入机密文件（.env、密钥）",
+      "guards_rule_edit-without-read": "编辑智能体从未读取过的文件",
+      "tab_ui_tools": "界面工具",
+      "ui_tools": {
+        "title": "提供给智能体的工具",
+        "hint": "每个工具定义每轮都随缓存的提示前缀发送。关闭后所有运行都不再提供。",
+        "total": "当前启用的工具每轮约 {{tokens}} token",
+        "cost": "~{{tokens}} tk",
+        "agent_unsupported": "智能体“{{agent}}”不支持 MCP：它不会收到任何这些工具。",
+        "grants_title": "设为“始终允许”的操作",
+        "grants_hint": "按完全相等匹配，从不按前缀。不再需要时请撤销。",
+        "grants_empty": "此项目没有预授权操作。",
+        "revoke": "撤销",
+        "revoke_all": "全部撤销"
+      },
+      "snapshot_label": "配置更改历史",
+      "snapshot_hint": "（每次破坏性更改前自动快照）",
+      "snapshot_button": "查看历史",
+      "set_default_agent": "设为默认智能体",
+      "test_ready": "✓ 可用 ({{version}})",
+      "test_no_auth": "✗ 未登录 {{message}}",
+      "test_unverified": "✓ {{version}} · 登录未验证",
+      "tab_starter_kit": "入门套件",
+      "starter_kit_heading": "Devia Method",
+      "starter_kit_hint": "Devia 自有的软件构建方式，内置于它驱动的每个智能体：动手前先澄清需求、与你一起设计、在看板上分小步规划、先写测试，并在宣布完成前进行验证。对所有智能体一视同仁。",
+      "starter_kit_global_label": "使用 Devia Method",
+      "starter_kit_on": "开",
+      "starter_kit_off": "关",
+      "dual_review_mode_off": "关",
+      "starter_kit_project_label": "此项目",
+      "starter_kit_project_follow": "跟随全局",
+      "starter_kit_project_hint": "仅对此项目覆盖全局开关。",
+      "starter_kit_version": "{{name}} {{version}} · {{count}} skills",
+      "verification_heading": "任务验证",
+      "verification_hint": "智能体调用 kanban_verify_task 时 Devia 运行的命令。只有你能编辑；智能体永远无法添加。",
+      "verification_mode_label": "当任务没有通过验证时",
+      "verification_mode_warn": "提醒：任务关闭并标记为未验证。",
+      "verification_mode_block": "阻止：验证通过前无法关闭任务。",
+      "verification_label_placeholder": "名称（例如 Tests）",
+      "verification_command_placeholder": "命令（例如 npm）",
+      "verification_args_placeholder": "参数，每行一个",
+      "verification_add": "添加命令",
+      "verification_remove": "移除",
+      "verification_save": "保存",
+      "verification_saved": "已保存。",
+      "verification_command_required": "每一行都需要命令。",
+      "verification_error": "无法保存。",
+      "dual_review_error": "无法保存。",
+      "verification_no_project": "选择一个项目以配置其验证。",
+      "dual_review_heading": "双重评审",
+      "dual_review_hint": "两个不同的智能体独立评审你已提交的工作；两者都批准才算通过。每次评审消耗该智能体自己的额度。",
+      "dual_review_mode_sensitive": "敏感工作",
+      "dual_review_mode_always": "始终",
+      "dual_review_reviewers_label": "评审者（默认自动）",
+      "dual_review_auto": "自动",
+      "dual_review_same_agent": "两个评审者必须是不同的智能体。",
+      "starter_kit_native": "{{agent}} 已安装开发方法，因此 Devia 不会再叠加自己的方法。",
+      "starter_kit_unavailable": "无法准备内置套件；智能体将在没有它的情况下运行。",
+      "starter_kit_skills_heading": "包含的 skills",
+      "starter_kit_effective_on": "在此项目中启用。",
+      "starter_kit_effective_off": "在此项目中未启用。"
     },
     "session_import": {
       "title": "导入智能体会话",
@@ -597,6 +748,111 @@
       "replay_badge": "重放",
       "resumable_hint": "继续时会带着完整上下文恢复智能体的真实对话。",
       "replay_hint": "无原生恢复：将在下一轮重新注入历史记录。"
+    },
+    "create_project": {
+      "cancel": "取消",
+      "title": "在 Devia 中新建项目",
+      "location": "将创建于 <code>{{path}}</code> 内",
+      "type_blank": "空白项目",
+      "type_blank_sub": "从零开始",
+      "type_base": "基础项目",
+      "type_base_sub": "从模板创建",
+      "type_import": "导入",
+      "type_import_sub": "克隆仓库",
+      "base_label": "模板",
+      "base_empty_hint": "还没有模板。请在 ⚙ → 编辑模板 中创建。",
+      "url_label": "仓库 URL",
+      "repo_url": "仓库 URL",
+      "url_placeholder": "https://github.com/user/repo.git",
+      "name_label": "项目名称",
+      "name_placeholder": "my-project",
+      "name_hint": "仅限字母、数字、点、连字符和下划线。",
+      "name_taken": "此处已有同名项目。",
+      "intent_import_label": "你想对这个项目做什么？",
+      "intent_import_placeholder": "例如：添加测试和 CI、重构认证模块…",
+      "create": "创建",
+      "magic": "开始施展魔法…",
+      "error": "无法创建项目",
+      "type_label": "项目类型",
+      "name_detected": "项目名称会自动识别。",
+      "context_label": "初始上下文",
+      "intent_label": "项目意图",
+      "context_placeholder": "描述你想对这个项目做什么…",
+      "intent_placeholder": "你想构建什么？智能体将以此为起点。",
+      "context_hint": "智能体将以此作为规划的初始上下文。",
+      "clone_output": "克隆输出"
+    },
+    "branch_switcher": {
+      "title": "切换分支",
+      "local": "本地分支",
+      "remote": "远程分支",
+      "search_placeholder": "搜索分支…",
+      "loading": "正在加载分支…",
+      "empty": "没有匹配的分支"
+    },
+    "install_audit": {
+      "heading": "安装前请检查",
+      "intro": "Devia 在安装前扫描了此内容。扫描只是检测手段，并非保证：请阅读发现的问题后自行决定。",
+      "level_warn": "警告",
+      "level_severe": "严重",
+      "ack_label": "我了解风险",
+      "confirm": "仍然安装",
+      "back": "返回",
+      "blocked_note": "在确认严重问题之前，安装已被拒绝。",
+      "rule_incomplete_scan": "部分文件夹未扫描（文件过多或层级过深）",
+      "rule_binary_script": "无法按文本读取的脚本",
+      "rule_oversize_args": "参数过多或过长，无法扫描",
+      "rule_unknown": "需要查看",
+      "rule_download_exec": "一步完成下载并执行代码",
+      "rule_eval_download": "运行其下载的代码",
+      "rule_destructive_rm": "删除根目录、主目录或全部内容",
+      "rule_secret_read": "读取或发送密钥或 .env 文件",
+      "rule_symlink_outside": "指向文件夹外部的链接",
+      "rule_hidden_unicode": "SKILL.md 中有隐藏或反向字符",
+      "rule_prompt_injection": "试图覆盖智能体指令的文本",
+      "rule_executable_file": "可执行文件",
+      "rule_binary_file": "二进制文件",
+      "rule_not_scanned": "过大或文件过多：未完整扫描",
+      "rule_not_found": "来源中找不到该 skill",
+      "rule_secret_in_args": "参数中写入了机密信息",
+      "rule_broad_path": "授予对整个磁盘或主目录的访问权限",
+      "rule_unpinned_package": "未固定版本的软件包",
+      "rule_env_not_allowed": "环境变量不在允许列表中",
+      "rule_remote_transport": "连接到远程服务器"
+    },
+    "settings_ui": {
+      "nav_sections": "分区",
+      "nav_aria": "设置分区",
+      "heading_workspace": "主目录",
+      "heading_history": "历史",
+      "heading_locale": "本地化",
+      "config_file": "配置文件",
+      "agent_search_placeholder": "搜索智能体...",
+      "agent_search_aria": "搜索智能体",
+      "agent_list_aria": "可用智能体",
+      "badge_planned": "计划中",
+      "badge_planned_title": "计划支持，暂不可运行",
+      "badge_configured": "已配置",
+      "badge_not_configured": "未配置",
+      "auth_ok_title": "已登录：可以使用该智能体",
+      "auth_missing_title": "未登录：{{detail}}",
+      "auth_missing_default": "请用智能体的 CLI 登录",
+      "auth_unknown_title": "无法判断是否已登录；发送第一条消息时即可知道",
+      "secret_set": "已设置值",
+      "secret_edit": "编辑",
+      "theme_heading": "主题",
+      "square_corners": "直角（Navy 风格）",
+      "square_corners_aria": "直角",
+      "dual_review_mode": "双重评审模式",
+      "verification_mode": "验证模式",
+      "memory_provider": "记忆提供方",
+      "memory_scope": "记忆范围",
+      "method_global": "方法，全局",
+      "method_project": "方法，项目",
+      "agent_config": "{{name}} 的配置",
+      "unsaved": "未保存的更改",
+      "esc_close": "按 Esc 关闭",
+      "agent_select_failed": "无法选择该智能体。"
     }
   },
   "queue": {
@@ -627,14 +883,32 @@
     "close_aria": "关闭",
     "context_high_warning": "上下文即将占满；智能体将很快压缩历史记录。",
     "session_import_offer": "我们发现了可以导入 Devia 的智能体会话。",
-    "session_import_action": "导入会话"
+    "session_import_action": "导入会话",
+    "agent_handoff_pending": "此会话由 {{from}} 开始。继续时，Devia 会通过其记忆和历史移交上下文——新智能体的第一条消息会附带摘要。",
+    "agent_handoff_pending_multi": "此会话由 {{from}} 开始（另有 {{count}} 个打开的会话）。继续时，Devia 会通过其记忆和历史移交上下文——新智能体的第一条消息会附带摘要。",
+    "agent_handoff_request_action": "向 {{from}} 请求摘要"
   },
   "app_state": {
     "process_finished": "✓ 智能体在 {{project}} 中完成",
     "git_sync_success": "✓ {{message}}",
     "git_sync_error": "✗ {{message}}",
     "git_sync_failed": "✗ 同步失败:{{error}}",
-    "process_error": "错误:{{error}}"
+    "process_error": "错误:{{error}}",
+    "git_checkout_success": "✓ {{message}}",
+    "git_pull_success": "✓ {{message}}",
+    "git_checkout_error": "✗ {{message}}",
+    "git_pull_error": "✗ {{message}}",
+    "git_checkout_failed": "✗ 无法切换分支：{{error}}",
+    "git_checkout_blocked_split": "分屏视图中无法切换分支。",
+    "git_checkout_blocked_running": "智能体运行时无法切换分支。",
+    "git_pull_failed": "✗ 无法拉取：{{error}}",
+    "git_pull_blocked_running": "智能体运行时无法拉取。",
+    "guard_warn": "⚠ 防护 {{rule}}：{{description}}",
+    "guard_stop": "⛔ Devia 已停止本次运行：防护 {{rule}}。{{description}} 该调用已发出，可能已经执行。",
+    "guard_repeat": "⚠ 防护 {{rule}} 在本次运行中持续匹配；不再重复提示。",
+    "no_retry_prompt": "没有可重试的提示词",
+    "session_delete_failed": "无法删除会话：{{error}}",
+    "guard_stopped": "被防护停止：该调用已发出，可能已经执行。"
   },
   "rightRail": {
     "terminal_tooltip": "集成终端 ({{shortcut}})",
@@ -650,7 +924,20 @@
     "error": "无法读取目录",
     "empty": "无文件",
     "splitter_tooltip": "拖动调整大小 · 双击恢复",
-    "toolbar_aria": "右侧面板"
+    "toolbar_aria": "右侧面板",
+    "docker_tooltip": "Docker Compose",
+    "docker_header": "Docker",
+    "docker_deploy": "启动 (up -d --build)",
+    "docker_down": "停止 (down)",
+    "docker_logs": "查看日志",
+    "docker_clear": "清除输出",
+    "docker_empty": "暂无输出。按 ▶ 启动服务栈。",
+    "docker_detecting": "正在检查 Docker 配置…",
+    "docker_no_compose": "此项目无法用 Docker 在本地启动（根目录没有 compose 文件）。",
+    "docker_not_found": "项目中未找到 compose 文件。",
+    "docker_search": "在项目中搜索 compose",
+    "docker_searching": "正在搜索…",
+    "docker_using": "使用 {{file}}"
   },
   "splash": {
     "preparing": "正在准备代理"
@@ -658,13 +945,65 @@
   "snapshot": {
     "history": {
       "delete_confirm_title": "删除快照",
-      "delete_confirm_message": "确定删除此快照吗?此操作无法撤销。"
-    }
+      "delete_confirm_message": "确定删除此快照吗?此操作无法撤销。",
+      "close": "关闭",
+      "title": "更改历史",
+      "empty": "尚无更改记录。",
+      "files": "文件",
+      "restore": "恢复",
+      "pin": "固定（防止自动清理）",
+      "unpin": "取消固定",
+      "delete": "删除",
+      "restore_ok": "恢复完成。",
+      "restore_partial": "恢复完成，但部分文件出错。",
+      "restore_drift": "部分文件在快照之后已更改，予以保留。"
+    },
+    "count": "{{count}} 个快照",
+    "search_placeholder": "搜索快照...",
+    "search_label": "搜索快照",
+    "filter_label": "快照筛选",
+    "to_close": "关闭",
+    "create": "创建快照",
+    "filter_all": "全部",
+    "filter_auto": "自动",
+    "filter_manual": "手动"
   },
   "sub_agents": {
     "modal": {
       "remove_confirm_title": "删除子代理",
-      "remove_confirm_message": "确定删除子代理“{{name}}”吗?此操作无法撤销。"
+      "remove_confirm_message": "确定删除子代理“{{name}}”吗?此操作无法撤销。",
+      "title": "项目子智能体",
+      "remove": "移除",
+      "save": "保存",
+      "close": "关闭",
+      "tab_project": "项目",
+      "tab_catalog": "目录",
+      "tab_custom": "自定义",
+      "project_empty": "此项目还没有子智能体。",
+      "remove_ok": "子智能体已移除。",
+      "install": "安装",
+      "install_ok": "子智能体已安装。",
+      "toggle_on": "为此 CLI 启用",
+      "toggle_off": "为此 CLI 停用",
+      "cli_unsupported": "此 CLI 不支持子智能体（单智能体模式）。",
+      "tools_none": "（未声明工具）",
+      "field_description": "描述",
+      "field_tools": "工具（逗号分隔）",
+      "field_tools_placeholder": "Read, Grep, Edit, Bash",
+      "field_body": "提示词 / Markdown 正文",
+      "field_body_placeholder": "# 我的子智能体…",
+      "field_agents": "目标智能体",
+      "empty_title": "未安装子智能体",
+      "empty_sub": "浏览目录或创建自定义子智能体。",
+      "name": "名称",
+      "name_placeholder": "agent-name",
+      "desc_placeholder": "智能体简介",
+      "permissions_warning": "安装子智能体前，请确保已授予每个 CLI 所需权限。"
+    },
+    "badge": {
+      "label": "子智能体 ({{count}})",
+      "tooltip": "管理项目子智能体",
+      "auto_import_toast": "Devia 在此项目中发现 {{count}} 个子智能体。"
     }
   },
   "mcp": {
@@ -680,11 +1019,75 @@
       "edit_ok": "服务器已更新。",
       "edit_missing": "该服务器已不存在。",
       "save": "保存",
-      "cancel_edit": "取消编辑"
+      "cancel_edit": "取消编辑",
+      "title": "MCP 服务器",
+      "remove": "移除",
+      "close": "关闭",
+      "tab_catalog": "目录",
+      "tab_custom": "自定义",
+      "install": "安装",
+      "field_description": "描述",
+      "field_agents": "目标智能体",
+      "field_name": "名称",
+      "tab_installed": "已安装",
+      "installed_empty": "尚未安装 MCP 服务器。",
+      "probe": "检测",
+      "probe_ok": "OK",
+      "status_unchecked": "未检测",
+      "status_connected": "已连接",
+      "status_error": "错误",
+      "probe_fail": "服务器无响应。",
+      "remove_ok": "服务器已移除。",
+      "install_ok": "服务器已安装。",
+      "env_required": "需要",
+      "field_command": "命令",
+      "field_args": "参数（空格分隔）",
+      "field_args_placeholder": "-y @scope/package",
+      "field_env": "环境变量（每行一个，KEY=value）",
+      "env_show": "显示值",
+      "env_hide": "隐藏值",
+      "field_env_placeholder": "GITHUB_TOKEN=ghp_xxx",
+      "field_scope": "范围",
+      "scope_global": "全局（用户）",
+      "scope_project": "仅此项目"
+    },
+    "badge": {
+      "label": "MCP ({{count}})"
+    },
+    "tool_chip": {
+      "tooltip": "由 MCP 服务器提供的工具"
+    },
+    "catalog": {
+      "context7": "框架与库的实时文档。智能体可按包名获取最新文档。",
+      "sequential-thinking": "Anthropic 的规划助手——在复杂代码改动前进行扩展推理。",
+      "filesystem": "限定在你指定路径内的沙盒文件访问。",
+      "github": "读写 GitHub issue、PR 和代码搜索。需要具有 repo 权限的 PAT。",
+      "playwright": "浏览器自动化。智能体可打开页面、点击、填表和截图。",
+      "memory": "持久化键值记忆，智能体可跨会话读写。",
+      "fetch": "HTTP 抓取工具——将任意 URL 以 Markdown 提供给智能体。",
+      "git": "限定在某个仓库内的原生 git 操作（log、blame、分支）。"
     }
   },
   "common": {
-    "cancel": "取消"
+    "cancel": "取消",
+    "save": "保存",
+    "close": "关闭",
+    "delete": "删除",
+    "resize_hint": "拖动调整大小 · 双击重置",
+    "loading": "加载中...",
+    "no_description": "无描述。",
+    "creating": "创建中...",
+    "retry": "重试",
+    "later": "稍后",
+    "no_results": "无结果",
+    "error": "错误",
+    "indeterminate": "不确定",
+    "window": {
+      "controls": "窗口控制",
+      "minimize": "最小化窗口",
+      "maximize": "最大化或还原窗口",
+      "close": "关闭窗口"
+    }
   },
   "ui_tools": {
     "region_aria": "智能体界面工具",
@@ -1127,6 +1530,725 @@
   },
   "sdd": {
     "show_archived": "显示已归档",
-    "archived_tag": "已归档"
+    "archived_tag": "已归档",
+    "create": "创建",
+    "dual_review_title": "双重评审",
+    "close_spec_yes": "关闭",
+    "ticket": {
+      "description": "描述",
+      "mark_done": "标记为完成",
+      "unblock": "解除阻塞",
+      "linked_commit": "关联提交",
+      "send_reply": "发送回复",
+      "reply": "回复",
+      "reply_agent": "回复智能体... Ctrl+Enter 发送",
+      "reply_comment": "添加上下文或评论... Ctrl+Enter 发送",
+      "column": "列",
+      "priority": "优先级",
+      "due": "截止日期",
+      "version": "版本",
+      "spec_id": "spec ID",
+      "dependencies": "依赖",
+      "labels": "标签",
+      "no_priority": "无优先级",
+      "conversation": "对话",
+      "system": "系统",
+      "question_tag": "· 问题",
+      "blocked_banner": "已阻塞——智能体需要你的回答",
+      "blocked_by": "被 {{reason}} 阻塞。",
+      "needs_info": "智能体需要更多信息才能继续。",
+      "delete_title": "删除任务",
+      "delete_message": "删除“{{id}}”？此操作无法撤销。"
+    },
+    "later": "稍后",
+    "bootstrap_title": "在 Devia 中设置项目",
+    "bootstrap_intent": "你对“{{name}}”有什么想法？",
+    "intent_label": "你想构建什么？",
+    "bootstrap": {
+      "what_to_build": "你想构建什么？",
+      "continue_title": "用 Devia 继续",
+      "analyzing": "正在分析项目并准备环境...",
+      "has_spec": "此项目已有保存的 spec。Devia 会自动加载，随即可以继续。",
+      "spec_detected": "检测到 spec：",
+      "spec_ready": "· 可以继续。",
+      "extra_context": "添加更多上下文",
+      "optional": "（可选）",
+      "extra_placeholder": "例如：今天我想专注于认证模块...",
+      "what_to_build_label": "你想构建什么",
+      "intent_example": "例如：带 OAuth 登录、实时同步和推送通知的任务应用。技术栈：React + Node.js + PostgreSQL。",
+      "continue": "继续",
+      "configure_title": "设置此项目！",
+      "intro": "告诉 Devia 你想构建什么。它会根据描述生成初始项目计划，并为你的技术栈设置智能体。"
+    },
+    "intent_placeholder": "例如：带同步和登录的待办应用…",
+    "start": "开始",
+    "bootstrap_started": "正在初始化项目…",
+    "bootstrap_error": "无法初始化项目",
+    "start_default_message": "准备项目并规划任务。",
+    "planning_in_progress": "规划已在进行中；完成后任务会出现。",
+    "kanban_title": "Kanban",
+    "new_task": "新任务",
+    "all_specs": "所有 spec",
+    "export_all": "所有 spec",
+    "new_task_placeholder": "任务标题",
+    "board_empty_title": "此项目还没有 backlog",
+    "board_empty_sub": "告诉 Devia 你想做什么，它会准备任务计划。",
+    "prepare_project": "准备项目",
+    "spec_finished": "spec 已完成",
+    "close_spec": "关闭 spec",
+    "close_spec_confirm": "关闭此 spec？它将被归档并从看板中隐藏。",
+    "spec_closed": "spec {{spec}} 已关闭",
+    "board_planning_title": "智能体正在规划…",
+    "board_planning_sub": "智能体创建完计划后，任务会立即显示在这里。",
+    "col_backlog": "Backlog",
+    "col_todo": "待办",
+    "col_in_progress": "进行中",
+    "col_blocked": "已阻塞",
+    "col_done": "已完成",
+    "col_empty": "没有任务",
+    "unread": "未读消息",
+    "verification_title": "验证",
+    "verification_verified": "已验证",
+    "verification_unverified": "未通过验证即关闭",
+    "verification_failed": "验证失败",
+    "verification_timeout": "超时",
+    "verification_exit": "退出",
+    "dual_review_approved": "两位评审者均批准",
+    "dual_review_concerns": "有保留地批准",
+    "dual_review_incomplete": "评审未完成",
+    "dual_review_commits": "已评审 {{count}} 个提交",
+    "dual_review_untrusted": "结论不可信（它修改了文件）",
+    "has_commit": "有关联提交",
+    "block_dependency": "依赖",
+    "block_user": "等待用户",
+    "block_subagent": "子智能体",
+    "loading": "加载中…",
+    "thread_empty": "暂无动态",
+    "author_user": "你",
+    "author_agent": "智能体",
+    "reply_to_agent": "回复智能体…",
+    "reply_placeholder": "写评论…",
+    "mark_done": "标记为完成",
+    "unblock": "解除阻塞",
+    "send": "发送",
+    "notifications": "通知",
+    "notifications_empty": "没有通知",
+    "clear": "清空",
+    "wake_dependency": "“{{task}}”的依赖已解决",
+    "wake_dispatch": "继续任务 {{task}}",
+    "event": {
+      "moved": "卡片已移动",
+      "closed": "已关闭",
+      "closed_commit": "已关闭 · {{commit}}",
+      "verified": "已验证 · {{commit}}",
+      "verification_failed": "验证失败 · {{commit}}",
+      "dual_review": "双重评审 · {{verdict}} · {{commit}}",
+      "blocked_user": "等待用户",
+      "blocked_dependency": "被 {{target}} 阻塞",
+      "blocked_subagent": "已委派给 {{target}}",
+      "unblocked": "已解除阻塞",
+      "unblocked_user": "用户已回复",
+      "subagent_returned": "子智能体已综合",
+      "subagent_invoked": "已调用 @{{name}}",
+      "commit_linked": "Commit {{commit}}",
+      "dep_resolved": "依赖 {{dep}} 已关闭"
+    },
+    "notif": {
+      "user_input": "智能体需要你的回复",
+      "task_done": "任务已完成",
+      "task_blocked": "任务已阻塞",
+      "unblocked": "任务已解除阻塞",
+      "dependency_resolved": "依赖已解决"
+    },
+    "notifications_with_count": "通知，{{count}} 条未读",
+    "export_title": "导出看板",
+    "export_intro": "选择要导出的 spec。文件包含其任务、状态、评论和子智能体日志，可导入到另一个项目。",
+    "export_confirm": "导出 ({{count}})",
+    "export_done": "看板已导出：{{specs}} 个 spec、{{tasks}} 个任务。",
+    "export_dropped": "有 {{count}} 个依赖指向未导出的任务，已移除。",
+    "import_title": "导入看板",
+    "import_done": "看板已导入：新增 {{created}}，更新 {{updated}}，未变 {{skipped}}。",
+    "transfer_error": {
+      "nothing_selected": "未选择任何 spec。",
+      "too_large": "文件过大，无法导入。",
+      "malformed": "文件已损坏或不是有效的 JSON。",
+      "read_failed": "无法读取文件。",
+      "write_failed": "无法保存文件。",
+      "not_an_export": "此文件不是 Devia 看板导出文件。",
+      "unsupported_version": "此文件来自当前版本 Devia 无法识别的导出版本。",
+      "invalid_project": "项目无效。",
+      "unknown": "无法完成操作。"
+    },
+    "board": {
+      "search": "搜索卡片...",
+      "filter_priority": "按优先级筛选",
+      "stats": "{{columns}} 列 · {{cards}} 张卡片",
+      "close": "关闭看板",
+      "column_options": "列选项",
+      "card_title": "卡片标题",
+      "form_hint": "回车创建 · Esc 取消",
+      "add_card": "添加卡片"
+    },
+    "priority": {
+      "all": "所有优先级",
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    }
+  },
+  "panes": {
+    "split_vertical": "分成两列",
+    "split_horizontal": "将此列分成两行",
+    "close": "关闭此对话",
+    "close_running_title": "有进程正在运行",
+    "close_running_body": "此对话中有智能体在工作。关闭会停止进程，并丢弃其 worktree 中未提交的工作。",
+    "close_dirty_title": "此对话中有未保存的工作",
+    "close_dirty_body": "此对话的 worktree 有 {{count}} 处未提交的更改。关闭将丢弃它们；对话记录会保留。",
+    "cancel": "取消",
+    "no_isolation_confirm_cancel": "取消",
+    "close_anyway": "仍然关闭",
+    "no_isolation_chip": "无隔离",
+    "no_isolation_confirm_title": "无隔离的面板",
+    "no_isolation_confirm_message": "此面板没有自己的 worktree：智能体将处理与主面板相同的文件，更改可能冲突。仍要继续吗？",
+    "no_isolation_confirm_ok": "不隔离继续",
+    "worktree_recreated_toast": "已从其分支重建 worktree：会话的提交已恢复；未提交的工作已丢失。"
+  },
+  "auto_resume": {
+    "cancel": "取消",
+    "text": "已达到使用上限。我将在 {{time}} 自动继续。"
+  },
+  "worker_bubble": {
+    "cancel": "取消",
+    "state_done": "已完成",
+    "role_implementer": "实现者",
+    "role_reviewer": "评审者",
+    "state_queued": "等待中",
+    "state_running": "工作中",
+    "state_failed": "失败",
+    "state_cancelled": "已取消",
+    "state_timeout": "超时",
+    "cancel_aria": "取消此 worker",
+    "expand": "显示",
+    "collapse": "隐藏"
+  },
+  "claude_login": {
+    "cancel": "取消",
+    "title": "续期 Claude 登录",
+    "starting": "正在开始登录…",
+    "step_open": "1. 在任意设备上打开此链接并登录 Claude。",
+    "step_code": "2. 粘贴页面显示的代码。",
+    "copy": "复制链接",
+    "copied": "链接已复制",
+    "code_label": "登录代码",
+    "code_placeholder": "在此粘贴代码",
+    "send": "登录",
+    "try_again": "重试",
+    "errors": {
+      "busy": "已有另一个登录正在进行。请先完成或取消。",
+      "not_installed": "本机未安装 Claude Code。",
+      "no_url": "Claude 未及时提供登录链接。请重试。",
+      "spawn_failed": "无法开始登录。请重试。",
+      "rejected": "代码未被接受。请重新开始登录后重试。",
+      "timeout": "登录耗时过长，已取消。请重试。",
+      "process_exited": "登录未完成即结束。请重试。",
+      "no_session": "当前没有正在进行的登录。请重试。"
+    }
+  },
+  "theme": {
+    "picker_aria": "选择主题",
+    "violet_light": "紫色 · 浅色",
+    "violet_dark": "紫色 · 深色",
+    "navy_light": "藏青 · 浅色",
+    "navy_dark": "藏青 · 深色"
+  },
+  "starter_kit": {
+    "intro": {
+      "later": "暂不",
+      "title_on": "Devia Method 已启用",
+      "body_on": "Devia 现在用一套开发方法引导你的智能体：先澄清、再规划、测试、验证。你可随时在设置中关闭。",
+      "title_off": "试试 Devia Method？",
+      "body_off": "Devia 可以用一套开发方法引导任何智能体：先澄清、小步规划、测试先行、完成前验证。",
+      "keep": "知道了",
+      "disable": "关闭",
+      "enable": "开启",
+      "more": "详情"
+    }
+  },
+  "main": {
+    "run": {
+      "cancelledGuard": "被防护停止：该调用已发出，可能已经执行。",
+      "folderGone": "项目文件夹已不存在：{{path}}。请移除项目或恢复文件夹。",
+      "worktreeUnavailable": "无法使用 worktree 隔离（没有 git 仓库或提交）；在项目文件夹中运行。",
+      "agentUnavailable": "智能体“{{agent}}”本次运行不可用。",
+      "externalMemory": "检测到外部记忆 ({{servers}}) 与 Devia 记忆并存。为避免重叠，请在 设置 → 记忆 中选择“Devia”作为记忆提供方。",
+      "spawnFailed": "无法启动 {{bin}}：{{detail}}",
+      "cancelledUser": "已被你取消。",
+      "cancelledIdle": "因无活动取消（5 分钟无输出）。",
+      "cancelledQuestion": "已取消：你未在 5 分钟内回答问题。",
+      "exitCode": "{{bin}} 退出，代码 {{code}}",
+      "enterpriseMcp": "MCP 配置由公司管理：本次运行 Devia 不注入其 MCP 服务器（看板/记忆/提问）；智能体遵循组织的 MCP 策略，无法打开提问卡片，将以纯文本提问。",
+      "sessionNotFound": "找不到之前的会话；已开启新会话",
+      "cannotResume": "智能体无法恢复会话；对话上下文不会保留",
+      "modelUnsupported": "智能体不支持选择模型；使用其默认模型"
+    },
+    "attachment": {
+      "totalTooBig": "附件合计 {{total}}；每条消息上限为 {{max}}",
+      "fileTooBig": "“{{name}}”大小为 {{size}}；单个文件上限为 {{max}}"
+    },
+    "detection": {
+      "geminiNoCredentials": "Gemini CLI 没有凭据。请设置 GEMINI_API_KEY，或运行 `gemini` 完成登录。",
+      "opencodeNoProvider": "OpenCode 未配置提供方。请运行 `opencode auth login` 或设置 API 密钥（如 ANTHROPIC_API_KEY）。",
+      "notFound": "在 PATH 中找不到可执行文件。",
+      "notExecutable": "该文件不可执行。",
+      "timeout": "检测超时。",
+      "failed": "检测失败。"
+    },
+    "clone": {
+      "urlRequired": "必须提供仓库 URL",
+      "urlDash": "仓库 URL 无效（不能以“-”开头）",
+      "urlChars": "仓库 URL 无效（含空格或控制字符）",
+      "exitCode": "git clone 退出，代码 {{code}}",
+      "badName": "项目名称无效（仅限字母、数字、.、_ 和 -）"
+    },
+    "workspace": {
+      "folderExistsAt": "{{path}} 已存在文件夹",
+      "moveRoot": "无法移动工作区根目录",
+      "projectMissing": "项目不存在",
+      "targetMissing": "目标文件夹不存在",
+      "busyProject": "项目中有正在运行的进程",
+      "nameTakenInTarget": "目标文件夹中已有同名项目",
+      "folderExists": "已存在同名文件夹",
+      "projectExistsAt": "“{{path}}”已存在项目",
+      "renameRoot": "无法重命名工作区根目录",
+      "folderMissing": "文件夹不存在",
+      "busyFolder": "文件夹中有正在运行的进程",
+      "trashRoot": "无法删除工作区根目录",
+      "jsonNotObject": "JSON 根必须是对象。",
+      "outside": "路径在工作区之外",
+      "badName": "名称无效",
+      "emptyName": "名称为空",
+      "badJson": "JSON 无效：{{detail}}"
+    },
+    "docker": {
+      "unknownAction": "未知操作：{{action}}"
+    },
+    "git": {
+      "notRepo": "该项目不是 git 仓库。",
+      "checkoutFailed": "无法切换分支。",
+      "noDefaultBranch": "无法检测仓库的主分支。",
+      "synced": "已与 {{branch}} 同步。",
+      "syncFailed": "同步失败。",
+      "pullFailed": "拉取失败。",
+      "noPreview": "（{{size}} KB——无预览）",
+      "moreLines": "（另有 {{count}} 行，已截断）",
+      "diffCut": "（diff 已截断，行数过多）"
+    },
+    "mcp": {
+      "badConfig": "配置无效",
+      "unconfirmedFindings": "审计发现未确认的严重问题",
+      "projectRequired": "scope=project 时必须提供 projectPath",
+      "auditFailedNoInstall": "无法审计服务器；未安装",
+      "auditFailed": "无法审计服务器"
+    },
+    "sessions": {
+      "badId": "会话 id 不是有效的 UUID",
+      "missing": "会话不存在"
+    },
+    "skills": {
+      "badRequest": "请求无效",
+      "discoveryGone": "该搜索已失效；请重新查找来源",
+      "badName": "skill 名称无效",
+      "sourceAuditFailed": "无法审计来源",
+      "noneFound": "来源中未找到 SKILL.md",
+      "noneSelected": "未指定要安装的 skill",
+      "noTarget": "请至少选择一个目标智能体",
+      "notInSource": "! 来源中找不到 skill“{{name}}”",
+      "auditFailedNoInstall": "无法审计该 skill；未安装",
+      "nameRequired": "缺少 skill 名称",
+      "noAgentDir": "智能体 {{agent}} 没有对应目录",
+      "emptySource": "来源为空",
+      "localPathMissing": "本地路径不存在：{{path}}",
+      "subPathMissing": "仓库子路径不存在：{{path}}",
+      "cache": "缓存：{{path}}",
+      "cloneFailed": "git clone 失败 ({{code}})：{{detail}}",
+      "nameRules": "skill 名称无效（仅限字母、数字、“.”“_”“-”，无空格，且以字母或数字开头）"
+    },
+    "snapshot": {
+      "emptyBlob": "快照数据为空"
+    },
+    "subAgents": {
+      "badProject": "项目无效",
+      "badName": "名称无效（仅限 a-z0-9_-，最多 64 个字符，以字母或数字开头）"
+    },
+    "telegramFile": {
+      "albumKinds": "相册只能同时包含照片和视频，或仅文档，或仅音频",
+      "download": "无法下载文件 (HTTP {{status}})",
+      "noBinary": "fetch 客户端不支持二进制下载",
+      "over50": "“{{name}}”超过 Telegram 的 50 MB 限制",
+      "over10": "“{{name}}”超过照片 10 MB 限制",
+      "albumSize": "相册需要 2 到 {{max}} 个文件"
+    }
+  },
+  "upgrade": {
+    "toast": {
+      "title": "需要 Pro 账户",
+      "body": "此功能仅 Pro 方案可用。",
+      "body_pinned": "固定项目需要 Pro 账户。",
+      "body_multi-execution": "同时运行多个智能体需要 Pro 账户。",
+      "body_context-overflow": "对话超出模型的上下文窗口。Pro 会自动压缩长对话。",
+      "cta": "开通 Pro",
+      "close_aria": "忽略"
+    }
+  },
+  "compression": {
+    "upgrade_required": "对话超出模型的上下文窗口。Pro 会自动压缩长对话。",
+    "summarized": "之前 {{count}} 轮的摘要",
+    "optimizing": "正在优化对话…"
+  },
+  "pinned": {
+    "title": "固定的项目",
+    "body": "此功能即将面向 Pro 账户推出。"
+  },
+  "multi_execution": {
+    "title": "多路执行",
+    "body": "在同一项目上并行运行多个智能体。仅限 Pro。"
+  },
+  "registry_viewer": {
+    "close": "关闭"
+  },
+  "skill_registry": {
+    "badge_label": "Skills ({{count}})",
+    "badge_tooltip": "查看此项目的 skill 索引"
+  },
+  "agent_error": {
+    "actions": {
+      "retry": "重试",
+      "login": "登录",
+      "open_settings": "打开设置",
+      "pick_model": "选择模型",
+      "enable_auto_continue": "开启自动继续",
+      "copy_details": "复制详情"
+    },
+    "details": "技术详情",
+    "copied": "详情已复制",
+    "auto_continue_enabled": "已启用自动继续",
+    "usage_limit": {
+      "title": "已达到使用上限",
+      "cause_auto": "你的方案已达使用上限。Devia 将在 {{time}} 自行继续此会话。",
+      "cause_manual": "你的方案已达使用上限，将于 {{time}} 重置。开启自动继续后，下次 Devia 会替你恢复会话。",
+      "cause_notime": "你的方案已达使用上限。窗口重置后即可继续。"
+    },
+    "auth_required": {
+      "title": "智能体未登录",
+      "cause": "请在智能体 CLI 中登录，或在 设置 › 执行 中设置其 API 密钥。"
+    },
+    "login_expired": {
+      "title": "Claude 登录已过期",
+      "cause": "订阅登录已达期限，无法自动续期。请重新登录以继续。"
+    },
+    "image_too_large": {
+      "title": "图片过大",
+      "cause": "每张图片限 5 MB。请缩小附图后重新发送。"
+    },
+    "context_too_large": {
+      "title": "对话过长",
+      "cause": "消息、附件或历史超出模型可接受范围。请开启新会话或缩短消息。"
+    },
+    "model_unavailable": {
+      "title": "模型不可用",
+      "cause": "该模型不存在或你的账户无权访问。请在 设置 › 执行 中另选模型。"
+    },
+    "transient": {
+      "title": "临时故障",
+      "cause": "提供方或网络出现短暂故障。请稍后重试。"
+    },
+    "rate_limited": {
+      "title": "请求过多",
+      "cause": "提供方正在限制请求。请稍候重试。"
+    },
+    "provider_quota": {
+      "title": "额度或配额用尽",
+      "cause": "因配额或余额用尽，提供方拒绝了请求。请检查方案或更换模型。"
+    },
+    "invalid_provider_key": {
+      "title": "提供方 API 密钥无效",
+      "cause_default": "{{agent}} 在 Devia 中未选择模型，因此使用了其默认模型。请检查该提供方的 API 密钥，或在 设置 › 执行 中选择模型。",
+      "cause_default_env": "{{agent}} 在 Devia 中未选择模型，因此使用了其默认模型。从环境变量 {{envVar}} 继承的密钥无效：请修正或删除它，或在 设置 › 执行 中选择模型。",
+      "cause_model": "{{agent}} 使用模型 {{model}}，但提供方拒绝了 API 密钥。请检查该密钥。",
+      "cause_model_env": "{{agent}} 使用模型 {{model}}，但提供方拒绝了从环境变量 {{envVar}} 继承的密钥。请修正或删除它。",
+      "cause": "提供方拒绝了 API 密钥。请检查该密钥。"
+    },
+    "no_provider": {
+      "title": "未配置提供方",
+      "cause": "请在智能体中配置提供方，或在 设置 › 执行 中选择模型。"
+    },
+    "openrouter_policy": {
+      "title": "OpenRouter 屏蔽了此模型",
+      "cause": "你的 OpenRouter 数据策略排除了此模型的所有端点。请在 openrouter.ai/settings/privacy 调整或另选模型。"
+    },
+    "ollama_down": {
+      "title": "Ollama 未运行",
+      "cause": "请用 `ollama serve` 启动后重试。"
+    },
+    "codex_mcp_sandbox": {
+      "title": "Codex 取消了 MCP 工具",
+      "cause": "Codex 的托管沙箱（macOS/Linux 上的应用模式）会取消 Devia 的 MCP 工具。请尝试 apply-yolo 或 plan 模式。"
+    },
+    "copilot_access": {
+      "title": "你的账户无法使用 Copilot",
+      "cause": "需要为你的账户或组织启用的有效 GitHub Copilot 订阅。"
+    },
+    "not_installed": {
+      "title": "未找到智能体",
+      "cause": "智能体可执行文件未安装或不在 PATH 中。请安装并检查 设置 › 执行。"
+    },
+    "enterprise_mcp": {
+      "title": "Claude 的 MCP 配置由你的组织管理",
+      "cause": "无法按次运行添加 MCP 服务器。请设置 DEVIA_ASSUME_ENTERPRISE_MCP=1 让 Devia 跳过，或请 IT 添加 Devia 的服务器。"
+    },
+    "unknown": {
+      "title": "智能体运行失败",
+      "cause": "Devia 无法识别此错误。技术详情显示了智能体返回的内容。"
+    },
+    "quota_exceeded": {
+      "title": "配额或余额已用尽",
+      "cause": "提供方的方案或余额目前不允许更多请求。请检查你的方案。"
+    }
+  },
+  "native": {
+    "dialog": {
+      "exportKanban": "导出看板",
+      "importKanban": "导入看板",
+      "pickFolder": "选择文件夹",
+      "pickFile": "选择文件"
+    },
+    "menu": {
+      "noSuggestions": "无建议",
+      "addToDictionary": "添加到词典",
+      "cut": "剪切",
+      "copy": "复制",
+      "paste": "粘贴",
+      "selectAll": "全选"
+    },
+    "notification": {
+      "done": "Claude 已完成 {{project}}",
+      "error": "{{project}} 出错：{{error}}"
+    }
+  },
+  "telegram": {
+    "cmd": {
+      "projects": "列出项目（进入文件夹查看其内容）",
+      "use": "选择活动项目或文件夹（无参数：回到根目录）",
+      "status": "活动项目、分支、当前运行、智能体和模式",
+      "stop": "停止当前运行",
+      "clean": "重启智能体会话",
+      "sync": "将项目切到主分支并拉取（需工作区干净且当前在其他分支）",
+      "mode": "运行的权限模式",
+      "agent": "显示当前智能体",
+      "subagents": "列出活动项目中其他智能体的 workers",
+      "killsub": "取消一个 worker（按 id）或项目中全部",
+      "exec": "执行 shell 命令（别名：!<command>，需启用）",
+      "help": "显示此帮助"
+    },
+    "arg": {
+      "path": "[路径]",
+      "project": "[项目]",
+      "command": "<命令>"
+    },
+    "help": {
+      "title": "*Devia — 远程控制*",
+      "intro": "输入任意文字，即作为指令在活动项目中运行。",
+      "mirror": "对话会显示在应用中，智能体的回复发回这里。",
+      "commands": "*命令*"
+    },
+    "connected": "🟢 *Devia 已连接*——正在此对话中监听。输入 /help 查看命令。",
+    "no_instruction": "📎 收到 {{count}} 个无指令的文件。请附上说明重新发送。",
+    "download_failed": "⚠️ 无法下载：{{files}}",
+    "default_ack": "Devia 已连接。远程控制已启用。",
+    "attachment": {
+      "photo": "图片",
+      "video": "视频",
+      "audio": "音频",
+      "document": "文档",
+      "pdf": "PDF"
+    },
+    "checkpoint": {
+      "spec_done": "✅ spec {{spec}} 已完成。适合开启新会话：状态已保存在看板和记忆中。",
+      "task_closed": "✂️ 任务 {{task}} 已关闭。适合开启新会话：状态已保存在看板和记忆中。",
+      "task_closed_context": "✂️ 任务 {{task}} 已关闭，上下文已用 {{percent}} %。适合开启新会话：状态已保存在看板和记忆中。"
+    },
+    "guard": {
+      "stop": "⛔ 运行被防护 {{rule}} 停止 ({{tool}}){{detail}}。该调用已发出，可能已经执行。",
+      "warn": "⚠️ 防护 {{rule}} 警告 ({{tool}}){{detail}}。",
+      "repeat": "⚠️ 防护 {{rule}} 在本次运行中持续匹配；不再提示。"
+    },
+    "card": {
+      "other": "✏️ 其他…",
+      "submit": "✅ 发送",
+      "multi_hint": "勾选所需项后按“发送”。",
+      "yes": "✅ 是",
+      "always": "✅ 是，始终",
+      "no": "❌ 否",
+      "plan_steps": "步骤：",
+      "plan_risks": "⚠️ 风险：{{risks}}",
+      "plan_cut": "（计划已截断：完整内容见 Devia。）",
+      "approve": "✅ 批准",
+      "approve_yolo": "⚡ 批准且不再询问",
+      "keep_planning": "✏️ 继续规划",
+      "review_title": "🔍 更改评审",
+      "review_cut": "（评审已截断：完整内容见 Devia。）",
+      "review_accept": "✅ 认可",
+      "role_tasks": "{{role}}任务",
+      "main_agent": "主智能体 ({{agent}})"
+    },
+    "role": {
+      "implementer": "实现",
+      "reviewer": "评审"
+    },
+    "ask": {
+      "inactive": "此问题已失效",
+      "expired": "⌛ 已过期",
+      "orphan_note": "⏸ 智能体已停止。你的回答将继续会话。",
+      "resume_busy": "智能体仍在忙：等它完成后再点一次你的回答。",
+      "answered_desktop": "✔ 已在 Devia 中回答",
+      "need_selection": "请至少勾选一项",
+      "type_answer": "✏️ 在对话中输入你的回答。",
+      "how_multi": "请回复以逗号分隔的编号（例如 1,3）。",
+      "how_other": "回复编号，或直接输入回答。",
+      "how_number": "请回复编号。",
+      "not_delivered": "无法送达你的回答：智能体已不再等待。",
+      "not_understood": "我没看懂你的回答。",
+      "frame_prefix": "我对你问题的回答",
+      "frame_confirm": "智能体会在新一轮中再次请求此操作。"
+    },
+    "assign": {
+      "intro": "选择是否用多个智能体开发：",
+      "line": "{{number}} {{role}}任务：{{options}}",
+      "how": "请按每行回复字母，例如：{{example}}",
+      "retry": "没看懂这些的回答：{{roles}}。只需回复这些行，例如：{{first}}. b",
+      "pending": "我有一个待回答的问题。请按每行回复字母，或输入 skip。",
+      "skipped": "✅ 不拆分：全部由主智能体完成。",
+      "received": "✅ 已收到分配。智能体继续。"
+    },
+    "login": {
+      "busy": "已有登录正在进行（可能在桌面应用中）。",
+      "not_installed": "此电脑未安装 Claude Code。",
+      "no_url": "Claude 未及时返回链接。",
+      "spawn_failed": "无法开始登录。",
+      "rejected": "代码未被接受。这是一个新链接。",
+      "timeout": "登录耗时过长，已取消。重新发送消息即可再次开始。",
+      "process_exited": "登录未完成即结束。重新发送消息即可再次开始。",
+      "no_session": "当前没有正在进行的登录。重新发送消息即可开始。",
+      "also_retry": "⏳ {{project}} 也将用同一代码重试。",
+      "start_failed": "⚠️ 无法开始 Claude 登录：{{reason}}",
+      "link": "🔑 你的 Claude 会话已过期。\n1. 在任意设备上打开此链接并登录：\n{{url}}\n2. 将页面显示的代码粘贴到这里。\n（输入 \"cancel\" 放弃。）",
+      "cancelled": "已取消 Claude 登录。",
+      "renewed": "✅ Claude 会话已续期。正在重新发送你的最后一条消息…"
+    },
+    "worker": {
+      "queued": "排队中",
+      "running": "工作中",
+      "done": "完成",
+      "failed": "失败",
+      "cancelled": "已取消",
+      "timeout": "超时"
+    },
+    "mode": {
+      "plan": "plan（只读）",
+      "apply": "应用（会修改文件）",
+      "yolo": "yolo（无需权限）⚡",
+      "changed": "🧭 模式 → {{mode}}",
+      "set": "✅ 模式：{{mode}}",
+      "current": "当前模式：{{mode}}\n使用 /mode plan|apply|yolo。",
+      "invalid": "模式无效。使用 /mode plan|apply|yolo。",
+      "no_project": "没有活动项目。先用 /use <project>，再用 /mode。"
+    },
+    "run": {
+      "no_text": "_（无回复文本）_",
+      "stopped": "⏹️ *已停止*",
+      "completed": "✅ *完成*（代码 {{code}}）",
+      "files_follow": "📎 随后发送 {{count}} 个文件",
+      "files_not_sent": "⏹️ 运行已停止：有 {{count}} 个文件未发送",
+      "send_failed": "⚠️ 无法发送：{{files}}",
+      "heartbeat": "⏳ 仍在处理 *{{project}}*…（{{minutes}} 分钟）",
+      "launch_failed": "无法启动指令（运行引擎未就绪）。",
+      "queued": "🕒 已在 *{{project}}* 排队（#{{position}}）。",
+      "started": "▶️ 正在 *{{project}}* 中运行…"
+    },
+    "no_active_project": "没有活动项目。请在 Devia 中打开项目或使用 /use <project>。",
+    "no_active_project_short": "没有活动项目。使用 /use <project>。",
+    "attachments_unavailable": "此版本不支持附件。",
+    "workers_unavailable": "此版本不支持其他智能体的 workers。",
+    "exec": {
+      "usage": "用法：/exec `<command>` 或 `!<command>`。",
+      "disabled": "🔒 shell 命令已禁用。请在 设置 › 远程控制 中启用。",
+      "no_project": "没有可运行命令的活动项目。",
+      "running": "⚙️ 正在 *{{project}}* 中运行：`{{command}}`",
+      "no_output": "（无输出）",
+      "timeout": "⏱️ 超时",
+      "code": "代码 {{code}}"
+    },
+    "projects": {
+      "title": "📁 *项目*",
+      "contents": "📁 `{{path}}` *的内容*",
+      "back_root": "⬆️ `/use` _（回到根目录）_",
+      "no_subfolders": "_（没有子文件夹）_",
+      "none": "_（工作区中没有项目）_"
+    },
+    "use": {
+      "root": "🏠 已回到根目录。没有活动项目。\n使用 /projects 选择一个。",
+      "not_found": "找不到项目 `{{name}}`。使用 /projects 查看列表。",
+      "active": "✅ 活动项目：*{{project}}*\n模式：{{mode}}",
+      "folder": "📂 已选择 *{{project}}*——它是文件夹，不是可运行项目。\n使用 /projects 查看其内容。"
+    },
+    "status": {
+      "none": "没有活动项目。\n智能体：{{agent}}",
+      "title": "*状态*",
+      "project": "项目：*{{project}}*",
+      "agent": "智能体：{{agent}}",
+      "mode": "模式：{{mode}}",
+      "running": "🟢 运行中",
+      "idle": "⚪ 空闲",
+      "no_git": "🌿 分支：_（没有 git 仓库）_",
+      "branch": "🌿 分支：`{{branch}}` · {{state}}{{note}}",
+      "dirty": "● 有未提交更改",
+      "clean": "✓ 干净",
+      "default_branch": "_（默认：{{branch}}）_",
+      "context": "🧠 上下文：{{percent}}% · {{used}} / {{window}} token",
+      "context_tokens": "🧠 上下文：{{used}} token",
+      "cost": "💸 费用：${{cost}}"
+    },
+    "sync": {
+      "no_project": "没有活动项目。使用 /use `<path>`。",
+      "unavailable": "git 同步不可用。",
+      "not_repo": "*{{project}}* 不是 git 仓库。",
+      "no_default": "未检测到 *{{project}}* 的主分支。运行 `git fetch` 后重试。",
+      "already": "*{{project}}* 已在 `{{branch}}` 上。无需同步。",
+      "dirty": "*{{project}}* 在 `{{branch}}` 上有未提交更改。请先 commit 或 stash 再同步。",
+      "running": "🔄 正在同步 *{{project}}*：`{{from}}` → `{{to}}`…",
+      "failed": "❌ 同步失败。"
+    },
+    "agent": "当前智能体：*{{agent}}*\n可在应用底栏（项目智能体）或设置（默认）中更改。",
+    "workers": {
+      "none": "*{{project}}* 中没有 workers。",
+      "list": "*{{project}}* 的 workers\n{{lines}}\n用 /killsub <id> 或 /killsub all 取消。"
+    },
+    "killsub": {
+      "usage": "用法：/killsub <id> 或 /killsub all（用 /subagents 查看 id）。",
+      "all": "⏹️ 已取消 *{{project}}* 的 {{count}} 个 worker。",
+      "none": "*{{project}}* 中没有可取消的 worker。",
+      "one": "⏹️ worker {{id}} 已取消。",
+      "not_found": "没有 id 为 {{id}} 的运行中 worker。"
+    },
+    "stop": {
+      "no_project": "没有可停止的项目。使用 /stop <project> 或先选择一个。",
+      "done": "⏹️ 已停止 *{{project}}*。",
+      "nothing": "*{{project}}* 中没有正在运行的内容。"
+    },
+    "clean": {
+      "no_project": "使用 /clean <project> 或选择一个活动项目。",
+      "done": "🧹 *{{project}}* 的会话已重启。下一条指令将从头开始。"
+    },
+    "unknown_command": "未知命令：{{command}}。使用 /help。"
   }
 }
