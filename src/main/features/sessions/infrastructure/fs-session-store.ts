@@ -1,7 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
-import type { ConfigRepository, SessionStore } from '../../../shared/ports';
+import type { ConfigRepository, SessionRetentionStore, SessionStore, StoredSessionRef } from '../../../shared/ports';
+import { writeJsonAtomic } from '../../../shared/ui-rendezvous';
 import type { PersistedSession } from '../../../../shared/domain/session';
 import { parsePersistedSession } from '../../../../shared/domain/session';
 import type { SessionStats, StatsSourceMessage } from '../../../../shared/domain/session-stats';
@@ -27,7 +28,21 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * renderer is the source of truth for the messages; main writes what's
  * pushed via IPC and loads on demand.
  */
-export class FsSessionStore implements SessionStore {
+const SESSION_FILE_RE = /^session-(.+)\.json$/;
+/** Costs of sessions deleted by cleanup, so the all-time total never drops. */
+const STATS_ARCHIVE = 'session-stats-archive.json';
+
+function statsOf(session: PersistedSession): SessionStats | null {
+  if (session.stats) return session.stats;
+  if (session.messages.length === 0) return null;
+  return buildSessionStats({
+    messages: session.messages as StatsSourceMessage[],
+    fallbackAgentId: 'unknown',
+    now: session.updatedAt,
+  });
+}
+
+export class FsSessionStore implements SessionStore, SessionRetentionStore {
   constructor(private readonly config: ConfigRepository) {}
 
   private projectsRoot(): string {
@@ -148,33 +163,93 @@ export class FsSessionStore implements SessionStore {
   }
 
   collectAllStats(): SessionStats[] {
-    const root = this.projectsRoot();
     const out: SessionStats[] = [];
-    let projectDirs: string[];
-    try { projectDirs = fs.readdirSync(root); } catch { return out; }
-    for (const name of projectDirs) {
-      const dir = path.join(root, name);
-      let files: string[];
+    const onDisk = new Set<string>();
+    for (const ref of this.listStored()) {
+      onDisk.add(ref.sessionId);
+      const found = this.readStored(ref);
       try {
-        if (!fs.statSync(dir).isDirectory()) continue;
-        files = fs.readdirSync(dir).filter((f) => f.startsWith('session-') && f.endsWith('.json'));
-      } catch { continue; }
-      for (const f of files) {
-        try {
-          const session = parsePersistedSession(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
-          if (!session) continue;
-          if (session.stats) {
-            out.push(session.stats);
-          } else if (session.messages.length > 0) {
-            out.push(buildSessionStats({
-              messages: session.messages as StatsSourceMessage[],
-              fallbackAgentId: 'unknown',
-              now: session.updatedAt,
-            }));
-          }
-        } catch { /* skip malformed file */ }
+        const stats = found && statsOf(found.session);
+        if (stats) out.push(stats);
+      } catch { /* skip malformed session */ }
+    }
+    for (const [sessionId, stats] of Object.entries(this.readStatsArchive() ?? {})) {
+      if (!onDisk.has(sessionId)) out.push(stats);
+    }
+    return out;
+  }
+
+  listStored(): StoredSessionRef[] {
+    const root = this.projectsRoot();
+    const out: StoredSessionRef[] = [];
+    let dirs: fs.Dirent[];
+    try { dirs = fs.readdirSync(root, { withFileTypes: true }); } catch { return out; }
+    for (const dir of dirs) {
+      // Dirent checks are lstat-based: symlinked folders and files are skipped.
+      if (!dir.isDirectory()) continue;
+      let files: fs.Dirent[];
+      try { files = fs.readdirSync(path.join(root, dir.name), { withFileTypes: true }); } catch { continue; }
+      for (const file of files) {
+        const sessionId = SESSION_FILE_RE.exec(file.name)?.[1];
+        if (file.isFile() && this.isValidSessionId(sessionId)) out.push({ projectDir: dir.name, sessionId });
       }
     }
     return out;
+  }
+
+  inspectStored(ref: StoredSessionRef): { lastUsedAt: number } | null {
+    const found = this.readStored(ref);
+    return found ? { lastUsedAt: Math.max(found.session.updatedAt, found.mtimeMs) } : null;
+  }
+
+  deleteStored(ref: StoredSessionRef): boolean {
+    const found = this.readStored(ref);
+    if (!found) return false;
+    try {
+      const stats = statsOf(found.session);
+      if (stats) {
+        const archive = this.readStatsArchive();
+        if (!archive) return false;
+        writeJsonAtomic(this.statsArchiveFile(), { ...archive, [ref.sessionId]: stats });
+      }
+      fs.unlinkSync(found.file);
+      return true;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.warn(`[sessions] could not delete ${found.file}: ${message}`);
+      return false;
+    }
+  }
+
+  private readStored(ref: StoredSessionRef): { file: string; session: PersistedSession; mtimeMs: number } | null {
+    const { projectDir, sessionId } = ref;
+    if (!projectDir || projectDir === '.' || projectDir === '..' || path.basename(projectDir) !== projectDir) return null;
+    if (!this.isValidSessionId(sessionId)) return null;
+    const dir = path.join(this.projectsRoot(), projectDir);
+    const file = path.join(dir, `session-${sessionId}.json`);
+    try {
+      const stat = fs.lstatSync(file);
+      if (!fs.lstatSync(dir).isDirectory() || !stat.isFile()) return null;
+      const session = parsePersistedSession(JSON.parse(fs.readFileSync(file, 'utf8')));
+      return session ? { file, session, mtimeMs: stat.mtimeMs } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private statsArchiveFile(): string {
+    return path.join(this.config.deviaDir(), STATS_ARCHIVE);
+  }
+
+  /** `{}` when there is none yet, `null` when it exists but cannot be trusted. */
+  private readStatsArchive(): Record<string, SessionStats> | null {
+    try {
+      const parsed: unknown = JSON.parse(fs.readFileSync(this.statsArchiveFile(), 'utf8'));
+      return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, SessionStats>)
+        : null;
+    } catch (err: unknown) {
+      return (err as NodeJS.ErrnoException).code === 'ENOENT' ? {} : null;
+    }
   }
 }

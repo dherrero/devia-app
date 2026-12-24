@@ -19,7 +19,7 @@ devia-app/
 │   ├── main/               Electron main process (TS → dist/main/main/, CommonJS)
 │   │   ├── shell/          Entry points: main.ts, preload.ts, composition-root.ts
 │   │   ├── shared/         Cross-feature ports, persistence helpers, workspace-paths
-│   │   └── features/       37 bounded contexts (one folder = one feature; each has a page in docs/features/)
+│   │   └── features/       38 bounded contexts (one folder = one feature; each has a page in docs/features/)
 │   │
 │   ├── renderer/           Angular 21 SPA (TS → dist/renderer/)
 │   │   ├── main.ts         bootstrapApplication
@@ -72,7 +72,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `agents` | S-30: one mapper per agent behind the `AgentMapper` port (`claude/`, `pi/`, `opencode/`, generic `acp/`, `LegacyMapper`) with typed wire contracts and golden fixtures | [agents](docs/features/agents.md) |
 | `cli-adapters` | Agent defs (binary, models, flags, auth probes), detection, spawn-only launcher, legacy stream parsers, error classification, raw CLI log capture | [cli-adapters](docs/features/cli-adapters.md) |
 | `workspace` | Config persistence, project listing, tech detection, new-from-base, trash/move | [workspace](docs/features/workspace.md) |
-| `sessions` | Per-project chat history on disk (`~/.devia-app/sessions/`), switch/adopt/delete, stats rollups | [sessions](docs/features/sessions.md) |
+| `sessions` | Per-project chat history on disk (`~/.devia-app/sessions/`), switch/adopt/delete, stats rollups, startup cleanup of old sessions | [sessions](docs/features/sessions.md) |
 | `session-import` | Import existing Claude, Codex and Grok sessions with native resume | [session-import](docs/features/session-import.md) |
 | `queue` | Per-session instruction queue (add, reorder, pause) | [queue](docs/features/queue.md) |
 | `terminal` | node-pty terminal per project | [terminal](docs/features/terminal.md) |
@@ -104,6 +104,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `auto-update` | electron-updater wiring | [auto-update](docs/features/auto-update.md) |
 | `code-graph` | S-44: own code graph, `devia-code-graph` server, `/graph` view | [code-graph](docs/features/code-graph.md) |
 | `routines` | S-86: scheduled / recurring AI runs (prompt or kanban-spec cycle), `/routines` view | [routines](docs/features/routines.md) |
+| `keep-awake` | S-103: footer switch that holds back idle suspension (Electron blocker plus a Windows/Linux helper); the only owner of a sleep blocker | [keep-awake](docs/features/keep-awake.md) |
 | `code-mode` | S-50: sandboxed scripts over the user's MCP servers | [code-mode](docs/features/code-mode.md) |
 | `claude-login` | S-80: renew an expired Claude Code subscription login from the app or Telegram (`claude auth login`: URL out, pasted code back, one at a time) | [claude-login](docs/features/claude-login.md) |
 | `telegram-controller` | Telegram remote control, UI-tool policy for remote runs, `ask_user`/`confirm`/`assign_agents` cards as inline buttons (S-76), file relay | [telegram-controller](docs/features/telegram-controller.md) |

@@ -42,6 +42,7 @@ export class ElectronApiService {
   listSessions(projectPath: string) { return this.api.listSessions(projectPath); }
   switchSession(projectPath: string, sessionId: string) { return this.api.switchSession(projectPath, sessionId); }
   adoptSession(baseProject: string, runKey: string, sessionId: string) { return this.api.adoptSession(baseProject, runKey, sessionId); }
+  reportMountedSessions(sessionIds: string[]) { return this.api.reportMountedSessions(sessionIds); }
   deleteSession(projectPath: string, sessionId: string) { return this.api.deleteSession(projectPath, sessionId); }
   scanSessionImport() { return this.api.scanSessionImport(); }
   runSessionImport(
@@ -174,6 +175,7 @@ export class ElectronApiService {
   onProcessStart   = this.api.onProcessStart.bind(this.api);
   onSessionHandoff = this.api.onSessionHandoff.bind(this.api);
   onSessionReset   = this.api.onSessionReset.bind(this.api);
+  onSessionsPruned = this.api.onSessionsPruned.bind(this.api);
   onAutoResumeScheduled = this.api.onAutoResumeScheduled.bind(this.api);
   onAutoResumeCancelled = this.api.onAutoResumeCancelled.bind(this.api);
   onProcessEnd     = this.api.onProcessEnd.bind(this.api);
@@ -321,6 +323,11 @@ export class ElectronApiService {
   }
 
   // Starter kits (S-38).
+  // Keep computer awake (S-103).
+  keepAwakeGet() { return this.api.keepAwake.get(); }
+  keepAwakeSet(on: boolean) { return this.api.keepAwake.set(on); }
+  onKeepAwakeChanged(cb: Parameters<typeof this.api.keepAwake.onChanged>[0]) { this.api.keepAwake.onChanged(cb); }
+
   // Routines (S-86).
   routinesList() { return this.api.routines.list(); }
   routinesSave(input: Parameters<typeof this.api.routines.save>[0]) { return this.api.routines.save(input); }

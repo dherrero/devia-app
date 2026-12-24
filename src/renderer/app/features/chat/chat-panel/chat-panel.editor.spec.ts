@@ -108,6 +108,7 @@ const mockApi = {
   sendUiToolResult: vi.fn(),
   onCheckpointSuggested: vi.fn(),
   onSessionReset: vi.fn(),
+  onSessionsPruned: vi.fn(),
   decideCheckpoint: vi.fn().mockResolvedValue({ suggest: false, contextPercent: null }),
   readFile: vi.fn().mockResolvedValue({ ok: true, content: 'x', mtimeMs: 1 }),
   writeFile: vi.fn(),

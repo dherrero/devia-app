@@ -50,6 +50,7 @@ const bridge: DeviaBridge = {
   listSessions:     (projectPath)                 => ipcRenderer.invoke('sessions:list', projectPath),
   switchSession:    (projectPath, sId)            => ipcRenderer.invoke('session:switch', projectPath, sId),
   adoptSession:     (baseProject, runKey, sId)    => ipcRenderer.invoke('session:adopt', baseProject, runKey, sId),
+  reportMountedSessions: (ids)           => ipcRenderer.invoke('sessions:mounted', ids),
   deleteSession:    (projectPath, sId)            => ipcRenderer.invoke('session:delete', projectPath, sId),
   scanSessionImport: ()                           => ipcRenderer.invoke('session-import:scan'),
   runSessionImport:  (selections, opts)           => ipcRenderer.invoke('session-import:run', selections, opts),
@@ -153,6 +154,7 @@ const bridge: DeviaBridge = {
   onProcessStart:   (cb) => { ipcRenderer.on('process:start',     (_e, d) => cb(d)); },
   onSessionHandoff: (cb) => { ipcRenderer.on('session:handoff',   (_e, d) => cb(d)); },
   onSessionReset:   (cb) => { ipcRenderer.on('session:reset',      (_e, d) => cb(d)); },
+  onSessionsPruned: (cb) => { ipcRenderer.on('sessions:pruned',    (_e, d) => cb(d)); },
   onAutoResumeScheduled: (cb) => { ipcRenderer.on('autoresume:scheduled', (_e, d) => cb(d)); },
   onAutoResumeCancelled: (cb) => { ipcRenderer.on('autoresume:cancelled', (_e, d) => cb(d)); },
   onProcessEnd:     (cb) => { ipcRenderer.on('process:end',       (_e, d) => cb(d)); },
@@ -307,6 +309,12 @@ const bridge: DeviaBridge = {
     activeRuns: ()                  => ipcRenderer.invoke('routines:active-runs'),
     onRunStarted: (cb)              => { ipcRenderer.on('routines:run-started', (_e, d) => cb(d)); },
     onRunEnded:   (cb)              => { ipcRenderer.on('routines:run-ended', (_e, d) => cb(d)); },
+  },
+
+  keepAwake: {
+    get:       ()   => ipcRenderer.invoke('keepAwake:get'),
+    set:       (on) => ipcRenderer.invoke('keepAwake:set', on),
+    onChanged: (cb) => { ipcRenderer.on('keepAwake:changed', (_e, d) => cb(d)); },
   },
 
   // Dual review setting per project (S-69).

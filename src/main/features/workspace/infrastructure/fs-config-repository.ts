@@ -1,3 +1,4 @@
+import { DEFAULT_SESSION_RETENTION } from '../../../../shared/domain/session-retention';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -48,6 +49,7 @@ export class FsConfigRepository implements ConfigRepository {
     if (!fs.existsSync(file)) return { ...DEFAULT_CONFIG };
     try {
       const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not an object');
       const partial = raw as Partial<DeviaConfig>;
       const merged: DeviaConfig = {
         ...DEFAULT_CONFIG,
@@ -66,7 +68,8 @@ export class FsConfigRepository implements ConfigRepository {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('[config] invalid JSON, falling back to defaults:', message);
-      return { ...DEFAULT_CONFIG };
+      // S-104: whatever the user chose is lost, so the next save must not opt them into deletion.
+      return { ...DEFAULT_CONFIG, sessionRetention: { ...DEFAULT_SESSION_RETENTION, enabled: false } };
     }
   }
 

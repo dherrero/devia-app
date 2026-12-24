@@ -10,7 +10,7 @@
  * run integration (Fase C) are injected via `onMessage` so this layer stays
  * decoupled from claude-runner and workspace.
  */
-import { powerMonitor, powerSaveBlocker } from 'electron';
+import { powerMonitor } from 'electron';
 import type { Feature, FeatureContext } from '../../shared/feature';
 import type { ConfigRepository } from '../../shared/ports';
 import { TelegramController, type RemoteMessageHandler } from './application/telegram-controller';
@@ -52,19 +52,6 @@ export function buildTelegramControllerFeature(
 ): TelegramControllerFeatureBuilt {
   let controller: TelegramController | null = null;
 
-  // Held only while the bot is connected, so the OS doesn't idle-sleep the app
-  // and freeze the long-poll. 'prevent-app-suspension' keeps the process alive
-  // while still letting the display sleep. Released as soon as the bot stops.
-  // (Clamshell sleep on battery is OS-enforced and can't be blocked this way.)
-  let blockerId: number | null = null;
-  const acquireBlocker = (): void => {
-    if (blockerId === null) blockerId = powerSaveBlocker.start('prevent-app-suspension');
-  };
-  const releaseBlocker = (): void => {
-    if (blockerId !== null && powerSaveBlocker.isStarted(blockerId)) powerSaveBlocker.stop(blockerId);
-    blockerId = null;
-  };
-
   // On wake from OS sleep the long-poll socket is dead; nudge the poller to
   // reconnect at once instead of waiting out its request timeout.
   const onResume = (): void => controller?.wake();
@@ -75,8 +62,6 @@ export function buildTelegramControllerFeature(
       controller = new TelegramController({
         config: deps.config,
         emitStatus: (status) => ctx.send('remoteControl:status', status),
-        onActive: acquireBlocker,
-        onInactive: releaseBlocker,
         ...(deps.onMessage !== undefined && { onMessage: deps.onMessage }),
         ...(deps.onCallback !== undefined && { onCallback: deps.onCallback }),
       });
@@ -89,7 +74,6 @@ export function buildTelegramControllerFeature(
     onBeforeQuit() {
       powerMonitor.removeListener('resume', onResume);
       controller?.stop();
-      releaseBlocker();
     },
   };
 

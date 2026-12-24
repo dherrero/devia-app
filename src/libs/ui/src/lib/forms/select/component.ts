@@ -23,6 +23,8 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /** Colours the option (and the trigger while it is selected). */
+  tone?: 'warn';
 }
 
 @Component({
@@ -53,6 +55,7 @@ type SelectOptionView =
       label: string;
       disabled: boolean;
       template: null;
+      tone?: 'warn';
     }
   | {
       kind: 'projected';
@@ -168,6 +171,7 @@ export class SelectComponent implements ControlValueAccessor {
       label: option.label,
       disabled: option.disabled ?? false,
       template: null,
+      ...(option.tone && { tone: option.tone }),
     })),
     ...this.projectedOptions().map((option) => ({
       kind: 'projected' as const,
@@ -191,6 +195,7 @@ export class SelectComponent implements ControlValueAccessor {
   protected readonly selectedOption = computed(() =>
     this.allOptions().find((option) => option.value === this.value()),
   );
+  protected readonly selectedTone = computed(() => this.toneOf(this.selectedOption()));
   protected readonly selectedLabel = computed(
     () => this.selectedOption()?.label ?? this.placeholder(),
   );
@@ -237,6 +242,10 @@ export class SelectComponent implements ControlValueAccessor {
     } else {
       this.open();
     }
+  }
+
+  protected toneOf(option: SelectOptionView | undefined): 'warn' | null {
+    return option?.kind === 'input' ? (option.tone ?? null) : null;
   }
 
   protected selectOption(option: SelectOptionView): void {

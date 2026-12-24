@@ -25,6 +25,31 @@
   <dv-button variant="secondary" size="sm" shape="pill" type="button" (clicked)="openSnapshotHistory()">
     {{ 'modals.settings.snapshot_button' | translate }}
   </dv-button>
+
+  <div class="retention-toggle">
+    <dv-toggle
+      [ngModel]="retention().enabled"
+      (ngModelChange)="setRetentionEnabled($event)"
+      [ariaLabel]="'modals.settings.retention_label' | translate"
+    />
+    <span>{{ 'modals.settings.retention_label' | translate }}</span>
+  </div>
+  <p class="hint">{{ 'modals.settings.retention_hint' | translate }}</p>
+  @if (retention().enabled) {
+    <label class="retention-days">
+      <span>{{ 'modals.settings.retention_days_label' | translate }}</span>
+      <dv-input
+        type="number"
+        size="sm"
+        inputmode="numeric"
+        [ngModel]="daysDraft() ?? '' + retention().days"
+        [ariaLabel]="'modals.settings.retention_days_label' | translate"
+        (focused)="beginDaysEdit()"
+        (blurred)="endDaysEdit()"
+        (valueChange)="setRetentionDays($event)"
+      />
+    </label>
+  }
 </section>
 
 <div class="hr"></div>

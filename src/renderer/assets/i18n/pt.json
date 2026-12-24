@@ -80,6 +80,11 @@
     "auto_apply_toast": "Modo Apply ativado automaticamente. Pode alterá-lo quando quiser."
   },
   "statusbar": {
+    "keep_awake_on": "Manter o computador ativo: ligado",
+    "keep_awake_off": "Manter o computador ativo: desligado",
+    "keep_awake_warn_routines": "As suas tarefas agendadas não serão executadas se o computador suspender ou desligar.",
+    "keep_awake_warn_routines_remote": "As suas tarefas agendadas não serão executadas se o computador suspender ou desligar. O Devia também pode deixar de responder remotamente.",
+    "keep_awake_warn_remote": "O Devia pode deixar de responder remotamente se o computador suspender ou desligar.",
     "uncommitted": "Alterações por confirmar",
     "clean": "Working tree limpo",
     "pull": "Voltar a {{branch}} e fazer pull",
@@ -533,6 +538,9 @@
       "browse": "Procurar…",
       "ignore_folders": "Pastas ignoradas",
       "ignore_hint": "(separadas por vírgula)",
+      "retention_label": "Apagar sessões antigas",
+      "retention_days_label": "Dias sem uso",
+      "retention_hint": "Ao iniciar, o Devia apaga definitivamente as sessões que não são usadas há este tempo. As ativas são mantidas.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "Agente ativo",
       "agent_hint": "Escolhe qual CLI executa as tuas instruções.",
@@ -1116,5 +1124,9 @@
     "run_pr": "Pull request",
     "created_by_agent": "Criada por um agente",
     "pr_chip": "abre PR"
+  },
+  "sdd": {
+    "show_archived": "Mostrar arquivados",
+    "archived_tag": "arquivado"
   }
 }

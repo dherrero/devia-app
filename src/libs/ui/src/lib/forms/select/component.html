@@ -25,7 +25,7 @@
     (click)="toggle()"
     (keydown)="onTriggerKeydown($event)"
   >
-    <span class="dv-select__value">
+    <span class="dv-select__value" [class.dv-select__value--warn]="selectedTone() === 'warn'">
       @if (selectedOption()?.template; as selectedTemplate) {
       <ng-container [ngTemplateOutlet]="selectedTemplate" />
       } @else { {{ selectedLabel() }} }
@@ -79,6 +79,7 @@
         [attr.aria-selected]="value() === option.value"
         [class.dv-select__option--active]="activeIndex() === i"
         [class.dv-select__option--selected]="value() === option.value"
+        [class.dv-select__option--warn]="toneOf(option) === 'warn'"
         (click)="selectOption(option)"
         (mouseenter)="setActive(i)"
       >

@@ -38,6 +38,7 @@ Generated from `src/shared/contracts/ipc-channels.ts` (`IPC` const, 196 channels
 | `promptPacks` | `promptPacks:list`, `promptPacks:rescan` |
 | `question` | `question:ask`, `question:answer` |
 | `queue` | `queue:list`, `queue:add`, `queue:remove`, `queue:edit`, `queue:move`, `queue:clear`, `queue:pause`, `queue:resume`, `queue:changed`, `queue:dispatched` |
+| `keepAwake` | `keepAwake:get`, `keepAwake:set`, `keepAwake:changed` |
 | `remoteControl` | `remoteControl:get-status`, `remoteControl:test`, `remoteControl:restart`, `remoteControl:status` |
 | `run` | `run:cancel` |
 | `runMode` | `runMode:get`, `runMode:set`, `runMode:changed` |

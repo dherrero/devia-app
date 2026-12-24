@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import type { Feature, FeatureContext } from '../../shared/feature';
 import type { RoutineProjectLifecycle, RoutineSessions, RoutineWorktrees } from '../../shared/ports';
 import type { Routine, RoutineRun } from '../../../shared/domain/routine';
+import { isScheduledRoutine } from '../../../shared/domain/keep-awake';
 import type { KanbanColumn, KanbanTask } from '../../../shared/domain/kanban';
 import type { BoardPort, CycleTask } from './domain/board-cycle';
 import type { RoutineGit } from './domain/git-ports';
@@ -36,6 +37,8 @@ export interface RoutinesDeps {
   git: RoutineGit;
   /** True when the workspace-relative project exists inside the workspace. */
   validateProject(project: string): boolean;
+  /** S-103: the routines, or the runs in progress, changed. */
+  onChange?: () => void;
 }
 
 /** Decorates the store so every change is pushed to the renderer. */
@@ -59,6 +62,8 @@ export interface RoutinesBuilt {
   readonly lifecycle: RoutineProjectLifecycle;
   /** S-96: what the `devia_routines` agent tool calls (served by the main process). */
   readonly agentRoutines: AgentRoutinesPort;
+  /** S-103: a routine with a next run, or a run in progress. */
+  hasScheduledWork(): boolean;
 }
 
 export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
@@ -66,6 +71,7 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
   let notify: () => void = () => undefined; // bound in register(), when the window plumbing exists
   let store: RoutineStore | null = null;
   let agentPort: AgentRoutinesPort | null = null;
+  let liveRunner: RoutineRunner | null = null;
   // Created on first use: the lifecycle can be asked before register() runs.
   const getStore = (): RoutineStore =>
     (store ??= new NotifyingStore(
@@ -77,7 +83,10 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
   const feature: Feature = {
     id: 'routines',
     register(ctx: FeatureContext) {
-      notify = (): void => ctx.send('routines:changed', { at: Date.now() });
+      notify = (): void => {
+        ctx.send('routines:changed', { at: Date.now() });
+        deps.onChange?.();
+      };
       const store = getStore();
       const board: BoardPort = {
         listSpecTasks: (project, specId): CycleTask[] =>
@@ -99,10 +108,18 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
         worktrees: deps.worktrees,
         git: deps.git,
         events: {
-          started: (e) => ctx.send('routines:run-started', e),
-          ended: (e) => ctx.send('routines:run-ended', e),
+          // Both fire with the live-run list already updated, unlike the store writes around them.
+          started: (e) => {
+            ctx.send('routines:run-started', e);
+            deps.onChange?.();
+          },
+          ended: (e) => {
+            ctx.send('routines:run-ended', e);
+            deps.onChange?.();
+          },
         },
       });
+      liveRunner = runner;
       scheduler = new RoutineScheduler({ store, executor: runner });
       const sched = scheduler;
       const handlers = createRoutinesHandlers({
@@ -135,5 +152,8 @@ export function buildRoutinesFeature(deps: RoutinesDeps): RoutinesBuilt {
       agentPort?.call(call, ctx) ?? { text: 'Routines are not ready yet.', isError: true },
   };
 
-  return { feature, lifecycle, agentRoutines };
+  const hasScheduledWork = (): boolean =>
+    (liveRunner?.activeRuns().length ?? 0) > 0 || getStore().listRoutines().some(isScheduledRoutine);
+
+  return { feature, lifecycle, agentRoutines, hasScheduledWork };
 }

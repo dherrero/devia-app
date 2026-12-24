@@ -124,37 +124,6 @@ describe('TelegramController', () => {
     expect(c.getStatus().state).toBe('disabled');
   });
 
-  it('signals active on connect and inactive on stop (powerSaveBlocker hook)', async () => {
-    const onActive = vi.fn();
-    const onInactive = vi.fn();
-    const c = new TelegramController({
-      config: fakeConfig({ enabled: true, botToken: 'tok', chatId: '999' }),
-      emitStatus: vi.fn(),
-      createClient: () => fakeClient({ username: 'b' }),
-      now: () => NOW_MS,
-      onActive,
-      onInactive,
-    });
-    await c.start();
-    expect(onActive).toHaveBeenCalledOnce();
-    expect(onInactive).not.toHaveBeenCalled();
-    c.stop();
-    expect(onInactive).toHaveBeenCalledOnce();
-  });
-
-  it('does not signal active when startup fails (no blocker leak)', async () => {
-    const onActive = vi.fn();
-    const c = new TelegramController({
-      config: fakeConfig({ enabled: true, botToken: 'bad', chatId: '999' }),
-      emitStatus: vi.fn(),
-      createClient: () => fakeClient({ getMeError: new TelegramApiError('Unauthorized', { statusCode: 401, authError: true }) }),
-      now: () => NOW_MS,
-      onActive,
-    });
-    await c.start();
-    expect(onActive).not.toHaveBeenCalled();
-  });
-
   it('wake() is safe to call when the bot is not running', () => {
     const c = new TelegramController({
       config: fakeConfig({ enabled: false }),

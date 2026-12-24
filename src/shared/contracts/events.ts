@@ -1,4 +1,5 @@
 import type { CheckpointSuggestion } from '../domain/checkpoint';
+import type { KeepAwakeStatus } from '../domain/keep-awake';
 import type { GuardTriggeredEvent } from '../domain/guards';
 import type { UserFacingError } from '../domain/user-facing-error';
 import type { DeviaConfigView } from '../domain/config';
@@ -280,6 +281,11 @@ export interface DiffSnapshotEvent {
   diff: DiffFile[];
 }
 
+/** S-104: old sessions were deleted at startup; session lists are stale. */
+export interface SessionsPrunedEvent {
+  deleted: number;
+}
+
 /**
  * Emitted by the main process once agent detection completes at startup.
  * The renderer uses this to populate its agent cache and release the splash
@@ -305,6 +311,7 @@ export interface WorkerChangedEvent {
 export interface RendererEvents {
   'process:start': ProcessStartEvent;
   'session:handoff': SessionHandoffEvent;
+  'sessions:pruned': SessionsPrunedEvent;
   'session:reset': SessionResetEvent;
   'autoresume:scheduled': AutoResumeScheduledEvent;
   'autoresume:cancelled': AutoResumeCancelledEvent;
@@ -343,6 +350,7 @@ export interface RendererEvents {
   'routines:run-started': RoutineRunStartedPayload;
   'routines:run-ended': RoutineRunEndedPayload;
   'sdd:notification': SddNotificationPayload;
+  'keepAwake:changed': KeepAwakeStatus;
   'remoteControl:status': RemoteControlStatus;
   'remoteControl:select-project': RemoteSelectProjectEvent;
   'runMode:changed': RunModeChangedEvent;

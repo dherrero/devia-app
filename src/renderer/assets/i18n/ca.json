@@ -80,6 +80,11 @@
     "auto_apply_toast": "Mode Apply activat automàticament. Pots canviar-lo quan vulguis."
   },
   "statusbar": {
+    "keep_awake_on": "Equip sempre despert: activat",
+    "keep_awake_off": "Equip sempre despert: desactivat",
+    "keep_awake_warn_routines": "Les tasques programades no s'executaran si l'equip se suspèn o s'apaga.",
+    "keep_awake_warn_routines_remote": "Les tasques programades no s'executaran si l'equip se suspèn o s'apaga. Devia també pot deixar de respondre en remot.",
+    "keep_awake_warn_remote": "Devia pot deixar de respondre en remot si l'equip se suspèn o s'apaga.",
     "uncommitted": "Canvis sense confirmar",
     "clean": "Arbre de treball net",
     "pull": "Tornar a {{branch}} i fer pull",
@@ -533,6 +538,9 @@
       "browse": "Examinar…",
       "ignore_folders": "Carpetes ignorades",
       "ignore_hint": "(separades per comes)",
+      "retention_label": "Esborrar sessions antigues",
+      "retention_days_label": "Dies sense ús",
+      "retention_hint": "En arrencar, Devia esborra definitivament les sessions que no s'han fet servir en aquest temps. Les actives es conserven.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "Agent actiu",
       "agent_hint": "Tria quina CLI executa les teues instruccions.",
@@ -648,6 +656,8 @@
     "preparing": "Preparant agents"
   },
   "sdd": {
+    "show_archived": "Mostra els arxivats",
+    "archived_tag": "arxivat",
     "notifications": "Notificacions",
     "notifications_with_count": "Notificacions, {{count}} sense llegir"
   },

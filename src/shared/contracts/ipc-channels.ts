@@ -43,6 +43,10 @@ export const IPC = {
   sessionsList:    'sessions:list',
   sessionSwitch:   'session:switch',
   sessionDelete:   'session:delete',
+  /** S-104: main → renderer, the startup cleanup removed old sessions. */
+  sessionsPruned:  'sessions:pruned',
+  /** S-104: renderer → main, sessions held by saved split layouts; starts the cleanup. */
+  sessionsMounted: 'sessions:mounted',
   /** S-2 F3.1: main → renderer notification of a cross-agent session handoff. */
   sessionHandoff:  'session:handoff',
   /** S-2 F5.1: load an existing session under an additional pane's identity. */
@@ -321,6 +325,10 @@ export const IPC = {
 
   // Remote control (E-DSK-14) — Telegram controller embedded in the main
   // process. `status` is the event main→renderer; the rest are renderer→main.
+  keepAwakeGet:     'keepAwake:get',
+  keepAwakeSet:     'keepAwake:set',
+  keepAwakeChanged: 'keepAwake:changed',
+
   remoteControlGetStatus: 'remoteControl:get-status',
   remoteControlTest:      'remoteControl:test',
   remoteControlRestart:   'remoteControl:restart',

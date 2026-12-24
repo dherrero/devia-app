@@ -80,6 +80,11 @@
     "auto_apply_toast": "تم تفعيل وضع التطبيق تلقائيًا. يمكنك تغييره في أي وقت."
   },
   "statusbar": {
+    "keep_awake_on": "إبقاء الحاسوب مستيقظًا: مفعّل",
+    "keep_awake_off": "إبقاء الحاسوب مستيقظًا: معطّل",
+    "keep_awake_warn_routines": "لن تعمل مهامك المجدولة إذا دخل الحاسوب في وضع السكون أو أُطفئ.",
+    "keep_awake_warn_routines_remote": "لن تعمل مهامك المجدولة إذا دخل الحاسوب في وضع السكون أو أُطفئ. وقد يتوقف Devia أيضًا عن الرد عن بُعد.",
+    "keep_awake_warn_remote": "قد يتوقف Devia عن الرد عن بُعد إذا دخل الحاسوب في وضع السكون أو أُطفئ.",
     "uncommitted": "تغييرات غير مُرسلة",
     "clean": "Working tree نظيف",
     "pull": "العودة إلى {{branch}} وتنفيذ pull",
@@ -533,6 +538,9 @@
       "browse": "استعراض…",
       "ignore_folders": "المجلدات المتجاهَلة",
       "ignore_hint": "(مفصولة بفواصل)",
+      "retention_label": "حذف الجلسات القديمة",
+      "retention_days_label": "أيام عدم الاستخدام",
+      "retention_hint": "عند بدء التشغيل، يحذف Devia نهائيًا الجلسات التي لم تُستخدم طوال هذه المدة. ويُحتفظ بالجلسات النشطة.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "الوكيل النشط",
       "agent_hint": "اختر أي CLI ينفّذ تعليماتك.",
@@ -649,7 +657,9 @@
   },
   "sdd": {
     "notifications": "الإشعارات",
-    "notifications_with_count": "الإشعارات، {{count}} غير مقروءة"
+    "notifications_with_count": "الإشعارات، {{count}} غير مقروءة",
+    "show_archived": "إظهار المؤرشفة",
+    "archived_tag": "مؤرشفة"
   },
   "snapshot": {
     "history": {

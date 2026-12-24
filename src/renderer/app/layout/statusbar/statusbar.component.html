@@ -118,6 +118,7 @@
       @if (currentRunning()) {
         <span class="pill" data-tone="warn">{{ 'statusbar.agent_working' | translate }}</span>
       }
+      <ds-keep-awake-toggle />
       @if (version()) { <span class="version">{{ version() }}</span> }
     </footer>
   
