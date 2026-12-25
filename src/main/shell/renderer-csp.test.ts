@@ -20,4 +20,14 @@ describe('renderer index.html CSP (T-674)', () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
   });
+
+  it.each(['default-src', 'media-src', 'style-src', 'font-src', 'connect-src'])('%s names no remote origin', (directive) => {
+    const value = new RegExp(`(?:^|; )${directive} ([^;]+)`).exec(csp)?.[1] ?? '';
+    expect(value).toContain("'self'");
+    expect(value).not.toMatch(/https:|\*(?!\s|$)|(?:^|\s)\*|http:\/\/(?!localhost)/);
+  });
+
+  it('allows no form submission', () => {
+    expect(csp).toContain("form-action 'none'");
+  });
 });

@@ -45,7 +45,7 @@ type ToolGroup = {
 /** Final display item after grouping. */
 type DisplayBlock = RenderedBlock | ToolGroup;
 
-declare const DOMPurify: { sanitize(html: string): string };
+declare const DOMPurify: HtmlPurifier;
 
 const FILE_TOOLS = new Set(['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookRead', 'NotebookEdit']);
 const CMD_TOOLS  = new Set(['Bash', 'Execute']);
@@ -99,7 +99,7 @@ function showsQuestionRecord(tc: ToolCallRecord, runStatus: string | undefined, 
 }
 
 import { AgentErrorCardComponent } from '../../../agent-error-card/agent-error-card.component';
-import { blockRemoteImages } from '../../../../../../../core/utils/block-remote-images';
+import { sanitizeUntrustedHtml, type HtmlPurifier } from '../../../../../../../core/utils/sanitize-html';
 
 @Component({
   selector: 'ds-assistant-turn',
@@ -427,7 +427,7 @@ export class AssistantTurnComponent {
     const raw = this.msg().thinking ?? '';
     if (!raw) return null;
     try {
-      return (typeof DOMPurify !== 'undefined') ? blockRemoteImages(DOMPurify.sanitize(raw)) : null;
+      return (typeof DOMPurify !== 'undefined') ? sanitizeUntrustedHtml(DOMPurify, raw) : null;
     } catch {
       return null;
     }
