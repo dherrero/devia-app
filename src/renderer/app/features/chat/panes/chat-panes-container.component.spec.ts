@@ -782,6 +782,22 @@ describe('ChatPanesContainerComponent — composer draft purge on close (S-14 T-
     expect(drafts.snapshot(oldKey)).toBeNull();
   });
 
+  it('adopting a session into a pane leaves a dirty worktree where it is', async () => {
+    api.adoptSession.mockResolvedValue({
+      id: 'adopted-sid', messages: [], workdir: '/wt/adopted-sid', branch: 'devia/session-adopt', isolation: 'worktree',
+    });
+    api.getGitInfo.mockResolvedValue({ changedCount: 2 });
+    const fixture = TestBed.createComponent(ChatPanesContainerComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    await splitAndGetPane(c);
+
+    await (c as unknown as { adoptIntoFocusedPane(sessionId: string): Promise<void> }).adoptIntoFocusedPane('adopted-sid');
+
+    expect(api.removeWorktree).not.toHaveBeenCalled();
+    expect(api.cleanupWorktree).not.toHaveBeenCalled();
+  });
+
   it('closing the primary pane request is a no-op and keeps its draft', async () => {
     const fixture = TestBed.createComponent(ChatPanesContainerComponent);
     fixture.detectChanges();

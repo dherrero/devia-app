@@ -267,7 +267,7 @@ A single npm project at the repository root (Node `>=26.13.0` (Node 26 LTS), see
 
 ```bash
 npm install
-npm run dev            # tsc watch (main) + ng build watch (renderer) + electron --dev (DevTools)
+npm run dev            # tsc watch (main) + ng build watch (renderer) + electron --dev (DevTools; data in ~/.devia-app-dev)
 npm run dev:live       # same, but the renderer is served by `ng serve` on :4300 (hot reload)
 npm run start          # build, then electron without --dev
 npm run build          # main (CJS) + renderer (production)

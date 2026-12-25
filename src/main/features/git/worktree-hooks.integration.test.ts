@@ -75,4 +75,18 @@ describe.skipIf(!gitAvailable())('git feature worktree hooks (real git)', () => 
     expect(res).toMatchObject({ removed: true });
     expect(onRemoved).toHaveBeenCalledWith({ worktreePath: ref.worktreeDir });
   });
+
+  it('discarding a session worktree keeps one with uncommitted work, and removes a clean one', () => {
+    const exp = build({});
+    const ref = worktreeRefFor(devia, repo, SID);
+    exp.ensureSessionWorktree(ref);
+    fs.writeFileSync(path.join(ref.worktreeDir, 'new.txt'), 'not committed');
+
+    expect(exp.discardSessionWorktree(repo, SID, ref.branch)).toBeNull();
+    expect(fs.existsSync(path.join(ref.worktreeDir, 'new.txt'))).toBe(true);
+
+    fs.rmSync(path.join(ref.worktreeDir, 'new.txt'));
+    expect(exp.discardSessionWorktree(repo, SID, ref.branch)).toMatchObject({ removed: true });
+    expect(fs.existsSync(ref.worktreeDir)).toBe(false);
+  });
 });

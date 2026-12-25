@@ -1,4 +1,6 @@
 import type { ExecFileSyncOptions } from 'node:child_process';
+import * as path from 'node:path';
+import * as fs from 'node:fs';
 import { execFileSyncOnPath } from '../../cli-adapters/infrastructure/path-command';
 import type { GitWorktreeManager, WorktreeInfo, WorktreeErrorCode } from '../domain/ports';
 import { WorktreeError } from '../domain/ports';
@@ -91,8 +93,8 @@ export type EnsureWorktreeResult =
  * Ensures a worktree for `ref` exists, creating it when absent.
  * Synchronous so it can be called from the synchronous execute() path.
  *
- * branch-exists / worktree-exists are treated as "already there" when the
- * worktreeDir is reachable, so a restarted session never hard-fails.
+ * `ok` means the folder is really there. A folder that was lost while its branch
+ * survived is reattached, so a restarted session keeps its commits.
  */
 export function ensureWorktreeSync(
   ref: WorktreeRef,
@@ -101,6 +103,7 @@ export function ensureWorktreeSync(
    *  pre-S-3 behaviour; the composition root passes the repo's default branch
    *  so a session never inherits the primary pane's in-flight commits. */
   baseRef = 'HEAD',
+  exists: (dir: string) => boolean = fs.existsSync,
 ): EnsureWorktreeResult {
   // List first; if the dir is already registered we skip the add entirely.
   let existing: WorktreeInfo[];
@@ -111,8 +114,14 @@ export function ensureWorktreeSync(
     return { ok: false, code: we.code };
   }
 
+  const reattached = (): EnsureWorktreeResult =>
+    reattachWorktreeSync(ref, exec) && exists(ref.worktreeDir)
+      ? { ok: true, created: false }
+      : { ok: false, code: 'branch-exists' };
+
   if (existing.some((w) => w.worktreeDir === ref.worktreeDir)) {
-    return { ok: true, created: false };
+    if (exists(ref.worktreeDir)) return { ok: true, created: false };
+    return reattached();
   }
 
   try {
@@ -122,11 +131,8 @@ export function ensureWorktreeSync(
     return { ok: true, created: true };
   } catch (err) {
     const we = err instanceof WorktreeError ? err : classifyGitError(extractRawMessage(err));
-    // A pre-existing branch or worktree at the same path means git already
-    // has the directory registered under a different name; treat it as present.
-    if (we.code === 'branch-exists' || we.code === 'worktree-exists') {
-      return { ok: true, created: false };
-    }
+    if (we.code === 'worktree-exists' && exists(ref.worktreeDir)) return { ok: true, created: false };
+    if (we.code === 'branch-exists') return reattached();
     return { ok: false, code: we.code };
   }
 }
@@ -152,6 +158,8 @@ export function reattachWorktreeSync(ref: WorktreeRef, exec: GitExecFn = default
     return false;
   }
   try {
+    // A folder lost while still registered blocks `add` until the stale entry is pruned.
+    exec('git', ['worktree', 'prune'], { cwd: ref.baseProject, stdio: ['ignore', 'pipe', 'pipe'] });
     exec(
       'git',
       ['worktree', 'add', ref.worktreeDir, ref.branch],
@@ -160,8 +168,8 @@ export function reattachWorktreeSync(ref: WorktreeRef, exec: GitExecFn = default
     return true;
   } catch (err) {
     const we = err instanceof WorktreeError ? err : classifyGitError(extractRawMessage(err));
-    // Already registered at that path → treat as reattached.
-    return we.code === 'worktree-exists';
+    // Already a checkout at that path → reattached. A plain leftover folder is not one.
+    return we.code === 'worktree-exists' && fs.existsSync(path.join(ref.worktreeDir, '.git'));
   }
 }
 

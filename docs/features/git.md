@@ -41,7 +41,7 @@ Git status/diff for the active project, branch switching, one-click pull, and gi
 
 ## Persistence
 
-Worktrees under `<deviaDir>/worktrees/`.
+Worktrees under `<deviaDir>/worktrees/`. The startup sweep only removes clean ones ([split-view.md](split-view.md)).
 
 ## Config
 

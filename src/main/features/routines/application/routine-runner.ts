@@ -162,7 +162,12 @@ export class RoutineRunner implements RoutineExecutor {
       store.saveRun(run);
     } catch (error) {
       this.activeRoutines.delete(routine.id);
-      if (worktree) this.deps.worktrees?.finish(routine.project, sessionId, { routineName: routine.name, at: startedAt });
+      if (worktree) {
+        // Best effort: an untouched worktree goes away, one with work stays.
+        void this.deps.worktrees
+          ?.finish(routine.project, sessionId, { routineName: routine.name, at: startedAt })
+          .catch(() => undefined);
+      }
       try {
         return end('failed', error instanceof Error ? error.message : String(error));
       } catch {
@@ -194,31 +199,47 @@ export class RoutineRunner implements RoutineExecutor {
       let repairRounds = 0;
 
       const release = (): void => {
-        this.activeRoutines.delete(routine.id);
         unsubscribe();
         if (timer !== null) this.clearTimeoutFn(timer);
         gateway.release(runKey);
+      };
+      const settle = (status: RoutineRunStatus, note?: string): void => {
+        // Still "active" until here, so the same routine cannot overlap a pending snapshot.
+        this.activeRoutines.delete(routine.id);
+        void end(status, note);
+        this.liveRuns.delete(runKey);
+        this.deps.events?.ended({ runKey, routineId: routine.id, project: routine.project, sessionId, status });
+        resolve();
       };
       const finish = (status: RoutineRunStatus, note?: string): void => {
         if (closed) return;
         closed = true;
         release();
-        // After the run: an untouched worktree goes away, one with work is kept and named.
-        let finalNote = note;
-        if (worktree && !worktreeHandled) {
-          const done = this.deps.worktrees?.finish(routine.project, sessionId, { routineName: routine.name, at: startedAt });
-          if (done?.kept) {
-            run.branch = done.branch;
-            const extra = done.uncommitted
-              ? `Branch ${done.branch} kept with UNCOMMITTED changes: they can be lost when Devia restarts.`
-              : `Branch ${done.branch} kept with the run's work.`;
-            finalNote = finalNote ? `${finalNote} · ${extra}` : extra;
-          }
+        const worktrees = this.deps.worktrees;
+        if (!worktree || worktreeHandled || !worktrees) {
+          settle(status, note);
+          return;
         }
-        void end(status, finalNote);
-        this.liveRuns.delete(runKey);
-        this.deps.events?.ended({ runKey, routineId: routine.id, project: routine.project, sessionId, status });
-        resolve();
+        // After the run: an untouched worktree goes away, one with work is kept and named.
+        const withExtra = (extra: string): string => (note ? `${note} · ${extra}` : extra);
+        const branch = worktree.branch;
+        void worktrees
+          .finish(routine.project, sessionId, { routineName: routine.name, at: startedAt })
+          .then((done) => {
+            if (!done.kept) {
+              settle(status, note);
+              return;
+            }
+            run.branch = done.branch;
+            settle(status, withExtra(done.uncommitted
+              ? `Branch ${done.branch} kept with UNCOMMITTED changes in its worktree: commit them there.`
+              : `Branch ${done.branch} kept with the run's work.`));
+          })
+          .catch((error: unknown) => {
+            run.branch = branch;
+            const reason = error instanceof Error ? error.message : String(error);
+            settle(status, withExtra(`Branch ${branch} left as it was: ${reason}`));
+          });
       };
       const submitTurn = (text: string): void => {
         run.turns += 1;

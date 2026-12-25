@@ -98,9 +98,12 @@ class FakeWorktrees implements RoutineWorktrees {
     this.prepared.push({ project, sessionId });
     return this.prepareResult;
   }
-  finish(project: string, sessionId: string, ctx: { routineName: string; at: number }): FinishedWorktree {
+  /** Holds `finish` open, like a slow commit hook. */
+  gate: Promise<void> = Promise.resolve();
+  async finish(project: string, sessionId: string, ctx: { routineName: string; at: number }): Promise<FinishedWorktree> {
     this.calls.push('finish');
     this.finished.push({ project, sessionId, ...ctx });
+    await this.gate;
     return this.finishResult;
   }
 }
@@ -488,6 +491,21 @@ describe('RoutineRunner — optional git worktree (S-86)', () => {
     expect(worktrees.finished).toHaveLength(1);
     await runner.start(r, 'schedule');
     expect(store.last.note).toContain('ENOSPC'); // not "busy"
+  });
+
+  it('the run stays open until the worktree snapshot is done', async () => {
+    const { store, gateway, worktrees, runner } = setup([], { withWorktrees: true });
+    let release = (): void => undefined;
+    worktrees.gate = new Promise<void>((r) => { release = r; });
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    const done = runner.start(r, 'schedule');
+    gateway.end();
+    await Promise.resolve();
+    expect(store.last.status).toBe('running');
+    release();
+    await done;
+    expect(store.last.status).toBe('completed');
   });
 
   it('finish runs on every terminal status of an isolated run', async () => {

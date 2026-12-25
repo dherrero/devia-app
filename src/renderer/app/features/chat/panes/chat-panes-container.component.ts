@@ -388,8 +388,12 @@ export class ChatPanesContainerComponent {
       } catch {
         /* best-effort */
       }
+      // Switching sessions asks nothing, so uncommitted work stays where it is.
+      const dirty = (await this.worktreeChangedCount(pane)) > 0;
       try {
-        if (untouched) {
+        if (dirty) {
+          // keep the worktree: adopting that session again reattaches it
+        } else if (untouched) {
           await this.api.cleanupWorktree(pane.sessionRef.baseProject, pane.sessionRef.sessionId);
         } else {
           await this.api.removeWorktree(pane.sessionRef.baseProject, pane.sessionRef.sessionId);

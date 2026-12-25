@@ -17,8 +17,8 @@ import {
 import { normalizeCrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
 import { normalizeCheckpointSettings } from '../../../../shared/domain/checkpoint';
 import { normalizeGuardSettings } from '../../../../shared/domain/guards';
+import { deviaDirName } from '../../../shared/devia-dir';
 
-const DIR_NAME = '.devia-app';
 const CONFIG_FILENAME = 'devia-app.config.json';
 
 export class FsConfigRepository implements ConfigRepository {
@@ -35,7 +35,7 @@ export class FsConfigRepository implements ConfigRepository {
   private unreadable = false;
 
   deviaDir(): string {
-    return path.join(os.homedir(), DIR_NAME);
+    return path.join(os.homedir(), deviaDirName());
   }
 
   configPath(): string {

@@ -5,6 +5,8 @@ Verified: b08bff62130756f1e2eb66ac2578efbef65c2823
 
 `deviaDir` is `~/.devia-app/` (`ConfigRepository.deviaDir()`, `src/main/shared/ports/config-repository.port.ts`; folder name `.devia-app` in `src/main/features/workspace/infrastructure/fs-config-repository.ts`). The audit log is the exception: it lives in Electron's `userData` folder.
 
+A `--dev` build uses `~/.devia-app-dev/` (`deviaDirName`, `src/main/shared/devia-dir.ts`) and its own `userData` (suffix `-dev`), so it can run next to the installed app without sharing data. Each build allows a single instance (`claimSingleInstance`, `src/main/shell/single-instance.ts`): a second launch focuses the open window and quits.
+
 | Path | Content | Owner |
 | --- | --- | --- |
 | `devia-app.config.json` | `DeviaConfig` (secrets such as the Telegram token sealed) | [workspace](../features/workspace.md) |

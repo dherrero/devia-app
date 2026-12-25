@@ -6,6 +6,7 @@ import { getStartupWindowState, trackWindowState, MIN_WIDTH, MIN_HEIGHT } from '
 import { mainText } from '../shared/i18n/main-text';
 import { onFileSetAside } from '../shared/persistence/safe-file';
 import { installContextMenu, pickSpellCheckerLanguages } from './context-menu';
+import { claimSingleInstance } from './single-instance';
 
 // Harden stdout/stderr against EPIPE. Electron forwards renderer console
 // messages to the main process console, and several features write directly to
@@ -156,7 +157,9 @@ ipcMain.handle(IPC.windowIsMaximized, () => {
   return win?.isMaximized() ?? false;
 });
 
-app.whenReady().then(() => {
+const isPrimaryInstance = claimSingleInstance(app, getMainWindow, process.argv.includes('--dev'));
+
+if (isPrimaryInstance) void app.whenReady().then(() => {
   installed = bootstrap({ getMainWindow });
   mainWindow = createWindow();
   onFileSetAside((file) => {

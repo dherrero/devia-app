@@ -244,7 +244,7 @@ describe('ensureWorktreeSync', () => {
       }
       throw new Error('add should not be called');
     };
-    expect(ensureWorktreeSync(REF, exec)).toEqual({ ok: true, created: false });
+    expect(ensureWorktreeSync(REF, exec, 'HEAD', () => true)).toEqual({ ok: true, created: false });
   });
 
   it('creates the worktree when absent and returns created:true', () => {
@@ -307,13 +307,13 @@ describe('ensureWorktreeSync', () => {
     });
   });
 
-  it('treats a pre-existing branch/worktree at the path as already present', () => {
+  it('never reports ok for a folder that is not there, even if the branch already exists', () => {
     const exec: GitExecFn = (_cmd, args) => {
       if (args[1] === 'list') return Buffer.from('worktree /repos/myapp\nHEAD abc\nbranch refs/heads/main\n');
       const e = new Error('git failed') as Error & { stderr: Buffer };
       e.stderr = Buffer.from("fatal: a branch named 'devia/session-a1b2c3d4' already exists");
       throw e;
     };
-    expect(ensureWorktreeSync(REF, exec)).toEqual({ ok: true, created: false });
+    expect(ensureWorktreeSync(REF, exec, 'HEAD', () => false)).toEqual({ ok: false, code: 'branch-exists' });
   });
 });
