@@ -544,6 +544,11 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // S-86: scheduled and recurring AI runs. Drives the same runner as the chat
   // (through the run gateway) and the kanban (through the sdd board access). Built
   // before the array so the workspace can tell it about moved/trashed projects.
+  const routineGit = createCliRoutineGit({
+    removeWorktree: (project, sessionId, branch) => {
+      gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
+    },
+  });
   const routinesBuilt = buildRoutinesFeature({
     deviaDir: () => config.deviaDir(),
     board: sddBuilt.boardAccess,
@@ -576,12 +581,9 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       ensure: (ref) => gitBuilt.exports.ensureSessionWorktree(ref),
       cleanup: (project, sessionId, branch) => gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch),
       git: createGitRunner(),
+      commitAll: (worktree, message) => routineGit.commitAll(worktree, message),
     }),
-    git: createCliRoutineGit({
-      removeWorktree: (project, sessionId, branch) => {
-        gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
-      },
-    }),
+    git: routineGit,
     validateProject: (project) => {
       try {
         return fs.existsSync(resolveInsideWorkspace(config, project).abs);
@@ -730,7 +732,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       worktrees: {
         isLive: gitBuilt.exports.isLiveSessionWorktree,
         recreate: gitBuilt.exports.reattachSessionWorktree,
-        cleanup: gitBuilt.exports.cleanupSessionWorktree,
+        cleanup: gitBuilt.exports.discardSessionWorktree,
       },
     }),
     // S-20 (generalises S-18): import pre-existing CLI-agent sessions into Devia.

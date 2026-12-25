@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WORK_STATUS_ARGS } from '../../../shared/worktree-work';
 import {
   boundedOutput, classifyGitFailure, createCliRoutineGit, redact, type ExecFn, type ExecResult,
 } from './cli-routine-git';
@@ -103,5 +104,18 @@ describe('createCliRoutineGit', () => {
     const { git, removed } = scripted(() => ({}));
     git.removeWorktree('proj', 's1', 'devia/session-s1');
     expect(removed).toEqual([['proj', 's1', 'devia/session-s1']]);
+  });
+
+  it('status asks for untracked files and submodules whatever the repo config says', async () => {
+    const calls: Array<readonly string[]> = [];
+    const git = createCliRoutineGit({
+      exec: async (_cmd, args) => {
+        calls.push(args);
+        return { code: 0, stdout: '', stderr: '' };
+      },
+      removeWorktree: () => undefined,
+    });
+    await git.status('/wt', undefined);
+    expect(calls[0]).toEqual(WORK_STATUS_ARGS);
   });
 });

@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { deviaDirName } from '../../../shared/devia-dir';
 
 /**
  * Captures the raw stdout + stderr of each CLI agent child process as JSONL,
@@ -37,7 +38,7 @@ export interface RawStreamLogger {
 
 /** Resolves the root directory used by the raw logger. Exported for tests. */
 export function rawLogsRoot(homeOverride?: string): string {
-  return path.join(homeOverride ?? os.homedir(), '.devia-app', 'logs', 'agent-cli');
+  return path.join(homeOverride ?? os.homedir(), deviaDirName(), 'logs', 'agent-cli');
 }
 
 /**

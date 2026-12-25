@@ -70,6 +70,21 @@ function coversEntry(content: string): boolean {
   return content.split(/\r?\n/).map((l) => l.trim()).some((l) => GITIGNORE_COVERING_PATTERNS.includes(l));
 }
 
+/** The repository's shared git dir, following a linked worktree's `.git` pointer file. */
+function commonGitDir(projectAbsPath: string): string | null {
+  const dotGit = path.join(projectAbsPath, '.git');
+  try {
+    if (fs.statSync(dotGit).isDirectory()) return dotGit;
+    const pointer = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'))?.[1]?.trim();
+    if (!pointer) return null;
+    const gitDir = path.resolve(projectAbsPath, pointer);
+    const commonDir = fs.readFileSync(path.join(gitDir, 'commondir'), 'utf8').trim();
+    return path.resolve(gitDir, commonDir);
+  } catch {
+    return null;
+  }
+}
+
 function appendLine(file: string, existing: string, entry: string): void {
   const prefix = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
   fs.writeFileSync(file, existing + prefix + entry + '\n');
@@ -78,18 +93,16 @@ function appendLine(file: string, existing: string, entry: string): void {
 /**
  * Keep a Devia-owned local file out of git. In a git repository the entry goes to
  * `.git/info/exclude`: it is local by definition, so Devia never creates or edits a versioned
- * `.gitignore`, and the file does not show up as a change of the user's (T-672). Outside a
- * repo (or when `.git` is a worktree pointer file) the historical `.gitignore` is used.
+ * `.gitignore`, and the file does not show up as a change of the user's (T-672). In a linked
+ * worktree that is the COMMON git dir. Outside a repo the historical `.gitignore` is used.
  */
 function appendGitignoreEntry(projectAbsPath: string, entry: string): void {
   const gitignorePath = path.join(projectAbsPath, '.gitignore');
-  const gitDir = path.join(projectAbsPath, '.git');
   const gitignore = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf8') : '';
   if (coversEntry(gitignore)) return;
 
-  let isRepo = false;
-  try { isRepo = fs.statSync(gitDir).isDirectory(); } catch { /* not a repo */ }
-  if (isRepo) {
+  const gitDir = commonGitDir(projectAbsPath);
+  if (gitDir !== null) {
     const excludePath = path.join(gitDir, 'info', 'exclude');
     try {
       fs.mkdirSync(path.dirname(excludePath), { recursive: true });

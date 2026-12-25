@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { WORK_STATUS_ARGS } from '../../../shared/worktree-work';
 import type { GitFailReason, GitStep, RoutineGit } from '../domain/git-ports';
 
 export interface ExecResult {
@@ -101,7 +102,7 @@ export function createCliRoutineGit(deps: {
 
   return {
     async status(worktree, baseSha) {
-      const st = await exec('git', ['status', '--porcelain'], { cwd: worktree, timeoutMs: QUICK_TIMEOUT_MS });
+      const st = await exec('git', WORK_STATUS_ARGS, { cwd: worktree, timeoutMs: QUICK_TIMEOUT_MS });
       // Unknown means "maybe there is work": never conclude the tree is clean from a failure.
       const dirty = st.code !== 0 || st.stdout.trim().length > 0;
       let ahead: number | null = null;
