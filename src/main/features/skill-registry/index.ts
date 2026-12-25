@@ -1,5 +1,5 @@
 import type { Feature, FeatureContext } from '../../shared/feature';
-import type { SkillListReader } from '../../shared/ports';
+import type { ConfigRepository, SkillListReader } from '../../shared/ports';
 import { BuildSkillRegistryUseCase } from './application/build-registry.use-case';
 import { registerSkillRegistryIpc } from './ipc/skill-registry.ipc';
 
@@ -10,6 +10,7 @@ export interface SkillRegistryDeps {
    * dedup + frontmatter logic centralised in one place.
    */
   reader: SkillListReader;
+  config: ConfigRepository;
 }
 
 export interface SkillRegistryFeature extends Feature {
@@ -36,7 +37,7 @@ export function buildSkillRegistryFeature(deps: SkillRegistryDeps): SkillRegistr
     id: 'skill-registry',
     useCase,
     register(ctx: FeatureContext) {
-      registerSkillRegistryIpc(ctx, useCase);
+      registerSkillRegistryIpc(ctx, useCase, deps.config);
     },
   };
 }

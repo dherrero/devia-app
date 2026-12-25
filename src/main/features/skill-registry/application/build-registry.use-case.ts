@@ -8,6 +8,7 @@ import type {
 } from '../../../../shared/domain/skill-registry';
 import type { InstalledSkill, ListSkillsResult } from '../../../../shared/domain/skill';
 import type { SkillListReader } from '../../../shared/ports';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import { renderSkillRegistry } from '../infrastructure/skill-registry-writer';
 import { ensureGitignoreEntry } from '../infrastructure/gitignore';
 
@@ -57,7 +58,7 @@ export class BuildSkillRegistryUseCase {
 
     try {
       const md = renderSkillRegistry(entries, projectPath);
-      writeIfChanged(registryPath, md);
+      writeIfChanged(projectPath, registryPath, md);
       ensureGitignoreEntry(projectPath, `${REGISTRY_DIR}/`);
     } catch (err) {
       return {
@@ -136,13 +137,13 @@ function mergeAndSort(result: ListSkillsResult): SkillRegistryEntry[] {
   return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function writeIfChanged(filePath: string, content: string): void {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+function writeIfChanged(root: string, filePath: string, content: string): void {
   // Read-modify-compare-write: skipping when the body matches keeps the
   // file's mtime stable, which prevents the watcher from echoing back
   // into a refresh loop after we regenerated it ourselves.
   let existing = '';
   try { existing = fs.readFileSync(filePath, 'utf8'); } catch { /* not present */ }
   if (existing === content) return;
-  fs.writeFileSync(filePath, content, 'utf8');
+  // Refuses a link a repository committed to point out of the project.
+  writeFileAtomic(filePath, content, { root });
 }
