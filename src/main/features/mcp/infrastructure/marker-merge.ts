@@ -237,7 +237,7 @@ export function mergeToml(
 function renderTomlBlock(s: McpServerConfig, env: Record<string, string>): string {
   const lines: string[] = [];
   lines.push(`${TOML_START_PREFIX}${s.id}`);
-  lines.push(`[mcp_servers.${s.id}]`);
+  lines.push(`[mcp_servers.${tomlKey(s.id)}]`);
   lines.push(`command = ${tomlString(s.command)}`);
   lines.push(`args = [${s.args.map(tomlString).join(', ')}]`);
   if (Object.keys(env).length > 0) {

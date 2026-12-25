@@ -129,7 +129,7 @@ export function retirePiProjectMcp(cwd: string): void {
     if (Object.keys(next).length === 0) {
       fs.unlinkSync(file);
     } else {
-      writeFileAtomic(file, JSON.stringify(next, null, 2) + '\n');
+      writeFileAtomic(file, JSON.stringify(next, null, 2) + '\n', { root: cwd });
     }
   } catch (err) {
     console.warn('[mcp] could not clean Devia entries from .pi/mcp.json:', err instanceof Error ? err.message : String(err));

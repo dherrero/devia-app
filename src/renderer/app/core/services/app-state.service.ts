@@ -1369,7 +1369,8 @@ export class AppStateService implements OnDestroy {
       ? this.api.saveChatAs(target.baseProject, target.sessionId, messages, stats, target.workdir, target.worktreeBranch, runMode)
       : this.api.saveChat(sessionKey, messages, stats, runMode);
     return saved.catch((err: unknown) => {
-      this.toast.show(this.translate.instant('app_state.save_failed') as string, { kind: 'error' });
+      this.toast.dismissTag('save-failed'); // one toast, however many saves fail
+      this.toast.show(this.translate.instant('app_state.save_failed') as string, { kind: 'error', tag: 'save-failed' });
       throw err;
     });
   }

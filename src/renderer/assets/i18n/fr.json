@@ -1779,6 +1779,7 @@
   },
   "main": {
     "safeFile": {
+      "outside": "Devia n'a pas écrit {{file}} : c'est un lien qui sort du projet.",
       "setAside": "Devia n'a pas pu lire un fichier et en a conservé le contenu dans {{file}}.",
       "tomlTable": "Le config.toml de Codex contient déjà un serveur « {{id}} » que Devia n'a pas écrit. Supprimez-le ou choisissez un autre nom.",
       "unreadable": "Devia n'a pas modifié {{file}} : le fichier est illisible. Vérifiez ses droits et réessayez.",

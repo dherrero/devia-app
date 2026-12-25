@@ -15,7 +15,7 @@ export type JsonRead =
   | { state: 'ok'; value: unknown };
 
 export class UnsafeFileError extends Error {
-  constructor(readonly file: string, readonly reason: 'unreadable' | 'invalid') {
+  constructor(readonly file: string, readonly reason: 'unreadable' | 'invalid' | 'outside') {
     super(mainText(`main.safeFile.${reason}`, { file }));
     this.name = 'UnsafeFileError';
   }
@@ -80,12 +80,31 @@ function resolveTarget(file: string): string {
   return current;
 }
 
+/** `target` with its symlinked folders resolved, also when its last parts do not exist yet. */
+function realLocation(target: string): string {
+  let existing = path.resolve(target);
+  const missing: string[] = [];
+  while (!fs.existsSync(existing) && path.dirname(existing) !== existing) {
+    missing.unshift(path.basename(existing));
+    existing = path.dirname(existing);
+  }
+  return path.join(fs.realpathSync(existing), ...missing);
+}
+
+function isInside(target: string, root: string): boolean {
+  const rel = path.relative(realLocation(root), realLocation(target));
+  return rel !== '' && !rel.startsWith(`..${path.sep}`) && rel !== '..' && !path.isAbsolute(rel);
+}
+
 /**
  * Replaces a file in one step (temporary file + rename), keeping the mode it had.
  * `secret` makes it owner-only, for files that hold tokens.
+ * `root` is required for files inside a project: a cloned repository can commit a
+ * symlink, and the write must not follow it out of that folder.
  */
-export function writeFileAtomic(file: string, data: string | Uint8Array, opts: { secret?: boolean } = {}): void {
+export function writeFileAtomic(file: string, data: string | Uint8Array, opts: { secret?: boolean; root?: string } = {}): void {
   const target = resolveTarget(file);
+  if (opts.root !== undefined && !isInside(target, opts.root)) throw new UnsafeFileError(file, 'outside');
   let mode: number | undefined;
   try {
     mode = fs.statSync(target).mode & 0o777;
@@ -125,7 +144,10 @@ export function setAsideCorrupt(file: string, opts: { copy?: boolean } = {}): st
     if (opts.copy && fs.readFileSync(backup).equals(fs.readFileSync(file))) return backup;
     backup = `${file}.${Date.now()}.corrupt`;
   }
-  if (opts.copy) fs.copyFileSync(file, backup);
+  if (opts.copy) {
+    fs.copyFileSync(file, backup);
+    fs.chmodSync(backup, 0o600); // the original may hold tokens
+  }
   else fs.renameSync(file, backup);
   console.warn(`[persistence] malformed content preserved in ${backup}`);
   if (setAsideListener) setAsideListener(backup);

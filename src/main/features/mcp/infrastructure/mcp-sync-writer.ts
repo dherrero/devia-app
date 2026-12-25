@@ -200,5 +200,5 @@ function isObject(v: unknown): v is Record<string, unknown> {
 
 function save(input: SyncTargetInput, file: string, body: string): void {
   const secret = input.managed.some((s) => Object.keys(composeServerEnv(s, input.parentEnv)).length > 0);
-  writeFileAtomic(file, body, { secret });
+  writeFileAtomic(file, body, { secret, ...(input.target.root !== undefined && { root: input.target.root }) });
 }

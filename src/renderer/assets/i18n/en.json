@@ -2141,6 +2141,7 @@
   },
   "main": {
     "safeFile": {
+      "outside": "Devia did not write {{file}}: it is a link that leads outside the project.",
       "setAside": "Devia could not read a file and kept its content in {{file}}.",
       "tomlTable": "~/.codex/config.toml already has a server called \"{{id}}\" that Devia did not write. Remove it or give yours another name.",
       "unreadable": "Devia did not change {{file}}: it cannot be read. Check its permissions and try again.",

@@ -16,8 +16,12 @@ export function ensureClaudeDefaults(projectAbsPath: string): void {
   const settingsPath = path.join(projectAbsPath, CLAUDE_SETTINGS_REL);
   if (fs.existsSync(settingsPath)) return;
 
-  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
-  fs.writeFileSync(settingsPath, JSON.stringify(DEFAULT_CLAUDE_SETTINGS, null, 2) + '\n');
+  try {
+    writeFileAtomic(settingsPath, JSON.stringify(DEFAULT_CLAUDE_SETTINGS, null, 2) + '\n', { root: projectAbsPath });
+  } catch (error) {
+    console.warn('[claude-defaults] default settings not written:', (error as Error).message);
+    return;
+  }
 
   appendGitignoreEntry(projectAbsPath, CLAUDE_SETTINGS_REL);
 }
@@ -73,7 +77,9 @@ function coversEntry(content: string): boolean {
 
 function appendLine(file: string, existing: string, entry: string): void {
   const prefix = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
-  writeFileAtomic(file, existing + prefix + entry + '\n');
+  // A repository's .gitignore stays inside it; git's own info/exclude may live elsewhere.
+  const root = path.basename(file) === '.gitignore' ? { root: path.dirname(file) } : {};
+  writeFileAtomic(file, existing + prefix + entry + '\n', root);
 }
 
 /**
@@ -340,5 +346,10 @@ function readSettingsObject(file: string): SettingsRead {
 }
 
 function writeSettingsObject(file: string, settings: JsonObject): void {
-  writeFileAtomic(file, JSON.stringify(settings, null, 2) + '\n');
+  try {
+    // <project>/.claude/settings.local.json
+    writeFileAtomic(file, JSON.stringify(settings, null, 2) + '\n', { root: path.dirname(path.dirname(file)) });
+  } catch (error) {
+    console.warn('[claude-defaults] settings not updated:', (error as Error).message);
+  }
 }

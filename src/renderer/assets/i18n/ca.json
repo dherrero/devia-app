@@ -1779,6 +1779,7 @@
   },
   "main": {
     "safeFile": {
+      "outside": "Devia no ha escrit {{file}}: és un enllaç que surt del projecte.",
       "setAside": "Devia no ha pogut llegir un fitxer i n'ha conservat el contingut a {{file}}.",
       "tomlTable": "El config.toml de Codex ja té un servidor anomenat \"{{id}}\" que Devia no ha escrit. Treu-lo o fes servir un altre nom.",
       "unreadable": "Devia no ha modificat {{file}}: no es pot llegir. Revisa'n els permisos i torna-ho a provar.",

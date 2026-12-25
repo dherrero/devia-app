@@ -540,7 +540,7 @@ describe('AppStateService — session stats maintenance (S-7 T-81)', () => {
 
     await expect(service.flushSave('/tmp/p')).rejects.toThrow('ENOSPC');
 
-    expect(mockToast.show).toHaveBeenCalledWith('app_state.save_failed', { kind: 'error' });
+    expect(mockToast.show).toHaveBeenCalledWith('app_state.save_failed', { kind: 'error', tag: 'save-failed' });
   });
 
   it('restores the stored rollup on switchSession', async () => {

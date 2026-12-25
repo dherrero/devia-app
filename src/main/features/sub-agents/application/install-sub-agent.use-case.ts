@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
 import type {
@@ -122,7 +123,7 @@ export class InstallSubAgentUseCase {
       },
       effectiveBody,
     );
-    fs.writeFileSync(sourceFile, sotBody, 'utf8');
+    writeFileAtomic(sourceFile, sotBody, { root: projectPath });
 
     // ── 3. Delete from CLIs that lost the sub-agent. ─────────────
     if (removed.length > 0) {

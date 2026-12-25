@@ -80,7 +80,7 @@ export class InstallMcpUseCase {
       createdAt: Date.now(), pinned: false,
       ...(req.env !== undefined && { env: req.env }),
       ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
-    });
+    }, { newId: this.registry.get(req.id) === undefined });
   }
 
   private findingsFor(cfg: McpServerConfig): AuditFinding[] {
@@ -121,7 +121,7 @@ export class InstallMcpUseCase {
       ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
       ...(req.exposure !== undefined && { exposure: req.exposure }),
     };
-    const validated = validateServerConfig(candidate);
+    const validated = validateServerConfig(candidate, { newId: this.registry.get(req.id) === undefined });
     if (!validated) {
       return { ok: false, affectedFiles: [], error: mainText('main.mcp.badConfig') };
     }
@@ -195,7 +195,7 @@ export class InstallMcpUseCase {
     // Persist all entries for the matching scope. Project-scope state
     // lives under the project so it travels with the repo.
     const allServers = this.registry.all();
-    writeRegistry(file, allServers.filter((s) => (s.scope ?? 'global') === req.scope));
+    writeRegistry(file, allServers.filter((s) => (s.scope ?? 'global') === req.scope), req.scope === 'project' ? req.projectPath : undefined);
 
     // 4. Synchronise each agent file.
     const syncedServers = allServers.filter(

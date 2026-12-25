@@ -32,7 +32,13 @@ describe('MCP registry file', () => {
     expect(JSON.parse(fs.readFileSync(file(), 'utf8')).servers).toEqual([server, odd]);
   });
 
-  it.each(['a b', 'a.b', 'a]', 'a\nb'])('rejects the id %j, which would break a TOML header', (id) => {
-    expect(validateServerConfig({ ...server, id })).toBeNull();
+  it.each(['a b', 'a.b', 'a]'])('keeps loading a server saved earlier as %j', (id) => {
+    fs.writeFileSync(file(), JSON.stringify({ servers: [{ ...server, id }] }));
+    expect(loadMcpServers(dir)!.map((s) => s.id)).toEqual([id]);
+    expect(validateServerConfig({ ...server, id }, { newId: true })).toBeNull();
+  });
+
+  it('never accepts an id with control characters', () => {
+    expect(validateServerConfig({ ...server, id: 'a\nb' })).toBeNull();
   });
 });

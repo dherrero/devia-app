@@ -71,7 +71,7 @@ export class RemoveMcpUseCase {
     const remaining = this.registry.all().filter(
       (s) => (s.scope ?? 'global') === scope && s.enabled,
     );
-    writeRegistry(file, this.registry.all().filter((s) => (s.scope ?? 'global') === scope));
+    writeRegistry(file, this.registry.all().filter((s) => (s.scope ?? 'global') === scope), scope === 'project' ? projectPath : undefined);
 
     const byAgent = new Map<McpAgentId, McpServerConfig[]>();
     for (const s of remaining) {

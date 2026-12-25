@@ -9,10 +9,10 @@ import { validateServerConfig } from '../domain/validate';
  * The runtime registry is the in-memory mirror of this file; writes
  * always go through it so the file shape stays consistent.
  */
-export function writeRegistry(file: string, servers: ReadonlyArray<McpServerConfig>): void {
+export function writeRegistry(file: string, servers: ReadonlyArray<McpServerConfig>, root?: string): void {
   const body: McpServersFile = { servers: [...servers, ...unreadEntries(file, servers)] };
   // Owner-only: the file holds env values (tokens) (T-692).
-  writeFileAtomic(file, JSON.stringify(body, null, 2) + '\n', { secret: true });
+  writeFileAtomic(file, JSON.stringify(body, null, 2) + '\n', { secret: true, ...(root !== undefined && { root }) });
 }
 
 /** Throws when the registry on disk cannot be rewritten without losing it. */

@@ -96,9 +96,8 @@ export class FsSessionStore implements SessionStore, SessionRetentionStore {
     const file = this.sessionFile(projectPath, sessionId);
     if (!file) return null;
     try {
-      const session = loadOwnJson(file, parsePersistedSession);
-      this.unread.delete(file);
-      return session;
+      // The mark stays: a later good read does not mean the thread on screen has this history.
+      return loadOwnJson(file, parsePersistedSession);
     } catch (error) {
       console.warn('[sessions] load failed:', (error as Error).message);
       this.unread.add(file);

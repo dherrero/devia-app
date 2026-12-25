@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InMemoryProjectRegistry } from '../../features/claude-runner/infrastructure/in-memory-project-registry';
+import { migrateWorktreeMemoryStores } from '../../features/memory/infrastructure/worktree-memory-migration';
 import { MemoryStore } from '../../features/memory/infrastructure/memory-store';
 import { FsRoutineStore } from '../../features/routines/infrastructure/fs-routine-store';
 import { KanbanStore } from '../../features/sdd/kanban/infrastructure/kanban-store';
@@ -171,5 +172,37 @@ describe('other Devia stores', () => {
     fs.writeFileSync(path.join(folder, 'kanban.json'), '{"version":9}');
     new KanbanStore(() => dir).load('/ws/q');
     expect(read(path.join(folder, 'kanban.json.corrupt'))).toBe('{"version":9}');
+  });
+});
+
+describe('review follow-ups', () => {
+  it.runIf(posix)('a session read again later is still moved aside before it is overwritten', () => {
+    fs.mkdirSync(path.join(workspace, 'p'), { recursive: true });
+    const store = new FsSessionStore({ deviaDir: () => dir, get: () => ({ workspaceRoot: workspace }) } as never);
+    const session = { id: SID, project: 'p', createdAt: 1, updatedAt: 2, messages: ['history'] };
+    store.save('p', session);
+    const projects = path.join(dir, 'projects');
+    const file = path.join(projects, fs.readdirSync(projects)[0]!, `session-${SID}.json`);
+    fs.chmodSync(file, 0o000);
+    store.load('p', SID); // the thread shows empty
+    fs.chmodSync(file, 0o600);
+    store.load('p', SID); // the save use case reads it again
+    store.save('p', { ...session, messages: ['new only'] });
+    expect(read(`${file}.corrupt`)).toContain('history');
+  });
+
+  it('the worktree memory migration does not replace a corrupt base store', () => {
+    const projects = path.join(dir, 'projects');
+    const marker = MemoryStore.keyForPath(path.join(dir, 'worktrees'));
+    const orphan = path.join(projects, `${marker}-ws-p-${SID}`);
+    fs.mkdirSync(path.join(projects, 'ws-p'), { recursive: true });
+    fs.mkdirSync(orphan, { recursive: true });
+    fs.writeFileSync(path.join(projects, 'ws-p', 'memory.json'), '{bad');
+    fs.writeFileSync(path.join(orphan, 'memory.json'), JSON.stringify({
+      version: 1, scope: 'project', observations: [{ id: 'obs-1', title: 't', content: 'c', type: 'manual', createdAt: 1 }],
+      sessions: [], prompts: [], nextObsSeq: 2, nextSessionSeq: 1, nextPromptSeq: 1,
+    }));
+    migrateWorktreeMemoryStores(dir);
+    expect(read(path.join(projects, 'ws-p', 'memory.json.corrupt'))).toBe('{bad');
   });
 });
