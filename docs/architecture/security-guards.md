@@ -21,6 +21,7 @@ Each item names the code that enforces it.
 | `devia_confirm` grants match by EXACT normalised action, never prefix; `danger` actions never get "always" | `src/main/features/ui-tools/infrastructure/confirmation-store.ts` |
 | `devia_skill` name charset, root re-check, symlink rejection, 256 KiB cap | `src/main/features/ui-tools/mcp-server/` |
 | User-defined agent defs: `bin` must be a bare PATH name, `env` dropped, `envOverrideKeys` must match `SAFE_ENV_KEY_PATTERN`, cannot re-point a built-in id | `src/main/features/cli-adapters/index.ts` |
+| Names and paths a repository controls never leave their folder: skill removal, sub-agent import, `outbox`, skill registry and session ids; project MCP servers run only if the user installed them | `skill-installer.ts`, `auto-import.use-case.ts`, `features/outbox/index.ts`, `build-registry.use-case.ts`, `fs-session-store.ts`, `mcp/infrastructure/project-servers.ts` |
 | Secrets at rest sealed with `safeStorage` (AES-256-GCM fallback) | `src/main/shared/secret-vault.ts` |
 | Telegram: allowlist of ONE chat id; shell passthrough off by default; token redacted from the config view | `src/main/features/telegram-controller/` |
 | Code-graph reader: `lstat`, symlinks never followed, READONLY handle per request; MCP `PATH_REFUSED` for paths escaping the project | `src/main/features/code-graph/engine/discovery/`, `mcp-server/graph-tools.ts` |
