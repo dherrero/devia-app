@@ -25,6 +25,7 @@ const projects = (paths: string[] = []) =>
 
 const lifecycle = (): RoutineProjectLifecycle => ({ projectTrashed: vi.fn(), projectMoved: vi.fn() });
 const state = { save: vi.fn() } as never;
+const pinned = { list: () => [], set: vi.fn() } as never;
 
 describe('workspace use cases tell the routines about project changes (S-86)', () => {
   it('trash: once, with the trashed project path', async () => {
@@ -42,7 +43,7 @@ describe('workspace use cases tell the routines about project changes (S-86)', (
   it('move: once, from the old path to the new one', () => {
     const routines = lifecycle();
     const uc = new MoveProjectUseCase({
-      config, fileSystem: fileSystem(['/ws/app', '/ws/folder']), projects: projects(), state, routines,
+      config, fileSystem: fileSystem(['/ws/app', '/ws/folder']), projects: projects(), state, routines, pinned,
     });
     expect(uc.execute('app', 'folder')).toBe('folder/app');
     expect(routines.projectMoved).toHaveBeenCalledWith('app', 'folder/app');
@@ -53,7 +54,7 @@ describe('workspace use cases tell the routines about project changes (S-86)', (
     const routines = lifecycle();
     const uc = new RenameFolderUseCase({
       config, fileSystem: fileSystem(['/ws/old']), projects: projects(),
-      sessions: {} as never, state, routines,
+      sessions: {} as never, state, routines, pinned,
     });
     expect(uc.execute('old', 'renamed')).toBe('renamed');
     expect(routines.projectMoved).toHaveBeenCalledWith('old', 'renamed');
@@ -61,7 +62,7 @@ describe('workspace use cases tell the routines about project changes (S-86)', (
 
   it('nothing is called (and nothing breaks) when no lifecycle is bound', async () => {
     const uc = new MoveProjectUseCase({
-      config, fileSystem: fileSystem(['/ws/app', '/ws/folder']), projects: projects(), state,
+      config, fileSystem: fileSystem(['/ws/app', '/ws/folder']), projects: projects(), state, pinned,
     });
     expect(uc.execute('app', 'folder')).toBe('folder/app');
   });

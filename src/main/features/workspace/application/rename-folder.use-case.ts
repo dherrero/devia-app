@@ -5,20 +5,22 @@ import type {
   ProjectRegistry,
   SessionStore,
   StateStore,
+  PinnedStore,
   RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import {
   resolveInsideWorkspace,
   validateLeafName,
 } from '../../../shared/workspace-paths';
+import { followMovedProject, type ProjectDataMover } from './follow-moved-project';
 import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Renames a folder (or any project directory). Refuses if any descendant
  * project is running — the user must stop them first, otherwise we'd leak
  * child processes pointing at a path that no longer exists. Migrates the
- * project registry keys and session files so sessions remain reachable
- * under the new path.
+ * project registry keys, sessions, board, memory, pins and verification
+ * commands so they remain reachable under the new path.
  */
 export class RenameFolderUseCase {
   constructor(private readonly deps: {
@@ -27,6 +29,8 @@ export class RenameFolderUseCase {
     projects: ProjectRegistry;
     sessions: SessionStore;
     state: StateStore;
+    pinned: PinnedStore;
+    projectData?: ProjectDataMover;
     /** S-86: routines of the folder's projects follow the new path. */
     routines?: RoutineProjectLifecycle;
   }) {}
@@ -52,8 +56,7 @@ export class RenameFolderUseCase {
     }
 
     this.deps.fileSystem.rename(absFrom, absTo);
-    this.deps.projects.renamePrefix(folderPath, newRel);
-    this.deps.routines?.projectMoved(folderPath, newRel);
+    followMovedProject(this.deps, folderPath, newRel);
     this.deps.state.save();
 
     return newRel;

@@ -39,8 +39,12 @@ export class TrashProjectUseCase {
     const affected = this.deps.projects.paths().filter(
       (k) => k === projectPath || k.startsWith(prefix),
     );
+    for (const key of affected) this.deps.projects.stopProject(key);
+
+    // Trash first: if it fails, the project is still there and keeps everything.
+    await this.deps.fileSystem.trash(abs);
+
     for (const key of affected) {
-      this.deps.projects.stopProject(key);
       this.deps.sessions.deleteProjectSessions(key);
       this.purgeSdd(key);
       this.deps.projects.delete(key);
@@ -52,7 +56,6 @@ export class TrashProjectUseCase {
     this.deps.pinned.removeMatching(projectPath);
     this.deps.routines?.projectTrashed(projectPath);
 
-    await this.deps.fileSystem.trash(abs);
     this.deps.state.save();
     return true;
   }

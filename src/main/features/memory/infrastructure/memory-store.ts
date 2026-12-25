@@ -125,6 +125,10 @@ export class MemoryStore {
     this.cache.delete(this.cacheKey(scope, projectPath));
   }
 
+  invalidateAll(): void {
+    this.cache.clear();
+  }
+
   /** Every read-modify-write MUST start from disk, never from the cache: the
    *  devia-memory MCP server mutates the same file from another process, so a
    *  doc cached at run start can be minutes stale — save()-ing it back would

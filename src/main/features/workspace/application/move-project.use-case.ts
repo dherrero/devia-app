@@ -4,9 +4,11 @@ import type {
   ConfigRepository,
   ProjectRegistry,
   StateStore,
+  PinnedStore,
   RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import { resolveInsideWorkspace } from '../../../shared/workspace-paths';
+import { followMovedProject, type ProjectDataMover } from './follow-moved-project';
 import { mainText } from '../../../shared/i18n/main-text';
 
 export class MoveProjectUseCase {
@@ -15,6 +17,8 @@ export class MoveProjectUseCase {
     fileSystem: ProjectFileSystem;
     projects: ProjectRegistry;
     state: StateStore;
+    pinned: PinnedStore;
+    projectData?: ProjectDataMover;
     /** S-86: routines follow the project to its new path. */
     routines?: RoutineProjectLifecycle;
   }) {}
@@ -45,8 +49,7 @@ export class MoveProjectUseCase {
     }
 
     this.deps.fileSystem.rename(absFrom, absTo);
-    this.deps.projects.renamePrefix(sourcePath, newRel);
-    this.deps.routines?.projectMoved(sourcePath, newRel);
+    followMovedProject(this.deps, sourcePath, newRel);
     this.deps.state.save();
 
     return newRel;

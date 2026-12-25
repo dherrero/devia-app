@@ -815,7 +815,8 @@ export class AppStateService implements OnDestroy {
     this.wireBridgeEvents();
   }
 
-  private async hydratePinned() {
+  /** Also after a rename or move: main rewrites the pinned paths. */
+  async hydratePinned() {
     try {
       const enriched = await this.api.getPinned();
       const entries = Array.isArray(enriched) ? enriched : [];

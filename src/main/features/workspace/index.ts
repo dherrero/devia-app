@@ -8,6 +8,7 @@ import type {
   SddProjectPurger,
   RoutineProjectLifecycle,
 } from '../../shared/ports';
+import type { ProjectDataMover } from './application/follow-moved-project';
 import type { TechDetector } from './domain/ports';
 
 import { FsWorkspaceScanner } from './infrastructure/fs-workspace-scanner';
@@ -53,6 +54,8 @@ export interface WorkspaceDeps {
   sddPurger?: SddProjectPurger;
   /** S-86: routines follow a project when it is moved/renamed and go away when it is trashed. */
   routines?: RoutineProjectLifecycle;
+  /** S-108: moves what is kept for a project when its folder is renamed or moved. */
+  projectData?: ProjectDataMover;
   /** S-45: told after every `config:set`, so other features can react to the saved config. */
   configChanges?: ConfigChangeBus;
 }
@@ -68,12 +71,14 @@ export function buildWorkspaceFeature(deps: WorkspaceDeps): Feature {
   const newFolder      = new NewFolderUseCase({ config: deps.config, fileSystem });
   const renameFolder   = new RenameFolderUseCase({
     config: deps.config, fileSystem,
-    projects: deps.projects, sessions: deps.sessions, state: deps.state,
+    projects: deps.projects, sessions: deps.sessions, state: deps.state, pinned: deps.pinned,
+    ...(deps.projectData !== undefined && { projectData: deps.projectData }),
     ...(deps.routines !== undefined && { routines: deps.routines }),
   });
   const moveProject   = new MoveProjectUseCase({
     config: deps.config, fileSystem,
-    projects: deps.projects, state: deps.state,
+    projects: deps.projects, state: deps.state, pinned: deps.pinned,
+    ...(deps.projectData !== undefined && { projectData: deps.projectData }),
     ...(deps.routines !== undefined && { routines: deps.routines }),
   });
   const listBases    = new ListBasesUseCase({ bases });

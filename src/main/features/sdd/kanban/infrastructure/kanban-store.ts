@@ -91,6 +91,11 @@ export class KanbanStore {
     this.cache.delete(projectPath);
   }
 
+  /** Drops every cached board: after folders were renamed, paths mean something else. */
+  invalidateAll(): void {
+    this.cache.clear();
+  }
+
   /** Absolute path of a project's board file (for fs.watch wiring). */
   fileFor(projectPath: string): string {
     return this.file(projectPath);
