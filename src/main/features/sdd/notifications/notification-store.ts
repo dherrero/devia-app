@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto';
+import { loadOwnJson } from '../../../shared/persistence/safe-file';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -37,13 +38,7 @@ export class NotificationStore {
 
   private load(): SddNotification[] {
     if (this.cache) return this.cache;
-    try {
-      const raw = fs.readFileSync(this.file(), 'utf8');
-      const parsed = JSON.parse(raw);
-      this.cache = Array.isArray(parsed) ? parsed.filter(isNotification) : [];
-    } catch {
-      this.cache = [];
-    }
+    this.cache = loadOwnJson(this.file(), (value) => (Array.isArray(value) ? value.filter(isNotification) : null)) ?? [];
     return this.cache;
   }
 

@@ -1,4 +1,5 @@
 import { DEFAULT_SESSION_RETENTION } from '../../../../shared/domain/session-retention';
+import { setAsideCorrupt, UnsafeFileError, writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -30,6 +31,9 @@ export class FsConfigRepository implements ConfigRepository {
    */
   constructor(private readonly sealer?: SecretSealer) {}
 
+  /** The file exists but cannot be read or copied: never write over it. */
+  private unreadable = false;
+
   deviaDir(): string {
     return path.join(os.homedir(), DIR_NAME);
   }
@@ -46,6 +50,7 @@ export class FsConfigRepository implements ConfigRepository {
   private loadFromDisk(): DeviaConfig {
     this.ensureDir();
     const file = this.configPath();
+    this.unreadable = false;
     if (!fs.existsSync(file)) return { ...DEFAULT_CONFIG };
     try {
       const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -68,6 +73,12 @@ export class FsConfigRepository implements ConfigRepository {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('[config] invalid JSON, falling back to defaults:', message);
+      // Keep what the user had before any write replaces it with the defaults.
+      try {
+        setAsideCorrupt(file, { copy: true });
+      } catch {
+        this.unreadable = true;
+      }
       // S-104: whatever the user chose is lost, so the next save must not opt them into deletion.
       return { ...DEFAULT_CONFIG, sessionRetention: { ...DEFAULT_SESSION_RETENTION, enabled: false } };
     }
@@ -81,6 +92,7 @@ export class FsConfigRepository implements ConfigRepository {
   set(partial: Partial<DeviaConfig>): DeviaConfig {
     this.ensureDir();
     const current = this.get();
+    if (this.unreadable) throw new UnsafeFileError(this.configPath(), 'unreadable');
     // Deep-merge the memory sub-object so a partial set({ memory: { blockExternalMemory: false } })
     // does not silently erase enabled/engramImported.
     const mergedMemory: MemoryConfig =
@@ -123,8 +135,7 @@ export class FsConfigRepository implements ConfigRepository {
       ...(mergedGuards !== undefined && { guards: mergedGuards }),
     };
     // 0600: the config holds the Telegram token; chmod also fixes files created before.
-    fs.writeFileSync(this.configPath(), JSON.stringify(this.toDisk(this.cache), null, 2), { mode: 0o600 });
-    try { fs.chmodSync(this.configPath(), 0o600); } catch { /* best effort (e.g. Windows) */ }
+    writeFileAtomic(this.configPath(), JSON.stringify(this.toDisk(this.cache), null, 2), { secret: true });
     return this.cache;
   }
 

@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { loadOwnJson, setAsideCorrupt, writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
 import type { ConfigRepository, SessionRetentionStore, SessionStore, StoredSessionRef } from '../../../shared/ports';
@@ -45,6 +46,9 @@ function statsOf(session: PersistedSession): SessionStats | null {
 export class FsSessionStore implements SessionStore, SessionRetentionStore {
   constructor(private readonly config: ConfigRepository) {}
 
+  /** Sessions that exist but could not be read; a save moves them aside first. */
+  private readonly unread = new Set<string>();
+
   private projectsRoot(): string {
     const dir = path.join(this.config.deviaDir(), 'projects');
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -82,24 +86,22 @@ export class FsSessionStore implements SessionStore, SessionRetentionStore {
     if (parsePersistedSession(session) === null) {
       throw new Error(`Invalid PersistedSession: missing required fields on session "${session.id}"`);
     }
-    try {
-      fs.writeFileSync(file, JSON.stringify(session, null, 2));
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error('[sessions] save failed:', message);
-    }
+    // Throws on failure: the caller must know the history was not stored.
+    if (this.unread.has(file) && fs.existsSync(file)) setAsideCorrupt(file);
+    this.unread.delete(file);
+    writeFileAtomic(file, JSON.stringify(session, null, 2));
   }
 
   load(projectPath: string, sessionId: string): PersistedSession | null {
     const file = this.sessionFile(projectPath, sessionId);
-    if (!file || !fs.existsSync(file)) return null;
+    if (!file) return null;
     try {
-      const parsed = parsePersistedSession(JSON.parse(fs.readFileSync(file, 'utf8')));
-      if (parsed === null) {
-        console.warn(`[sessions] skipping malformed session file: ${file}`);
-      }
-      return parsed;
-    } catch {
+      const session = loadOwnJson(file, parsePersistedSession);
+      this.unread.delete(file);
+      return session;
+    } catch (error) {
+      console.warn('[sessions] load failed:', (error as Error).message);
+      this.unread.add(file);
       return null;
     }
   }

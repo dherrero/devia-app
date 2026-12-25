@@ -105,3 +105,51 @@ export function writeFileAtomic(file: string, data: string | Uint8Array, opts: {
     throw error;
   }
 }
+
+let setAsideListener: ((backup: string) => void) | null = null;
+const unannounced: string[] = [];
+
+/** Who tells the user about a file set aside; earlier ones are delivered at once. */
+export function onFileSetAside(listener: (backup: string) => void): void {
+  setAsideListener = listener;
+  for (const backup of unannounced.splice(0)) listener(backup);
+}
+
+/**
+ * Preserve a file that cannot be understood before something writes in its place.
+ * `copy` leaves the original where it is. Never overwrites an earlier backup.
+ */
+export function setAsideCorrupt(file: string, opts: { copy?: boolean } = {}): string {
+  let backup = `${file}.corrupt`;
+  if (fs.existsSync(backup)) {
+    if (opts.copy && fs.readFileSync(backup).equals(fs.readFileSync(file))) return backup;
+    backup = `${file}.${Date.now()}.corrupt`;
+  }
+  if (opts.copy) fs.copyFileSync(file, backup);
+  else fs.renameSync(file, backup);
+  console.warn(`[persistence] malformed content preserved in ${backup}`);
+  if (setAsideListener) setAsideListener(backup);
+  else unannounced.push(backup);
+  return backup;
+}
+
+/**
+ * For Devia's own stores: null when there is no file, or when its content is not
+ * usable (then it is set aside first). A file that cannot be read throws, so the
+ * store neither caches an empty document nor writes over it.
+ */
+export function loadOwnJson<T>(file: string, parse: (value: unknown) => T | null): T | null {
+  const read = readJsonFile(file);
+  if (read.state === 'missing') return null;
+  if (read.state === 'unreadable') throw new UnsafeFileError(file, 'unreadable');
+  if (read.state === 'ok') {
+    try {
+      const parsed = parse(read.value);
+      if (parsed !== null) return parsed;
+    } catch {
+      // wrong shape: set aside below
+    }
+  }
+  setAsideCorrupt(file);
+  return null;
+}
