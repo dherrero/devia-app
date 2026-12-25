@@ -318,3 +318,14 @@ describe('isSafePattern — counted and optional repetition (S-108 Z1-8)', () =>
   });
 
 });
+
+describe('isSafePattern with an optional escaped character (S-108 Z1-8 review)', () => {
+  it.each(['(?:\\(?\\(?){12}x', '(?:\\+?\\+?){14}x', '(?:\\)?\\)?){12}x', '(?:\\??\\??){12}x', '(?:}?}?){12}x'])(
+    'rejects %s',
+    (pattern) => expect(isSafePattern(pattern)).toBe(false),
+  );
+
+  it.each(['a+?b', 'x{2}?y', '(?:ab)??c', 'rm\\s+-rf?\\b', 'foo\\(?bar'])('keeps %s', (pattern) => {
+    expect(isSafePattern(pattern)).toBe(true);
+  });
+});

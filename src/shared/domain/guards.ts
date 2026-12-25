@@ -180,8 +180,13 @@ export function isSafePattern(pattern: string): boolean {
   let unbounded = 0;
   let optional = 0;
   let inClass = false;
+  // After `(` a `?` is group syntax, and after a quantifier it only makes it lazy. Tracked by
+  // token: an escaped `\(` or a literal `}` is an ordinary character that `?` makes optional.
+  let previous: 'atom' | 'open' | 'quantifier' = 'atom';
   for (let i = 0; i < pattern.length; i++) {
     const c = pattern[i] as string;
+    const before = previous;
+    previous = 'atom';
     if (c === '\\') {
       i++;
       continue;
@@ -195,6 +200,7 @@ export function isSafePattern(pattern: string): boolean {
       continue;
     }
     if (c === '(') {
+      previous = 'open';
       frames.push(false);
       continue;
     }
@@ -202,14 +208,23 @@ export function isSafePattern(pattern: string): boolean {
       if (frames.length > 0) frames[frames.length - 1] = true;
       continue;
     }
-    if (c === '*' || c === '+' || (c === '{' && /^\{\d+,\d*\}/.test(pattern.slice(i)))) {
+    const braces = c === '{' ? /^\{\d+(,\d*)?\}/.exec(pattern.slice(i)) : null;
+    if (braces && braces[1] === undefined) {
+      previous = 'quantifier';
+      i += braces[0].length - 1;
+      continue;
+    }
+    if (c === '*' || c === '+' || braces) {
+      previous = 'quantifier';
+      if (braces) i += braces[0].length - 1;
       // Adjacent unbounded quantifiers multiply (`.*.*.*x` is cubic): at most two per pattern.
       if (++unbounded > MAX_UNBOUNDED) return false;
       if (frames.length > 0) frames[frames.length - 1] = true;
       continue;
     }
-    // `?` right after `(` is group syntax and after a quantifier it only makes it lazy.
-    if (c === '?' && !/[(*+?}]/.test(pattern[i - 1] ?? '')) {
+    if (c === '?') {
+      if (before !== 'atom') continue;
+      previous = 'quantifier';
       if (++optional > MAX_OPTIONAL) return false;
       if (frames.length > 0) frames[frames.length - 1] = true;
       continue;

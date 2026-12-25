@@ -137,7 +137,7 @@ const APPLY_INTENT_LEADING = [
  *  to one courtesy word, an INDEFINITE article and the noun. "Haz el plan"
  *  means carry it out, so definite articles do not count. */
 const PLAN_REQUEST_RE =
-  /^(?:haz|fais(?:-moi)?|fes|fai|fammi|faz|faca|mach|mache)(?:\s+(?:me|mir|bitte|primero|antes))?\s+(?:un|una|une|uno|um|uma|ein|eine|einen)\s+(?:pla|plan|plano|piano|planning|planung|planificacion|planificacio|planification|pianificazione|planejamento|analisis|analisi|analise|analyse|analyze)(?![\p{L}\p{N}])/u;
+  /^(?:haz|fais(?:-moi)?|fes|fai|fammi|faz|faca|mach|mache)(?:\s+(?:me|mir|bitte|primero|antes))?\s+(?:un|una|une|uno|um|uma|ein|eine|einen)(?:\s+\p{L}+)?\s+(?:pla|plan|plano|piano|planning|planung|planificacion|planificacio|planification|pianificazione|planejamento|analisis|analisi|analise|analyse|analyze)(?![\p{L}\p{N}])/u;
 
 /** Russian has no articles and Chinese no word spacing. */
 const PLAN_REQUEST_OTHER_RE = /^(?:сдела\p{L}*\s+(?:план|анализ)|做(?:一?[个份])?(?:计划|规划|分析))/u;
@@ -145,8 +145,8 @@ const PLAN_REQUEST_OTHER_RE = /^(?:сдела\p{L}*\s+(?:план|анализ)|
 /** True when the message signals an execute/apply intent in any supported
  *  language. The caller only acts on it while in `plan` mode. */
 export function detectsApplyIntent(text: string): boolean {
-  const normalized = normalize(text).trim();
-  if (PLAN_REQUEST_RE.test(normalized) || PLAN_REQUEST_OTHER_RE.test(normalized)) return false;
+  const request = normalize(text).replace(/^[^\p{L}\p{N}]+/u, '');
+  if (PLAN_REQUEST_RE.test(request) || PLAN_REQUEST_OTHER_RE.test(request)) return false;
   return matchesLeading(text, APPLY_INTENT_PREFIXES, APPLY_INTENT_LEADING, APPLY_INTENT_WORDS);
 }
 
