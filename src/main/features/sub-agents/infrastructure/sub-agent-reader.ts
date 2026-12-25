@@ -95,7 +95,10 @@ export class SubAgentReader {
           try { raw = fs.readFileSync(abs, 'utf8'); }
           catch { continue; }
           const { frontmatter, body } = parseSubAgentFile(raw);
-          const name = frontmatter.name ?? path.basename(file, '.md');
+          // The name becomes a file name: one that is a path falls back to the file's own.
+          const declared = frontmatter.name;
+          const name = declared !== undefined && isFileName(declared) ? declared : path.basename(file, '.md');
+          if (!isFileName(name)) continue;
           const existing = byName.get(name);
           const agents = unique([...(existing?.agents ?? []), scan.cli]);
           byName.set(name, mergeImport(existing, {
@@ -116,7 +119,7 @@ export class SubAgentReader {
         const block = (parsed?.['agent'] as Record<string, unknown> | undefined);
         if (block && typeof block === 'object') {
           for (const [name, value] of Object.entries(block)) {
-            if (value === null || typeof value !== 'object') continue;
+            if (value === null || typeof value !== 'object' || !isFileName(name)) continue;
             const entry = value as Record<string, unknown>;
             const existing = byName.get(name);
             const tools = Array.isArray(entry['tools'])
@@ -141,6 +144,10 @@ export class SubAgentReader {
 }
 
 // ─── helpers ──────────────────────────────────────────────────────
+
+function isFileName(name: string): boolean {
+  return name.length > 0 && name.length <= 100 && !name.startsWith('.') && !/[/\\\0]/.test(name);
+}
 
 function safeIsDir(p: string): boolean {
   try { return fs.statSync(p).isDirectory(); } catch { return false; }
