@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { writeFileAtomic } from './persistence/safe-file';
 import * as path from 'node:path';
 
 /**
@@ -72,7 +73,7 @@ function coversEntry(content: string): boolean {
 
 function appendLine(file: string, existing: string, entry: string): void {
   const prefix = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
-  fs.writeFileSync(file, existing + prefix + entry + '\n');
+  writeFileAtomic(file, existing + prefix + entry + '\n');
 }
 
 /**
@@ -324,7 +325,12 @@ function isRecord(v: unknown): v is JsonObject {
 
 function readSettingsObject(file: string): SettingsRead {
   let raw: string;
-  try { raw = fs.readFileSync(file, 'utf8'); } catch { return { kind: 'absent' }; }
+  try {
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    // Only a missing file may be created; one that cannot be read is left alone.
+    return { kind: (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'absent' : 'malformed' };
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     if (isRecord(parsed)) return { kind: 'object', data: parsed };
@@ -334,8 +340,5 @@ function readSettingsObject(file: string): SettingsRead {
 }
 
 function writeSettingsObject(file: string, settings: JsonObject): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(settings, null, 2) + '\n', 'utf8');
-  fs.renameSync(tmp, file);
+  writeFileAtomic(file, JSON.stringify(settings, null, 2) + '\n');
 }

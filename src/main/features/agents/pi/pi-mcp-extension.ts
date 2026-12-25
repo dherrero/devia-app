@@ -14,6 +14,7 @@
  * with `exposure: 'direct'`, their tools are declared to the model like
  * built-ins (named `mcp__<server>__<tool>`, server sanitised to `[A-Za-z0-9_]`).
  */
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -128,7 +129,7 @@ export function retirePiProjectMcp(cwd: string): void {
     if (Object.keys(next).length === 0) {
       fs.unlinkSync(file);
     } else {
-      fs.writeFileSync(file, JSON.stringify(next, null, 2) + '\n', 'utf8');
+      writeFileAtomic(file, JSON.stringify(next, null, 2) + '\n');
     }
   } catch (err) {
     console.warn('[mcp] could not clean Devia entries from .pi/mcp.json:', err instanceof Error ? err.message : String(err));

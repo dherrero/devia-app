@@ -93,4 +93,24 @@ describe('ensureCodexTrust', () => {
     expect(text).toContain(`[projects.'${norm(project)}']`);
     expect(text).not.toContain(project.toUpperCase());
   });
+
+  it.runIf(process.platform !== 'win32')("escapes a path with an apostrophe into valid TOML, once", () => {
+    const odd = path.join(project, "John's app");
+    fs.mkdirSync(odd);
+    ensureCodexTrust(odd, env);
+    ensureCodexTrust(odd, env);
+    const text = fs.readFileSync(configPath(), 'utf8');
+    expect(text).toContain(`[projects."${norm(odd)}"]`);
+    expect(text.match(/^\[projects\./gm)).toHaveLength(1);
+  });
+
+  it.runIf(process.platform !== 'win32')('keeps the config private and its symlink in place', () => {
+    const real = path.join(codexHome, 'dotfiles.toml');
+    fs.writeFileSync(real, '', { mode: 0o600 });
+    fs.symlinkSync(real, configPath());
+    ensureCodexTrust(project, env);
+    expect(fs.lstatSync(configPath()).isSymbolicLink()).toBe(true);
+    expect(fs.statSync(real).mode & 0o777).toBe(0o600);
+    expect(fs.readFileSync(real, 'utf8')).toContain('trust_level');
+  });
 });

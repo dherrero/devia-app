@@ -148,3 +148,17 @@ describe('migrateLegacyMcpPaths — survives malformed input', () => {
     expect(() => migrateLegacyMcpPaths({ home: tmp, log: NOOP_LOG })).not.toThrow();
   });
 });
+
+describe('migrateLegacyMcpPaths — destination it cannot parse', () => {
+  it('leaves both files alone', () => {
+    const from = path.join(tmp, '.claude', 'mcp.json');
+    const to = path.join(tmp, '.claude.json');
+    writeJson(from, { mcpServers: { p: { command: 'npx', [DEVIA_MANAGED_KEY]: 'p' } } });
+    fs.writeFileSync(to, '{ "theme": "dark", // mine\n}');
+    const before = fs.readFileSync(from, 'utf8');
+
+    expect(migrateLegacyMcpPaths({ home: tmp, log: NOOP_LOG }).movedEntries).toEqual([]);
+    expect(fs.readFileSync(to, 'utf8')).toBe('{ "theme": "dark", // mine\n}');
+    expect(fs.readFileSync(from, 'utf8')).toBe(before);
+  });
+});
