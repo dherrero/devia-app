@@ -1,4 +1,5 @@
 import type { ExecFileSyncOptions } from 'node:child_process';
+import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { execFileSyncOnPath } from '../../cli-adapters/infrastructure/path-command';
 import type { GitWorktreeManager, WorktreeInfo, WorktreeErrorCode } from '../domain/ports';
@@ -120,12 +121,6 @@ export function ensureWorktreeSync(
 
   if (existing.some((w) => w.worktreeDir === ref.worktreeDir)) {
     if (exists(ref.worktreeDir)) return { ok: true, created: false };
-    // Registered but gone: git refuses to add it again until the stale entry is pruned.
-    try {
-      exec('git', ['worktree', 'prune'], { cwd: ref.baseProject, stdio: ['ignore', 'pipe', 'pipe'] });
-    } catch {
-      // The reattach below reports the failure.
-    }
     return reattached();
   }
 
@@ -163,6 +158,8 @@ export function reattachWorktreeSync(ref: WorktreeRef, exec: GitExecFn = default
     return false;
   }
   try {
+    // A folder lost while still registered blocks `add` until the stale entry is pruned.
+    exec('git', ['worktree', 'prune'], { cwd: ref.baseProject, stdio: ['ignore', 'pipe', 'pipe'] });
     exec(
       'git',
       ['worktree', 'add', ref.worktreeDir, ref.branch],
@@ -171,8 +168,8 @@ export function reattachWorktreeSync(ref: WorktreeRef, exec: GitExecFn = default
     return true;
   } catch (err) {
     const we = err instanceof WorktreeError ? err : classifyGitError(extractRawMessage(err));
-    // Already registered at that path → treat as reattached.
-    return we.code === 'worktree-exists';
+    // Already a checkout at that path → reattached. A plain leftover folder is not one.
+    return we.code === 'worktree-exists' && fs.existsSync(path.join(ref.worktreeDir, '.git'));
   }
 }
 

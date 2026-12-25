@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitResult, GitRunner } from '../features/cross-agent/infrastructure/git-runner';
 import { worktreeRefFor } from '../features/git/domain/worktree-ref';
+import { WORK_STATUS_ARGS } from '../shared/worktree-work';
 import { createRoutineWorktrees, type RoutineWorktreesDeps } from './routine-worktrees';
 
 const ok = (stdout = ''): GitResult => ({ ok: true, stdout, stderr: '' });
@@ -77,6 +78,15 @@ describe('createRoutineWorktrees.prepare', () => {
 
 describe('createRoutineWorktrees.finish', () => {
   const ctx = { routineName: 'Nightly', at: Date.UTC(2026, 11, 19, 3, 0, 0) };
+
+  it('asks git for untracked files and submodules whatever the repo config says', async () => {
+    const { git, calls } = scriptedGit({ 'rev-parse': ok('base'), status: ok(''), 'rev-list': ok('0') });
+    const { wt, makeFolder } = setup(git);
+    makeFolder();
+    wt.prepare('proj', SID);
+    await wt.finish('proj', SID, ctx);
+    expect(calls.find((c) => c.args[0] === 'status')!.args).toEqual(WORK_STATUS_ARGS);
+  });
 
   it('removes the worktree and branch when nothing was produced (clean tree, no commits)', async () => {
     const { git } = scriptedGit({ 'rev-parse': ok('base'), status: ok(''), 'rev-list': ok('0') });

@@ -732,7 +732,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       worktrees: {
         isLive: gitBuilt.exports.isLiveSessionWorktree,
         recreate: gitBuilt.exports.reattachSessionWorktree,
-        cleanup: gitBuilt.exports.cleanupSessionWorktree,
+        cleanup: gitBuilt.exports.discardSessionWorktree,
       },
     }),
     // S-20 (generalises S-18): import pre-existing CLI-agent sessions into Devia.

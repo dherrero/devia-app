@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { WorktreeRef } from '../domain/worktree-ref';
-import { ensureWorktreeSync } from './cli-git-worktree-manager';
+import { ensureWorktreeSync, reattachWorktreeSync } from './cli-git-worktree-manager';
 
 // Real git: the worktree folder is gone but the session branch survived.
 let root: string;
@@ -50,5 +50,19 @@ describe('ensureWorktreeSync with a lost folder', () => {
     git(ref.baseProject, 'worktree', 'prune');
     git(ref.baseProject, 'checkout', '-q', ref.branch);
     expect(ensureWorktreeSync(ref)).toEqual({ ok: false, code: 'branch-exists' });
+  });
+
+  it('reattaches a lost folder that git still has registered', () => {
+    const head = lostWorktree();
+    expect(reattachWorktreeSync(ref)).toBe(true);
+    expect(git(ref.worktreeDir, 'rev-parse', 'HEAD')).toBe(head);
+  });
+
+  it('does not take a leftover folder that is not a checkout for a worktree', () => {
+    lostWorktree();
+    fs.mkdirSync(ref.worktreeDir, { recursive: true });
+    fs.writeFileSync(path.join(ref.worktreeDir, 'leftover.txt'), 'x');
+    expect(reattachWorktreeSync(ref)).toBe(false);
+    expect(ensureWorktreeSync(ref).ok).toBe(false);
   });
 });

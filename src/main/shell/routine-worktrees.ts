@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { WORK_STATUS_ARGS } from '../shared/worktree-work';
 import type { FinishedWorktree, PreparedWorktree, RoutineWorktrees } from '../shared/ports';
 import { worktreeRefFor, type WorktreeRef } from '../features/git/domain/worktree-ref';
 import type { GitRunner } from '../features/cross-agent/infrastructure/git-runner';
@@ -53,7 +54,7 @@ export function createRoutineWorktrees(deps: RoutineWorktreesDeps): RoutineWorkt
       const untouched: FinishedWorktree = { kept: false, branch, committed: false, uncommitted: false };
       if (ref === null || !fs.existsSync(ref.worktreeDir)) return untouched;
 
-      const status = deps.git.run(ref.worktreeDir, ['status', '--porcelain']);
+      const status = deps.git.run(ref.worktreeDir, WORK_STATUS_ARGS);
       const ahead = baseSha === undefined
         ? { ok: false as const, stdout: '', stderr: '' }
         : deps.git.run(ref.worktreeDir, ['rev-list', '--count', `${baseSha}..HEAD`]);
