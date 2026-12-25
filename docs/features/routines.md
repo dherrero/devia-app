@@ -80,7 +80,7 @@ None.
 
 - The chat of a routine is built by the RENDERER, so a routine cannot run before it is listening; that is why the scheduler waits for the first `routines:list` (or 20 s).
 - A run submitted with its own `runKey` must send its `queue:dispatched` user bubble to that key, not to the base project (`claude.ipc.ts`), or the routine prompt lands in the user's chat.
-- The git feature sweeps every folder under `<deviaDir>/worktrees` at startup (`sweepOrphans`, `worktree remove --force`): uncommitted changes in a kept routine worktree would be lost, which is why `finish` snapshots them as a commit first. If that commit fails the run note says the changes can be lost.
+- `finish` snapshots uncommitted work as a commit, so it lives on the branch and not only in the folder. The commit is asynchronous with the same long timeout as the PR flow, so slow hooks do not freeze the app, and the run stays open until it ends. If it fails, the worktree is kept and the run note says the changes are only there; the startup sweep never removes a worktree with uncommitted work.
 - A PR needs the `gh` CLI logged in and a GitHub `origin`; the PR targets the repository's default branch.
 - A worktree that will be removed after the PR is not stamped on the session (`workdir`/`worktreeBranch` are only sent for kept worktrees).
 - The agent edits `kanban.json` from the MCP server process, so `SddBoardAccess` invalidates the store cache before every read.

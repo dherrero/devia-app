@@ -189,7 +189,7 @@ describe('regression: two routines of one project due in the same tick', () => {
         prepared.push({ sessionId, workdir });
         return { ok: true as const, workdir, branch: `devia/${sessionId}` };
       },
-      finish: (_p: string, _s: string) => ({ kept: false, branch: '', committed: false, uncommitted: false }),
+      finish: async (_p: string, _s: string) => ({ kept: false, branch: '', committed: false, uncommitted: false }),
     };
     const runner = new RoutineRunner({
       store, board: { listSpecTasks: () => [], moveTask: () => undefined }, gateway: g.gateway,
@@ -248,7 +248,7 @@ describe('regression: an isolated routine that opens a PR, with a commit hook th
       sessions: { newSessionId: mem.store.newSessionId, register: () => undefined },
       worktrees: {
         prepare: () => ({ ok: true, workdir: '/wt/x', branch: 'devia/x', baseSha: 'abc' }),
-        finish: () => ({ kept: false, branch: 'devia/x', committed: false, uncommitted: false }),
+        finish: async () => ({ kept: false, branch: 'devia/x', committed: false, uncommitted: false }),
       },
       git, now: () => NOW,
     });

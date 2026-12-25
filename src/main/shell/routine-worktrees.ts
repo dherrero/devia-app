@@ -12,11 +12,14 @@ export interface RoutineWorktreesDeps {
   /** Removes the worktree and its branch (the git feature's session cleanup). */
   cleanup: (project: string, sessionId: string, branch: string) => unknown;
   git: GitRunner;
+  /** `add -A` + commit, async with a timeout long enough for the repository's hooks. */
+  commitAll: (worktree: string, message: string) => Promise<{ ok: boolean }>;
 }
 
 /**
  * The routines' view of git worktrees (S-86), over the git feature's own helpers.
- * Everything runs through `GitRunner` (argument arrays, no shell).
+ * Quick reads run through `GitRunner`; the snapshot commit goes through `commitAll`, which does
+ * not block the app while hooks run. Argument arrays only, no shell.
  */
 export function createRoutineWorktrees(deps: RoutineWorktreesDeps): RoutineWorktrees {
   // Where each worktree started, to tell "produced something" from "untouched".
@@ -42,7 +45,7 @@ export function createRoutineWorktrees(deps: RoutineWorktreesDeps): RoutineWorkt
       return { ok: true, workdir: ref.worktreeDir, branch: ref.branch, ...(head.ok && { baseSha: head.stdout }) };
     },
 
-    finish(project, sessionId, ctx): FinishedWorktree {
+    async finish(project, sessionId, ctx): Promise<FinishedWorktree> {
       const ref = refOf(project, sessionId);
       const branch = ref?.branch ?? '';
       const baseSha = baseShas.get(sessionId);
@@ -62,16 +65,14 @@ export function createRoutineWorktrees(deps: RoutineWorktreesDeps): RoutineWorkt
         return untouched;
       }
 
-      // Work was produced. A restart sweeps worktree folders (uncommitted changes would go with
-      // them), so uncommitted work is snapshotted as a commit; the branch outlives the folder.
+      // Work was produced: uncommitted work is snapshotted as a commit so it lives on the branch,
+      // which outlives the folder.
       let committed = false;
       let uncommitted = false;
       if (status.ok && status.stdout.length > 0) {
-        const staged = deps.git.run(ref.worktreeDir, ['add', '-A']);
         const message = `routine: ${ctx.routineName} (${new Date(ctx.at).toISOString()})`;
-        const commit = staged.ok ? deps.git.run(ref.worktreeDir, ['commit', '-m', message]) : staged;
-        committed = commit.ok;
-        uncommitted = !commit.ok;
+        committed = await deps.commitAll(ref.worktreeDir, message).then((r) => r.ok, () => false);
+        uncommitted = !committed;
       } else if (!status.ok) {
         uncommitted = true;
       }
