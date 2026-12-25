@@ -1977,7 +1977,8 @@
       "emptyName": "Leerer Name",
       "badJson": "Ungültiges JSON: {{detail}}",
       "notConfigured": "Kein Workspace konfiguriert",
-      "notFound": "{{path}} existiert nicht"
+      "notFound": "{{path}} existiert nicht",
+      "busyWorkspace": "Beenden Sie die laufenden Prozesse, bevor Sie den Arbeitsbereich wechseln"
     },
     "docker": {
       "unknownAction": "Unbekannte Aktion: {{action}}"

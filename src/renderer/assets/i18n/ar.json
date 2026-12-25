@@ -1851,7 +1851,8 @@
       "emptyName": "اسم فارغ",
       "badJson": "JSON غير صالح: {{detail}}",
       "notConfigured": "لم تُعدّ مساحة عمل",
-      "notFound": "{{path}} غير موجود"
+      "notFound": "{{path}} غير موجود",
+      "busyWorkspace": "أوقف العمليات الجارية قبل تغيير مساحة العمل"
     },
     "docker": {
       "unknownAction": "إجراء غير معروف: {{action}}"

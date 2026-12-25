@@ -585,6 +585,7 @@ export class RunInstructionUseCase {
     const augmented = this.deps.attachments.augmentInstruction(rawInstruction, saved);
 
     const record = this.deps.registry.getOrCreate(identity);
+    if (identity !== projectName) record.baseProject = projectName;
     if (record.isRunning) {
       console.log('[devia:run] early-exit: busy');
       handlers.onProcessEnd({ runId, code: 1, error: 'busy' });

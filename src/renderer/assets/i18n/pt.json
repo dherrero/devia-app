@@ -1851,7 +1851,8 @@
       "emptyName": "Nome vazio",
       "badJson": "JSON inválido: {{detail}}",
       "notConfigured": "Nenhum workspace configurado",
-      "notFound": "{{path}} não existe"
+      "notFound": "{{path}} não existe",
+      "busyWorkspace": "Pare os processos em execução antes de mudar de espaço de trabalho"
     },
     "docker": {
       "unknownAction": "Ação desconhecida: {{action}}"

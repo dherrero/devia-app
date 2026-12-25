@@ -599,6 +599,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     onChange: () => keepAwakeBuilt.refresh(),
   });
 
+  const terminal = buildTerminalFeature({ config });
   // S-103: holds the computer awake for Telegram and routines (or as the user chose).
   const keepAwakeBuilt = buildKeepAwakeFeature({
     config,
@@ -626,6 +627,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
           memoryBuilt.forgetCaches();
         },
       },
+      releaseProject: (rel) => terminal.release(rel),
       configChanges,
     }),
     cliAdapters.feature,
@@ -764,7 +766,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildClaudeLoginFeature(claudeLogin),
     buildOutboxFeature(),
     buildAttachmentsFeature(),
-    buildTerminalFeature({ config }),
+    terminal,
     snapshotFeature,
     skillsFeature,
     buildSkillRegistryFeature({ reader: skillsFeature.reader, config }),

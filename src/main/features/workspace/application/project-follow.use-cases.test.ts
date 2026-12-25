@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MoveProjectUseCase } from './move-project.use-case';
 import { RenameFolderUseCase } from './rename-folder.use-case';
 import { TrashProjectUseCase } from './trash-project.use-case';
+import { SetConfigUseCase } from './set-config.use-case';
 
 function setup() {
   const saved: { verification?: unknown } = {
@@ -77,5 +78,65 @@ describe('trashing', () => {
     expect(sessions.deleteProjectSessions).not.toHaveBeenCalled();
     expect(sddPurger.purge).not.toHaveBeenCalled();
     expect((deps.pinned as unknown as { removeMatching: unknown }).removeMatching).not.toHaveBeenCalled();
+  });
+});
+
+describe('a run that lives under its own key (split pane, routine)', () => {
+  const withPane = () => {
+    const ctx = setup();
+    const record = { name: '5f0c-pane', baseProject: 'old', isRunning: true };
+    const registry = ctx.deps.projects as unknown as Record<string, unknown>;
+    registry['values'] = () => [record][Symbol.iterator]();
+    return ctx;
+  };
+
+  it('blocks rename and move of its project', () => {
+    const { deps } = withPane();
+
+    expect(() => new RenameFolderUseCase({ ...deps, sessions: {} as never }).execute('old', 'new')).toThrow();
+    expect(() => new MoveProjectUseCase(deps).execute('old', 'group')).toThrow();
+  });
+
+  it('is stopped when its project is trashed, after its terminals are released', async () => {
+    const { deps } = withPane();
+    const releaseProject = vi.fn();
+
+    await new TrashProjectUseCase({
+      ...deps, sessions: { deleteProjectSessions: vi.fn() } as never, releaseProject,
+    }).execute('old');
+
+    expect((deps.projects as unknown as { stopProject: unknown }).stopProject).toHaveBeenCalledWith('5f0c-pane');
+    expect(releaseProject).toHaveBeenCalledWith('old');
+  });
+});
+
+describe('changing the workspace', () => {
+  const config = () => {
+    const current = { workspaceRoot: '/a' };
+    return {
+      get: () => current,
+      set: (patch: object) => Object.assign(current, patch),
+      configPath: () => '/cfg',
+      hasWorkspace: () => true,
+    } as never;
+  };
+
+  it('is refused while something is running', () => {
+    const state = { save: vi.fn(), switchWorkspace: vi.fn() };
+    const uc = new SetConfigUseCase(config(), { projects: { runningCount: () => 1 } as never, state: state as never });
+
+    expect(() => uc.execute({ workspaceRoot: '/b' })).toThrow();
+    expect(state.switchWorkspace).not.toHaveBeenCalled();
+    expect(uc.execute({ workspaceRoot: '/a', language: 'es' }).workspaceRoot).toBe('/a');
+  });
+
+  it('swaps the per-project state of one workspace for the other', () => {
+    const state = { save: vi.fn(), switchWorkspace: vi.fn() };
+    const releaseProject = vi.fn();
+    new SetConfigUseCase(config(), { projects: { runningCount: () => 0 } as never, state: state as never, releaseProject })
+      .execute({ workspaceRoot: '/b' });
+
+    expect(state.switchWorkspace).toHaveBeenCalledWith('/a', '/b');
+    expect(releaseProject).toHaveBeenCalledWith('');
   });
 });

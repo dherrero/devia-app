@@ -8,7 +8,7 @@ import type {
   RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import { resolveInsideWorkspace } from '../../../shared/workspace-paths';
-import { followMovedProject, type ProjectDataMover } from './follow-moved-project';
+import { followMovedProject, runningIn, type ProjectDataMover } from './follow-moved-project';
 import { mainText } from '../../../shared/i18n/main-text';
 
 export class MoveProjectUseCase {
@@ -19,6 +19,8 @@ export class MoveProjectUseCase {
     state: StateStore;
     pinned: PinnedStore;
     projectData?: ProjectDataMover;
+    /** Ends what holds the folder open, such as its terminals. */
+    releaseProject?: (relPath: string) => void;
     /** S-86: routines follow the project to its new path. */
     routines?: RoutineProjectLifecycle;
   }) {}
@@ -38,8 +40,7 @@ export class MoveProjectUseCase {
 
     if (newRel === sourcePath) return newRel;
 
-    const runningDescendants = this.findRunningDescendants(sourcePath);
-    if (runningDescendants.length > 0) {
+    if (runningIn(this.deps.projects, sourcePath).length > 0) {
       throw new Error(mainText('main.workspace.busyProject'));
     }
 
@@ -48,22 +49,11 @@ export class MoveProjectUseCase {
       throw new Error(mainText('main.workspace.nameTakenInTarget'));
     }
 
+    this.deps.releaseProject?.(sourcePath);
     this.deps.fileSystem.rename(absFrom, absTo);
     followMovedProject(this.deps, sourcePath, newRel);
     this.deps.state.save();
 
     return newRel;
-  }
-
-  private findRunningDescendants(projectPath: string): string[] {
-    const prefix = projectPath + '/';
-    const matches: string[] = [];
-    for (const record of this.deps.projects.values()) {
-      if (!record.isRunning) continue;
-      if (record.name === projectPath || record.name.startsWith(prefix)) {
-        matches.push(record.name);
-      }
-    }
-    return matches;
   }
 }

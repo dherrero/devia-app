@@ -9,6 +9,7 @@ import type {
   RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import { resolveInsideWorkspace } from '../../../shared/workspace-paths';
+import { runningIn } from './follow-moved-project';
 import { mainText } from '../../../shared/i18n/main-text';
 
 /**
@@ -28,6 +29,7 @@ export class TrashProjectUseCase {
     sddPurger?: SddProjectPurger;
     /** S-86: routines of the trashed project (and its descendants) go with it. */
     routines?: RoutineProjectLifecycle;
+    releaseProject?: (relPath: string) => void;
   }) {}
 
   async execute(projectPath: string): Promise<true> {
@@ -39,7 +41,10 @@ export class TrashProjectUseCase {
     const affected = this.deps.projects.paths().filter(
       (k) => k === projectPath || k.startsWith(prefix),
     );
-    for (const key of affected) this.deps.projects.stopProject(key);
+    // Runs under their own key (split panes, routines) are stopped too.
+    const detached = runningIn(this.deps.projects, projectPath).filter((k) => !affected.includes(k));
+    for (const key of [...affected, ...detached]) this.deps.projects.stopProject(key);
+    this.deps.releaseProject?.(projectPath);
 
     // Trash first: if it fails, the project is still there and keeps everything.
     await this.deps.fileSystem.trash(abs);
@@ -53,6 +58,7 @@ export class TrashProjectUseCase {
     // no registry entry (folder with no opened projects, project never run).
     this.deps.sessions.deleteProjectSessions(projectPath);
     this.purgeSdd(projectPath);
+    for (const key of detached) this.deps.projects.delete(key);
     this.deps.pinned.removeMatching(projectPath);
     this.deps.routines?.projectTrashed(projectPath);
 

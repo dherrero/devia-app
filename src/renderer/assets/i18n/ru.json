@@ -1851,7 +1851,8 @@
       "emptyName": "Пустое имя",
       "badJson": "Некорректный JSON: {{detail}}",
       "notConfigured": "Workspace не настроен",
-      "notFound": "{{path}} не существует"
+      "notFound": "{{path}} не существует",
+      "busyWorkspace": "Остановите запущенные процессы перед сменой рабочей папки"
     },
     "docker": {
       "unknownAction": "Неизвестное действие: {{action}}"

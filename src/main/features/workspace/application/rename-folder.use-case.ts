@@ -12,7 +12,7 @@ import {
   resolveInsideWorkspace,
   validateLeafName,
 } from '../../../shared/workspace-paths';
-import { followMovedProject, type ProjectDataMover } from './follow-moved-project';
+import { followMovedProject, runningIn, type ProjectDataMover } from './follow-moved-project';
 import { mainText } from '../../../shared/i18n/main-text';
 
 /**
@@ -31,6 +31,8 @@ export class RenameFolderUseCase {
     state: StateStore;
     pinned: PinnedStore;
     projectData?: ProjectDataMover;
+    /** Ends what holds the folder open, such as its terminals. */
+    releaseProject?: (relPath: string) => void;
     /** S-86: routines of the folder's projects follow the new path. */
     routines?: RoutineProjectLifecycle;
   }) {}
@@ -44,8 +46,7 @@ export class RenameFolderUseCase {
     const parentRel = path.dirname(folderPath);
     const newRel = parentRel === '.' ? leaf : `${parentRel}/${leaf}`;
 
-    const runningDescendants = this.findRunningDescendants(folderPath);
-    if (runningDescendants.length > 0) {
+    if (runningIn(this.deps.projects, folderPath).length > 0) {
       throw new Error(mainText('main.workspace.busyFolder'));
     }
 
@@ -55,22 +56,11 @@ export class RenameFolderUseCase {
       throw new Error(mainText('main.workspace.folderExists'));
     }
 
+    this.deps.releaseProject?.(folderPath);
     this.deps.fileSystem.rename(absFrom, absTo);
     followMovedProject(this.deps, folderPath, newRel);
     this.deps.state.save();
 
     return newRel;
-  }
-
-  private findRunningDescendants(folderPath: string): string[] {
-    const prefix = folderPath + '/';
-    const matches: string[] = [];
-    for (const record of this.deps.projects.values()) {
-      if (!record.isRunning) continue;
-      if (record.name === folderPath || record.name.startsWith(prefix)) {
-        matches.push(record.name);
-      }
-    }
-    return matches;
   }
 }

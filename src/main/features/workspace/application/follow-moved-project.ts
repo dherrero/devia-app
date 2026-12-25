@@ -45,3 +45,11 @@ function rekey(key: string, from: string, to: string, separator: string): string
   if (key === from) return to;
   return key.startsWith(from + separator) ? to + key.slice(from.length) : key;
 }
+
+/** Keys with a live run in the folder: its own, its subfolders' and runs under another key (panes, routines). */
+export function runningIn(projects: ProjectRegistry, relPath: string): string[] {
+  const inside = (p: string): boolean => p === relPath || p.startsWith(`${relPath}/`);
+  return [...projects.values()]
+    .filter((r) => r.isRunning && (inside(r.name) || (r.baseProject !== undefined && inside(r.baseProject))))
+    .map((r) => r.name);
+}
