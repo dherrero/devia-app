@@ -1,10 +1,12 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { bootstrap, beforeQuit, type BootstrapResult } from './composition-root';
 import { IPC } from '../../shared/contracts/ipc-channels';
 import { getStartupWindowState, trackWindowState, MIN_WIDTH, MIN_HEIGHT } from './window-state';
 import { mainText } from '../shared/i18n/main-text';
 import { onFileSetAside } from '../shared/persistence/safe-file';
+import { navigationVerdict } from './navigation-policy';
 import { installContextMenu, pickSpellCheckerLanguages } from './context-menu';
 import { claimSingleInstance } from './single-instance';
 
@@ -109,10 +111,12 @@ function createWindow(): BrowserWindow {
   // dist/main/main/shell.
   const isDev = process.argv.includes('--dev');
   const devRendererUrl = process.env['ELECTRON_RENDERER_URL'];
+  const indexFile = path.join(app.getAppPath(), 'dist', 'renderer', 'browser', 'index.html');
+  const appUrl = isDev && devRendererUrl ? devRendererUrl : pathToFileURL(indexFile).href;
   if (isDev && devRendererUrl) {
     void win.loadURL(devRendererUrl);
   } else {
-    win.loadFile(path.join(app.getAppPath(), 'dist', 'renderer', 'browser', 'index.html'));
+    win.loadFile(indexFile);
   }
   if (isDev) win.webContents.openDevTools({ mode: 'detach' });
 
@@ -121,10 +125,10 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
-    if (isExternal(url)) {
-      event.preventDefault();
-      void shell.openExternal(url);
-    }
+    const verdict = navigationVerdict(url, { appUrl });
+    if (verdict === 'allow') return;
+    event.preventDefault();
+    if (verdict === 'external') void shell.openExternal(url);
   });
 
   return win;

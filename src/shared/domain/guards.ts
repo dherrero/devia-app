@@ -155,12 +155,16 @@ export function normalizeGuardSettings(raw: unknown): GuardSettings {
 
 const MAX_PATTERN = 200;
 const MAX_UNBOUNDED = 2;
+/** Each `?` doubles the paths a failing match can try. */
+const MAX_OPTIONAL = 12;
+/** `{n}` with n > 1, `{n,}` or `{n,m}`: the preceding atom is run again and again. */
+const COUNTED_RE = /^\{(?:(?:[2-9]|\d{2,})\}|\d+,\d*\})/;
 
 /**
  * A pattern is safe to run over hostile input when it compiles, is short and
- * cannot backtrack catastrophically. Conservative on purpose: a group that is
- * repeated without a bound (`*`, `+`, `{n,}`) may contain neither another
- * quantifier nor an alternation, and back-references are refused.
+ * cannot backtrack catastrophically. Conservative on purpose: a repeated group
+ * (`*`, `+`, `{n}`, `{n,}`, `{n,m}`) may contain neither a variable quantifier
+ * nor an alternation, and back-references are refused.
  */
 export function isSafePattern(pattern: string): boolean {
   if (typeof pattern !== 'string' || pattern.length === 0 || pattern.length > MAX_PATTERN) return false;
@@ -171,9 +175,10 @@ export function isSafePattern(pattern: string): boolean {
   }
   if (/\\[1-9]/.test(pattern)) return false;
 
-  // frames[i]: does the open group contain an unbounded quantifier or an alternation?
+  // frames[i]: does the open group contain a variable quantifier or an alternation?
   const frames: boolean[] = [];
   let unbounded = 0;
+  let optional = 0;
   let inClass = false;
   for (let i = 0; i < pattern.length; i++) {
     const c = pattern[i] as string;
@@ -203,13 +208,19 @@ export function isSafePattern(pattern: string): boolean {
       if (frames.length > 0) frames[frames.length - 1] = true;
       continue;
     }
+    // `?` right after `(` is group syntax and after a quantifier it only makes it lazy.
+    if (c === '?' && !/[(*+?}]/.test(pattern[i - 1] ?? '')) {
+      if (++optional > MAX_OPTIONAL) return false;
+      if (frames.length > 0) frames[frames.length - 1] = true;
+      continue;
+    }
     if (c === ')') {
       const risky = frames.pop() ?? false;
       const next = pattern[i + 1];
-      const repeated = next === '*' || next === '+' || (next === '{' && /^\{\d+,\d*\}/.test(pattern.slice(i + 1)));
+      const repeated = next === '*' || next === '+' || (next === '{' && COUNTED_RE.test(pattern.slice(i + 1)));
       if (risky && repeated) return false;
       // The enclosing group now contains a repeated group (or a risky one).
-      if (frames.length > 0 && (risky || repeated)) frames[frames.length - 1] = true;
+      if (frames.length > 0 && (risky || (repeated && next !== '{'))) frames[frames.length - 1] = true;
     }
   }
   return frames.length === 0;
