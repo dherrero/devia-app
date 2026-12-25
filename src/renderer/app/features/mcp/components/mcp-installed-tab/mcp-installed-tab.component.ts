@@ -32,6 +32,7 @@ export class McpInstalledTabComponent {
   readonly LucideTrash2 = LucideTrash2;
 
   readonly servers = input.required<McpServerView[]>();
+  readonly projectPath = input<string | undefined>(undefined);
   readonly loading = input.required<boolean>();
 
   readonly removeRequested = output<McpServerView>();
@@ -76,7 +77,7 @@ export class McpInstalledTabComponent {
   }
 
   async probe(server: McpServerView): Promise<void> {
-    const result = await this.api.mcpProbe(server.id);
+    const result = await this.api.mcpProbe(server.id, server.scope === 'project' ? this.projectPath() : undefined);
     this.probeResults.update((r) => ({ ...r, [server.id]: result }));
   }
 }

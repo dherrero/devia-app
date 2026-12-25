@@ -80,7 +80,13 @@ export class InstallMcpUseCase {
       createdAt: Date.now(), pinned: false,
       ...(req.env !== undefined && { env: req.env }),
       ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
-    }, { newId: this.registry.get(req.id) === undefined });
+    }, { newId: this.previousFor(req) === undefined });
+  }
+
+  /** The server this request would replace, in its own scope only. */
+  private previousFor(req: InstallMcpRequest): McpServerConfig | undefined {
+    if (req.scope !== 'project') return this.registry.all().find((s) => s.id === req.id && (s.scope ?? 'global') === 'global');
+    return req.projectPath ? this.registry.projects?.find(req.projectPath, req.id)?.config : undefined;
   }
 
   private findingsFor(cfg: McpServerConfig): AuditFinding[] {
@@ -121,7 +127,8 @@ export class InstallMcpUseCase {
       ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
       ...(req.exposure !== undefined && { exposure: req.exposure }),
     };
-    const validated = validateServerConfig(candidate, { newId: this.registry.get(req.id) === undefined });
+    const before = this.previousFor(req);
+    const validated = validateServerConfig(candidate, { newId: before === undefined });
     if (!validated) {
       return { ok: false, affectedFiles: [], error: mainText('main.mcp.badConfig') };
     }
@@ -181,7 +188,8 @@ export class InstallMcpUseCase {
     const file = InstallMcpUseCase.resolveProjectFile(this.deviaDir(), req.projectPath, req.scope);
     assertRegistryWritable(file); // before touching the in-memory catalog
 
-    const previous = this.registry.get(validated.id);
+    const project = req.scope === 'project' ? req.projectPath : undefined;
+    const previous = before;
     const merged: McpServerConfig = {
       ...validated,
       // Keep createdAt stable across re-installs.
@@ -190,17 +198,27 @@ export class InstallMcpUseCase {
       // Editing a server must not silently move it back out of code mode.
       ...(validated.exposure === undefined && previous?.exposure !== undefined && { exposure: previous.exposure }),
     };
-    this.registry.upsert(merged);
-
-    // Persist all entries for the matching scope. Project-scope state
-    // lives under the project so it travels with the repo.
-    const allServers = this.registry.all();
-    writeRegistry(file, allServers.filter((s) => (s.scope ?? 'global') === req.scope), req.scope === 'project' ? req.projectPath : undefined);
+    // Project-scope state lives under the project so it travels with the repo;
+    // only what the user installed is trusted to run or to reach an agent file.
+    let inScope: McpServerConfig[];
+    let trusted: McpServerConfig[];
+    if (project !== undefined) {
+      const projects = this.registry.projects;
+      if (!projects) throw new Error('Project MCP servers are not wired');
+      const others = projects.list(project).filter((s) => s.config.id !== merged.id);
+      inScope = [...others.map((s) => s.config), merged];
+      trusted = [...others.filter((s) => s.trusted).map((s) => s.config), merged];
+      writeRegistry(file, inScope, project);
+      projects.trust(project, merged);
+    } else {
+      this.registry.upsert(merged);
+      inScope = this.registry.all();
+      trusted = inScope;
+      writeRegistry(file, inScope);
+    }
 
     // 4. Synchronise each agent file.
-    const syncedServers = allServers.filter(
-      (s) => (s.scope ?? 'global') === req.scope && s.enabled,
-    );
+    const syncedServers = trusted.filter((s) => s.enabled);
     // Group by agent so each target file is written once with every
     // server belonging to that agent.
     const byAgent = new Map<McpAgentId, McpServerConfig[]>();
@@ -228,6 +246,16 @@ export class InstallMcpUseCase {
       if (!byAgent.has(agentId)) byAgent.set(agentId, []);
       removedIdsByAgent.set(agentId, [...(removedIdsByAgent.get(agentId) ?? []), validated.id]);
     }
+    // A project file may hold entries of servers Devia does not trust: nothing is pruned
+    // there, so what has to leave is named.
+    if (project !== undefined) {
+      for (const off of trusted.filter((t) => !t.enabled)) {
+        for (const agentId of off.agents ?? ['claude']) {
+          if (!byAgent.has(agentId)) byAgent.set(agentId, []);
+          removedIdsByAgent.set(agentId, [...(removedIdsByAgent.get(agentId) ?? []), off.id]);
+        }
+      }
+    }
     const failed: string[] = [];
     for (const [agent, servers] of byAgent.entries()) {
       const target = targetsForServer([agent], req.scope, ctx)[0]?.target;
@@ -238,6 +266,7 @@ export class InstallMcpUseCase {
         managed: servers,
         ...(removedIdsByAgent.has(agent) && { removedIds: removedIdsByAgent.get(agent) as string[] }),
         parentEnv: process.env,
+        ...(project !== undefined && { prune: false }),
       };
       try {
         this.writer.write(input);

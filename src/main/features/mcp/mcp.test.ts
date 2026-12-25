@@ -271,7 +271,7 @@ describe('buildMcpFeature lifecycle', () => {
   it('register() loads the registry from disk synchronously — no onReady needed', () => {
     writeServers(['context7']);
 
-    const built = buildMcpFeature({ deviaDir: () => tmp });
+    const built = buildMcpFeature({ deviaDir: () => tmp, resolveProject: (p: string) => p });
     expect(built.registry.list()).toEqual([]); // not loaded yet
 
     // register() runs in the composition root before the window loads, so the
@@ -288,7 +288,7 @@ describe('buildMcpFeature lifecycle', () => {
 
   it('mcp:rescan re-reads the file so external edits are picked up (#274)', () => {
     writeServers(['context7']);
-    const built = buildMcpFeature({ deviaDir: () => tmp });
+    const built = buildMcpFeature({ deviaDir: () => tmp, resolveProject: (p: string) => p });
     const { ctx, handlers } = recordingCtx();
     built.feature.register(ctx);
     try {

@@ -18,7 +18,7 @@ export class SetMcpExposureUseCase {
   ) {}
 
   execute(id: string, exposure: 'direct' | 'codemode', projectPath?: string): McpInstallResult {
-    const server = this.registry.get(id);
+    const server = this.registry.get(id, projectPath);
     if (!server) return { ok: false, affectedFiles: [], error: `Server "${id}" not found` };
     const scope = server.scope ?? 'global';
     if (scope === 'project' && !projectPath) {
@@ -38,6 +38,6 @@ export class SetMcpExposureUseCase {
       ...(server.env !== undefined && { env: server.env }),
       ...(server.allowedEnvKeys !== undefined && { allowedEnvKeys: server.allowedEnvKeys }),
       ...(projectPath !== undefined && { projectPath }),
-    }, { audited: true });
+    }, { audited: scope !== 'project' || this.registry.projects?.find(projectPath as string, id)?.trusted === true });
   }
 }

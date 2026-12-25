@@ -967,7 +967,7 @@ export class RunInstructionUseCase {
         : undefined;
     // S-50: the user's servers set to code mode leave `harness.mcp.user` and sit
     // behind the gateway, which travels with Devia's own servers.
-    const userServers = this.deps.mcpServers?.enabled(capabilities.allowedMcpServerIds) ?? [];
+    const userServers = this.deps.mcpServers?.enabled(capabilities.allowedMcpServerIds, cwdResult.resolvedPath) ?? [];
     let codeModePlan: CodeModePlan | null =
       this.deps.codeMode?.({ userServers, agentId: def.id, mode: requestedMode, runId }) ?? null;
     const deviaServers = (withUi: boolean): McpServerConfig[] => [

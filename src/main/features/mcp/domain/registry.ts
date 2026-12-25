@@ -1,4 +1,5 @@
 import type { McpServerConfig, McpServerEditView, McpServerView } from '../../../../shared/domain/mcp';
+import type { ProjectMcpServers, ProjectServer } from '../infrastructure/project-servers';
 
 /**
  * In-memory MCP server registry (REV-AGENT-CORE-004).
@@ -8,7 +9,11 @@ import type { McpServerConfig, McpServerEditView, McpServerView } from '../../..
 export class McpServerRegistry {
   private readonly servers: Map<string, McpServerConfig> = new Map();
 
-  constructor(initial: readonly McpServerConfig[] = []) {
+  /** `projects` supplies the project-scope servers; this map only holds the global ones. */
+  constructor(
+    initial: readonly McpServerConfig[] = [],
+    readonly projects?: ProjectMcpServers,
+  ) {
     for (const s of initial) this.servers.set(s.id, s);
   }
 
@@ -18,10 +23,14 @@ export class McpServerRegistry {
   }
 
   /** All enabled servers, optionally filtered by an allowlist of ids. */
-  enabled(allowedIds?: readonly string[]): McpServerConfig[] {
+  enabled(allowedIds?: readonly string[], projectPath?: string): McpServerConfig[] {
     const allowSet = allowedIds ? new Set(allowedIds) : null;
     const out: McpServerConfig[] = [];
-    for (const s of this.servers.values()) {
+    const inScope = new Map(this.servers);
+    for (const { config, trusted } of this.inProject(projectPath)) {
+      if (trusted) inScope.set(config.id, config);
+    }
+    for (const s of inScope.values()) {
       if (!s.enabled) continue;
       if (allowSet !== null && !allowSet.has(s.id)) continue;
       out.push(s);
@@ -30,8 +39,11 @@ export class McpServerRegistry {
   }
 
   /** Renderer-facing summary (env values redacted). */
-  list(): McpServerView[] {
-    return [...this.servers.values()].map(s => {
+  list(projectPath?: string): McpServerView[] {
+    // A server the repository brought is shown, but as not enabled: it never runs.
+    const project = this.inProject(projectPath)
+      .map(({ config, trusted }) => (trusted ? config : { ...config, enabled: false }));
+    return [...this.servers.values(), ...project].map(s => {
       const v: McpServerView = {
         id: s.id,
         name: s.name,
@@ -51,8 +63,8 @@ export class McpServerRegistry {
   }
 
   /** The one server the edit form opens, env values included; null when unknown. */
-  editView(id: string): McpServerEditView | null {
-    const s = this.servers.get(id);
+  editView(id: string, projectPath?: string): McpServerEditView | null {
+    const s = this.get(id, projectPath);
     if (!s) return null;
     return {
       id: s.id,
@@ -72,11 +84,16 @@ export class McpServerRegistry {
 
   /** Returns the full McpServerConfig for an id, or null. Used by the
    *  install / remove use cases which need the agents[] + env. */
-  get(id: string): McpServerConfig | null {
-    return this.servers.get(id) ?? null;
+  get(id: string, projectPath?: string): McpServerConfig | null {
+    return this.inProject(projectPath).find((s) => s.config.id === id)?.config
+      ?? this.servers.get(id) ?? null;
   }
 
-  /** All servers, regardless of `enabled` flag. */
+  private inProject(projectPath: string | undefined): ProjectServer[] {
+    return projectPath ? (this.projects?.list(projectPath) ?? []) : [];
+  }
+
+  /** All global servers, regardless of `enabled` flag. */
   all(): McpServerConfig[] {
     return [...this.servers.values()];
   }

@@ -26,7 +26,8 @@ export class RemoveMcpUseCase {
   ) {}
 
   execute(id: string, projectPath?: string): McpInstallResult {
-    const server = this.registry.get(id);
+    const project = projectPath !== undefined ? this.registry.projects?.find(projectPath, id) : undefined;
+    const server = projectPath !== undefined ? project?.config : this.registry.get(id);
     if (!server) return { ok: false, affectedFiles: [], error: `Servidor "${id}" no encontrado` };
 
     const scope = server.scope ?? 'global';
@@ -64,14 +65,20 @@ export class RemoveMcpUseCase {
       : path.join(this.deviaDir(), 'mcp-servers.json');
     assertRegistryWritable(file); // before touching the in-memory catalog
 
-    this.registry.remove(id);
-
     // Persist + sync. Same grouping as install: each agent file is
     // rewritten with the remaining managed servers for that scope.
-    const remaining = this.registry.all().filter(
-      (s) => (s.scope ?? 'global') === scope && s.enabled,
-    );
-    writeRegistry(file, this.registry.all().filter((s) => (s.scope ?? 'global') === scope), scope === 'project' ? projectPath : undefined);
+    let remaining: McpServerConfig[];
+    if (scope === 'project' && projectPath !== undefined) {
+      const projects = this.registry.projects!;
+      const others = projects.list(projectPath).filter((s) => s.config.id !== id);
+      remaining = others.filter((s) => s.trusted && s.config.enabled).map((s) => s.config);
+      writeRegistry(file, others.map((s) => s.config), projectPath);
+      projects.forget(projectPath, id);
+    } else {
+      this.registry.remove(id);
+      remaining = this.registry.all().filter((s) => s.enabled);
+      writeRegistry(file, this.registry.all());
+    }
 
     const byAgent = new Map<McpAgentId, McpServerConfig[]>();
     for (const s of remaining) {
@@ -95,6 +102,7 @@ export class RemoveMcpUseCase {
           managed: byAgent.get(a) ?? [],
           removedIds: [id],
           parentEnv: process.env,
+          ...(scope === 'project' && { prune: false }),
         });
       } catch (err) {
         failed.push(`${a}: ${(err as Error).message}`);

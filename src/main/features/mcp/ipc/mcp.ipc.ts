@@ -21,6 +21,8 @@ export interface McpIpcDeps {
   remove: RemoveMcpUseCase;
   probe: ProbeMcpUseCase;
   setExposure: SetMcpExposureUseCase;
+  /** Absolute path of a project the renderer names relative to the workspace. */
+  resolveProject: (projectPath: string) => string;
 }
 
 interface McpInstallIpcRequest {
@@ -41,13 +43,22 @@ interface McpInstallIpcRequest {
 
 export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps): void {
   // Existing channels — kept here so all MCP IPC lives in one place.
-  ctx.ipc.handle('mcp:list', () => deps.registry.list());
+  const resolve = (projectPath: unknown): string | undefined =>
+    typeof projectPath === 'string' && projectPath !== '' ? deps.resolveProject(projectPath) : undefined;
+  const inProject = <T extends { projectPath?: string }>(req: T): T => {
+    const abs = resolve(req.projectPath);
+    return abs === undefined ? req : { ...req, projectPath: abs };
+  };
+  // The list depends on the project shown, so a change only says "read it again".
+  const changed = (): void => ctx.send('mcp:list-changed', { servers: deps.registry.list() });
+
+  ctx.ipc.handle('mcp:list', (_e, projectPath?: string) => deps.registry.list(resolve(projectPath)));
 
   ctx.ipc.handle(
     IPC.mcpInstall,
     (_e, req: McpInstallIpcRequest) => {
       try {
-        const result = deps.install.execute(req);
+        const result = deps.install.execute(inProject(req));
         // A refused install (blocked) is not logged: its args hold the very secret the audit found.
         if (!result.ok && !result.blocked) {
           console.error('[mcp:install] failed', {
@@ -55,7 +66,7 @@ export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps):
             result,
           });
         }
-        ctx.send('mcp:list-changed', { servers: deps.registry.list() });
+        changed();
         return result;
       } catch (err) {
         console.error('[mcp:install] threw', {
@@ -71,15 +82,15 @@ export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps):
   ctx.ipc.handle(IPC.mcpAudit, (_e, req: unknown) => {
     if (req === null || typeof req !== 'object') return { ok: false, findings: [], error: 'Invalid request' };
     try {
-      return deps.install.audit(req as McpInstallIpcRequest);
+      return deps.install.audit(inProject(req as McpInstallIpcRequest));
     } catch {
       return { ok: false, findings: [], error: mainText('main.mcp.auditFailed') };
     }
   });
 
   ctx.ipc.handle(IPC.mcpRemove, (_e, id: string, projectPath?: string) => {
-    const result = deps.remove.execute(id, projectPath);
-    ctx.send('mcp:list-changed', { servers: deps.registry.list() });
+    const result = deps.remove.execute(id, resolve(projectPath));
+    changed();
     return result;
   });
 
@@ -88,17 +99,20 @@ export function registerMcpManagementIpc(ctx: FeatureContext, deps: McpIpcDeps):
     if (typeof id !== 'string' || (exposure !== 'direct' && exposure !== 'codemode')) {
       return { ok: false, affectedFiles: [], error: 'Invalid request' };
     }
-    const result = deps.setExposure.execute(id, exposure, projectPath);
-    ctx.send('mcp:list-changed', { servers: deps.registry.list() });
+    const result = deps.setExposure.execute(id, exposure, resolve(projectPath));
+    changed();
     return result;
   });
 
   // T-562: one server with its env values, for the edit form.
-  ctx.ipc.handle(IPC.mcpGet, (_e, id: string) => (typeof id === 'string' ? deps.registry.editView(id) : null));
+  ctx.ipc.handle(IPC.mcpGet, (_e, id: string, projectPath?: string) =>
+    (typeof id === 'string' ? deps.registry.editView(id, resolve(projectPath)) : null));
 
-  ctx.ipc.handle(IPC.mcpProbe, async (_e, id: string) => {
-    const server = deps.registry.get(id);
-    if (!server) {
+  ctx.ipc.handle(IPC.mcpProbe, async (_e, id: string, projectPath?: string) => {
+    const project = resolve(projectPath);
+    const server = deps.registry.get(id, project);
+    // Probing runs the command: never one the repository brought and the user has not installed.
+    if (!server || (server.scope === 'project' && deps.registry.projects?.find(project ?? '', id)?.trusted !== true)) {
       return { ok: false, error: `Servidor "${id}" no encontrado` };
     }
     return deps.probe.execute(server);

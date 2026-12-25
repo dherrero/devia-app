@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { McpServerRegistry } from '../domain/registry';
+import { ProjectMcpServers } from '../infrastructure/project-servers';
 import { McpSyncWriter } from '../infrastructure/mcp-sync-writer';
 import { InstallMcpUseCase } from './install-mcp.use-case';
 import { SetMcpExposureUseCase } from './set-mcp-exposure.use-case';
@@ -25,7 +26,7 @@ describe('SetMcpExposureUseCase', () => {
     originalProfile = process.env['USERPROFILE'];
     process.env['HOME'] = home;
     process.env['USERPROFILE'] = home;
-    registry = new McpServerRegistry();
+    registry = new McpServerRegistry([], new ProjectMcpServers(() => deviaDir));
     install = new InstallMcpUseCase(registry, new McpSyncWriter(), () => deviaDir);
     setExposure = new SetMcpExposureUseCase(registry, install);
   });
@@ -90,7 +91,7 @@ describe('SetMcpExposureUseCase', () => {
       installTiendas({ scope: 'project', projectPath: project });
       expect(setExposure.execute('tiendas', 'codemode').ok).toBe(false);
       expect(setExposure.execute('tiendas', 'codemode', project).ok).toBe(true);
-      expect(registry.get('tiendas')?.exposure).toBe('codemode');
+      expect(registry.get('tiendas', project)?.exposure).toBe('codemode');
     } finally {
       fs.rmSync(project, { recursive: true, force: true });
     }

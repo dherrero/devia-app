@@ -11,6 +11,7 @@
     @case ('installed') {
       <ds-mcp-installed-tab
         [servers]="servers()"
+        [projectPath]="data.projectPath"
         [loading]="loading()"
         (removeRequested)="remove($event)"
         (editRequested)="edit($event)"

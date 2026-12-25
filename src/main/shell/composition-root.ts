@@ -313,6 +313,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // install/remove flows.
   const mcpBuilt = buildMcpFeature({
     deviaDir: () => config.deviaDir(),
+    resolveProject: (projectPath) => resolveInsideWorkspace(config, projectPath).abs,
     snapshot: snapshotFeature.create,
     audit: auditLog,
   });

@@ -104,14 +104,14 @@ export class McpModalComponent {
 
   constructor() {
     void this.refresh();
-    const unsubscribeMcp = this.api.onMcpListChanged((next) => this.servers.set(next));
+    const unsubscribeMcp = this.api.onMcpListChanged(() => void this.refresh());
     this.destroyRef.onDestroy(unsubscribeMcp);
   }
 
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const list = await this.api.mcpList();
+      const list = await this.api.mcpList(this.data.projectPath);
       this.servers.set(list);
     } finally {
       this.loading.set(false);
@@ -158,7 +158,7 @@ export class McpModalComponent {
 
   /** T-562: open the form with the stored server, credentials included (they are ones the user typed). */
   async edit(server: McpServerView): Promise<void> {
-    const config = await this.api.mcpGet(server.id);
+    const config = await this.api.mcpGet(server.id, server.scope === 'project' ? this.data.projectPath : undefined);
     if (config === null) {
       this.toast.show(this.translate.instant('mcp.modal.edit_missing'), { kind: 'error' });
       await this.refresh();

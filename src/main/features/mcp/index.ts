@@ -14,6 +14,7 @@ import type { SnapshotCapturer } from '../../shared/ports';
 import { McpServerRegistry } from './domain/registry';
 import { loadMcpServers } from './infrastructure/loader';
 import { McpConfigWatcher } from './infrastructure/mcp-config-watcher';
+import { ProjectMcpServers } from './infrastructure/project-servers';
 import { McpSyncWriter } from './infrastructure/mcp-sync-writer';
 import { InstallMcpUseCase } from './application/install-mcp.use-case';
 import { RemoveMcpUseCase } from './application/remove-mcp.use-case';
@@ -61,6 +62,8 @@ export interface McpFeatureBuilt {
 
 export interface McpFeatureDeps {
   deviaDir: () => string;
+  /** Resolves a workspace-relative project path; throws when it leaves the workspace. */
+  resolveProject: (projectPath: string) => string;
   /** Optional snapshot capturer (#270). When wired, install / remove
    *  capture the affected agent files BEFORE the mutation so the
    *  renderer can offer "Deshacer". */
@@ -70,7 +73,7 @@ export interface McpFeatureDeps {
 }
 
 export function buildMcpFeature(deps: McpFeatureDeps): McpFeatureBuilt {
-  const registry = new McpServerRegistry();
+  const registry = new McpServerRegistry([], new ProjectMcpServers(deps.deviaDir));
   const writer = new McpSyncWriter();
   const install = new InstallMcpUseCase(registry, writer, deps.deviaDir, deps.snapshot, deps.audit);
   const remove = new RemoveMcpUseCase(registry, writer, deps.deviaDir, deps.snapshot);
@@ -100,8 +103,11 @@ export function buildMcpFeature(deps: McpFeatureDeps): McpFeatureBuilt {
       rescan();
       // Read-side IPC kept inline; the management surface
       // (install/remove/probe) is registered via the dedicated adapter.
-      ctx.ipc.handle('mcp:rescan', () => { rescan(); return registry.list(); });
-      registerMcpManagementIpc(ctx, { registry, install, remove, probe, setExposure });
+      ctx.ipc.handle('mcp:rescan', (_e, projectPath?: string) => {
+        rescan();
+        return registry.list(typeof projectPath === 'string' && projectPath ? deps.resolveProject(projectPath) : undefined);
+      });
+      registerMcpManagementIpc(ctx, { registry, install, remove, probe, setExposure, resolveProject: deps.resolveProject });
 
       // #274: reload + push the fresh list on external edits so the badge and
       // the MCP manager update live. install/remove already emit their own
