@@ -9,7 +9,7 @@ import type {
 import { McpServerRegistry } from '../domain/registry';
 import { targetsForServer } from '../domain/agent-targets';
 import { McpSyncWriter } from '../infrastructure/mcp-sync-writer';
-import { writeRegistry } from '../infrastructure/source-of-truth';
+import { assertRegistryWritable, writeRegistry } from '../infrastructure/source-of-truth';
 import { revokeClaudeMcpAccess } from '../../../shared/claude-defaults';
 import type { SnapshotCapturer } from '../../../shared/ports';
 
@@ -59,6 +59,11 @@ export class RemoveMcpUseCase {
       }
     }
 
+    const file = scope === 'project' && projectPath
+      ? path.join(projectPath, '.devia', 'mcp-servers.json')
+      : path.join(this.deviaDir(), 'mcp-servers.json');
+    assertRegistryWritable(file); // before touching the in-memory catalog
+
     this.registry.remove(id);
 
     // Persist + sync. Same grouping as install: each agent file is
@@ -66,9 +71,6 @@ export class RemoveMcpUseCase {
     const remaining = this.registry.all().filter(
       (s) => (s.scope ?? 'global') === scope && s.enabled,
     );
-    const file = scope === 'project' && projectPath
-      ? path.join(projectPath, '.devia', 'mcp-servers.json')
-      : path.join(this.deviaDir(), 'mcp-servers.json');
     writeRegistry(file, this.registry.all().filter((s) => (s.scope ?? 'global') === scope));
 
     const byAgent = new Map<McpAgentId, McpServerConfig[]>();

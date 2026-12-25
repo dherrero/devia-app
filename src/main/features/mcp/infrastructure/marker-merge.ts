@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import type { McpServerConfig } from '../../../../shared/domain/mcp';
 import type { McpJsonEntryShape } from '../domain/agent-targets';
 
@@ -209,10 +210,17 @@ export function mergeToml(
   ]);
   for (const id of stripIds) {
     const re = new RegExp(
-      `(?:^|\\r?\\n)${escapeRegex(TOML_START_PREFIX + id)}\\b[\\s\\S]*?${escapeRegex(TOML_END_PREFIX + id)}\\b[^\\n]*`,
+      `(?:^|\\r?\\n)${escapeRegex(TOML_START_PREFIX + id)}(?![A-Za-z0-9_-])[\\s\\S]*?${escapeRegex(TOML_END_PREFIX + id)}(?![A-Za-z0-9_-])[^\\n]*`,
       'g',
     );
     stripped = stripped.replace(re, '');
+  }
+  // A table left now was written by hand. A second one with the same name
+  // makes Codex reject the whole file.
+  for (const s of managed) {
+    const id = escapeRegex(s.id);
+    const own = new RegExp(`^[ \\t]*\\[[ \\t]*mcp_servers[ \\t]*\\.[ \\t]*(?:${id}|"${id}"|'${id}')[ \\t]*[\\].]`, 'm');
+    if (own.test(stripped)) throw new Error(mainText('main.safeFile.tomlTable', { id: s.id }));
   }
   // Clean up runs of blank lines left behind.
   stripped = stripped.replace(/\n{3,}/g, '\n\n').trimEnd();

@@ -25,6 +25,8 @@ import * as path from 'node:path';
 const COMMAND_PATTERN = /^[A-Za-z0-9._-][A-Za-z0-9._-]*$/;
 // eslint-disable-next-line no-control-regex -- control chars are exactly what we reject
 const COMMAND_SHELL_META_PATTERN = /[\x00-\x1f"'`|<>&;$]/;
+// The id becomes a TOML table name and a comment marker, emitted unquoted.
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const ENV_KEY_PATTERN = /^[A-Z_][A-Z0-9_]*$/;
 const AGENT_IDS: ReadonlySet<McpAgentId> = new Set([
   'claude', 'codex', 'gemini', 'opencode', 'cursor-agent', 'copilot', 'qwen', 'grok', 'pi',
@@ -40,7 +42,7 @@ export function validateServerConfig(value: unknown): McpServerConfig | null {
   const name = strField(obj['name']);
   const command = strField(obj['command']);
   if (id === null || name === null || command === null) return null;
-  if (!isSafeCommand(command)) return null;
+  if (!ID_PATTERN.test(id) || !isSafeCommand(command)) return null;
 
   const args = strArray(obj['args']);
   if (args === null) return null;

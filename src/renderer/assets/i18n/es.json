@@ -2139,6 +2139,11 @@
     }
   },
   "main": {
+    "safeFile": {
+      "tomlTable": "El config.toml de Codex ya tiene un servidor llamado \"{{id}}\" que Devia no escribió. Quítalo o usa otro nombre.",
+      "unreadable": "Devia no ha modificado {{file}}: no se puede leer. Revisa sus permisos y vuelve a intentarlo.",
+      "invalid": "Devia no ha modificado {{file}}: su contenido no es válido y reescribirlo lo perdería. Corrígelo (no se admiten comentarios ni comas finales) y vuelve a intentarlo."
+    },
     "attachment": {
       "totalTooBig": "los adjuntos suman {{total}}; el máximo por envío es {{max}}",
       "fileTooBig": "\"{{name}}\" ocupa {{size}}; el máximo por archivo es {{max}}"

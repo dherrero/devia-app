@@ -1777,6 +1777,11 @@
     }
   },
   "main": {
+    "safeFile": {
+      "tomlTable": "Codex 的 config.toml 中已有名为“{{id}}”的服务器，并非由 Devia 写入。请删除它或换一个名称。",
+      "unreadable": "Devia 未修改 {{file}}：无法读取该文件。请检查权限后重试。",
+      "invalid": "Devia 未修改 {{file}}：内容无效，重写会导致内容丢失。请修复（不支持注释和尾随逗号）后重试。"
+    },
     "run": {
       "cancelledGuard": "被防护停止：该调用已发出，可能已经执行。",
       "folderGone": "项目文件夹已不存在：{{path}}。请移除项目或恢复文件夹。",

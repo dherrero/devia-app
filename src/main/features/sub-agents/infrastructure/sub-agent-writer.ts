@@ -9,6 +9,7 @@ import {
   resolveSubAgentTarget,
   type SubAgentTarget,
 } from '../domain/agent-targets';
+import { readJsonObject, writeFileAtomic } from '../../../shared/persistence/safe-file';
 import { renderSubAgentFile } from './frontmatter';
 
 /**
@@ -42,12 +43,17 @@ export class SubAgentWriter {
   /** Materialise the sub-agent into every selected CLI. */
   syncAll(sub: SubAgent, projectPath: string): WriteResult {
     const affected: string[] = [];
+    const failed: string[] = [];
     for (const cli of sub.agents) {
       const target = resolveSubAgentTarget(cli, sub.name, projectPath);
       if (!target) continue; // codex → no-op (handled by use case)
-      const touched = this.writeOne(sub, target, cli);
-      affected.push(...touched);
+      try {
+        affected.push(...this.writeOne(sub, target, cli));
+      } catch (err) {
+        failed.push(`${cli}: ${(err as Error).message}`);
+      }
     }
+    if (failed.length > 0) throw new Error(failed.join('; '));
     return { affectedFiles: affected };
   }
 
@@ -133,7 +139,7 @@ export class SubAgentWriter {
       ...(cli === 'cursor-agent' && sub.readonly !== undefined && { readonly: sub.readonly }),
     };
     const body = renderSubAgentFile(fm, sub.body);
-    writeAtomically(target.file, body);
+    writeFileAtomic(target.file, body);
 
     const touched = [target.file];
     if (cli === 'gemini' && target.companionFile) {
@@ -156,13 +162,13 @@ export class SubAgentWriter {
       devia_managed: true,
     };
     const body = renderSubAgentFile(fm, sub.body);
-    writeAtomically(target.file, body);
+    writeFileAtomic(target.file, body);
     return [target.file];
   }
 
   private writeJsonMerge(sub: SubAgent, target: SubAgentTarget): string[] {
     if (!target.jsonFile || !target.jsonParentKey) return [];
-    const root = readJson(target.jsonFile) ?? {};
+    const root = readJsonObject(target.jsonFile) ?? {};
     const parent = (root[target.jsonParentKey] && typeof root[target.jsonParentKey] === 'object')
       ? { ...(root[target.jsonParentKey] as Record<string, unknown>) }
       : {};
@@ -174,7 +180,7 @@ export class SubAgentWriter {
       [DEVIA_MANAGED_KEY]: sub.name,
     };
     root[target.jsonParentKey] = parent;
-    writeAtomically(target.jsonFile, JSON.stringify(root, null, 2) + '\n');
+    writeFileAtomic(target.jsonFile, JSON.stringify(root, null, 2) + '\n');
     return [target.jsonFile];
   }
 
@@ -186,7 +192,7 @@ export class SubAgentWriter {
 
   private deleteJsonEntry(name: string, target: SubAgentTarget): string[] {
     if (!target.jsonFile || !target.jsonParentKey) return [];
-    const root = readJson(target.jsonFile);
+    const root = readJsonObject(target.jsonFile);
     if (!root) return [];
     const parent = root[target.jsonParentKey];
     if (parent === null || typeof parent !== 'object') return [];
@@ -204,7 +210,7 @@ export class SubAgentWriter {
     } else {
       (root as Record<string, unknown>)[target.jsonParentKey] = next;
     }
-    writeAtomically(target.jsonFile, JSON.stringify(root, null, 2) + '\n');
+    writeFileAtomic(target.jsonFile, JSON.stringify(root, null, 2) + '\n');
     return [target.jsonFile];
   }
 
@@ -218,25 +224,6 @@ export class SubAgentWriter {
 
 // ─── helpers ──────────────────────────────────────────────────────
 
-function readJson(file: string): Record<string, unknown> | null {
-  try {
-    const raw = fs.readFileSync(file, 'utf8');
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeAtomically(file: string, body: string): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, body, 'utf8');
-  fs.renameSync(tmp, file);
-}
-
 /**
  * Gemini's sub-agent support is gated by a settings flag. We flip
  * it once on first sync and leave it alone afterwards. Returns true
@@ -244,16 +231,7 @@ function writeAtomically(file: string, body: string): void {
  * in the affected-files list.
  */
 function ensureGeminiExperimentalFlag(file: string): boolean {
-  let root: Record<string, unknown> = {};
-  let existed = false;
-  try {
-    const raw = fs.readFileSync(file, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      root = parsed as Record<string, unknown>;
-      existed = true;
-    }
-  } catch { /* doesn't exist yet */ }
+  const root = readJsonObject(file) ?? {};
 
   const experimental = (root['experimental'] && typeof root['experimental'] === 'object')
     ? { ...(root['experimental'] as Record<string, unknown>) }
@@ -261,6 +239,6 @@ function ensureGeminiExperimentalFlag(file: string): boolean {
   if (experimental['enableAgents'] === true) return false;
   experimental['enableAgents'] = true;
   root['experimental'] = experimental;
-  writeAtomically(file, JSON.stringify(root, null, 2) + '\n');
-  return existed || true;
+  writeFileAtomic(file, JSON.stringify(root, null, 2) + '\n');
+  return true;
 }

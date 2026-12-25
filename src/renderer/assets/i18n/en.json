@@ -2139,6 +2139,11 @@
     }
   },
   "main": {
+    "safeFile": {
+      "tomlTable": "~/.codex/config.toml already has a server called \"{{id}}\" that Devia did not write. Remove it or give yours another name.",
+      "unreadable": "Devia did not change {{file}}: it cannot be read. Check its permissions and try again.",
+      "invalid": "Devia did not change {{file}}: its content is not valid, so rewriting it would lose it. Fix it (comments and trailing commas are not supported) and try again."
+    },
     "attachment": {
       "totalTooBig": "the attachments add up to {{total}}; the limit per message is {{max}}",
       "fileTooBig": "\"{{name}}\" is {{size}}; the limit per file is {{max}}"

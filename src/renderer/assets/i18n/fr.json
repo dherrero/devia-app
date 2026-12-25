@@ -1777,6 +1777,11 @@
     }
   },
   "main": {
+    "safeFile": {
+      "tomlTable": "Le config.toml de Codex contient déjà un serveur « {{id}} » que Devia n'a pas écrit. Supprimez-le ou choisissez un autre nom.",
+      "unreadable": "Devia n'a pas modifié {{file}} : le fichier est illisible. Vérifiez ses droits et réessayez.",
+      "invalid": "Devia n'a pas modifié {{file}} : son contenu n'est pas valide et le réécrire le ferait perdre. Corrigez-le (commentaires et virgules finales non pris en charge) et réessayez."
+    },
     "run": {
       "cancelledGuard": "Arrêté par une garde : l'appel avait déjà été émis et a pu s'exécuter.",
       "folderGone": "Le dossier du projet n'existe plus : {{path}}. Retirez le projet ou restaurez le dossier.",

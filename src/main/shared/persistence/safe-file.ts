@@ -1,0 +1,107 @@
+import { randomBytes } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { mainText } from '../i18n/main-text';
+
+/**
+ * Reading and replacing files that other people and other tools also edit.
+ * A file that exists but cannot be understood is never treated as empty:
+ * rewriting it would throw its content away.
+ */
+export type JsonRead =
+  | { state: 'missing' }
+  | { state: 'unreadable'; error: Error }
+  | { state: 'invalid'; error: Error; text: string }
+  | { state: 'ok'; value: unknown };
+
+export class UnsafeFileError extends Error {
+  constructor(readonly file: string, readonly reason: 'unreadable' | 'invalid') {
+    super(mainText(`main.safeFile.${reason}`, { file }));
+    this.name = 'UnsafeFileError';
+  }
+}
+
+/** The text of a file, or null when it does not exist. Any other failure throws. */
+export function readTextFile(file: string): string | null {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw new UnsafeFileError(file, 'unreadable');
+  }
+}
+
+export function readJsonFile(file: string): JsonRead {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    const e = error as NodeJS.ErrnoException;
+    return e.code === 'ENOENT' ? { state: 'missing' } : { state: 'unreadable', error: e };
+  }
+  try {
+    return { state: 'ok', value: JSON.parse(text.replace(/^\uFEFF/, '')) };
+  } catch (error) {
+    return { state: 'invalid', error: error as Error, text };
+  }
+}
+
+/**
+ * The object a JSON config holds; null when there is no file or it is blank.
+ * Throws `UnsafeFileError` for anything else, so a writer aborts.
+ */
+export function readJsonObject(file: string): Record<string, unknown> | null {
+  const read = readJsonFile(file);
+  if (read.state === 'missing') return null;
+  if (read.state === 'unreadable') throw new UnsafeFileError(file, 'unreadable');
+  if (read.state === 'invalid') {
+    if (read.text.trim() === '') return null;
+    throw new UnsafeFileError(file, 'invalid');
+  }
+  const { value } = read;
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new UnsafeFileError(file, 'invalid');
+  }
+  return value as Record<string, unknown>;
+}
+
+/** The file a write must land on: symlinks (also dangling ones) are followed, not replaced. */
+function resolveTarget(file: string): string {
+  let current = file;
+  for (let hop = 0; hop < 40; hop++) {
+    let link: string;
+    try {
+      link = fs.readlinkSync(current);
+    } catch {
+      return current;
+    }
+    current = path.resolve(path.dirname(current), link);
+  }
+  return current;
+}
+
+/**
+ * Replaces a file in one step (temporary file + rename), keeping the mode it had.
+ * `secret` makes it owner-only, for files that hold tokens.
+ */
+export function writeFileAtomic(file: string, data: string | Uint8Array, opts: { secret?: boolean } = {}): void {
+  const target = resolveTarget(file);
+  let mode: number | undefined;
+  try {
+    mode = fs.statSync(target).mode & 0o777;
+  } catch {
+    // new file: the umask decides
+  }
+  if (opts.secret) mode = (mode ?? 0o600) & 0o700;
+
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const tmp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  try {
+    fs.writeFileSync(tmp, data, { flag: 'wx', ...(mode !== undefined && { mode }) });
+    if (mode !== undefined) fs.chmodSync(tmp, mode); // the umask may have narrowed it
+    fs.renameSync(tmp, target);
+  } catch (error) {
+    fs.rmSync(tmp, { force: true });
+    throw error;
+  }
+}

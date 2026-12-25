@@ -106,9 +106,9 @@ describe('loadMcpServers', () => {
     expect(loadMcpServers(tmp)).toEqual([]);
   });
 
-  it('returns [] when JSON is malformed', () => {
+  it('returns null when JSON is malformed, so the last good list is kept', () => {
     fs.writeFileSync(path.join(tmp, 'mcp-servers.json'), '{ not json', 'utf-8');
-    expect(loadMcpServers(tmp)).toEqual([]);
+    expect(loadMcpServers(tmp)).toBeNull();
   });
 
   it('drops invalid entries silently', () => {
@@ -120,7 +120,7 @@ describe('loadMcpServers', () => {
       ],
     }), 'utf-8');
     const result = loadMcpServers(tmp);
-    expect(result.map(s => s.id)).toEqual(['ok']);
+    expect(result!.map(s => s.id)).toEqual(['ok']);
   });
 });
 

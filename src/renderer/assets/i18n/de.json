@@ -1903,6 +1903,11 @@
     }
   },
   "main": {
+    "safeFile": {
+      "tomlTable": "Die config.toml von Codex enthält bereits einen Server \"{{id}}\", den Devia nicht geschrieben hat. Entferne ihn oder wähle einen anderen Namen.",
+      "unreadable": "Devia hat {{file}} nicht geändert: Die Datei kann nicht gelesen werden. Prüfe die Berechtigungen und versuche es erneut.",
+      "invalid": "Devia hat {{file}} nicht geändert: Der Inhalt ist ungültig und ginge beim Überschreiben verloren. Korrigiere ihn (Kommentare und nachgestellte Kommas werden nicht unterstützt) und versuche es erneut."
+    },
     "run": {
       "cancelledGuard": "Von einem Wächter gestoppt: Der Aufruf war bereits abgesetzt und wurde möglicherweise ausgeführt.",
       "folderGone": "Der Projektordner existiert nicht mehr: {{path}}. Entferne das Projekt oder stelle den Ordner wieder her.",

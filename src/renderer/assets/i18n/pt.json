@@ -1777,6 +1777,11 @@
     }
   },
   "main": {
+    "safeFile": {
+      "tomlTable": "O config.toml do Codex já tem um servidor \"{{id}}\" que a Devia não escreveu. Remova-o ou use outro nome.",
+      "unreadable": "A Devia não alterou {{file}}: não é possível lê-lo. Verifique as permissões e tente novamente.",
+      "invalid": "A Devia não alterou {{file}}: o conteúdo não é válido e reescrevê-lo iria perdê-lo. Corrija-o (comentários e vírgulas finais não são suportados) e tente novamente."
+    },
     "run": {
       "cancelledGuard": "Parado por uma guarda: a chamada já tinha sido emitida e pode ter sido executada.",
       "folderGone": "A pasta do projeto já não existe: {{path}}. Remova o projeto ou restaure a pasta.",
