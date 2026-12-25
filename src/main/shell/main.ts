@@ -1,8 +1,10 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import * as path from 'node:path';
 import { bootstrap, beforeQuit, type BootstrapResult } from './composition-root';
 import { IPC } from '../../shared/contracts/ipc-channels';
 import { getStartupWindowState, trackWindowState, MIN_WIDTH, MIN_HEIGHT } from './window-state';
+import { mainText } from '../shared/i18n/main-text';
+import { onFileSetAside } from '../shared/persistence/safe-file';
 import { installContextMenu, pickSpellCheckerLanguages } from './context-menu';
 
 // Harden stdout/stderr against EPIPE. Electron forwards renderer console
@@ -157,6 +159,9 @@ ipcMain.handle(IPC.windowIsMaximized, () => {
 app.whenReady().then(() => {
   installed = bootstrap({ getMainWindow });
   mainWindow = createWindow();
+  onFileSetAside((file) => {
+    void dialog.showMessageBox({ type: 'warning', message: mainText('main.safeFile.setAside', { file }) });
+  });
 
   // Defer per-feature ready hooks until the renderer has finished its first
   // paint, so heavy work (Whisper warm-up, etc.) never competes with Angular

@@ -906,6 +906,7 @@
     "guard_warn": "⚠ Wächter {{rule}}: {{description}}",
     "guard_stop": "⛔ Devia hat diesen Lauf gestoppt: Wächter {{rule}}. {{description}} Der Aufruf war bereits abgesetzt und wurde möglicherweise ausgeführt.",
     "guard_repeat": "⚠ Wächter {{rule}} schlägt in diesem Lauf weiter an; er wird nicht erneut gemeldet.",
+    "save_failed": "Die Unterhaltung konnte nicht gespeichert werden. Prüfe freien Speicher und Berechtigungen.",
     "no_retry_prompt": "Kein Prompt zum Wiederholen",
     "session_delete_failed": "Die Sitzung konnte nicht gelöscht werden: {{error}}",
     "guard_stopped": "Von einem Wächter gestoppt: Der Aufruf war bereits abgesetzt und wurde möglicherweise ausgeführt.",
@@ -1904,6 +1905,7 @@
   },
   "main": {
     "safeFile": {
+      "setAside": "Devia konnte eine Datei nicht lesen und hat ihren Inhalt in {{file}} aufbewahrt.",
       "tomlTable": "Die config.toml von Codex enthält bereits einen Server \"{{id}}\", den Devia nicht geschrieben hat. Entferne ihn oder wähle einen anderen Namen.",
       "unreadable": "Devia hat {{file}} nicht geändert: Die Datei kann nicht gelesen werden. Prüfe die Berechtigungen und versuche es erneut.",
       "invalid": "Devia hat {{file}} nicht geändert: Der Inhalt ist ungültig und ginge beim Überschreiben verloren. Korrigiere ihn (Kommentare und nachgestellte Kommas werden nicht unterstützt) und versuche es erneut."

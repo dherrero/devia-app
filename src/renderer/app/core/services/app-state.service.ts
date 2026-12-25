@@ -1365,9 +1365,13 @@ export class AppStateService implements OnDestroy {
     const runMode = this.runMode(sessionKey);
     // S-75: cards still waiting for the user are saved after the thread (answered or dismissed ones are not).
     messages = [...messages, ...this.openOrphansFor(sessionKey)];
-    return target
+    const saved = target
       ? this.api.saveChatAs(target.baseProject, target.sessionId, messages, stats, target.workdir, target.worktreeBranch, runMode)
       : this.api.saveChat(sessionKey, messages, stats, runMode);
+    return saved.catch((err: unknown) => {
+      this.toast.show(this.translate.instant('app_state.save_failed') as string, { kind: 'error' });
+      throw err;
+    });
   }
 
   private scheduleSave(project: string) {

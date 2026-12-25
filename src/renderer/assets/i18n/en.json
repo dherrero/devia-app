@@ -934,6 +934,7 @@
     "guard_stop": "⛔ Devia stopped this run: guard {{rule}}. {{description}} The call had already been emitted and may have run.",
     "guard_repeat": "⚠ Guard {{rule}} keeps matching in this run; it will not be announced again.",
     "process_error": "Error: {{error}}",
+    "save_failed": "The conversation could not be saved to disk. Check free space and permissions.",
     "no_retry_prompt": "There is no prompt to retry",
     "session_delete_failed": "Could not delete the session: {{error}}",
     "guard_stopped": "Stopped by a guard: the call had already been issued and may have run.",
@@ -2140,6 +2141,7 @@
   },
   "main": {
     "safeFile": {
+      "setAside": "Devia could not read a file and kept its content in {{file}}.",
       "tomlTable": "~/.codex/config.toml already has a server called \"{{id}}\" that Devia did not write. Remove it or give yours another name.",
       "unreadable": "Devia did not change {{file}}: it cannot be read. Check its permissions and try again.",
       "invalid": "Devia did not change {{file}}: its content is not valid, so rewriting it would lose it. Fix it (comments and trailing commas are not supported) and try again."

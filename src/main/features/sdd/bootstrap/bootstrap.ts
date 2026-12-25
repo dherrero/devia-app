@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
 import type { BootstrapView } from '../../../../shared/domain/sdd';
@@ -123,7 +124,7 @@ export class BootstrapDetector {
     const file = this.bootstrapMarker(projectPath);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const marker: BootstrapMarker = { version: MARKER_VERSION, newProject, at: Date.now() };
-    fs.writeFileSync(file, JSON.stringify(marker, null, 2), 'utf8');
+    writeFileAtomic(file, JSON.stringify(marker, null, 2));
   }
 
   // ── git helpers ─────────────────────────────────────────────────

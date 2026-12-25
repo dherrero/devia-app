@@ -906,6 +906,7 @@
     "guard_warn": "⚠ Guarda {{rule}}: {{description}}",
     "guard_stop": "⛔ A Devia parou esta execução: guarda {{rule}}. {{description}} A chamada já tinha sido emitida e pode ter sido executada.",
     "guard_repeat": "⚠ A guarda {{rule}} continua a coincidir nesta execução; não voltará a ser anunciada.",
+    "save_failed": "Não foi possível guardar a conversa no disco. Verifique o espaço livre e as permissões.",
     "no_retry_prompt": "Não há prompt para repetir",
     "session_delete_failed": "Não foi possível eliminar a sessão: {{error}}",
     "guard_stopped": "Parado por uma guarda: a chamada já tinha sido emitida e pode ter sido executada.",
@@ -1778,6 +1779,7 @@
   },
   "main": {
     "safeFile": {
+      "setAside": "A Devia não conseguiu ler um ficheiro e manteve o conteúdo em {{file}}.",
       "tomlTable": "O config.toml do Codex já tem um servidor \"{{id}}\" que a Devia não escreveu. Remova-o ou use outro nome.",
       "unreadable": "A Devia não alterou {{file}}: não é possível lê-lo. Verifique as permissões e tente novamente.",
       "invalid": "A Devia não alterou {{file}}: o conteúdo não é válido e reescrevê-lo iria perdê-lo. Corrija-o (comentários e vírgulas finais não são suportados) e tente novamente."
