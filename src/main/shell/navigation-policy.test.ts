@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { navigationVerdict } from './navigation-policy';
+import { navigationVerdict, strandedAppRoute } from './navigation-policy';
 
 const index = pathToFileURL('/opt/devia app/dist/renderer/browser/index.html').href;
 const dir = index.replace(/index\.html$/, '');
@@ -37,5 +37,21 @@ describe('navigationVerdict', () => {
     expect(navigationVerdict('http://localhost:4300/index.html', dev)).toBe('allow');
     expect(navigationVerdict('http://localhost:4301/', dev)).toBe('external');
     expect(navigationVerdict('file:///tmp/x.html', dev)).toBe('deny');
+  });
+});
+
+describe('strandedAppRoute', () => {
+  it('returns the route of a reload that landed on the app folder', () => {
+    expect(strandedAppRoute(`${dir}#/chat`, { appUrl: index })).toBe('/chat');
+    expect(strandedAppRoute(dir, { appUrl: index })).toBe('');
+  });
+
+  it.each([index, `${dir}src/app.ts`, 'file:///tmp/', 'https://example.com/', 'not a url'])(
+    'ignores %s',
+    (url) => expect(strandedAppRoute(url, { appUrl: index })).toBeNull(),
+  );
+
+  it('does nothing for the dev server', () => {
+    expect(strandedAppRoute('http://localhost:4300/', { appUrl: 'http://localhost:4300' })).toBeNull();
   });
 });

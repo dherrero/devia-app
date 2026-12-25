@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isLazyChunkLoadError, recoverLazyImport } from './lazy-chunk-reload';
+import { isLazyChunkLoadError, recoverLazyImport, reloadTarget } from './lazy-chunk-reload';
 
 describe('lazy chunk reload recovery', () => {
   it('recognises stale dynamic import failures', () => {
@@ -45,4 +45,15 @@ describe('lazy chunk reload recovery', () => {
       });
     }
   });
+});
+
+describe('reload target', () => {
+  it('points a packaged page at index.html, since its route URL is a folder', () => {
+    expect(reloadTarget('file:///opt/devia%20app/browser/#/chat')).toBe('file:///opt/devia%20app/browser/index.html#/chat');
+  });
+
+  it.each(['http://localhost:4300/#/chat', 'file:///opt/browser/index.html#/chat'])(
+    'leaves %s to a plain reload',
+    (href) => expect(reloadTarget(href)).toBeNull(),
+  );
 });

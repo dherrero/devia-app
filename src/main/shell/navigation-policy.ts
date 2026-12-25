@@ -22,3 +22,18 @@ export function navigationVerdict(url: string, app: { appUrl: string }): Navigat
   if (isOwn) return 'allow';
   return OUTSIDE_RE.test(url) ? 'external' : 'deny';
 }
+
+/**
+ * The hash router turns `index.html` into `<folder>/#/route`, so reloading the
+ * window asks for a folder. Returns that route so the page can be loaded again.
+ */
+export function strandedAppRoute(url: string, app: { appUrl: string }): string | null {
+  try {
+    const target = new URL(url);
+    const own = new URL(app.appUrl);
+    if (own.protocol !== 'file:' || target.protocol !== 'file:' || target.host !== own.host) return null;
+    return target.pathname === new URL('.', own).pathname ? target.hash.slice(1) : null;
+  } catch {
+    return null;
+  }
+}

@@ -6,7 +6,7 @@ import { IPC } from '../../shared/contracts/ipc-channels';
 import { getStartupWindowState, trackWindowState, MIN_WIDTH, MIN_HEIGHT } from './window-state';
 import { mainText } from '../shared/i18n/main-text';
 import { onFileSetAside } from '../shared/persistence/safe-file';
-import { navigationVerdict } from './navigation-policy';
+import { navigationVerdict, strandedAppRoute } from './navigation-policy';
 import { installContextMenu, pickSpellCheckerLanguages } from './context-menu';
 import { claimSingleInstance } from './single-instance';
 
@@ -129,6 +129,11 @@ function createWindow(): BrowserWindow {
     if (verdict === 'allow') return;
     event.preventDefault();
     if (verdict === 'external') void shell.openExternal(url);
+  });
+  // ⌘R reloads without `will-navigate` and would leave the window blank.
+  win.webContents.on('did-fail-load', (_event, _code, _description, url, isMainFrame) => {
+    const route = isMainFrame ? strandedAppRoute(url, { appUrl }) : null;
+    if (route !== null) void win.loadFile(indexFile, { hash: route });
   });
 
   return win;
