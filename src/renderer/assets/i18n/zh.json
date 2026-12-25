@@ -1872,7 +1872,8 @@
       "unconfirmedFindings": "审计发现未确认的严重问题",
       "projectRequired": "scope=project 时必须提供 projectPath",
       "auditFailedNoInstall": "无法审计服务器；未安装",
-      "auditFailed": "无法审计服务器"
+      "auditFailed": "无法审计服务器",
+      "untrustedServer": "此服务器随代码仓库而来，尚未经您批准：请先打开“编辑”并保存。"
     },
     "sessions": {
       "badId": "会话 id 不是有效的 UUID",

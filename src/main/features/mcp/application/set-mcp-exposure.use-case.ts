@@ -1,3 +1,4 @@
+import { mainText } from '../../../shared/i18n/main-text';
 import type { McpInstallResult } from '../../../../shared/domain/mcp';
 import type { McpServerRegistry } from '../domain/registry';
 import type { InstallMcpUseCase } from './install-mcp.use-case';
@@ -24,6 +25,10 @@ export class SetMcpExposureUseCase {
     if (scope === 'project' && !projectPath) {
       return { ok: false, affectedFiles: [], error: 'projectPath is required for a project-scoped server' };
     }
+    // Installing is what marks a project server as the user's own: a toggle must not do that.
+    if (scope === 'project' && !this.registry.projects?.find(projectPath as string, id)?.trusted) {
+      return { ok: false, affectedFiles: [], error: mainText('main.mcp.untrustedServer') };
+    }
     return this.install.execute({
       id: server.id,
       name: server.name,
@@ -38,6 +43,6 @@ export class SetMcpExposureUseCase {
       ...(server.env !== undefined && { env: server.env }),
       ...(server.allowedEnvKeys !== undefined && { allowedEnvKeys: server.allowedEnvKeys }),
       ...(projectPath !== undefined && { projectPath }),
-    }, { audited: scope !== 'project' || this.registry.projects?.find(projectPath as string, id)?.trusted === true });
+    }, { audited: true });
   }
 }

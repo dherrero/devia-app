@@ -1872,7 +1872,8 @@
       "unconfirmedFindings": "A auditoria encontrou problemas graves não confirmados",
       "projectRequired": "projectPath é obrigatório para scope=project",
       "auditFailedNoInstall": "Não foi possível auditar o servidor; não é instalado",
-      "auditFailed": "Não foi possível auditar o servidor"
+      "auditFailed": "Não foi possível auditar o servidor",
+      "untrustedServer": "Este servidor veio com o repositório e não o aprovou: abra Editar e guarde-o primeiro."
     },
     "sessions": {
       "badId": "O id de sessão não é um UUID válido",

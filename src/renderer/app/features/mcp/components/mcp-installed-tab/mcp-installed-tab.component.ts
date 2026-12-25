@@ -41,19 +41,24 @@ export class McpInstalledTabComponent {
   /** S-50: the user switched a server between direct and code mode. */
   readonly exposureChanged = output<{ server: McpServerView; exposure: McpExposureChoice }>();
 
-  readonly selectedServerId = signal<string | null>(null);
+  /** `keyOf` the server: the project and the global list may use the same id. */
+  readonly selectedKey = signal<string | null>(null);
   readonly projectServers = computed(() => this.servers().filter((s) => s.scope === 'project'));
   readonly globalServers = computed(() => this.servers().filter((s) => s.scope === 'global'));
   readonly selectedServer = computed(() => {
     const all = this.servers();
     if (all.length === 0) return null;
-    return all.find((server) => server.id === this.selectedServerId()) ?? all[0];
+    return all.find((server) => this.keyOf(server) === this.selectedKey()) ?? all[0];
   });
   readonly probeResults = signal<Record<string, McpProbeResult>>({});
 
+  keyOf(server: McpServerView): string {
+    return `${server.scope}:${server.id}`;
+  }
+
   /** T-691: installed != connected. Without a probe we do not know, so we do not claim it. */
   statusOf(server: McpServerView): 'unchecked' | 'connected' | 'error' {
-    const probe = this.probeResults()[server.id];
+    const probe = this.probeResults()[this.keyOf(server)];
     if (!probe) return 'unchecked';
     return probe.ok ? 'connected' : 'error';
   }
@@ -78,6 +83,6 @@ export class McpInstalledTabComponent {
 
   async probe(server: McpServerView): Promise<void> {
     const result = await this.api.mcpProbe(server.id, server.scope === 'project' ? this.projectPath() : undefined);
-    this.probeResults.update((r) => ({ ...r, [server.id]: result }));
+    this.probeResults.update((r) => ({ ...r, [this.keyOf(server)]: result }));
   }
 }

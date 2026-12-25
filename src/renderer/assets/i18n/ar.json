@@ -1872,7 +1872,8 @@
       "unconfirmedFindings": "وجد التدقيق نتائج خطيرة غير مؤكدة",
       "projectRequired": "projectPath مطلوب عند scope=project",
       "auditFailedNoInstall": "تعذّر تدقيق الخادم؛ لن يُثبَّت",
-      "auditFailed": "تعذّر تدقيق الخادم"
+      "auditFailed": "تعذّر تدقيق الخادم",
+      "untrustedServer": "جاء هذا الخادم مع المستودع ولم توافق عليه: افتحه من «تعديل» واحفظه أولاً."
     },
     "sessions": {
       "badId": "معرّف الجلسة ليس UUID صالحًا",

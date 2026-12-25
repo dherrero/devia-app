@@ -1998,7 +1998,8 @@
       "unconfirmedFindings": "Die Prüfung fand schwerwiegende, nicht bestätigte Probleme",
       "projectRequired": "projectPath ist für scope=project erforderlich",
       "auditFailedNoInstall": "Der Server konnte nicht geprüft werden; er wird nicht installiert",
-      "auditFailed": "Der Server konnte nicht geprüft werden"
+      "auditFailed": "Der Server konnte nicht geprüft werden",
+      "untrustedServer": "Dieser Server kam mit dem Repository und wurde nicht freigegeben: Öffnen Sie zuerst „Bearbeiten“ und speichern Sie ihn."
     },
     "sessions": {
       "badId": "Die Sitzungs-ID ist keine gültige UUID",

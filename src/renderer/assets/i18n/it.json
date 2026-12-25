@@ -1872,7 +1872,8 @@
       "unconfirmedFindings": "L'analisi ha trovato problemi gravi non confermati",
       "projectRequired": "projectPath è obbligatorio per scope=project",
       "auditFailedNoInstall": "Impossibile analizzare il server; non viene installato",
-      "auditFailed": "Impossibile analizzare il server"
+      "auditFailed": "Impossibile analizzare il server",
+      "untrustedServer": "Questo server è arrivato con il repository e non l’hai approvato: aprilo in Modifica e salvalo prima."
     },
     "sessions": {
       "badId": "L'id di sessione non è un UUID valido",

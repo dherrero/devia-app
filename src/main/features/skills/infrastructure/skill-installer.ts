@@ -248,6 +248,11 @@ export class SkillInstaller {
       return failed(mainText('main.workspace.notFound', { path: target }));
     }
 
+    // A repository can ship its skills folder as a link to anywhere.
+    if (req.scope === 'project' && !isInside(fs.realpathSync(req.project), fs.realpathSync(dest))) {
+      return failed(mainText('main.workspace.outside'));
+    }
+
     try {
       // lstat (not stat) so we hit the symlink itself, not its target.
       // Symlinks/junctions → unlink. Real directories (copy fallback)
@@ -276,6 +281,11 @@ function destinationFor(agent: SkillAgent, scope: 'project' | 'global', projectA
   if (!mapping) return null;
   if (scope === 'project') return path.join(projectAbs, mapping.projectDir);
   return mapping.globalDir(os.homedir());
+}
+
+function isInside(root: string, target: string): boolean {
+  const rel = path.relative(root, target);
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
 function ensureDir(dir: string): void {

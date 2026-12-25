@@ -91,6 +91,7 @@ export class SubAgentReader {
         for (const file of safeReaddir(scan.scanPath)) {
           if (!file.endsWith('.md')) continue;
           const abs = path.join(scan.scanPath, file);
+          if (!resolvesInside(projectPath, abs)) continue;
           let raw: string;
           try { raw = fs.readFileSync(abs, 'utf8'); }
           catch { continue; }
@@ -115,7 +116,7 @@ export class SubAgentReader {
       } else if (scan.strategy === 'json-merge') {
         // OpenCode's opencode.json has `agent.<name>` entries with
         // a `prompt` field. We read those into the same merged map.
-        const parsed = safeReadJson(scan.scanPath);
+        const parsed = resolvesInside(projectPath, scan.scanPath) ? safeReadJson(scan.scanPath) : null;
         const block = (parsed?.['agent'] as Record<string, unknown> | undefined);
         if (block && typeof block === 'object') {
           for (const [name, value] of Object.entries(block)) {
@@ -147,6 +148,16 @@ export class SubAgentReader {
 
 function isFileName(name: string): boolean {
   return name.length > 0 && name.length <= 100 && !name.startsWith('.') && !/[/\\\0]/.test(name);
+}
+
+/** A repository can ship a link to any file of the user's: what it points at is not imported. */
+function resolvesInside(projectPath: string, file: string): boolean {
+  try {
+    const rel = path.relative(fs.realpathSync(projectPath), fs.realpathSync(file));
+    return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+  } catch {
+    return false;
+  }
 }
 
 function safeIsDir(p: string): boolean {

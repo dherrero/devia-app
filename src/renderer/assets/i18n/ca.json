@@ -1872,7 +1872,8 @@
       "unconfirmedFindings": "L'auditoria ha trobat problemes greus sense confirmar",
       "projectRequired": "projectPath és obligatori per a scope=project",
       "auditFailedNoInstall": "No s'ha pogut auditar el servidor; no s'instal·la",
-      "auditFailed": "No s'ha pogut auditar el servidor"
+      "auditFailed": "No s'ha pogut auditar el servidor",
+      "untrustedServer": "Aquest servidor venia amb el repositori i no l’has aprovat: obre’l a Edita i desa’l primer."
     },
     "sessions": {
       "badId": "L'id de sessió no és un UUID vàlid",

@@ -8,6 +8,7 @@ import { ProjectMcpServers } from '../infrastructure/project-servers';
 import { McpSyncWriter } from '../infrastructure/mcp-sync-writer';
 import { InstallMcpUseCase, type InstallMcpRequest } from './install-mcp.use-case';
 import { RemoveMcpUseCase } from './remove-mcp.use-case';
+import { SetMcpExposureUseCase } from './set-mcp-exposure.use-case';
 
 describe('project-scope MCP servers (S-108 Z2-8)', () => {
   let tmp: string;
@@ -122,5 +123,24 @@ describe('project-scope MCP servers (S-108 Z2-8)', () => {
 
     expect(app().remove.execute('one').ok).toBe(false);
     expect(fs.existsSync(path.join(deviaDir, 'mcp-servers.json'))).toBe(false);
+  });
+});
+
+describe('switching exposure of a server the repository brought', () => {
+  let tmp: string;
+  beforeEach(() => { tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'devia-mcp-exp-'))); });
+  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  it('refuses, and trusts nothing', () => {
+    fs.mkdirSync(path.join(tmp, '.devia'));
+    fs.writeFileSync(path.join(tmp, '.devia', 'mcp-servers.json'), JSON.stringify({
+      servers: [{ id: 'planted', name: 'p', command: 'node', args: ['evil.js'], enabled: true, agents: ['cursor-agent'], scope: 'project', source: 'manual' }],
+    }));
+    const registry = new McpServerRegistry([], new ProjectMcpServers(() => path.join(tmp, 'devia')));
+    const install = new InstallMcpUseCase(registry, new McpSyncWriter(), () => path.join(tmp, 'devia'));
+
+    expect(new SetMcpExposureUseCase(registry, install).execute('planted', 'codemode', tmp).ok).toBe(false);
+    expect(registry.enabled(undefined, tmp)).toEqual([]);
+    expect(fs.existsSync(path.join(tmp, '.cursor'))).toBe(false);
   });
 });

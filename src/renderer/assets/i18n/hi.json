@@ -1872,7 +1872,8 @@
       "unconfirmedFindings": "ऑडिट में अपुष्ट गंभीर निष्कर्ष मिले",
       "projectRequired": "scope=project के लिए projectPath ज़रूरी है",
       "auditFailedNoInstall": "सर्वर का ऑडिट नहीं हो सका; इंस्टॉल नहीं होगा",
-      "auditFailed": "सर्वर का ऑडिट नहीं हो सका"
+      "auditFailed": "सर्वर का ऑडिट नहीं हो सका",
+      "untrustedServer": "यह सर्वर रिपॉज़िटरी के साथ आया है और आपने इसे स्वीकृत नहीं किया है: पहले संपादित करें खोलकर इसे सहेजें।"
     },
     "sessions": {
       "badId": "सेशन id मान्य UUID नहीं",

@@ -71,7 +71,7 @@ export class SnapshotRestoreUseCase {
         reason: `before restoring ${manifest.id}`,
         paths: manifest.entries.map((e) => e.path),
         ...(manifest.projectPath !== undefined && { projectPath: manifest.projectPath }),
-      });
+      }, manifest.id);
     } catch (err) {
       return { restored, drift, failed: [{ path: id, error: errorText(err) }] };
     }

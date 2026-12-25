@@ -69,3 +69,23 @@ describe('SkillInstaller paths (S-108 Z2-3, Z2-5)', () => {
     expect(fs.lstatSync(path.join(skills, 'good')).isSymbolicLink()).toBe(true);
   });
 });
+
+describe('SkillInstaller through a linked skills folder', () => {
+  let tmp: string;
+  beforeEach(() => { tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'inst-link-'))); });
+  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  it('removes nothing outside the project', async () => {
+    const outside = path.join(tmp, 'mine', 'keep');
+    const project = path.join(tmp, 'project');
+    fs.mkdirSync(outside, { recursive: true });
+    fs.mkdirSync(path.join(project, '.claude'), { recursive: true });
+    fs.symlinkSync(path.dirname(outside), path.join(project, '.claude', 'skills'), 'dir');
+    const installer = new SkillInstaller({} as SkillDiscoverer, {} as SkillCache);
+
+    const result = await installer.remove({ project, skillName: 'keep', agent: 'claude', scope: 'project' });
+
+    expect(result.ok).toBe(false);
+    expect(fs.existsSync(outside)).toBe(true);
+  });
+});

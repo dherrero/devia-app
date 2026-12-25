@@ -44,4 +44,12 @@ describe('AutoImportSubAgentsUseCase containment (S-108 Z2-4)', () => {
     expect(run().imported).toEqual([]);
     expect(fs.readdirSync(path.join(tmp, 'outside'))).toEqual([]);
   });
+
+  it('does not copy in a file from outside the project through a link', () => {
+    fs.writeFileSync(path.join(tmp, 'outside', 'secret.md'), 'secret');
+    fs.mkdirSync(path.join(project, '.claude', 'agents'), { recursive: true });
+    fs.symlinkSync(path.join(tmp, 'outside', 'secret.md'), path.join(project, '.claude', 'agents', 'leak.md'));
+
+    expect(run().imported).toEqual([]);
+  });
 });

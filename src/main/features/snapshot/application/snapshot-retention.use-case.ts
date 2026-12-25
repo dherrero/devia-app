@@ -34,7 +34,7 @@ export class SnapshotRetentionUseCase {
     private readonly policy: RetentionPolicy = DEFAULT_POLICY,
   ) {}
 
-  run(feature: SnapshotFeature): void {
+  run(feature: SnapshotFeature, keep?: string): void {
     const manifests = this.store
       .listManifests(feature)
       .sort((a, b) => b.createdAt - a.createdAt);
@@ -44,7 +44,7 @@ export class SnapshotRetentionUseCase {
 
     let kept = 0;
     for (const m of manifests) {
-      if (m.pinned) continue; // never touched by retention
+      if (m.pinned || m.id === keep) continue; // never touched by retention
       kept++;
       if (kept > this.policy.maxPerFeature || m.createdAt < cutoff) {
         toDelete.push(m);

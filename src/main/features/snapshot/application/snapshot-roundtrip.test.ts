@@ -324,3 +324,27 @@ describe('links and safety (S-108 Z2-5, Z2-6)', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe('current');
   });
 });
+
+describe('restoring an old snapshot', () => {
+  let fx: ReturnType<typeof makeFixture>;
+  beforeEach(() => { fx = makeFixture(); });
+  afterEach(() => fx.cleanup());
+
+  it('keeps it for the second, overwriting pass', () => {
+    const file = path.join(fx.workspace, 'cfg.json');
+    const { store, create } = build(fx.deviaDir);
+    fs.writeFileSync(file, 'v0');
+    const oldest = create.execute({ feature: 'mcp', reason: 'r0', paths: [file] });
+    for (let i = 1; i < 10; i++) {
+      fs.writeFileSync(file, `v${i}`);
+      create.execute({ feature: 'mcp', reason: `r${i}`, paths: [file] });
+    }
+    const restore = new SnapshotRestoreUseCase(store, create);
+    fs.writeFileSync(file, 'now');
+
+    restore.execute('mcp', oldest.id);
+    restore.execute('mcp', oldest.id, { safe: false });
+
+    expect(fs.readFileSync(file, 'utf8')).toBe('v0');
+  });
+});
