@@ -597,6 +597,7 @@ export class SidebarComponent {
       // notifications) so recreating the project at the same path is a
       // fresh first contact. Persistent cache is purged main-side.
       this.kanban.forgetProject(p.path);
+      this.state.forgetProject(p.path);
       await this.state.reloadProjects();
       this.state.pinnedPaths.set(this.state.pinnedPaths().filter((x) => x !== p.path));
     } catch (err) {

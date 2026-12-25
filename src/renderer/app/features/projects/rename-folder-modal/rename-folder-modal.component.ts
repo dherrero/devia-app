@@ -12,6 +12,7 @@ import { ButtonComponent, DIALOG_DATA, DialogRef, IconComponent, InputComponent 
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LucidePencil, LucideX } from '@lucide/angular';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
+import { humanizeIpcError } from '../../../core/utils/ipc-error';
 import { AppStateService } from '../../../core/services/app-state.service';
 
 export interface RenameFolderModalData {
@@ -98,11 +99,4 @@ export class RenameFolderModalComponent implements AfterViewInit {
       this.renaming.set(false);
     }
   }
-}
-
-// Strips Electron's "Error invoking remote method 'channel':" prefix so the
-// localized message thrown by the use case is shown verbatim.
-function humanizeIpcError(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err);
-  return raw.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, '');
 }

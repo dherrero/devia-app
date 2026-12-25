@@ -44,7 +44,7 @@ Persists each project's chat history on disk, with a native-agent identity per s
 
 ## Persistence
 
-`~/.devia-app/projects/<key>/session-<uuid>.json`. `preferredAgentId` is an optional string inside the session file.
+`~/.devia-app/projects/<key>/session-<uuid>.json`. `<key>` folds the path, so two projects can collide: `project.json` in the folder records its owner and the second one gets `<key>-<hash>` (`src/main/shared/persistence/project-data.ts`). `preferredAgentId` is an optional string inside the session file.
 
 ## Config
 
