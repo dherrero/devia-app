@@ -28,6 +28,8 @@ import type {
 
 const MANIFEST_FILENAME = 'manifest.json';
 const FILES_DIRNAME = 'files';
+const FEATURES: readonly SnapshotFeature[] = ['skills', 'mcp', 'prompt-packs', 'manual'];
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const EMPTY_FINGERPRINT = crypto.createHash('sha256').update('').digest('hex');
 
 export class SnapshotStore {
@@ -47,6 +49,8 @@ export class SnapshotStore {
    *  timestamp + a 6-char random suffix, mostly so the user can scan
    *  the history visually but it's still unique under burst writes. */
   snapshotDir(feature: SnapshotFeature, id: string): string {
+    // Both come from the renderer and the result is deleted and written to.
+    if (!FEATURES.includes(feature) || !ID_RE.test(id)) throw new Error('Invalid snapshot reference');
     return path.join(this.featureDir(feature), id);
   }
 
@@ -98,7 +102,7 @@ export class SnapshotStore {
   listManifests(feature?: SnapshotFeature): SnapshotManifest[] {
     const features: SnapshotFeature[] = feature
       ? [feature]
-      : (['skills', 'mcp', 'prompt-packs', 'manual'] as const).slice();
+      : [...FEATURES];
 
     const out: SnapshotManifest[] = [];
     for (const f of features) {
@@ -134,6 +138,7 @@ export class SnapshotStore {
 
   /** Reads the manifest by id without scanning every feature dir. */
   readManifestById(feature: SnapshotFeature, id: string): SnapshotManifest | null {
+    if (!FEATURES.includes(feature) || !ID_RE.test(id)) return null;
     return this.readManifest(path.join(this.snapshotDir(feature, id), MANIFEST_FILENAME));
   }
 
