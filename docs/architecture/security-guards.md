@@ -31,11 +31,13 @@ Each item names the code that enforces it.
 | `contextIsolation: true`, `nodeIntegration: false` | `src/main/shell/main.ts` |
 | Clone/Import: URL allowlist (https/ssh/git/scp-like; no leading `-`, `ext::`, `file://`, local paths) and `git clone -- <url> <dst>` | `src/main/features/clone/clone-url.ts` |
 | `mcp-servers.json` (env values) and `devia-app.config.json` written owner-only (0600; the config is chmod-ed on every write); the MCP edit form masks env values until "Show values" | `src/main/features/mcp/infrastructure/source-of-truth.ts`, `src/main/features/workspace/infrastructure/fs-config-repository.ts`, `src/renderer/app/features/mcp/components/mcp-custom-form/` |
-| Agent output cannot load remote images: `blockRemoteImages` replaces any non-local `<img>`/`<source>` after DOMPurify with an inert placeholder, and `index.html` carries a CSP (`img-src 'self' file: data: blob:; object-src 'none'; base-uri 'self'`) as a second barrier | `src/renderer/app/core/utils/block-remote-images.ts`, `src/renderer/index.html` |
+| All untrusted HTML goes through one sanitiser: no styles, forms or media; remote `<img>`/`<source>` become an inert placeholder | `src/renderer/app/core/utils/sanitize-html.ts`, `block-remote-images.ts` |
+| CSP as a second barrier: only the app's own files, no remote script, style, image, media, font or frame, no forms; `connect-src` limited to local addresses | `src/renderer/index.html` |
+| The window never navigates away from the app page (it holds the preload bridge); http(s) and mailto links open in the system browser, everything else is denied | `src/main/shell/navigation-policy.ts`, `src/main/shell/main.ts` |
 
 ## Known absences
 
-- The CSP only restricts images, plugins and `<base>`; it does not yet restrict `script-src`/`connect-src` (Angular inline styles and the dev server need a wider audit first).
+- The CSP still allows inline script and style (`'unsafe-inline'`), which Angular needs today.
 - MCP server config replicated into each CLI's own file (e.g. `~/.claude.json`) keeps the CLI's permissions; Devia does not tighten files it does not own. The edit form still receives env VALUES (`McpServerEditView`) on demand so a typo can be fixed; the list view (`McpServerView`) never carries them.
 - No default-deny environment for children: the host environment is inherited ([../features/cli-adapters.md](../features/cli-adapters.md)); `env-slicer.ts`, `ssrf-validator.ts`, `tool-token-issuer.ts` and `workspace-boundary.ts` exist but nothing imports them ([../features/security.md](../features/security.md)).
 - No OS-level sandbox for agents beyond what each CLI flag provides ([../features/run-modes.md](../features/run-modes.md)).

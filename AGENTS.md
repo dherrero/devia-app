@@ -201,6 +201,7 @@ Plain TypeScript interfaces, no logic, no side effects. Key types:
 - `classifyDetectionError()` strips host paths from agent detection errors before IPC.
 - Prompt-pack scanner uses `lstatSync` + `isSymbolicLink()` guard.
 - `isForeignEvent()` strict filter in `consumeAgentEvent` (runId mismatch drops event).
+- The main window never navigates away from the app page (`navigationVerdict`), and untrusted HTML only reaches the DOM through `sanitizeUntrustedHtml`.
 - Audit log uses timestamped rotation (`audit.log.<isoTs>.jsonl`) — never overwrites history.
 - `checkOutboundFile()` (roots + `realpath` + `SECRET_PATH_PATTERNS` denylist) in the `devia-ui` server AND again in main (`RunFileGate`) before any file leaves through the chat relay (S-32). The denylist is a code constant, never a setting.
 

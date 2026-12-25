@@ -13,7 +13,8 @@ Per-project queue of instructions typed while the agent is busy; dispatched in o
 - `shouldEnqueue(projectName)` is what the runner asks: true while a run is active, or when the queue is paused with at least one parked item.
 - Operations: add, remove, edit text, move (reorder by drag-drop), clear, pause, resume, list; every mutation pushes `queue:changed`; a dispatched item pushes `queue:dispatched`.
 - The queue is keyed by session identity (`runKey ?? project`), so split panes have separate queues. Items keep `origin` (desktop/remote) and `agentIdOverride`, so a Telegram instruction queued while busy stays remote.
-- Persisted atomically (temp file + rename) to `~/.devia-app/queues.json` by `FsQueueRepository`.
+- Persisted atomically to `~/.devia-app/queues.json` (format `version: 2`) by `FsQueueRepository`, with every `QueueItem` field, so a queued Plan instruction is still Plan after a restart. Fields of the wrong type are dropped on load.
+- A queue loads **paused** when an item's run mode was lost (a `version: 1` file, or an unknown mode), because dispatch defaults to `apply`. A file that cannot be parsed is renamed to `queues.json.corrupt`; one that cannot be read is left untouched and not written.
 - Renderer: `QueuePanelComponent` (`src/renderer/app/features/chat/queue/queue-panel.component.ts`).
 - Paused while an auto-resume is pending ([auto-continue.md](auto-continue.md)); `/clean` and session reset clear the queue.
 
