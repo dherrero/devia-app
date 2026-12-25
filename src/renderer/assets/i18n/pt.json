@@ -956,6 +956,10 @@
       "pin": "Fixar (protege da limpeza automática)",
       "unpin": "Desafixar",
       "delete": "Eliminar",
+      "restore_confirm_title": "Restaurar snapshot",
+      "restore_confirm_message": "Os ficheiros deste snapshot voltam ao estado anterior. Os alterados depois são mantidos.",
+      "overwrite_confirm_title": "Substituir ficheiros alterados",
+      "overwrite_confirm_message": "{{count}} ficheiros mudaram depois do snapshot. Substituí-los também?",
       "restore_ok": "Restauro concluído.",
       "restore_partial": "O restauro terminou com erros em alguns ficheiros.",
       "restore_drift": "Alguns ficheiros tinham mudado depois do instantâneo e foram mantidos."
@@ -1892,6 +1896,7 @@
       "subPathMissing": "O subcaminho do repositório não existe: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone falhou ({{code}}): {{detail}}",
+      "ownFolder": "\"{{path}}\" é uma pasta que o Devia não criou e não é substituída. Remova-a primeiro para instalar a skill.",
       "nameRules": "Nome de skill inválido (apenas letras, números, \".\", \"_\" e \"-\", sem espaços, a começar por letra ou número)",
       "unknownAgent": "Agente desconhecido: {{agent}}"
     },

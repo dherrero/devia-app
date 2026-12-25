@@ -46,6 +46,10 @@ export interface SnapshotEntry {
   readonly sha256?: string;
   /** Captured size in bytes. Missing when `existed: false`. */
   readonly size?: number;
+  /** The path was a link to a folder (or a dangling one): restore recreates it. */
+  readonly linkTarget?: string;
+  /** The path was a real folder, whose content is not captured: restore leaves it alone. */
+  readonly directory?: boolean;
   /** Relative path inside `files/` where the gzipped blob lives.
    *  Missing when `existed: false` (nothing to compress). */
   readonly archiveName?: string;
@@ -63,6 +67,8 @@ export interface SnapshotManifest {
    *  ops (e.g. MCP server registered for the user) omit it. */
   readonly projectPath?: string;
   readonly entries: ReadonlyArray<SnapshotEntry>;
+  /** 2 records links and folders; without it an `existed: false` entry may hide one. */
+  readonly version?: 2;
   /** Total SHA-256 of the concatenated entry checksums — drives the
    *  dedup: two consecutive create() calls with identical input
    *  return the same id instead of writing a redundant snapshot. */

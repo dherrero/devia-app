@@ -1124,6 +1124,10 @@
       "pin": "Épingler (protège du nettoyage automatique)",
       "unpin": "Désépingler",
       "delete": "Supprimer",
+      "restore_confirm_title": "Restaurer l’instantané",
+      "restore_confirm_message": "Les fichiers de cet instantané reviennent à leur état antérieur. Ceux modifiés depuis sont conservés.",
+      "overwrite_confirm_title": "Écraser les fichiers modifiés",
+      "overwrite_confirm_message": "{{count}} fichiers ont changé depuis l’instantané. Les écraser aussi ?",
       "restore_ok": "Restauration terminée.",
       "restore_partial": "Restauration terminée avec des erreurs sur certains fichiers.",
       "restore_drift": "Certains fichiers avaient changé après l'instantané et ont été conservés."
@@ -1892,6 +1896,7 @@
       "subPathMissing": "Le sous-chemin du dépôt n'existe pas : {{path}}",
       "cache": "Cache : {{path}}",
       "cloneFailed": "Échec de git clone ({{code}}) : {{detail}}",
+      "ownFolder": "\"{{path}}\" est un dossier que Devia n’a pas créé ; il n’est pas remplacé. Supprimez-le d’abord pour installer la skill.",
       "nameRules": "Nom de skill non valide (uniquement lettres, chiffres, « . », « _ » et « - », sans espaces, commençant par une lettre ou un chiffre)",
       "unknownAgent": "Agent inconnu : {{agent}}"
     },

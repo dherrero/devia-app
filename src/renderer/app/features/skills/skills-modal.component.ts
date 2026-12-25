@@ -152,7 +152,7 @@ export class SkillsModalComponent implements OnDestroy {
    */
   private async undoInstall(snapshotId: string): Promise<void> {
     try {
-      const result = await this.api.snapshotRestore('skills', snapshotId);
+      const result = await this.api.snapshotRestore('skills', snapshotId, { safe: false });
       if (result.failed.length > 0) {
         this.toast.show(
           this.translate.instant('modals.skills.undo_partial_error'),
@@ -381,7 +381,8 @@ export class SkillsModalComponent implements OnDestroy {
     try {
       const result = await this.api.removeSkill({
         project: this.data.project,
-        skillName: skill.name,
+        // The folder name: a SKILL.md may declare any `name`.
+        skillName: skill.absolutePath.split(/[\\/]/).pop() ?? skill.name,
         agent,
         scope,
       });

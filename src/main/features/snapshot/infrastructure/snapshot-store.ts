@@ -73,13 +73,14 @@ export class SnapshotStore {
       // Fingerprint inputs: per-entry sha256 || 'absent' marker. We
       // hash absolute paths too so two snapshots with the same content
       // for different files don't collide.
-      checksums.push(`${p}:${entry.sha256 ?? 'absent'}`);
+      checksums.push(`${p}:${entry.sha256 ?? (entry.linkTarget !== undefined ? `link:${entry.linkTarget}` : 'absent')}`);
     }
 
     const fingerprint = fingerprintOf(checksums);
     const manifest: SnapshotManifest = {
       id,
       createdAt: Date.now(),
+      version: 2,
       feature: req.feature,
       reason: req.reason,
       ...(req.projectPath !== undefined && { projectPath: req.projectPath }),
@@ -180,12 +181,15 @@ export class SnapshotStore {
     let stat: fs.Stats;
     try { stat = fs.statSync(absPath); }
     catch {
-      return { path: absPath, existed: false };
+      const linkTarget = readLink(absPath);
+      return linkTarget === null ? { path: absPath, existed: false } : { path: absPath, existed: true, linkTarget };
     }
     if (!stat.isFile()) {
-      // We only snapshot regular files. Symlinks resolve to their
-      // target (statSync follows them); directories are caller error.
-      return { path: absPath, existed: false };
+      // A link to a folder is remembered as a link; a link to a file is captured as content.
+      const linkTarget = readLink(absPath);
+      return linkTarget === null
+        ? { path: absPath, existed: true, directory: true }
+        : { path: absPath, existed: true, linkTarget };
     }
     const content = fs.readFileSync(absPath);
     const sha = crypto.createHash('sha256').update(content).digest('hex');
@@ -213,6 +217,14 @@ function fingerprintOf(checksumLines: ReadonlyArray<string>): string {
   return h.digest('hex');
 }
 
+export function readLink(p: string): string | null {
+  try {
+    return fs.readlinkSync(p);
+  } catch {
+    return null;
+  }
+}
+
 function safeIsDir(p: string): boolean {
   try { return fs.statSync(p).isDirectory(); } catch { return false; }
 }
@@ -236,12 +248,17 @@ export function fingerprintForRequest(req: CreateSnapshotRequest): string {
   for (const p of req.paths) {
     try {
       const stat = fs.statSync(p);
-      if (!stat.isFile()) { lines.push(`${p}:absent`); continue; }
+      if (!stat.isFile()) {
+        const target = readLink(p);
+        lines.push(`${p}:${target === null ? 'absent' : `link:${target}`}`);
+        continue;
+      }
       const content = fs.readFileSync(p);
       const sha = crypto.createHash('sha256').update(content).digest('hex');
       lines.push(`${p}:${sha}`);
     } catch {
-      lines.push(`${p}:absent`);
+      const target = readLink(p);
+      lines.push(`${p}:${target === null ? 'absent' : `link:${target}`}`);
     }
   }
   return fingerprintOf(lines);

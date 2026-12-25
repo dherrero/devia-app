@@ -1013,6 +1013,10 @@
       "unpin": "Quitar fijado",
       "delete": "Eliminar",
       "close": "Cerrar",
+      "restore_confirm_title": "Restaurar snapshot",
+      "restore_confirm_message": "Los archivos de este snapshot volverán a su estado anterior. Los modificados después se conservan.",
+      "overwrite_confirm_title": "Sobrescribir archivos modificados",
+      "overwrite_confirm_message": "{{count}} archivos cambiaron después del snapshot. ¿Sobrescribirlos también?",
       "restore_ok": "Restauración completada.",
       "restore_partial": "Restauración completada con errores en algunos archivos.",
       "restore_drift": "Algunos archivos cambiaron tras el snapshot y se han preservado.",
@@ -2254,6 +2258,7 @@
       "subPathMissing": "La subruta del repo no existe: {{path}}",
       "cache": "Caché: {{path}}",
       "cloneFailed": "git clone falló ({{code}}): {{detail}}",
+      "ownFolder": "\"{{path}}\" es una carpeta que Devia no ha creado y no se sustituye. Elimínala primero para instalar la skill.",
       "nameRules": "Nombre de skill no válido (solo letras, números, \".\", \"_\" y \"-\", sin espacios, y debe empezar por letra o número)",
       "unknownAgent": "Agente desconocido: {{agent}}"
     },

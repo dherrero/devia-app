@@ -956,6 +956,10 @@
       "pin": "固定（防止自动清理）",
       "unpin": "取消固定",
       "delete": "删除",
+      "restore_confirm_title": "恢复快照",
+      "restore_confirm_message": "此快照中的文件将恢复到之前的状态。之后修改过的文件会保留。",
+      "overwrite_confirm_title": "覆盖已修改的文件",
+      "overwrite_confirm_message": "快照之后有 {{count}} 个文件发生了变化。也要覆盖它们吗？",
       "restore_ok": "恢复完成。",
       "restore_partial": "恢复完成，但部分文件出错。",
       "restore_drift": "部分文件在快照之后已更改，予以保留。"
@@ -1892,6 +1896,7 @@
       "subPathMissing": "仓库子路径不存在：{{path}}",
       "cache": "缓存：{{path}}",
       "cloneFailed": "git clone 失败 ({{code}})：{{detail}}",
+      "ownFolder": "\"{{path}}\" 是并非由 Devia 创建的文件夹，因此不会被替换。请先将其删除再安装该技能。",
       "nameRules": "skill 名称无效（仅限字母、数字、“.”“_”“-”，无空格，且以字母或数字开头）",
       "unknownAgent": "未知智能体：{{agent}}"
     },

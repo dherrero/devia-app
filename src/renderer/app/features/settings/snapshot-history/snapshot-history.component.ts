@@ -82,7 +82,12 @@ export class SnapshotHistoryComponent {
   }
 
   async restore(row: SnapshotSummary): Promise<void> {
-    const result = await this.api.snapshotRestore(row.feature as SnapshotFeature, row.id);
+    if (!(await this.confirmRestore('restore_confirm'))) return;
+    const feature = row.feature as SnapshotFeature;
+    let result = await this.api.snapshotRestore(feature, row.id, { safe: true });
+    if (result.drift.length > 0 && (await this.confirmRestore('overwrite_confirm', result.drift.length))) {
+      result = await this.api.snapshotRestore(feature, row.id, { safe: false });
+    }
     if (result.failed.length > 0) {
       this.toast.show(this.translate.instant('snapshot.history.restore_partial'), { kind: 'warning' });
     } else if (result.drift.length > 0) {
@@ -90,6 +95,19 @@ export class SnapshotHistoryComponent {
     } else {
       this.toast.show(this.translate.instant('snapshot.history.restore_ok'), { kind: 'success' });
     }
+  }
+
+  private async confirmRestore(key: 'restore_confirm' | 'overwrite_confirm', count?: number): Promise<boolean> {
+    const ok = await firstValueFrom(
+      this.dialogs.confirm({
+        title: this.translate.instant(`snapshot.history.${key}_title`),
+        message: this.translate.instant(`snapshot.history.${key}_message`, { count }),
+        confirmLabel: this.translate.instant('snapshot.history.restore'),
+        cancelLabel: this.translate.instant('common.cancel'),
+        danger: true,
+      }),
+    );
+    return ok === true;
   }
 
   async togglePin(row: SnapshotSummary): Promise<void> {
