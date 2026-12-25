@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { loadOwnJson } from '../../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
 import type {
@@ -55,13 +56,13 @@ export class KanbanStore {
     if (cached) return cached;
     let board: KanbanBoard | null = null;
     let migrated = false;
-    try {
-      const raw = fs.readFileSync(this.file(projectPath), 'utf8');
-      const parsed = parseBoard(JSON.parse(raw), projectPath);
+    const parsed = loadOwnJson(this.file(projectPath), (value) =>
+      value !== null && typeof value === 'object' && (value as { version?: unknown }).version === 1
+        ? parseBoard(value, projectPath)
+        : null);
+    if (parsed) {
       board = parsed.board;
       migrated = parsed.migrated;
-    } catch {
-      board = null;
     }
     const result = board ?? freshBoard(projectPath);
     this.cache.set(projectPath, result);

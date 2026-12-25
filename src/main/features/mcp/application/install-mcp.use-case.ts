@@ -13,7 +13,7 @@ import { McpServerRegistry } from '../domain/registry';
 import { validateServerConfig } from '../domain/validate';
 import { targetsForServer } from '../domain/agent-targets';
 import { McpSyncWriter, type SyncTargetInput } from '../infrastructure/mcp-sync-writer';
-import { writeRegistry } from '../infrastructure/source-of-truth';
+import { assertRegistryWritable, writeRegistry } from '../infrastructure/source-of-truth';
 import { grantClaudeMcpAccess } from '../../../shared/claude-defaults';
 import { isCodeModeAgent } from '../../code-mode/domain/code-mode-agents';
 import type { SnapshotCapturer } from '../../../shared/ports';
@@ -80,7 +80,7 @@ export class InstallMcpUseCase {
       createdAt: Date.now(), pinned: false,
       ...(req.env !== undefined && { env: req.env }),
       ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
-    });
+    }, { newId: this.registry.get(req.id) === undefined });
   }
 
   private findingsFor(cfg: McpServerConfig): AuditFinding[] {
@@ -121,7 +121,7 @@ export class InstallMcpUseCase {
       ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
       ...(req.exposure !== undefined && { exposure: req.exposure }),
     };
-    const validated = validateServerConfig(candidate);
+    const validated = validateServerConfig(candidate, { newId: this.registry.get(req.id) === undefined });
     if (!validated) {
       return { ok: false, affectedFiles: [], error: mainText('main.mcp.badConfig') };
     }
@@ -178,6 +178,9 @@ export class InstallMcpUseCase {
     // 3. Upsert + persist the Devia source of truth. Project-scope
     //    entries live inside the project tree; global ones in
     //    ~/.devia-app/mcp-servers.json.
+    const file = InstallMcpUseCase.resolveProjectFile(this.deviaDir(), req.projectPath, req.scope);
+    assertRegistryWritable(file); // before touching the in-memory catalog
+
     const previous = this.registry.get(validated.id);
     const merged: McpServerConfig = {
       ...validated,
@@ -192,10 +195,7 @@ export class InstallMcpUseCase {
     // Persist all entries for the matching scope. Project-scope state
     // lives under the project so it travels with the repo.
     const allServers = this.registry.all();
-    const file = req.scope === 'project' && req.projectPath
-      ? path.join(req.projectPath, '.devia', 'mcp-servers.json')
-      : path.join(this.deviaDir(), 'mcp-servers.json');
-    writeRegistry(file, allServers.filter((s) => (s.scope ?? 'global') === req.scope));
+    writeRegistry(file, allServers.filter((s) => (s.scope ?? 'global') === req.scope), req.scope === 'project' ? req.projectPath : undefined);
 
     // 4. Synchronise each agent file.
     const syncedServers = allServers.filter(

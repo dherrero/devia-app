@@ -40,7 +40,10 @@ Outside `deviaDir`:
 
 ## Rules
 
-- Writes of JSON state are atomic (temp file + rename); state read at a boundary goes through a defensive parser (`parsePersistedSession`, memory parser, config merge).
+- Files are replaced with `writeFileAtomic` (`src/main/shared/persistence/safe-file.ts`): temp file + rename, symlinks followed, existing mode kept, owner-only when they hold tokens. State read at a boundary goes through a defensive parser (`parsePersistedSession`, memory parser, config merge).
+- A file that exists and cannot be understood is never treated as empty. Devia's own stores (`loadOwnJson`) rename it to `*.corrupt` and tell the user; an unreadable one is not written over. The config is copied to `*.corrupt` before defaults can replace it. With the workspace folder missing, `state.json` keeps every pin and project.
+- Inside a project, `writeFileAtomic` takes the project as `root` and refuses a symlink that leads out of it: a cloned repository can commit one. Home-level configs follow their links (dotfiles).
+- Files that belong to other tools (agent configs, MCP and sub-agent targets) are read with `readJsonObject`: if they cannot be read or parsed (comments included), the write is aborted with an error.
 - Kanban/memory identity uses the BASE checkout, never a session worktree path.
 - Nothing is written into the user's repository except `.devia/` content the user manages, `outbox/` (the agent's own), and files the agent itself creates.
 - Never rename the npm package (`devia-app`): Electron derives `app.name` and the userData folder from it.

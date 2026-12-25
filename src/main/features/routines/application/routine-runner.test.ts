@@ -480,6 +480,19 @@ describe('RoutineRunner — optional git worktree (S-86)', () => {
     expect(store.last.note).toMatch(/UNCOMMITTED/);
   });
 
+  it('a session that cannot be stored fails the run and leaves the routine free', async () => {
+    const { store, sessions, worktrees, runner } = setup([], { withWorktrees: true });
+    sessions.register = () => { throw new Error('ENOSPC'); };
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    await runner.start(r, 'schedule');
+    expect(store.last.status).toBe('failed');
+    expect(store.last.note).toContain('ENOSPC');
+    expect(worktrees.finished).toHaveLength(1);
+    await runner.start(r, 'schedule');
+    expect(store.last.note).toContain('ENOSPC'); // not "busy"
+  });
+
   it('the run stays open until the worktree snapshot is done', async () => {
     const { store, gateway, worktrees, runner } = setup([], { withWorktrees: true });
     let release = (): void => undefined;

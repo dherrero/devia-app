@@ -934,6 +934,7 @@
     "guard_stop": "⛔ Devia detuvo esta ejecución: guarda {{rule}}. {{description}} La llamada ya se había emitido y pudo ejecutarse.",
     "guard_repeat": "⚠ La guarda {{rule}} se repite en esta ejecución; no se volverá a avisar.",
     "process_error": "Error: {{error}}",
+    "save_failed": "No se ha podido guardar la conversación en disco. Revisa el espacio libre y los permisos.",
     "no_retry_prompt": "No hay prompt para reintentar",
     "session_delete_failed": "No se pudo borrar la sesión: {{error}}",
     "guard_stopped": "Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.",
@@ -2139,6 +2140,13 @@
     }
   },
   "main": {
+    "safeFile": {
+      "outside": "Devia no ha escrito {{file}}: es un enlace que sale del proyecto.",
+      "setAside": "Devia no pudo leer un archivo y ha conservado su contenido en {{file}}.",
+      "tomlTable": "El config.toml de Codex ya tiene un servidor llamado \"{{id}}\" que Devia no escribió. Quítalo o usa otro nombre.",
+      "unreadable": "Devia no ha modificado {{file}}: no se puede leer. Revisa sus permisos y vuelve a intentarlo.",
+      "invalid": "Devia no ha modificado {{file}}: su contenido no es válido y reescribirlo lo perdería. Corrígelo (no se admiten comentarios ni comas finales) y vuelve a intentarlo."
+    },
     "attachment": {
       "totalTooBig": "los adjuntos suman {{total}}; el máximo por envío es {{max}}",
       "fileTooBig": "\"{{name}}\" ocupa {{size}}; el máximo por archivo es {{max}}"

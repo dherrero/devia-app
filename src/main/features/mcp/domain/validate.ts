@@ -25,6 +25,11 @@ import * as path from 'node:path';
 const COMMAND_PATTERN = /^[A-Za-z0-9._-][A-Za-z0-9._-]*$/;
 // eslint-disable-next-line no-control-regex -- control chars are exactly what we reject
 const COMMAND_SHELL_META_PATTERN = /[\x00-\x1f"'`|<>&;$]/;
+// The id becomes a TOML table name and a comment marker. New ids are restricted to
+// bare characters; ids saved before that rule still load (and are quoted in TOML).
+const NEW_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+// eslint-disable-next-line no-control-regex -- a newline would break the marker lines
+const CONTROL_CHARS = /[\x00-\x1f]/;
 const ENV_KEY_PATTERN = /^[A-Z_][A-Z0-9_]*$/;
 const AGENT_IDS: ReadonlySet<McpAgentId> = new Set([
   'claude', 'codex', 'gemini', 'opencode', 'cursor-agent', 'copilot', 'qwen', 'grok', 'pi',
@@ -32,7 +37,7 @@ const AGENT_IDS: ReadonlySet<McpAgentId> = new Set([
 const SCOPES: ReadonlySet<McpScope> = new Set(['global', 'project']);
 const SOURCES: ReadonlySet<McpSource> = new Set(['npm', 'uvx', 'binary', 'manual']);
 
-export function validateServerConfig(value: unknown): McpServerConfig | null {
+export function validateServerConfig(value: unknown, opts: { newId?: boolean } = {}): McpServerConfig | null {
   if (value === null || typeof value !== 'object') return null;
   const obj = value as Record<string, unknown>;
 
@@ -40,6 +45,7 @@ export function validateServerConfig(value: unknown): McpServerConfig | null {
   const name = strField(obj['name']);
   const command = strField(obj['command']);
   if (id === null || name === null || command === null) return null;
+  if (CONTROL_CHARS.test(id) || (opts.newId && !NEW_ID_PATTERN.test(id))) return null;
   if (!isSafeCommand(command)) return null;
 
   const args = strArray(obj['args']);

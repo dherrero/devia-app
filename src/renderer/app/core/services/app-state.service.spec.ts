@@ -534,6 +534,15 @@ describe('AppStateService — session stats maintenance (S-7 T-81)', () => {
     expect(service.sessionStats().get('/tmp/p')?.costUsd).toBe(0.1);
   });
 
+  it('tells the user when the history could not be saved', async () => {
+    (mockApi as Record<string, unknown>)['saveChat'] = vi.fn().mockRejectedValue(new Error('ENOSPC'));
+    service['chats'].set(new Map([['/tmp/p', [makeAssistantMsg({})]]]));
+
+    await expect(service.flushSave('/tmp/p')).rejects.toThrow('ENOSPC');
+
+    expect(mockToast.show).toHaveBeenCalledWith('app_state.save_failed', { kind: 'error', tag: 'save-failed' });
+  });
+
   it('restores the stored rollup on switchSession', async () => {
     const stored = {
       agentId: 'claude', model: 'm', contextWindow: 200_000, contextTokens: 1_000,

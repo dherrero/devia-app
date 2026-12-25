@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { loadOwnJson, writeFileAtomic } from './safe-file';
 import * as path from 'node:path';
 import type {
   ConfigRepository,
@@ -41,11 +42,18 @@ export class FsStateStore implements StateStore {
     sessions: SessionStore;
   }) {}
 
+  /** Set when state.json exists but could not be read: saving would erase it. */
+  private blocked = false;
+
   private stateFile(): string {
     return path.join(this.deps.config.deviaDir(), 'state.json');
   }
 
   save(): void {
+    if (this.blocked) {
+      console.error('[persistence] state.json could not be read: not saving over it');
+      return;
+    }
     const projects: Record<string, PersistedProject> = {};
     for (const [name, record] of this.deps.registry.entries()) {
       projects[name] = {
@@ -63,7 +71,7 @@ export class FsStateStore implements StateStore {
       projects,
     };
     try {
-      fs.writeFileSync(this.stateFile(), JSON.stringify(payload, null, 2));
+      writeFileAtomic(this.stateFile(), JSON.stringify(payload, null, 2));
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('[persistence] save failed:', message);
@@ -71,17 +79,21 @@ export class FsStateStore implements StateStore {
   }
 
   load(): void {
-    const file = this.stateFile();
-    if (!fs.existsSync(file)) return;
-
-    let data: Partial<PersistedState>;
+    let data: Partial<PersistedState> | null;
     try {
-      data = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<PersistedState>;
-    } catch {
+      data = loadOwnJson(this.stateFile(), (value) =>
+        value !== null && typeof value === 'object' ? (value as Partial<PersistedState>) : null);
+    } catch (error) {
+      console.error('[persistence] load failed:', (error as Error).message);
+      this.blocked = true;
       return;
     }
+    if (data === null) return;
 
     const { workspaceRoot } = this.deps.config.get();
+    // With the whole workspace missing (unmounted drive, renamed parent) nothing
+    // can be judged as deleted, so everything is kept.
+    const root = workspaceRoot && fs.existsSync(workspaceRoot) ? workspaceRoot : null;
 
     // Pinned list: drop entries whose folder no longer exists so the sidebar
     // doesn't render dangling pins after the user deletes a project.
@@ -89,13 +101,13 @@ export class FsStateStore implements StateStore {
       const survivors = data.pinnedProjects.filter((p): p is string =>
         typeof p === 'string'
         && p.length > 0
-        && (!workspaceRoot || fs.existsSync(path.join(workspaceRoot, p))),
+        && (!root || fs.existsSync(path.join(root, p))),
       );
       this.deps.pinned.set(survivors);
     }
 
     for (const [name, info] of Object.entries(data.projects ?? {})) {
-      if (workspaceRoot && !fs.existsSync(path.join(workspaceRoot, name))) continue;
+      if (root && !fs.existsSync(path.join(root, name))) continue;
       const record = this.deps.registry.getOrCreate(name);
       record.newSession = info?.newSession ?? true;
       record.activeSessionId = this.deps.sessions.isValidSessionId(info?.activeSessionId)

@@ -44,6 +44,8 @@ None.
 
 ## Gotchas
 
+- A CLI config that does not parse is left untouched; the other selected CLIs are still synced and the install reports the failure.
+
 - Front-matter `agents:` controls which CLIs a definition is installed for; empty means parked.
 
 ## Tests

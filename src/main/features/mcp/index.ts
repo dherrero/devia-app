@@ -79,7 +79,7 @@ export function buildMcpFeature(deps: McpFeatureDeps): McpFeatureBuilt {
 
   function rescan(): void {
     const servers = loadMcpServers(deps.deviaDir());
-    registry.set(servers);
+    if (servers !== null) registry.set(servers); // unreadable: keep the last good list
   }
 
   // #274: watch mcp-servers.json so out-of-process edits (hand-edits, external

@@ -157,8 +157,23 @@ export class RoutineRunner implements RoutineExecutor {
 
     this.activeRoutines.add(routine.id);
     // Listed (empty, tagged) from the first moment; the renderer fills it as the run streams.
-    sessions.register(routine.project, sessionId, { id: routine.id, name: routine.name, runId });
-    store.saveRun(run);
+    try {
+      sessions.register(routine.project, sessionId, { id: routine.id, name: routine.name, runId });
+      store.saveRun(run);
+    } catch (error) {
+      this.activeRoutines.delete(routine.id);
+      if (worktree) {
+        // Best effort: an untouched worktree goes away, one with work stays.
+        void this.deps.worktrees
+          ?.finish(routine.project, sessionId, { routineName: routine.name, at: startedAt })
+          .catch(() => undefined);
+      }
+      try {
+        return end('failed', error instanceof Error ? error.message : String(error));
+      } catch {
+        return Promise.resolve(); // the run registry is on the same full disk
+      }
+    }
     // BEFORE the first submit: the renderer must be listening before the first stream line.
     const started: RoutineRunStartedEvent = {
       runKey,

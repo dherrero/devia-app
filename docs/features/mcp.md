@@ -53,6 +53,9 @@ Registry, installer, prober and writer of MCP servers: what the user configures 
 
 ## Gotchas
 
+- A target config that does not parse (comments, trailing commas) is left untouched and the sync reports it; a legacy run then falls back to its plain-text protocol. A broken `mcp-servers.json` keeps the last good catalog and blocks install/remove; entries that fail validation stay in the file.
+- New server ids are `[A-Za-z0-9_-]` (they become TOML table names; older ids still load and are quoted). A hand-written Codex table with the same id is refused, not duplicated.
+
 - Native-config delivery of Devia's own servers is ONE write per run (`NativeConfigMcpDelivery`, `prune: false`); the manager sync (`prune: true`) never prunes bundled ids. This fixed the bug where each injector deleted the server the previous one wrote.
 - Codex's default 10 s MCP startup timeout drops Devia's Electron-spawned servers silently, so bundled servers set `startupTimeoutSec`.
 - Grok's config is GLOBAL (`~/.grok/user-settings.json`); sandbox `HOME` in any script or test that delivers to grok.

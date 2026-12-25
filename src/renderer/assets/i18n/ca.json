@@ -906,6 +906,7 @@
     "guard_warn": "⚠ Guarda {{rule}}: {{description}}",
     "guard_stop": "⛔ Devia ha aturat esta execució: guarda {{rule}}. {{description}} La crida ja s'havia emés i pot haver-se executat.",
     "guard_repeat": "⚠ La guarda {{rule}} continua coincidint en esta execució; no es tornarà a anunciar.",
+    "save_failed": "No s'ha pogut desar la conversa al disc. Revisa l'espai lliure i els permisos.",
     "no_retry_prompt": "No hi ha cap prompt per a reintentar",
     "session_delete_failed": "No s'ha pogut esborrar la sessió: {{error}}",
     "guard_stopped": "Aturat per una guarda: la crida ja s'havia emés i pot haver-se executat.",
@@ -1777,6 +1778,13 @@
     }
   },
   "main": {
+    "safeFile": {
+      "outside": "Devia no ha escrit {{file}}: és un enllaç que surt del projecte.",
+      "setAside": "Devia no ha pogut llegir un fitxer i n'ha conservat el contingut a {{file}}.",
+      "tomlTable": "El config.toml de Codex ja té un servidor anomenat \"{{id}}\" que Devia no ha escrit. Treu-lo o fes servir un altre nom.",
+      "unreadable": "Devia no ha modificat {{file}}: no es pot llegir. Revisa'n els permisos i torna-ho a provar.",
+      "invalid": "Devia no ha modificat {{file}}: el contingut no és vàlid i reescriure'l el perdria. Corregeix-lo (no s'admeten comentaris ni comes finals) i torna-ho a provar."
+    },
     "run": {
       "cancelledGuard": "Aturat per una guarda: la crida ja s'havia emés i pot haver-se executat.",
       "folderGone": "La carpeta del projecte ja no existix: {{path}}. Lleva el projecte o restaura la carpeta.",

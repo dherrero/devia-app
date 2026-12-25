@@ -490,6 +490,16 @@ export class RunInstructionUseCase {
     this.turnContextTracker = deps.turnContextTracker ?? new TurnContextTracker();
   }
 
+  /** An unreadable memory store costs the run its hint, not the run. */
+  private readMemoryContext(checkout: string, instruction: string) {
+    try {
+      return this.deps.memoryContext?.(checkout, instruction) ?? { observations: [], summaries: [] };
+    } catch (error) {
+      console.warn('[run] memory context skipped:', error instanceof Error ? error.message : String(error));
+      return { observations: [], summaries: [] };
+    }
+  }
+
   execute(
     projectName: string,
     rawInstruction: string,
@@ -805,7 +815,7 @@ export class RunInstructionUseCase {
       : false;
     const memoryContextHint = cfg.memory.enabled && (isFirstTurnOfSession || reinjectAfterCompaction)
       ? buildMemoryContextHint(
-          this.deps.memoryContext?.(projectCheckout, rawInstruction) ?? { observations: [], summaries: [] },
+          this.readMemoryContext(projectCheckout, rawInstruction),
           // E-DSK-13 #319: size the block to the active model's context window.
           { maxChars: memoryHintBudgetChars(def.id, modelPrefs.model ?? undefined) },
         )

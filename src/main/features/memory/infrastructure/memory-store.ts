@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { loadOwnJson } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
 import type {
@@ -106,13 +107,7 @@ export class MemoryStore {
     const cached = this.cache.get(key);
     if (cached) return cached;
 
-    let doc: MemoryStoreDoc | null = null;
-    try {
-      const raw = fs.readFileSync(this.fileFor(scope, projectPath), 'utf8');
-      doc = parseDoc(JSON.parse(raw), scope, projectPath);
-    } catch {
-      doc = null;
-    }
+    const doc = loadOwnJson(this.fileFor(scope, projectPath), (value) => parseDoc(value, scope, projectPath));
     const result = doc ?? freshDoc(scope, projectPath);
     this.cache.set(key, result);
     return result;

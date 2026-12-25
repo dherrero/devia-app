@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { readJsonObject, writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 import { DEVIA_MANAGED_KEY } from './marker-merge';
 
@@ -87,6 +88,7 @@ export function migrateLegacyMcpPaths(
       to: path.join(ctx.lastProjectPath, 'opencode.json'),
       toParentKey: 'mcp',
       deleteFromWhenEmpty: true,
+      root: ctx.lastProjectPath,
       label: `opencode project (${ctx.lastProjectPath})`,
       result,
       log,
@@ -104,6 +106,8 @@ interface JsonMergeMigration {
   /** When the source has no entries left after migration, delete it. */
   deleteFromWhenEmpty: boolean;
   label: string;
+  /** Set for files inside a project. */
+  root?: string;
   result: LegacyMigrationResult;
   log: (msg: string) => void;
 }
@@ -131,15 +135,22 @@ function migrateJsonMerge(input: JsonMergeMigration): void {
   if (movedIds.length === 0) return;
 
   // ── Merge into the destination ─────────────────────────────────
-  const toRoot = readJsonSafe(input.to) ?? {};
+  let toRoot: Record<string, unknown>;
+  try {
+    toRoot = readJsonObject(input.to) ?? {};
+  } catch (error) {
+    input.log(`Skipped ${input.label}: ${(error as Error).message}`);
+    return;
+  }
   const toMap = (toRoot[input.toParentKey] && typeof toRoot[input.toParentKey] === 'object')
     ? { ...(toRoot[input.toParentKey] as Record<string, unknown>) }
     : {};
   for (const id of movedIds) {
-    toMap[id] = fromMap[id];
+    // A server the user wrote under the same id wins over Devia's stale copy.
+    if (!(id in toMap) || isDeviaManaged(toMap[id], id)) toMap[id] = fromMap[id];
   }
   toRoot[input.toParentKey] = toMap;
-  writeAtomically(input.to, JSON.stringify(toRoot, null, 2) + '\n');
+  writeFileAtomic(input.to, JSON.stringify(toRoot, null, 2) + '\n', { secret: true, ...(input.root !== undefined && { root: input.root }) });
   input.result.movedFiles.push(input.to);
 
   // ── Rewrite or delete the source ───────────────────────────────
@@ -154,7 +165,8 @@ function migrateJsonMerge(input: JsonMergeMigration): void {
     } else {
       nextSource[input.fromParentKey] = keptInSource;
     }
-    writeAtomically(input.from, JSON.stringify(nextSource, null, 2) + '\n');
+    writeFileAtomic(input.from, JSON.stringify(nextSource, null, 2) + '\n',
+      input.root !== undefined ? { root: input.root } : {});
   }
   input.result.movedFiles.push(input.from);
 
@@ -176,11 +188,4 @@ function readJsonSafe(file: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-function writeAtomically(file: string, body: string): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, body, 'utf8');
-  fs.renameSync(tmp, file);
 }

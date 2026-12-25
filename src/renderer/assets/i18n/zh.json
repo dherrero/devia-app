@@ -906,6 +906,7 @@
     "guard_warn": "⚠ 防护 {{rule}}：{{description}}",
     "guard_stop": "⛔ Devia 已停止本次运行：防护 {{rule}}。{{description}} 该调用已发出，可能已经执行。",
     "guard_repeat": "⚠ 防护 {{rule}} 在本次运行中持续匹配；不再重复提示。",
+    "save_failed": "无法将对话保存到磁盘。请检查可用空间和权限。",
     "no_retry_prompt": "没有可重试的提示词",
     "session_delete_failed": "无法删除会话：{{error}}",
     "guard_stopped": "被防护停止：该调用已发出，可能已经执行。",
@@ -1777,6 +1778,13 @@
     }
   },
   "main": {
+    "safeFile": {
+      "outside": "Devia 未写入 {{file}}：它是指向项目之外的链接。",
+      "setAside": "Devia 无法读取某个文件，已将其内容保留在 {{file}}。",
+      "tomlTable": "Codex 的 config.toml 中已有名为“{{id}}”的服务器，并非由 Devia 写入。请删除它或换一个名称。",
+      "unreadable": "Devia 未修改 {{file}}：无法读取该文件。请检查权限后重试。",
+      "invalid": "Devia 未修改 {{file}}：内容无效，重写会导致内容丢失。请修复（不支持注释和尾随逗号）后重试。"
+    },
     "run": {
       "cancelledGuard": "被防护停止：该调用已发出，可能已经执行。",
       "folderGone": "项目文件夹已不存在：{{path}}。请移除项目或恢复文件夹。",

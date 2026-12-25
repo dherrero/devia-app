@@ -3,6 +3,7 @@ import * as path from 'node:path';
 
 import type { McpAgentId, McpServerConfig } from '../../../../shared/domain/mcp';
 import type { McpAgentTarget } from '../domain/agent-targets';
+import { readJsonObject, readTextFile, writeFileAtomic } from '../../../shared/persistence/safe-file';
 import { mergeJson, mergeToml } from './marker-merge';
 import { composeServerEnv } from './temp-config-writer';
 
@@ -18,8 +19,9 @@ import { composeServerEnv } from './temp-config-writer';
  *                       remove files for ids that aren't in the
  *                       managed list (used by Claude global scope).
  *
- * Atomicity: every write goes through temp-file + rename so a
- * mid-write crash never leaves a corrupt file.
+ * A target that exists but cannot be read or parsed is left alone and the
+ * write throws (`UnsafeFileError`): these files hold the user's own settings.
+ * Writes are atomic; a file that receives env values is made owner-only.
  */
 
 export interface SyncTargetInput {
@@ -83,7 +85,7 @@ export class McpSyncWriter {
   // ── strategies ──────────────────────────────────────────────────
 
   private writeJsonMerge(input: SyncTargetInput): void {
-    const root = readJsonSafe(input.target.file);
+    const root = readJsonObject(input.target.file);
     const parentKey = input.target.jsonParentKey ?? 'mcpServers';
     const next = mergeJson(root, {
       parentKey,
@@ -95,7 +97,7 @@ export class McpSyncWriter {
       emitExposure: input.agent === 'pi',
       composeEnv: (s) => composeServerEnv(s, input.parentEnv),
     });
-    writeAtomically(input.target.file, JSON.stringify(next, null, 2) + '\n');
+    save(input, input.target.file, JSON.stringify(next, null, 2) + '\n');
   }
 
   /**
@@ -114,7 +116,7 @@ export class McpSyncWriter {
    * happens immediately before spawn so a sequential run is always correct.
    */
   private writeGrokArray(input: SyncTargetInput): void {
-    const root = readJsonSafe(input.target.file) ?? {};
+    const root = readJsonObject(input.target.file) ?? {};
     const mcp = isObject(root['mcp']) ? { ...(root['mcp'] as Record<string, unknown>) } : {};
     const existing = Array.isArray(mcp['servers']) ? (mcp['servers'] as unknown[]) : [];
 
@@ -142,18 +144,18 @@ export class McpSyncWriter {
 
     mcp['servers'] = [...kept, ...added];
     const next = { ...root, mcp };
-    writeAtomically(input.target.file, JSON.stringify(next, null, 2) + '\n');
+    save(input, input.target.file, JSON.stringify(next, null, 2) + '\n');
   }
 
   private writeTomlMerge(input: SyncTargetInput): void {
-    const current = readTextSafe(input.target.file);
+    const current = readTextFile(input.target.file) ?? '';
     const next = mergeToml(
       current,
       input.managed,
       (s) => composeServerEnv(s, input.parentEnv),
       input.removedIds,
     );
-    writeAtomically(input.target.file, next);
+    save(input, input.target.file, next);
   }
 
   private writeSeparateFile(input: SyncTargetInput): void {
@@ -170,7 +172,7 @@ export class McpSyncWriter {
         __devia_managed: s.id,
       };
       if (Object.keys(env).length > 0) body['env'] = env;
-      writeAtomically(path.join(dir, `${s.id}.json`), JSON.stringify(body, null, 2) + '\n');
+      save(input, path.join(dir, `${s.id}.json`), JSON.stringify(body, null, 2) + '\n');
     }
 
     // 2. Delete files for ids explicitly removed. We don't sweep the
@@ -196,23 +198,7 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 }
 
-function readJsonSafe(file: string): Record<string, unknown> | null {
-  try {
-    const raw = fs.readFileSync(file, 'utf8');
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-}
-
-function readTextSafe(file: string): string {
-  try { return fs.readFileSync(file, 'utf8'); } catch { return ''; }
-}
-
-function writeAtomically(file: string, body: string): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, body, 'utf8');
-  fs.renameSync(tmp, file);
+function save(input: SyncTargetInput, file: string, body: string): void {
+  const secret = input.managed.some((s) => Object.keys(composeServerEnv(s, input.parentEnv)).length > 0);
+  writeFileAtomic(file, body, { secret, ...(input.target.root !== undefined && { root: input.target.root }) });
 }
