@@ -907,7 +907,6 @@
     "guard_stop": "⛔ Devia hat diesen Lauf gestoppt: Wächter {{rule}}. {{description}} Der Aufruf war bereits abgesetzt und wurde möglicherweise ausgeführt.",
     "guard_repeat": "⚠ Wächter {{rule}} schlägt in diesem Lauf weiter an; er wird nicht erneut gemeldet.",
     "save_failed": "Die Unterhaltung konnte nicht gespeichert werden. Prüfe freien Speicher und Berechtigungen.",
-    "no_retry_prompt": "Kein Prompt zum Wiederholen",
     "session_delete_failed": "Die Sitzung konnte nicht gelöscht werden: {{error}}",
     "guard_stopped": "Von einem Wächter gestoppt: Der Aufruf war bereits abgesetzt und wurde möglicherweise ausgeführt.",
     "plan_run": "Genehmigten Plan ausführen: {{title}}",

@@ -907,7 +907,6 @@
     "guard_stop": "⛔ Devia a arrêté cette exécution : garde {{rule}}. {{description}} L'appel avait déjà été émis et a pu s'exécuter.",
     "guard_repeat": "⚠ La garde {{rule}} continue de correspondre dans cette exécution ; elle ne sera plus annoncée.",
     "save_failed": "La conversation n'a pas pu être enregistrée sur le disque. Vérifiez l'espace libre et les droits.",
-    "no_retry_prompt": "Aucun prompt à relancer",
     "session_delete_failed": "Impossible de supprimer la session : {{error}}",
     "guard_stopped": "Arrêté par une garde : l'appel avait déjà été émis et a pu s'exécuter.",
     "plan_run": "Exécuter le plan approuvé : {{title}}",

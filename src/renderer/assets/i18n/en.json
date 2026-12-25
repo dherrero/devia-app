@@ -935,7 +935,6 @@
     "guard_repeat": "⚠ Guard {{rule}} keeps matching in this run; it will not be announced again.",
     "process_error": "Error: {{error}}",
     "save_failed": "The conversation could not be saved to disk. Check free space and permissions.",
-    "no_retry_prompt": "There is no prompt to retry",
     "session_delete_failed": "Could not delete the session: {{error}}",
     "guard_stopped": "Stopped by a guard: the call had already been issued and may have run.",
     "plan_run": "Run the approved plan: {{title}}",

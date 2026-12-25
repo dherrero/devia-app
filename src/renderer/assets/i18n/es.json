@@ -935,7 +935,6 @@
     "guard_repeat": "⚠ La guarda {{rule}} se repite en esta ejecución; no se volverá a avisar.",
     "process_error": "Error: {{error}}",
     "save_failed": "No se ha podido guardar la conversación en disco. Revisa el espacio libre y los permisos.",
-    "no_retry_prompt": "No hay prompt para reintentar",
     "session_delete_failed": "No se pudo borrar la sesión: {{error}}",
     "guard_stopped": "Detenido por una guarda: la llamada ya se había emitido y pudo ejecutarse.",
     "plan_run": "Ejecuta el plan aprobado: {{title}}",

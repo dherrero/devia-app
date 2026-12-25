@@ -907,7 +907,6 @@
     "guard_stop": "⛔ Devia ha fermato questa esecuzione: guardia {{rule}}. {{description}} La chiamata era già stata emessa e può essere stata eseguita.",
     "guard_repeat": "⚠ La guardia {{rule}} continua a scattare in questa esecuzione; non verrà segnalata di nuovo.",
     "save_failed": "Impossibile salvare la conversazione su disco. Controlla lo spazio libero e i permessi.",
-    "no_retry_prompt": "Nessun prompt da ritentare",
     "session_delete_failed": "Impossibile eliminare la sessione: {{error}}",
     "guard_stopped": "Fermato da una guardia: la chiamata era già stata emessa e può essere stata eseguita.",
     "plan_run": "Esegui il piano approvato: {{title}}",

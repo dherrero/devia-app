@@ -943,8 +943,16 @@ export class ChatPanelComponent {
   async retryFromBubble(): Promise<void> {
     const key = this.sessionKey();
     if (!key) return;
-    const sent = await this.state.retryLastPrompt(key);
-    if (!sent) {
+    // Through the normal send path: same mode and pane identity as the composer.
+    const prompt = this.state.lastPrompt(key);
+    if (!prompt) {
+      this.toast.show(this.translate.instant('chat.no_retry_instruction'), { kind: 'warning' });
+      return;
+    }
+    try {
+      await this.resumeWith(prompt, '');
+    } catch (err) {
+      console.error('[chat] retry failed:', err);
       this.toast.show(this.translate.instant('chat.no_retry_instruction'), { kind: 'warning' });
     }
   }
