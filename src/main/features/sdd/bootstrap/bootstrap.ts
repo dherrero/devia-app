@@ -1,3 +1,4 @@
+import { projectDataDir } from '../../../shared/persistence/project-data';
 import * as fs from 'node:fs';
 import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
@@ -40,7 +41,7 @@ export class BootstrapDetector {
    *  kanban store so removing the project dir resets it. */
   private bootstrapMarker(projectPath: string): string {
     const key = projectPath.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    return path.join(this.deviaDir(), 'projects', key, 'bootstrap.json');
+    return path.join(projectDataDir(this.deviaDir(), key, projectPath), 'bootstrap.json');
   }
 
   hasBootstrapped(projectPath: string): boolean {

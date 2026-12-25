@@ -1,3 +1,4 @@
+import { projectDataDir } from '../../../../shared/persistence/project-data';
 import * as fs from 'node:fs';
 import { loadOwnJson } from '../../../../shared/persistence/safe-file';
 import * as path from 'node:path';
@@ -46,9 +47,7 @@ export class KanbanStore {
   }
 
   private file(projectPath: string): string {
-    return path.join(
-      this.deviaDir(), 'projects', KanbanStore.keyForPath(projectPath), 'kanban.json',
-    );
+    return path.join(projectDataDir(this.deviaDir(), KanbanStore.keyForPath(projectPath), projectPath), 'kanban.json');
   }
 
   load(projectPath: string): KanbanBoard {

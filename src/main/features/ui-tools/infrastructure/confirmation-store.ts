@@ -1,3 +1,4 @@
+import { projectDataDir } from '../../../shared/persistence/project-data';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -36,7 +37,7 @@ export class ConfirmationStore {
   constructor(private readonly deviaDir: () => string) {}
 
   fileFor(projectPath: string): string {
-    return path.join(this.deviaDir(), 'projects', projectKey(projectPath), 'ui-confirmations.json');
+    return path.join(projectDataDir(this.deviaDir(), projectKey(projectPath), projectPath), 'ui-confirmations.json');
   }
 
   list(projectPath: string): ConfirmationGrant[] {

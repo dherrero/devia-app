@@ -1,3 +1,4 @@
+import { projectDataDir } from '../../shared/persistence/project-data';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -82,7 +83,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
     purge(absProjectPath: string): void {
       watcherRef.current?.unwatch(absProjectPath);
       store.invalidate(absProjectPath);
-      const dir = path.join(deviaDir(), 'projects', KanbanStore.keyForPath(absProjectPath));
+      const dir = projectDataDir(deviaDir(), KanbanStore.keyForPath(absProjectPath), absProjectPath);
       for (const file of ['kanban.json', 'bootstrap.json']) {
         try { fs.rmSync(path.join(dir, file), { force: true }); } catch { /* best-effort */ }
       }
