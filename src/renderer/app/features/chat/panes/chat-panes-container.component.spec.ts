@@ -242,6 +242,29 @@ describe('ChatPanesContainerComponent (S-13 T-143)', () => {
     expect(paneCount(c.layout())).toBe(1);
   });
 
+  it('switching project while a pane closes removes it from the project it belongs to', async () => {
+    const fixture = build();
+    const c = fixture.componentInstance;
+    fixture.detectChanges();
+    await c.onSplit(0);
+    const pane = c.layout().columns[1].panes[0];
+    let finish!: () => void;
+    const held = (): Promise<void> => new Promise<void>((r) => (finish = r));
+    api.removeWorktree.mockImplementation(held);
+    api.cleanupWorktree.mockImplementation(held);
+
+    const closing = c['closePane'](pane);
+    await new Promise((r) => setTimeout(r, 0));
+    state._selectedProject.set('/ws/proj-b');
+    fixture.detectChanges();
+    finish();
+    await closing;
+    state._selectedProject.set('/ws/proj-a');
+    fixture.detectChanges();
+
+    expect(paneCount(c.layout())).toBe(1);
+  });
+
   it('closing a pane with a DIRTY worktree opens the confirm modal (work-loss guard)', async () => {
     api.getGitInfo.mockResolvedValue({ changedCount: 3 }); // uncommitted changes
     const c = build().componentInstance;

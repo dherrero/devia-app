@@ -879,6 +879,7 @@
     "update_downloading": "Update v{{version}} wird heruntergeladen…",
     "update_ready": "Update v{{version}} bereit. Zum Installieren neu starten.",
     "update_restart": "Neu starten und installieren",
+    "update_blocked_unsaved": "Speichere zuerst deine Dateien. Das Update wird beim Beenden von Devia installiert.",
     "engram_active_warning": "Engram ist aktiv und kann den Kontext überladen. Zum Verwalten unter Einstellungen → Speicher klicken.",
     "close_aria": "Schließen",
     "context_high_warning": "Der Kontext ist fast voll; der Agent komprimiert den Verlauf bald.",

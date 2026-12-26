@@ -40,7 +40,7 @@ export class EditorTabsService {
   constructor() {
     // Main asks the user before letting go of unsaved files.
     const hold = (event: BeforeUnloadEvent): void => {
-      if (!this._tabs().some((t) => this.dirty(t))) return;
+      if (!this.hasUnsaved()) return;
       event.preventDefault();
       event.returnValue = true;
     };
@@ -49,6 +49,10 @@ export class EditorTabsService {
   }
 
   readonly activeTab = computed(() => this._tabs().find((t) => tabKey(t) === this.activeKey()) ?? null);
+
+  hasUnsaved(): boolean {
+    return this._tabs().some((t) => this.dirty(t));
+  }
 
   dirty(tab: EditorTab): boolean {
     return tab.content !== tab.savedContent;

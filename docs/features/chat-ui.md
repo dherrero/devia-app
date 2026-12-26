@@ -65,3 +65,5 @@ Language, theme, font size ([settings.md](settings.md)); `uiTools.enabled` can o
 ## Related
 
 - [split-view.md](split-view.md), [ui-tools.md](ui-tools.md), [sessions.md](sessions.md), [settings.md](settings.md)
+
+- **Window going away**: a reply still streaming on quit, close or reload is saved as canceled (`pagehide`).

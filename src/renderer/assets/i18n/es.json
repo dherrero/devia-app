@@ -907,6 +907,7 @@
     "update_downloading": "Descargando la actualización v{{version}}…",
     "update_ready": "Actualización v{{version}} lista. Reinicia para instalarla.",
     "update_restart": "Reiniciar e instalar",
+    "update_blocked_unsaved": "Guarda antes tus ficheros. La actualización se instalará al salir de Devia.",
     "engram_active_warning": "Engram está activo y puede saturar el contexto. Pulsa para gestionarlo en Ajustes → Memoria.",
     "close_aria": "Cerrar",
     "context_high_warning": "El contexto está casi lleno; el agente comprimirá el historial pronto.",

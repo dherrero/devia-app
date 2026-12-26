@@ -80,7 +80,8 @@ export class CodeEditorComponent {
         this.shown = key;
         const kept = this.states.get(key);
         // A file that changed meanwhile starts over: its old history would undo into stale text.
-        view.setState(kept && kept.doc.toString() === next ? kept : this.createState(next));
+        // CodeMirror keeps `\n` only, whatever the file uses.
+        view.setState(kept && kept.doc.toString() === next.replace(/\r\n?/g, '\n') ? kept : this.createState(next));
         this.applyLanguage(untracked(() => this.path()));
         return;
       }

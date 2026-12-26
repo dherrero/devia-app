@@ -1081,6 +1081,35 @@ export class AppStateService implements OnDestroy {
     await this.hydratePinned();
   }
 
+  /**
+   * The window is going away (quit, close, reload): a reply still streaming exists only here,
+   * and its `process:end` would arrive too late. Nothing here may await before saving.
+   */
+  private readonly keepOpenStreams = (): void => {
+    const streams = this.assistantStreams();
+    if (streams.size === 0) return;
+    for (const key of [...streams.keys()]) {
+      if (parseWorkerRunKey(key) !== null) continue;
+      this.flushPendingTextDelta(key);
+      const stream = this.assistantStreams().get(key)!;
+      this.addMessage(key, {
+        ...stream,
+        streaming: false,
+        runStatus: 'canceled',
+        endedAt: Date.now(),
+        events: (stream.events ?? []).slice(-AppStateService.MAX_EVENTS),
+      });
+      const left = new Map(this.assistantStreams());
+      left.delete(key);
+      this.assistantStreams.set(left);
+    }
+    void this.flushPendingSaves();
+  };
+
+  constructor() {
+    window.addEventListener('pagehide', this.keepOpenStreams);
+  }
+
   /** Before anything that changes what a chat key means: a rename, a move, another workspace. */
   async flushPendingSaves(): Promise<void> {
     await Promise.all([...this.saveTimers.keys()].map((k) => this.flushSave(k).catch(() => undefined)));
@@ -1472,6 +1501,7 @@ export class AppStateService implements OnDestroy {
   // Root services are never destroyed in production, but this keeps the
   // pattern correct and avoids leaks in test environments.
   ngOnDestroy(): void {
+    window.removeEventListener('pagehide', this.keepOpenStreams);
     if (this.recentlyEndedSweepInterval !== null) {
       clearInterval(this.recentlyEndedSweepInterval);
       this.recentlyEndedSweepInterval = null;

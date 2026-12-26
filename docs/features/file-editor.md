@@ -17,7 +17,7 @@ Edit a single project file from Devia without an IDE and without spending agent 
 - Keeping my version re-reads the disk mtime and saves again; reloading drops the edits. After a successful save the tree refreshes and `AppStateService.refreshGit` runs (`EditorTabsService.savedCount`).
 - Shift+click on a file in the tree keeps the previous behaviour: it focuses the file in the Changes (diff) view.
 - Each tab keeps its own editor state (undo history, selection), so undo never brings one file's text into another.
-- Unsaved files hold back closing, quitting and reloading: main asks whether to discard them (`will-prevent-unload`).
+- Unsaved files hold back closing, quitting and reloading: main asks whether to discard them (`will-prevent-unload`). "Restart to update" refuses while a file is unsaved (on Windows/Linux the installer would start before the question).
 
 ## Does NOT
 

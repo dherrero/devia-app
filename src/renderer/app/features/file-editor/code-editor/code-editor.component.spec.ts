@@ -69,6 +69,23 @@ describe('CodeEditorComponent', () => {
     expect(changes).toEqual([]);
   });
 
+  it('a CRLF file keeps its history across a tab switch', async () => {
+    const show = async (value: string, path: string): Promise<void> => {
+      fixture.componentRef.setInput('value', value);
+      fixture.componentRef.setInput('path', path);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    await mount('one\r\ntwo', 'a.txt');
+    viewOf(fixture).dispatch({ changes: { from: 0, insert: 'x' }, userEvent: 'input.type' });
+    await show('b', 'b.txt');
+    await show('xone\r\ntwo', 'a.txt');
+
+    undo(viewOf(fixture));
+
+    expect(viewOf(fixture).state.doc.toString()).toBe('one\ntwo');
+  });
+
   it('destroys the view with the component', async () => {
     await mount('hola');
     const dom = (fixture.nativeElement as HTMLElement).querySelector('.cm-editor');

@@ -444,7 +444,14 @@ export class ChatPanesContainerComponent {
     }
   }
 
+  /** Panes being closed: closing waits for the run to end, and must not start twice. */
+  private readonly closing = new Set<string>();
+
   private async closePane(pane: Pane): Promise<void> {
+    if (this.closing.has(pane.id)) return;
+    this.closing.add(pane.id);
+    // The user may switch project while this waits.
+    const project = this.keyOf(this.state.selectedProject());
     const key = this.runKeyFor(pane);
     if (key) {
       // S-3: a pane closed with ZERO activity (no messages, nothing running)
@@ -480,6 +487,12 @@ export class ChatPanesContainerComponent {
       // S-14: no orphaned drafts — the entry dies with the pane (tombstoned
       // so the panel's late destroy-save cannot resurrect it).
       this.drafts.purge(key);
+    }
+    this.closing.delete(pane.id);
+    if (this.keyOf(this.state.selectedProject()) !== project) {
+      const stored = this.store.get(project);
+      if (stored) this.store.set(project, closePane(stored, pane.id));
+      return;
     }
     const next = closePane(this.layout(), pane.id);
     this.commit(next);
