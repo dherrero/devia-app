@@ -1,4 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import {
+  killTrackedProcesses, liveProcessCount, terminateTrackedProcesses, waitForProcesses,
+} from '../shared/process/process-tree';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { bootstrap, beforeQuit, type BootstrapResult } from './composition-root';
@@ -200,6 +203,19 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-app.on('before-quit', () => {
+/** How long quitting waits for agents and commands to close before killing them. */
+const QUIT_GRACE_MS = 3_000;
+let quitting = false;
+
+app.on('before-quit', (event) => {
+  if (quitting) return;
+  quitting = true;
   if (installed) beforeQuit(installed.features);
+  terminateTrackedProcesses();
+  if (liveProcessCount() === 0) return;
+  event.preventDefault();
+  void waitForProcesses(QUIT_GRACE_MS).then(() => {
+    killTrackedProcesses();
+    app.quit();
+  });
 });

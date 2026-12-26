@@ -8,6 +8,7 @@
  */
 import { spawn } from 'node:child_process';
 import * as path from 'node:path';
+import { SPAWN_IN_GROUP, terminateTree, trackProcess } from '../../../shared/process/process-tree';
 import type { ConfigRepository } from '../../../shared/ports';
 
 export interface ShellResult {
@@ -23,6 +24,7 @@ export interface ShellRunner {
 /** Keep the last N chars of combined stdout/stderr (Telegram-friendly). */
 const MAX_OUTPUT_CHARS = 8000;
 const TIMEOUT_MS = 5 * 60 * 1000;
+const DRAIN_MS = 2_000;
 const REMOTE_SHELL_ENV_KEYS = [
   'PATH',
   'Path',
@@ -61,21 +63,35 @@ export function createShellRunner(config: ConfigRepository): ShellRunner {
           output += buf.toString();
           if (output.length > MAX_OUTPUT_CHARS * 2) output = output.slice(-MAX_OUTPUT_CHARS * 2);
         };
-        const child = spawn(command, { cwd, shell: true, env: buildRemoteShellEnv(process.env) });
+        const child = spawn(command, {
+          cwd, shell: true, detached: SPAWN_IN_GROUP, env: buildRemoteShellEnv(process.env),
+        });
+        trackProcess(child);
         child.stdout?.on('data', append);
         child.stderr?.on('data', append);
         const timer = setTimeout(() => {
           timedOut = true;
-          child.kill('SIGTERM');
+          terminateTree(child);
         }, TIMEOUT_MS);
         timer.unref?.();
-        child.on('close', (code) => {
+        let drain: ReturnType<typeof setTimeout> | undefined;
+        const finish = (code: number | null): void => {
           clearTimeout(timer);
+          clearTimeout(drain);
           resolve({ code, output, timedOut });
+        };
+        child.on('close', finish);
+        // Something the command left behind (`npm run dev &`) holds the pipes open.
+        child.on('exit', (code) => {
+          drain = setTimeout(() => {
+            child.stdout?.destroy();
+            child.stderr?.destroy();
+            finish(code);
+          }, DRAIN_MS);
         });
         child.on('error', (err) => {
-          clearTimeout(timer);
-          resolve({ code: 1, output: `${output}\n${String(err)}`, timedOut });
+          output = `${output}\n${String(err)}`;
+          finish(1);
         });
       });
     },

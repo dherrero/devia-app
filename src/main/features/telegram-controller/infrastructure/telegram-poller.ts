@@ -40,6 +40,9 @@ export interface TelegramPollerDeps {
   sleep?: (ms: number) => Promise<void>;
 }
 
+/** How long one update holds back the next. */
+const HOLD_MS = 2_000;
+
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export class TelegramPoller {
@@ -109,7 +112,7 @@ export class TelegramPoller {
         for (const update of updates) {
           this.offset = update.update_id + 1;
           if (!this.running) break;
-          await this.deps.onUpdate(update);
+          await this.handle(update);
         }
       } catch (err) {
         this.clearTimer();
@@ -127,6 +130,17 @@ export class TelegramPoller {
         await this.sleep(this.backoffMs);
       }
     }
+  }
+
+  /**
+   * Updates are handled in order, but a long one (`/exec`, a download) only holds
+   * the loop briefly: `/stop` and card buttons must still arrive.
+   */
+  private async handle(update: Parameters<TelegramPollerDeps['onUpdate']>[0]): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const done = Promise.resolve(this.deps.onUpdate(update)).catch((err: unknown) => this.deps.onError?.(err));
+    await Promise.race([done, new Promise<void>((resolve) => { timer = setTimeout(resolve, HOLD_MS); })]);
+    clearTimeout(timer);
   }
 
   private armTimeout(ctrl: AbortController): void {

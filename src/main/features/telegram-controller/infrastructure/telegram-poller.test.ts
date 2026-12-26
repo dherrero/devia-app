@@ -126,3 +126,24 @@ describe('TelegramPoller', () => {
     expect(() => poller.wake()).not.toThrow();
   });
 });
+
+describe('TelegramPoller — long commands (S-108 Z4-4)', () => {
+  it('still delivers the next update while one is running', async () => {
+    vi.useFakeTimers();
+    const update = (id: number): TelegramUpdate =>
+      ({ update_id: id, message: { message_id: id, date: 1, chat: { id: 5, type: 'private' }, text: 'x' } });
+    const batches = [[update(1), update(2)]];
+    const seen: number[] = [];
+    const poller = new TelegramPoller({
+      client: makeClient({ getUpdates: vi.fn(async () => batches.shift() ?? never<TelegramUpdate[]>()) }),
+      onUpdate: (u) => { seen.push(u.update_id); return u.update_id === 1 ? never<void>() : undefined; },
+    });
+
+    poller.start();
+    await vi.advanceTimersByTimeAsync(2_100);
+
+    expect(seen).toEqual([1, 2]);
+    poller.stop();
+    vi.useRealTimers();
+  });
+});

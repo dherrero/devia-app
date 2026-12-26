@@ -16,6 +16,7 @@ import { resolveAgentBin } from './resolve-bin';
 import { resolveOnPath } from './detection/path-resolver';
 import { createCommandInvocation } from './spawn-invocation';
 import { killProcessTree } from './kill-tree';
+import { SPAWN_IN_GROUP, terminateTree, trackProcess } from '../../../shared/process/process-tree';
 import {
   checkWindowsCmdShimCommandLineBudget,
   checkWindowsDirectExeCommandLineBudget,
@@ -48,6 +49,8 @@ const IS_DEV = (() => {
 // pre-multi-CLI `NodeClaudeRunner` shipped.
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const STDERR_BUFFER_MAX = 16 * 1024;
+/** How long output may still arrive after the CLI exited. */
+const DRAIN_MS = 2_000;
 
 /**
  * One spawn. Everything agent-specific — argv, stdin, the system prompt, MCP
@@ -238,6 +241,7 @@ export class ChildProcessCliLauncher implements CliLauncher {
         env,
         stdio: [prepared.stdin.kind === 'none' ? 'ignore' : 'pipe', 'pipe', 'pipe'],
         shell: false,
+        detached: SPAWN_IN_GROUP,
         windowsVerbatimArguments: invocation.windowsVerbatimArguments,
       }) as ChildProcessByStdio<Writable | null, Readable, Readable>;
     } catch (err) {
@@ -245,6 +249,21 @@ export class ChildProcessCliLauncher implements CliLauncher {
       handlers.onError(mainText('main.run.spawnFailed', { bin: def.bin, detail: message }));
       return NOT_SPAWNED;
     }
+
+    trackProcess(proc);
+    const stop = (): void => {
+      // UC-FIX-003: on Windows, when the spawn went through the cmd.exe shim,
+      // the entire process tree is killed so the agent is not orphaned.
+      if (process.platform === 'win32') {
+        killProcessTree(
+          proc.pid,
+          invocation.windowsVerbatimArguments,
+          () => { try { proc.kill('SIGTERM'); } catch { /* swallow */ } },
+        );
+        return;
+      }
+      terminateTree(proc);
+    };
 
     let lastActivity = Date.now();
     // Tracks the cause of a deliberate kill so the close handler can forward
@@ -256,11 +275,7 @@ export class ChildProcessCliLauncher implements CliLauncher {
         clearInterval(watchdog);
         pendingCancelReason = 'idle';
         console.warn(`[devia] Idle watchdog: killing ${def.id} process after 5 minutes of inactivity (cwd: ${req.cwd})`);
-        killProcessTree(
-          proc.pid,
-          invocation.windowsVerbatimArguments,
-          () => { try { proc.kill('SIGTERM'); } catch { /* swallow */ } },
-        );
+        stop();
       }
     }, 30_000);
 
@@ -325,7 +340,12 @@ export class ChildProcessCliLauncher implements CliLauncher {
       }
     }
 
-    proc.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
+    let settled = false;
+    let drain: ReturnType<typeof setTimeout> | undefined;
+    const finish = (code: number | null, signal: NodeJS.Signals | null): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(drain);
       clearInterval(watchdog);
       session.flush();
       rawLogger.close();
@@ -362,9 +382,22 @@ export class ChildProcessCliLauncher implements CliLauncher {
       }
       logger.onDone();
       handlers.onDone(code ?? 0);
+    };
+
+    proc.on('close', finish);
+    // A process the agent started (a dev server) can hold the pipes open for
+    // ever, and `close` waits for them: after `exit` the output gets this long.
+    proc.on('exit', (code: number | null, signal: NodeJS.Signals | null) => {
+      drain = setTimeout(() => {
+        proc.stdout.destroy();
+        proc.stderr.destroy();
+        finish(code, signal);
+      }, DRAIN_MS);
     });
 
     proc.on('error', (err: Error) => {
+      if (settled) return;
+      settled = true;
       clearInterval(watchdog);
       rawLogger.close();
       logger.onFail(err.message);
@@ -384,13 +417,7 @@ export class ChildProcessCliLauncher implements CliLauncher {
         // RPC sessions close cleanly (cancel/abort + stdin EOF) so the agent
         // tears down its runtime before the SIGTERM fallback fires.
         session.abort();
-        // UC-FIX-003: on Windows, when the spawn went through the cmd.exe shim,
-        // kill the entire process tree so the underlying agent does not orphan.
-        killProcessTree(
-          proc.pid,
-          invocation.windowsVerbatimArguments,
-          () => { try { proc.kill('SIGTERM'); } catch { /* swallow */ } },
-        );
+        stop();
       },
       answer: (callId: string, answer: AgentAnswer) => session.answer(callId, answer),
       keepAlive: () => {

@@ -826,5 +826,12 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
 }
 
 export function beforeQuit(installed: readonly Feature[]): void {
-  for (const feature of installed) feature.onBeforeQuit?.();
+  for (const feature of installed) {
+    // One feature failing to clean up must not leave the others' processes running.
+    try {
+      feature.onBeforeQuit?.();
+    } catch (err) {
+      console.error(`[feature:${feature.id}] onBeforeQuit failed:`, err);
+    }
+  }
 }

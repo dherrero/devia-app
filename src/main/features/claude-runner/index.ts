@@ -262,7 +262,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
   const stopAll      = new StopAllUseCase(deps.registry);
   const resetSession = new ResetSessionUseCase({ registry: deps.registry, state: deps.state });
 
-  let ipcHandle: { dispose(): void } | undefined;
+  let ipcHandle: { shutdown(): void; dispose(): void } | undefined;
 
   return {
     id: 'claude-runner',
@@ -284,6 +284,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
       });
     },
     onBeforeQuit() {
+      ipcHandle?.shutdown();
       ipcHandle?.dispose();
     },
   };

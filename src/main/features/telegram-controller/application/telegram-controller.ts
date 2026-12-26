@@ -535,7 +535,8 @@ export class TelegramController {
     const g = buf;
     buf.timer = setTimeout(() => {
       this.groupBuffers.delete(groupId);
-      void this.dispatchAttachments(g.items, g.caption, g.chatId, g.messageId, g.date);
+      void this.dispatchAttachments(g.items, g.caption, g.chatId, g.messageId, g.date)
+        .catch((err: unknown) => console.warn('[telegram] album not handled:', (err as Error).message));
     }, this.deps.mediaGroupMs ?? DEFAULT_MEDIA_GROUP_MS);
     buf.timer.unref?.();
   }

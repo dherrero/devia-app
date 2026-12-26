@@ -328,3 +328,42 @@ describe('ChildProcessCliLauncher — idle watchdog and keepAlive (S-56)', () =>
     expect(currentFakeProc.kill).toHaveBeenCalled();
   });
 });
+
+// ── process lifecycle (S-108) ─────────────────────────────────────────────
+
+describe('ChildProcessCliLauncher — a run always ends, once', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+
+  const handlers = () => {
+    const onDone = vi.fn();
+    const onError = vi.fn();
+    return { onDone, onError, both: noopHandlers({ onDone, onError }) };
+  };
+
+  it('escalates to SIGKILL when the CLI ignores SIGTERM', () => {
+    const handle = launch(makeTextDef(), { prompt: 'x' });
+    handle.kill('user');
+    expect(currentFakeProc.kill).toHaveBeenLastCalledWith('SIGTERM');
+    vi.advanceTimersByTime(5_000);
+    expect(currentFakeProc.kill).toHaveBeenLastCalledWith('SIGKILL');
+  });
+
+  it('ends after exit even when something keeps the pipes open', () => {
+    const { both, onDone } = handlers();
+    launch(makeTextDef(), { prompt: 'x' }, '', both);
+    currentFakeProc.emit('exit', 0, null);
+    vi.advanceTimersByTime(2_000);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    currentFakeProc.emit('close', 0, null);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a failed spawn once although error is followed by close', () => {
+    const { both, onDone, onError } = handlers();
+    launch(makeTextDef(), { prompt: 'x' }, '', both);
+    currentFakeProc.emit('error', new Error('spawn codex ENOENT'));
+    currentFakeProc.emit('close', -2, null);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
