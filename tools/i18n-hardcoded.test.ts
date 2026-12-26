@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest';
 
 /** Gate against user-facing text written outside the i18n files (S-107). */
 
+/** These parse every source file: slow when the whole suite runs at once. */
+const WHOLE_TREE = { timeout: 60_000 };
+
 const ROOT = path.resolve(__dirname, '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer', 'app');
 
@@ -201,7 +204,7 @@ describe('findHardcodedText', () => {
   });
 });
 
-describe('renderer has no hard-coded text', () => {
+describe('renderer has no hard-coded text', WHOLE_TREE, () => {
   it('every user-facing string goes through the i18n files', () => {
     const findings = sources(RENDERER)
       .filter((file) => !EXCLUDED_FILES.some((excluded) => file.endsWith(path.join(excluded))))
@@ -214,7 +217,7 @@ describe('renderer has no hard-coded text', () => {
   });
 });
 
-describe('renderer has no hard-coded Spanish', () => {
+describe('renderer has no hard-coded Spanish', WHOLE_TREE, () => {
   it('not even through a variable', () => {
     const findings = sources(RENDERER)
       .filter((file) => file.endsWith('.ts') && !EXCLUDED_FILES.some((excluded) => file.endsWith(path.join(excluded))))
@@ -228,7 +231,7 @@ describe('renderer has no hard-coded Spanish', () => {
   });
 });
 
-describe('UI library has no hard-coded Spanish', () => {
+describe('UI library has no hard-coded Spanish', WHOLE_TREE, () => {
   it('components the app uses take their wording from DV_LABELS', () => {
     const used = ['atoms/spinner', 'chat-bubbles/ai-bubble', 'chat-bubbles/user-bubble', 'forms/select',
       'forms/datepicker', 'layout/alert', 'layout/dialog', 'navigation/theme-toggle/component'];
@@ -280,7 +283,7 @@ export function findSpanishText(source: string): string[] {
   return found;
 }
 
-describe('main process has no hard-coded Spanish', () => {
+describe('main process has no hard-coded Spanish', WHOLE_TREE, () => {
   it('flags accented and unaccented sentences, not log lines', () => {
     expect(findSpanishText("fail('Petición'); fail('Sin directorio'); console.warn('falló'); const k = 'del';")).toEqual([
       'Petición',
