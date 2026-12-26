@@ -131,6 +131,10 @@ export class RoutineRunner implements RoutineExecutor {
     const openPr = routine.isolate === true && routine.openPr === true;
     if (openPr && !this.deps.git) return end('failed', 'Opening a pull request is not available.');
 
+    // A one-off is switched off by the scheduler as it fires: that is not a pause.
+    const firedOnce = routine.schedule.kind === 'once'
+      && store.listRoutines().find((r) => r.id === routine.id)?.enabled === false;
+
     const action = routine.action;
     let first: ReturnType<typeof validateStart> | null = null;
     if (action.kind === 'kanban') {
@@ -260,7 +264,8 @@ export class RoutineRunner implements RoutineExecutor {
       };
       const stopped = (): boolean => {
         const current = store.listRoutines().find((r) => r.id === routine.id);
-        return !current || !current.enabled;
+        if (!current) return true;
+        return !current.enabled && !firedOnce;
       };
 
       /**

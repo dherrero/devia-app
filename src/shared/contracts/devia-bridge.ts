@@ -182,6 +182,8 @@ export interface TerminalStartResult {
   shell: string;
   /** True when an existing pty for the project was returned (no fresh spawn). */
   reused: boolean;
+  /** With `reused`: the shell's recent output, to repaint the panel. */
+  scrollback?: string;
 }
 
 /**

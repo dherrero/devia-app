@@ -24,6 +24,7 @@ Spec-driven development: a per-project kanban of specs and tasks that the agent 
 - Planner/bootstrap: `PrepareUseCase` turns a bootstrap decision (`newProject` flag in the per-project cache) into an agent instruction for new (`init`, creates the first spec) or existing (`prepare`, analyse + backlog) projects; the renderer dispatches it through `sendInstruction`.
 - Notifications: `board-reconciler.ts` and `notification-store.ts` raise board events (`sdd:notification*` channels).
 - In plan mode the plan protocol makes the agent persist the plan on the board (one spec, one task per step in `todo`, `dependsOn`) before `devia_plan_approve` ([run-modes.md](run-modes.md)).
+- Dependencies: a new task is `blocked` only while a dependency is not `done`; finishing or deleting a task unblocks the tasks that were waiting only on it.
 
 ## Does NOT
 

@@ -562,6 +562,17 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   // S-80: the instruction of the Telegram run in flight per project, so an expired login can re-run it,
   // and the login waiting for its code (one at a time: one authorised chat, one login service).
   const remoteRuns = new Map<string, { text: string; msg: IncomingMessage }>();
+  /** Queued messages by project, waiting for their run to start. */
+  const parked = new Map<string, Array<{ text: string; msg: IncomingMessage }>>();
+  const park = (project: string, entry: { text: string; msg: IncomingMessage }): void => {
+    // Capped: an item removed from the queue never starts.
+    parked.set(project, [...(parked.get(project) ?? []), entry].slice(-20));
+  };
+  const takeParked = (project: string, text: string | undefined): { text: string; msg: IncomingMessage } | undefined => {
+    const list = parked.get(project);
+    const index = list?.findIndex((e) => e.text.trim() === text?.trim()) ?? -1;
+    return index < 0 ? undefined : list!.splice(index, 1)[0];
+  };
   interface LoginWaiter { project: string; instruction: string; msg: IncomingMessage }
   let pendingLogin: (LoginWaiter & { sessionId: string; waiting: LoginWaiter[] }) | null = null;
 
@@ -695,6 +706,12 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
     }
     const remoteRun = event.type === 'end' ? remoteRuns.get(event.project) : undefined;
     if (event.type === 'end') remoteRuns.delete(event.project);
+    // A message that was queued is answered when its own run starts.
+    const waiting = event.type === 'start' ? takeParked(event.project, event.text) : undefined;
+    if (waiting) {
+      forwarders.set(event.project, new RunForwarder(event.project, waiting.msg.reply, now, heartbeatMs, forwarderOptions(fileSinkOf(waiting.msg))));
+      remoteRuns.set(event.project, waiting);
+    }
     let forwarder = forwarders.get(event.project);
     if (
       !forwarder &&
@@ -733,19 +750,33 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
   const runInstruction = async (project: string, text: string, msg: IncomingMessage): Promise<void> => {
     const reply = msg.reply;
     const files = fileSinkOf(msg);
+    // Registered before submitting: the run may start before `submit` returns.
     const existing = forwarders.get(project);
-    if (existing) existing.setReply(reply, files);
-    else forwarders.set(project, new RunForwarder(project, reply, now, heartbeatMs, forwarderOptions(files)));
+    const created = existing ? undefined : new RunForwarder(project, reply, now, heartbeatMs, forwarderOptions(files));
+    if (created) forwarders.set(project, created);
+    const previousRun = remoteRuns.get(project);
 
     remoteRuns.set(project, { text, msg });
     let result;
     try {
       result = deps.gateway.submit(project, text, { origin: 'remote', mode: modeOf(project) });
     } catch {
-      forwarders.delete(project);
+      if (created) forwarders.delete(project);
       remoteRuns.delete(project);
       await reply(t('telegram.run.launch_failed'));
       return;
+    }
+    if (result.queued) {
+      // Whatever is running keeps its own forwarder; this message waits for its turn.
+      if (created) {
+        forwarders.delete(project);
+        created.dispose();
+      }
+      if (previousRun) remoteRuns.set(project, previousRun);
+      else remoteRuns.delete(project);
+      park(project, { text, msg });
+    } else {
+      existing?.setReply(reply, files);
     }
     await reply(
       result.queued

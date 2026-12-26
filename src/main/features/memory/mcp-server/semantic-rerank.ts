@@ -12,6 +12,8 @@
  * `await import()` pattern so the CJS-compiled server loads it the same way.
  */
 
+import { writableModelCache } from '../../../shared/models/model-cache';
+
 export type Embed = (texts: readonly string[]) => Promise<number[][]>;
 
 /** Cosine similarity of two equal-ish-length vectors; 0 when either is zero. */
@@ -52,6 +54,7 @@ export async function semanticRankIndices(
 let embedderPromise: Promise<Embed> | null = null;
 
 interface LooseTransformers {
+  env: { cacheDir: string };
   pipeline: (task: string, model: string, opts?: Record<string, unknown>) => Promise<unknown>;
 }
 type FeatureExtractor = (
@@ -68,6 +71,7 @@ export function getEmbedder(): Promise<Embed> {
   if (embedderPromise) return embedderPromise;
   embedderPromise = (async (): Promise<Embed> => {
     const mod = (await import('@xenova/transformers')) as unknown as LooseTransformers;
+    mod.env.cacheDir = writableModelCache(mod.env.cacheDir);
     const extractor = (await mod.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
       quantized: true,
     })) as FeatureExtractor;

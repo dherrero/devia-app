@@ -36,6 +36,8 @@ export interface TelegramPollerDeps {
    * Set to 0 to disable.
    */
   requestTimeoutMs?: number;
+  /** A poll answered: the connection is healthy again. */
+  onSuccess?: () => void;
   /** Injectable sleep for tests. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -108,6 +110,7 @@ export class TelegramPoller {
           ctrl.signal,
         );
         this.clearTimer();
+        this.deps.onSuccess?.();
         for (const update of updates) {
           this.offset = update.update_id + 1;
           if (!this.running) break;

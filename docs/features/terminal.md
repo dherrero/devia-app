@@ -9,7 +9,7 @@ A real PTY shell per project in the right rail.
 
 ## Does
 
-- `PtyManager` (`src/main/features/terminal/infrastructure/pty-manager.ts`) keeps ONE `node-pty` per project; it survives the renderer hiding the panel or switching projects, and ends only when the user stops it or the shell exits, so each project keeps its scrollback and cwd.
+- `PtyManager` (`src/main/features/terminal/infrastructure/pty-manager.ts`) keeps ONE `node-pty` per project; it survives the renderer hiding the panel or switching projects, and ends only when the user stops it or the shell exits, so each project keeps its cwd; the last 200k characters of output are kept in main and repainted when a panel attaches again. A stopped shell's late exit never drops its replacement. On macOS it is a login shell (`-l`).
 - Renderer uses `xterm.js` (`src/renderer/app/features/chat/terminal/`); `Mod+J` toggles it.
 
 ## Does NOT

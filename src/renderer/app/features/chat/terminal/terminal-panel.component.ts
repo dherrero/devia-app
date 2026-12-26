@@ -8,6 +8,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal, type ITheme } from '@xterm/xterm';
 import { TranslateModule } from '@ngx-translate/core';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
+import { followTerminal, type FollowedTerminal } from './services/follow-terminal';
 import { TerminalStreamService } from './services/terminal-stream.service';
 
 // xterm's webgl/canvas renderers don't resolve CSS custom properties, so the
@@ -116,7 +117,8 @@ export class TerminalPanelComponent implements AfterViewInit, OnDestroy {
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
-    term.loadAddon(new WebLinksAddon());
+    // The default handler opens a blank window and navigates it, which the app blocks.
+    term.loadAddon(new WebLinksAddon((_event, uri) => window.open(uri)));
     term.open(hostEl);
     this.terminal = term;
     this.fitAddon = fit;
@@ -124,7 +126,9 @@ export class TerminalPanelComponent implements AfterViewInit, OnDestroy {
     try { fit.fit(); } catch { /* host may briefly be 0×0 in flex layouts */ }
     const { cols, rows } = term;
 
+    let followed: FollowedTerminal | null = null;
     term.onData((data) => {
+      if (followed?.replaying()) return;
       const p = this.currentProject;
       if (p) this.api.terminalWrite(p, data);
     });
@@ -133,14 +137,19 @@ export class TerminalPanelComponent implements AfterViewInit, OnDestroy {
       if (p) this.api.terminalResize(p, { cols: c, rows: r });
     });
 
-    this.subs.add(this.stream.data$(project).subscribe((chunk) => term.write(chunk)));
     this.subs.add(this.stream.exit$(project).subscribe((e) => this.exitCode.set(e.code)));
 
+    followed = followTerminal(term, this.stream.data$(project), () => this.api.terminalStart(project, { cols, rows }));
+    this.subs.add(followed.subscription);
     try {
-      await this.api.terminalStart(project, { cols, rows });
+      await followed.started;
+      // A reused shell still has the size of the panel that started it.
+      this.api.terminalResize(project, { cols: term.cols, rows: term.rows });
     } catch (err) {
       console.error('[terminal] start failed:', err);
     }
+    // The panel moved to another project while the shell was starting.
+    if (this.terminal !== term) return;
 
     // ResizeObserver fires on window resize AND on the panel un-hiding
     // (display:none → block). Skip fits while the host is still 0×0 — fit()
