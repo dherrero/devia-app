@@ -13,7 +13,6 @@ import type {
   DiffSnapshotEvent, DetectedAgentView, QueueDispatchedEvent, DiffResult,
 } from '../../../types/devia';
 import type { RunMode } from '../../features/chat/chat-panel/models/run-mode.model';
-import { diffSignature, reconcileComments } from '../../../../shared/domain/review-comment';
 import type { ReviewComment, ReviewSide } from '../../../../shared/domain/review-comment';
 import { INTERRUPTED_FALLBACK_TEXT, withInterruptedMarker } from '../../../../shared/domain/interrupted-run';
 import { isRealModel } from '../../../../shared/domain/model-name';
@@ -40,6 +39,7 @@ import {
 } from '../../../../shared/domain/persisted-agent-event';
 import { deriveBillingMode } from '../../../../shared/domain/billing';
 import type { BillingMode } from '../../../../shared/domain/billing';
+import { ReviewCommentsStore } from './review-comments.store';
 
 // All cross-component state in one place. Components read via signals
 // (auto-tracked + OnPush-friendly) and mutate via dedicated methods so the
@@ -482,76 +482,32 @@ export class AppStateService implements OnDestroy {
   }
 
   // ── Review comments on the Cambios view (S-1) ─────────────────────────
-  // Per-project line comments written in the diff viewer before "Enviar a
-  // revisar". Anchored to a diff snapshot via `signature`; when the diff
-  // changes underneath (commit/stash/agent edit) reconcileReviewComments
-  // prunes anchors that no longer resolve, so the agent never receives a
-  // reference to a line that moved or vanished.
-  private readonly reviewComments =
-    signal<Map<string, { signature: string; comments: ReviewComment[] }>>(new Map());
+  private readonly reviews = new ReviewCommentsStore();
 
   getReviewComments(project: string): ReviewComment[] {
-    return this.reviewComments().get(project)?.comments ?? [];
+    return this.reviews.getReviewComments(project);
   }
 
   reviewCommentCount(project: string): number {
-    return this.getReviewComments(project).length;
+    return this.reviews.reviewCommentCount(project);
   }
 
-  /** Adds or replaces the comment anchored to (filePath, line, side) —
-   *  one comment per line. */
+  /** One comment per (file, line, side): adding replaces. */
   upsertReviewComment(project: string, comment: ReviewComment): void {
-    this.reviewComments.update((prev) => {
-      const next = new Map(prev);
-      const entry = next.get(project) ?? { signature: '', comments: [] };
-      const without = entry.comments.filter(
-        (c) => !(c.filePath === comment.filePath && c.line === comment.line && c.side === comment.side),
-      );
-      next.set(project, { signature: entry.signature, comments: [...without, comment] });
-      return next;
-    });
+    this.reviews.upsertReviewComment(project, comment);
   }
 
   removeReviewComment(project: string, filePath: string, line: number, side: ReviewSide): void {
-    this.reviewComments.update((prev) => {
-      const entry = prev.get(project);
-      if (!entry) return prev;
-      const next = new Map(prev);
-      next.set(project, {
-        signature: entry.signature,
-        comments: entry.comments.filter(
-          (c) => !(c.filePath === filePath && c.line === line && c.side === side),
-        ),
-      });
-      return next;
-    });
+    this.reviews.removeReviewComment(project, filePath, line, side);
   }
 
   clearReviewComments(project: string): void {
-    this.reviewComments.update((prev) => {
-      if (!prev.has(project)) return prev;
-      const next = new Map(prev);
-      next.delete(project);
-      return next;
-    });
+    this.reviews.clearReviewComments(project);
   }
 
-  /** Reconciles stored comments against a freshly-fetched diff. No-op when the
-   *  diff signature is unchanged. Drops anchors that no longer resolve and
-   *  re-anchors the signature. Returns how many were dropped (drives a toast). */
+  /** Returns how many comments no longer resolve against `diff` and were dropped. */
   reconcileReviewComments(project: string, diff: DiffResult): number {
-    const entry = this.reviewComments().get(project);
-    if (!entry || entry.comments.length === 0) return 0;
-    const sig = diffSignature(diff);
-    if (sig === entry.signature) return 0;
-    const { kept, dropped } = reconcileComments(entry.comments, diff);
-    this.reviewComments.update((prev) => {
-      const next = new Map(prev);
-      if (kept.length === 0) next.delete(project);
-      else next.set(project, { signature: sig, comments: kept });
-      return next;
-    });
-    return dropped.length;
+    return this.reviews.reconcileReviewComments(project, diff);
   }
 
   // ── Footer-derived selectors (S-1 T-1) ───────────────────────────────────
