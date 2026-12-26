@@ -9,7 +9,7 @@ import { LucideCpu, LucideFolder, LucideSparkles, LucideLayoutPanelLeft, LucideP
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import type { MemoryConfig, RemoteControlConfig } from '../../../../../shared/domain/config';
 import type { RemoteControlStatus } from '../../../../../shared/domain/remote-control';
-import type { AuditEntry, DetectedAgentView } from '../../../../types/devia';
+import type { DetectedAgentView } from '../../../../types/devia';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -210,11 +210,6 @@ export class SettingsModalComponent implements OnInit {
       this.currentSnapshot() !== persisted || this.viewSnapshot() !== this.persistedViewSnapshot()
     );
   });
-
-  // ── Audit Log tab ─────────────────────────────────────────────────
-  readonly auditEntries = signal<AuditEntry[]>([]);
-  readonly auditLoading = signal(false);
-  private auditLoaded = false;
 
   // ── Memory tab (S-1) — persisted toggles; the section UI lives in
   //    ds-settings-memory-section, bound through the two models below. ───────
@@ -479,50 +474,6 @@ export class SettingsModalComponent implements OnInit {
     } finally {
       this.saving.set(false);
     }
-  }
-
-  // ── Audit Log methods ────────────────────────────────────────────
-  async loadAuditLog(): Promise<void> {
-    if (this.auditLoaded) return;
-    this.auditLoading.set(true);
-    try {
-      const entries = await this.api.readAuditLog(100);
-      this.auditEntries.set(entries);
-      this.auditLoaded = true;
-    } finally {
-      this.auditLoading.set(false);
-    }
-  }
-
-  formatAuditTime(ts: number): string {
-    return new Date(ts).toLocaleString();
-  }
-
-  async exportAuditLog(): Promise<void> {
-    // The audit log lives in <userData>/audit.log. We do not have a dedicated
-    // `getAuditLogPath()` IPC yet (tracked as a future enhancement), so for
-    // now we show the entries count as confirmation that export was triggered.
-    // When getAuditLogPath() is added, replace this with api.openPath(path).
-    const entries = this.auditEntries();
-    if (entries.length === 0) return;
-    // Build a simple CSV blob and trigger a download in the renderer.
-    const header = 'Time,Agent,Project,Tool';
-    const rows = entries.map((e) =>
-      [
-        new Date(e.ts).toISOString(),
-        JSON.stringify(e.agentId),
-        JSON.stringify(e.project),
-        JSON.stringify(e.tool),
-      ].join(','),
-    );
-    const csv = [header, ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'audit-log.csv';
-    a.click();
-    URL.revokeObjectURL(url);
   }
 }
 
