@@ -19,6 +19,7 @@ Decides WHAT a run needs (mode, composed system prompt, Devia's and the user's M
 - Auto-resume after a usage limit: `AutoResumeScheduler` ([auto-continue.md](auto-continue.md)).
 - Stop/reset: `StopProjectUseCase`, `StopAllUseCase`, `ResetSessionUseCase` (a reset first stops the in-flight run).
 - Writes passive memory capture at run end (`.../infrastructure/memory-capture.ts`, [memory.md](memory.md)).
+- A run always ends once: a launch that fails before returning leaves the project free. **Stop all** cancels pending resumes and pauses the queues of what it stops, so nothing follows it. Quitting stops every run (`shared/process/process-tree.ts`: group SIGTERM, SIGKILL fallback, up to 3 s).
 
 ## Does NOT
 

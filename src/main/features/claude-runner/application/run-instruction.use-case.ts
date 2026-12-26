@@ -1141,7 +1141,13 @@ export class RunInstructionUseCase {
 
     // The agent's mapper turns the plan into argv / stdin / env / temp files —
     // MCP delivery, the system-prompt channel, resume flags, permission flags.
-    const prepareResult = mapper.prepareRun(planForPrepare, promptForMapper, delivery);
+    const prepareResult = ((): ReturnType<typeof mapper.prepareRun> => {
+      try {
+        return mapper.prepareRun(planForPrepare, promptForMapper, delivery);
+      } catch (err: unknown) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    })();
     const prepared = prepareResult.ok ? prepareResult.run : null;
     // A temp-file write can fail after the prompt was composed: stop serving
     // the cards of a server that never reached the agent.
@@ -1364,6 +1370,8 @@ export class RunInstructionUseCase {
       for (const file of files) handlers.onOutboxFile(file);
     };
 
+    // A run ends once, however it ends: a launch can fail before returning a handle.
+    let ended = false;
     const runHandlers: AgentRunHandlers = {
         onOutput: (line) => {
           let seenByCodeMode: AgentEvent | null = null;
@@ -1477,6 +1485,8 @@ export class RunInstructionUseCase {
           if (seenByCodeMode !== null) codeModeRelay?.observeAgentEvent(seenByCodeMode);
         },
         onDone: (code) => {
+          if (ended) return;
+          ended = true;
           interaction.stop();
           this.deps.toolGuard?.endRun(runId);
           if (canSpawnAgents || canDualReview) this.deps.cancelWorkers?.(identity);
@@ -1511,6 +1521,8 @@ export class RunInstructionUseCase {
           emitOutbox(outboxFiles);
         },
         onError: (msg, classification, signal, cancelReason, classifiedError) => {
+          if (ended) return;
+          ended = true;
           interaction.stop();
           this.deps.toolGuard?.endRun(runId);
           if (canSpawnAgents || canDualReview) this.deps.cancelWorkers?.(identity);
@@ -1581,7 +1593,9 @@ export class RunInstructionUseCase {
       return;
     }
 
-    const handle = this.deps.runner.run(
+    let handle: ReturnType<typeof this.deps.runner.run>;
+    try {
+      handle = this.deps.runner.run(
       {
         def,
         cwd,
@@ -1591,7 +1605,13 @@ export class RunInstructionUseCase {
         runId: runId as string,
       },
       runHandlers,
-    );
+      );
+    } catch (err: unknown) {
+      runHandlers.onError(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    // Already over (the spawn itself failed): attaching would leave the project busy for ever.
+    if (ended) return;
     interaction.attach(handle);
     const trackedHandle: ProcessHandle = {
       kill: (reason?: CancelReason) => handle.kill(reason),

@@ -53,6 +53,10 @@ export class AutoResumeScheduler {
     this.deps.onCancelled(key, reason);
   }
 
+  pendingKeys(): string[] {
+    return [...this.jobs.keys()];
+  }
+
   tick(): void {
     const now = this.deps.now();
     for (const [key, fireAt] of [...this.jobs]) {

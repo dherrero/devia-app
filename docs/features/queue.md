@@ -17,6 +17,7 @@ Per-project queue of instructions typed while the agent is busy; dispatched in o
 - A queue loads **paused** when an item's run mode was lost (a `version: 1` file, or an unknown mode), because dispatch defaults to `apply`. A file that cannot be parsed is renamed to `queues.json.corrupt`; one that cannot be read is left untouched and not written.
 - Renderer: `QueuePanelComponent` (`src/renderer/app/features/chat/queue/queue-panel.component.ts`).
 - Paused while an auto-resume is pending ([auto-continue.md](auto-continue.md)); `/clean` and session reset clear the queue.
+- A queued instruction that fails before it can start pauses the queue, keeping the item. Nothing is dispatched while the app quits.
 
 ## Does NOT
 

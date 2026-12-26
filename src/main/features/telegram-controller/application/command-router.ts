@@ -452,7 +452,7 @@ export class RunForwarder {
     if (this.timer) return;
     this.timer = setInterval(() => {
       const minutes = Math.max(1, Math.round((this.now() - this.startedMs) / 60000));
-      void this.reply(this.t('telegram.run.heartbeat', { project: leaf(this.project), minutes }));
+      void this.reply(this.t('telegram.run.heartbeat', { project: leaf(this.project), minutes })).catch(() => { /* offline */ });
     }, this.heartbeatMs);
     this.timer.unref?.();
   }
@@ -706,7 +706,7 @@ export function createCommandRouter(deps: CommandRouterDeps): CommandRouter {
       const push = deps.pushChat;
       forwarder = new RunForwarder(event.project, push, now, heartbeatMs, forwarderOptions(mirrorFiles));
       forwarders.set(event.project, forwarder);
-      void push(`👤 *[${leaf(event.project)}]* ${event.text}`);
+      void push(`👤 *[${leaf(event.project)}]* ${event.text}`).catch(() => { /* offline */ });
     }
     if (!forwarder) return;
     forwarder.handle(event);

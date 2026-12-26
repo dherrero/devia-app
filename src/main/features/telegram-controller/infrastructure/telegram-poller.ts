@@ -40,6 +40,8 @@ export interface TelegramPollerDeps {
   sleep?: (ms: number) => Promise<void>;
 }
 
+const LONG_COMMAND = /^\/(exec|sync)\b/;
+
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export class TelegramPoller {
@@ -109,7 +111,7 @@ export class TelegramPoller {
         for (const update of updates) {
           this.offset = update.update_id + 1;
           if (!this.running) break;
-          await this.deps.onUpdate(update);
+          await this.handle(update);
         }
       } catch (err) {
         this.clearTimer();
@@ -127,6 +129,16 @@ export class TelegramPoller {
         await this.sleep(this.backoffMs);
       }
     }
+  }
+
+  /**
+   * Updates are handled in order. A shell command may run for minutes and is not
+   * waited for: `/stop` and card buttons must still arrive.
+   */
+  private async handle(update: TelegramUpdate): Promise<void> {
+    const done = Promise.resolve(this.deps.onUpdate(update));
+    if (!LONG_COMMAND.test(update.message?.text ?? '')) return done;
+    void done.catch((err: unknown) => this.deps.onError?.(err));
   }
 
   private armTimeout(ctrl: AbortController): void {

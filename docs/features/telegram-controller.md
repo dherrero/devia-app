@@ -28,6 +28,7 @@ An in-process Telegram bot that drives Devia runs from a phone and mirrors them 
 - Language: every bot text and the `/` command menu follow the app language (11, [i18n](../reference/i18n.md)); changing it refreshes a connected bot.
 - Routine runs (S-86, [routines.md](routines.md)) are invisible to the relay: the gateway subscriber returns early for any event whose project is a routine run key (`parseRoutineRunKey`), so nothing is mirrored, no card is drawn and no line is sent, even with `mirrorDesktop` on.
 - Security: only the configured `chatId` is served (allowlist of one; older messages ignored); the bot token is sealed at rest with Electron `safeStorage` (`src/main/shared/secret-vault.ts`, AES-256-GCM fallback without a keychain) and redacted from the config view; shell passthrough off by default.
+- A long command does not block the bot: after 2 s the next update is handled, so `/stop` works during `/exec`. `/exec` runs in its own process group, killed on timeout and on quit.
 
 ## Does NOT
 

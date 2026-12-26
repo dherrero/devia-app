@@ -1,4 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
+import { trackProcess } from '../../../shared/process/process-tree';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -160,6 +161,7 @@ function runOne(
         if (logOk) log.stream?.write(note);
       }
     };
+    trackProcess(child);
     child.stdout.on('data', sink);
     child.stderr.on('data', sink);
 

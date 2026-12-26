@@ -23,6 +23,7 @@ Static knowledge about each CLI agent (binary, models, flag builders, auth probe
 - `createEffectiveAgentResolver` (`src/main/shared/effective-agent-resolver.ts`) is the single main-process answer. Runs (`RunInstructionUseCase`), Telegram, the queue, auto-continue, the handoff auxiliary client and starter-kit detection use it, so none can disagree with the footer. With no session id it uses the project's active session (the primary pane).
 - `SetContextAgentUseCase` sets or clears (`agentId: null`) the agent of a project (`scope: 'project'`, stored as `ProjectRecord.preferredAgentId`) or of a session (`scope: 'session'`). It refuses unknown or non-CLI agents and any change while that pane runs (`AGENT_RUN_ACTIVE`). `GetEffectiveAgentUseCase` answers the renderer.
 - Footer: the agent chip opens `AgentPickerComponent` (`src/renderer/app/layout/statusbar/agent-picker/`). The target is the project, or the session for an additional split pane or a pane whose session already has its own agent (`AppStateService.agentTarget`). Settings › Execution chooses the global default.
+- CLIs are spawned as process-group leaders (POSIX): stop and the idle watchdog signal the whole group, escalate to SIGKILL after 5 s, and a run ends 2 s after `exit` even if a grandchild holds the pipes open.
 
 ## Does NOT
 
