@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Dialog } from '@angular/cdk/dialog';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { TranslateModule } from '@ngx-translate/core';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -10,14 +10,15 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { SettingsModalComponent } from './settings-modal.component';
 
-async function open(cfg: Record<string, unknown>) {
+async function open(cfg: Record<string, unknown>, selectAgent: Record<string, unknown> = { accepted: false, agentId: 'claude' }) {
   const saveConfig = vi.fn<(partial: Record<string, unknown>) => Promise<void>>(async () => undefined);
   const api = {
     getConfig: async () => cfg,
     listAgents: async () => [],
-    selectAgent: async () => ({ accepted: false, agentId: 'claude' }),
+    selectAgent: async () => selectAgent,
     remoteControlRestart: async () => ({ state: 'disabled' }),
   };
+  const ref = { close: vi.fn(), closed: { subscribe: () => undefined } };
   TestBed.configureTestingModule({
     imports: [SettingsModalComponent, TranslateModule.forRoot()],
     providers: [
@@ -27,12 +28,13 @@ async function open(cfg: Record<string, unknown>) {
       { provide: I18nService, useValue: { currentLanguage: () => 'es', previewLanguage: () => undefined, setLanguage: () => undefined } },
       { provide: ToastService, useValue: {} },
       { provide: Dialog, useValue: {} },
+      { provide: DialogRef, useValue: ref },
     ],
   });
   TestBed.overrideComponent(SettingsModalComponent, { set: { template: '', imports: [] } });
   const comp = TestBed.createComponent(SettingsModalComponent).componentInstance;
   await comp.ngOnInit();
-  return { comp, saveConfig };
+  return { comp, saveConfig, ref };
 }
 
 describe('SettingsModalComponent — session retention (S-104)', () => {
@@ -48,5 +50,18 @@ describe('SettingsModalComponent — session retention (S-104)', () => {
     expect(comp.hasChanges()).toBe(true);
     await comp.save();
     expect(saveConfig.mock.calls[0]?.[0]).toMatchObject({ sessionRetention: { enabled: false, days: 45 } });
+  });
+});
+
+describe('SettingsModalComponent — a rejected agent (UC-FIX-001)', () => {
+  it('keeps the dialog open, shows the reason and goes back to the saved default', async () => {
+    const { comp, ref } = await open({ agentId: 'claude' }, { accepted: false, agentId: 'claude', rejectedReason: 'Not implemented yet' });
+    comp.defaultAgentId.set('codex');
+
+    await comp.save();
+
+    expect(ref.close).not.toHaveBeenCalled();
+    expect(comp.errorBanner()).toBe('Not implemented yet');
+    expect(comp.defaultAgentId()).toBe('claude');
   });
 });

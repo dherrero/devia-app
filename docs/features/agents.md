@@ -10,10 +10,11 @@ One mapper per agent behind the `AgentMapper` port (S-30), so the run core stays
 ## Does
 
 - `AgentMapper` contract (`src/main/features/agents/domain/agent-mapper.ts`) in two phases: `resolveDelivery(plan)` (what reaches the agent and by which channel: `native` | `devia` | `none`) → core composes the prompt → `prepareRun(plan, systemPrompt, delivery)` → after spawn `openSession(io)` decodes the stream and owns ONE answer channel `answer(callId, AgentAnswer)`. Also `disallowedTools(mode)`, `harnessSupport`, `isolatesExternalMcp`, `freezesSystemPrompt`.
-- `StaticMapperRegistry` (`src/main/features/agents/infrastructure/static-mapper-registry.ts`) picks: `DEDICATED_MAPPERS` first (claude, pi, opencode), then `AcpMapper` for a def with `streamFormat: 'acp-json-rpc'` AND an ACP profile, else `LegacyMapper`.
+- `StaticMapperRegistry` (`src/main/features/agents/infrastructure/static-mapper-registry.ts`) picks: `DEDICATED_MAPPERS` first (claude, codex, pi, opencode), then `AcpMapper` for a def with `streamFormat: 'acp-json-rpc'` AND an ACP profile, else `LegacyMapper`.
 - Dedicated mappers: `agents/claude/` (wire.ts, decoder.ts, mapper.ts, subagents.ts), `agents/pi/` (rpc-driver.ts, pi-mcp-extension.ts), `agents/opencode/` (decoder.ts, run-config.ts). Each has golden tests over `__fixtures__/` recorded from the real CLI.
 - ACP (Agent Client Protocol of Zed, JSON-RPC over stdio) through one generic `AcpMapper` (`agents/acp/`) on the official SDK `@agentclientprotocol/sdk` pinned at 1.9.0. Profiles: `agents/acp/profiles/{hermes,kimi,custom}.ts`. User-defined ACP agents come from `agent-defs.json` (`acp` block).
-- `LegacyMapper` (`agents/infrastructure/legacy/`) keeps the pre-S-30 behaviour byte-for-byte (`legacy-mapper.equivalence.test.ts`) for codex, gemini, cursor-agent, copilot, grok, qwen, qoder, deepseek.
+- `LegacyMapper` (`agents/infrastructure/legacy/`) keeps the pre-S-30 behaviour byte-for-byte (`legacy-mapper.equivalence.test.ts`) for gemini, cursor-agent, copilot, grok, qwen, qoder, deepseek. `CodexMapper` (`agents/codex/`) is that same mapper plus trusting the run folder.
+- Devia's MCP tools are named `mcp__<server>__<tool>` whatever the CLI calls them (`cli-adapters/infrastructure/parsers/tool-name.ts` for gemini, cursor-agent and copilot).
 - Shared building blocks (`agents/shared/`): `def-invocation.ts`, `stream-session.ts`, `native-config-mcp.ts` (ONE native-config write per run, `prune: false`), `json-lines.ts`.
 - Harness delivery per agent: Claude per-run `--mcp-config` (+ grants, `--strict-mcp-config`), skills via `.claude/skills` + `devia_skill`, sub-agents via native `--agents <file>`; pi per-run `-e` extension (`registerMcpServer`) + native `--skill <dir>`; OpenCode per-run `OPENCODE_CONFIG` + native `agent` entries; ACP `session/new.mcpServers` (stdio) + `devia_skill`; legacy agents get Devia's servers in their native config + `devia_skill`.
 - Sub-agents in the chat (S-49): Claude emits `parent_tool_use_id` lines and `system/task_*` lifecycle; the decoder maps them to `tool_use.parentToolUseId` and `{type:'subagent', …}` events; the renderer nests child calls in the parent's tool card. Fixtures: `agents/claude/__fixtures__/subagent*.jsonl`.
@@ -23,7 +24,7 @@ One mapper per agent behind the `AgentMapper` port (S-30), so the run core stays
 
 ## Does NOT
 
-- Does NOT give every agent its own mapper: only claude, pi, opencode are dedicated; ACP covers kimi and hermes; the other eight run on `LegacyMapper` (phase 2 of S-30 is spec S-31, mostly backlog).
+- Does NOT give every agent its own mapper: only claude, codex, pi and opencode are dedicated; ACP covers kimi and hermes; the other seven run on the def-driven `LegacyMapper`, which has no per-agent branch.
 - Does NOT serve `fs` or `terminal` to ACP agents (announced `false`; calls get JSON-RPC "method not found") and does not forward MCP `http`/`sse` servers to them. No persistent ACP connection manager; an ACP `plan` update only becomes a `status` line.
 - Does NOT implement `qwen-acp` (flag and capabilities unverified); Kimi runs an UNVERIFIED `replay`/`none` profile.
 - pi plan mode is `--tools read,grep,find,ls,mcp__*` (pi has no permission modes); OpenCode stays cwd-confined (no per-path flag).

@@ -61,7 +61,7 @@ describe('create + restore round-trip', () => {
     // Mutate the file.
     fs.writeFileSync(target, '{"second":false}', 'utf8');
 
-    const result = restore.execute('skills', snap.id);
+    const result = restore.execute('skills', snap.id, { safe: false });
     expect(result.failed).toEqual([]);
     expect(result.drift).toEqual([]);
     expect(result.restored).toEqual([target]);
@@ -80,7 +80,7 @@ describe('create + restore round-trip', () => {
     fs.writeFileSync(futureFile, 'created by op', 'utf8');
     expect(fs.existsSync(futureFile)).toBe(true);
 
-    const result = restore.execute('manual', snap.id);
+    const result = restore.execute('manual', snap.id, { safe: false });
     expect(result.failed).toEqual([]);
     expect(result.restored).toEqual([futureFile]);
     expect(fs.existsSync(futureFile)).toBe(false);
@@ -96,7 +96,7 @@ describe('create + restore round-trip', () => {
     // Whatever the file looks like at restore time, default restore
     // (no `safe` flag) rolls it back to the snapshot content.
     fs.writeFileSync(target, 'manually edited', 'utf8');
-    const result = restore.execute('mcp', snap.id);
+    const result = restore.execute('mcp', snap.id, { safe: false });
     expect(result.failed).toEqual([]);
     expect(result.drift).toEqual([]);
     expect(result.restored).toEqual([target]);
@@ -252,5 +252,99 @@ describe('list use case', () => {
 
     const summaries = list.execute({ projectPath: '/proj/one' });
     expect(summaries.map((s) => s.reason)).toEqual(['p1']);
+  });
+});
+
+describe('links and safety (S-108 Z2-5, Z2-6)', () => {
+  let fx: ReturnType<typeof makeFixture>;
+  beforeEach(() => { fx = makeFixture(); });
+  afterEach(() => fx.cleanup());
+
+  const dirs = () => {
+    const a = path.join(fx.workspace, 'a');
+    const b = path.join(fx.workspace, 'b');
+    fs.mkdirSync(a);
+    fs.mkdirSync(b);
+    return { a, b, link: path.join(fx.workspace, 'skill') };
+  };
+
+  it('undo removes a link the operation created, not what it points at', () => {
+    const { a, link } = dirs();
+    const { create, restore } = build(fx.deviaDir);
+    const snap = create.execute({ feature: 'skills', reason: 'install', paths: [link] });
+    fs.symlinkSync(a, link, 'dir');
+
+    restore.execute('skills', snap.id, { safe: false });
+
+    expect(fs.existsSync(link)).toBe(false);
+    expect(fs.existsSync(a)).toBe(true);
+  });
+
+  it('undo puts a replaced link back', () => {
+    const { a, b, link } = dirs();
+    fs.symlinkSync(a, link, 'dir');
+    const { create, restore } = build(fx.deviaDir);
+    const snap = create.execute({ feature: 'skills', reason: 'install', paths: [link] });
+    fs.unlinkSync(link);
+    fs.symlinkSync(b, link, 'dir');
+
+    restore.execute('skills', snap.id, { safe: false });
+
+    expect(fs.readlinkSync(link)).toBe(a);
+  });
+
+  it('by default keeps a file changed or filled since the snapshot', () => {
+    const changed = path.join(fx.workspace, 'changed.json');
+    const created = path.join(fx.workspace, 'created.json');
+    fs.writeFileSync(changed, '1');
+    const { create, restore } = build(fx.deviaDir);
+    const snap = create.execute({ feature: 'mcp', reason: 'x', paths: [changed, created] });
+    fs.writeFileSync(changed, '2');
+    fs.writeFileSync(created, 'mine');
+
+    const result = restore.execute('mcp', snap.id);
+
+    expect(result.drift.map((d) => d.path)).toEqual([changed, created]);
+    expect(fs.readFileSync(changed, 'utf8')).toBe('2');
+    expect(fs.readFileSync(created, 'utf8')).toBe('mine');
+  });
+
+  it('snapshots the current state before overwriting it', () => {
+    const file = path.join(fx.workspace, 'cfg.json');
+    fs.writeFileSync(file, 'old');
+    const { store, create, list } = build(fx.deviaDir);
+    const restore = new SnapshotRestoreUseCase(store, create);
+    const snap = create.execute({ feature: 'mcp', reason: 'x', paths: [file] });
+    fs.writeFileSync(file, 'current');
+
+    restore.execute('mcp', snap.id, { safe: false });
+    const backup = list.execute({ feature: 'mcp' }).find((s) => s.id !== snap.id);
+    restore.execute('mcp', backup!.id, { safe: false });
+
+    expect(fs.readFileSync(file, 'utf8')).toBe('current');
+  });
+});
+
+describe('restoring an old snapshot', () => {
+  let fx: ReturnType<typeof makeFixture>;
+  beforeEach(() => { fx = makeFixture(); });
+  afterEach(() => fx.cleanup());
+
+  it('keeps it for the second, overwriting pass', () => {
+    const file = path.join(fx.workspace, 'cfg.json');
+    const { store, create } = build(fx.deviaDir);
+    fs.writeFileSync(file, 'v0');
+    const oldest = create.execute({ feature: 'mcp', reason: 'r0', paths: [file] });
+    for (let i = 1; i < 10; i++) {
+      fs.writeFileSync(file, `v${i}`);
+      create.execute({ feature: 'mcp', reason: `r${i}`, paths: [file] });
+    }
+    const restore = new SnapshotRestoreUseCase(store, create);
+    fs.writeFileSync(file, 'now');
+
+    restore.execute('mcp', oldest.id);
+    restore.execute('mcp', oldest.id, { safe: false });
+
+    expect(fs.readFileSync(file, 'utf8')).toBe('v0');
   });
 });

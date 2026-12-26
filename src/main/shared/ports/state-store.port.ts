@@ -9,4 +9,6 @@
 export interface StateStore {
   load(): void;
   save(): void;
+  /** S-108: project state belongs to a workspace; call once the config points at `to`. */
+  switchWorkspace?(from: string, to: string): void;
 }

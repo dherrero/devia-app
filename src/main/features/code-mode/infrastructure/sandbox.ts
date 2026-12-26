@@ -72,7 +72,13 @@ function classify(err: VmError, logs: string[]): SandboxResult {
   };
 }
 
-export async function runInSandbox(js: string, bridge: BridgeFn, opts: SandboxOptions): Promise<SandboxResult> {
+/** `stop` ends the run at once, with its reason as the failure. */
+export async function runInSandbox(
+  js: string,
+  bridge: BridgeFn,
+  opts: SandboxOptions,
+  stop?: AbortSignal,
+): Promise<SandboxResult> {
   // A module of its own per run, not the shared `getQuickJS()` singleton: after an
   // out-of-memory script QuickJS can abort while freeing its runtime
   // (`Assertion failed: list_empty(&rt->gc_obj_list)`), and an aborted WASM module
@@ -81,7 +87,9 @@ export async function runInSandbox(js: string, bridge: BridgeFn, opts: SandboxOp
   const runtime = QuickJS.newRuntime();
   runtime.setMemoryLimit(opts.memoryBytes);
   runtime.setMaxStackSize(MAX_STACK_BYTES);
-  runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + opts.timeoutMs));
+  const pastDeadline = shouldInterruptAfterDeadline(Date.now() + opts.timeoutMs);
+  runtime.setInterruptHandler((r) => stop?.aborted === true || pastDeadline(r));
+  const stopped = (): SandboxResult => ({ ok: false, kind: 'runtime', message: String(stop?.reason), logs });
   const vm: QuickJSContext = runtime.newContext();
 
   const logs: string[] = [];
@@ -156,6 +164,10 @@ export async function runInSandbox(js: string, bridge: BridgeFn, opts: SandboxOp
     // No newline before the body: line N of the script stays line N in stack traces.
     const wrapped = `(async()=>{const __r=await (async()=>{${js}\n})();return JSON.stringify(__r)??'null';})()`;
     const started = vm.evalCode(wrapped, SCRIPT_FILE);
+    if (started.error && stop?.aborted) {
+      started.error.dispose();
+      return stopped();
+    }
     if (started.error) {
       const err = toVmError(vm.dump(started.error));
       started.error.dispose();
@@ -166,8 +178,10 @@ export async function runInSandbox(js: string, bridge: BridgeFn, opts: SandboxOp
     runtime.executePendingJobs();
     const timeout = new Promise<'timeout'>((resolve) => {
       timer = setTimeout(() => resolve('timeout'), opts.timeoutMs);
+      stop?.addEventListener('abort', () => resolve('timeout'), { once: true });
     });
-    const outcome = await Promise.race([resolving, timeout]);
+    const outcome = stop?.aborted ? 'timeout' : await Promise.race([resolving, timeout]);
+    if (stop?.aborted) return stopped();
     if (outcome === 'timeout') {
       return { ok: false, kind: 'timeout', message: 'The script ran out of time and was stopped.', logs };
     }

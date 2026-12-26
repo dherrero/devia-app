@@ -13,7 +13,6 @@ import type {
   DiffSnapshotEvent, DetectedAgentView, QueueDispatchedEvent, DiffResult,
 } from '../../../types/devia';
 import type { RunMode } from '../../features/chat/chat-panel/models/run-mode.model';
-import { diffSignature, reconcileComments } from '../../../../shared/domain/review-comment';
 import type { ReviewComment, ReviewSide } from '../../../../shared/domain/review-comment';
 import { INTERRUPTED_FALLBACK_TEXT, withInterruptedMarker } from '../../../../shared/domain/interrupted-run';
 import { isRealModel } from '../../../../shared/domain/model-name';
@@ -40,6 +39,7 @@ import {
 } from '../../../../shared/domain/persisted-agent-event';
 import { deriveBillingMode } from '../../../../shared/domain/billing';
 import type { BillingMode } from '../../../../shared/domain/billing';
+import { ReviewCommentsStore } from './review-comments.store';
 
 // All cross-component state in one place. Components read via signals
 // (auto-tracked + OnPush-friendly) and mutate via dedicated methods so the
@@ -482,76 +482,32 @@ export class AppStateService implements OnDestroy {
   }
 
   // ── Review comments on the Cambios view (S-1) ─────────────────────────
-  // Per-project line comments written in the diff viewer before "Enviar a
-  // revisar". Anchored to a diff snapshot via `signature`; when the diff
-  // changes underneath (commit/stash/agent edit) reconcileReviewComments
-  // prunes anchors that no longer resolve, so the agent never receives a
-  // reference to a line that moved or vanished.
-  private readonly reviewComments =
-    signal<Map<string, { signature: string; comments: ReviewComment[] }>>(new Map());
+  private readonly reviews = new ReviewCommentsStore();
 
   getReviewComments(project: string): ReviewComment[] {
-    return this.reviewComments().get(project)?.comments ?? [];
+    return this.reviews.getReviewComments(project);
   }
 
   reviewCommentCount(project: string): number {
-    return this.getReviewComments(project).length;
+    return this.reviews.reviewCommentCount(project);
   }
 
-  /** Adds or replaces the comment anchored to (filePath, line, side) —
-   *  one comment per line. */
+  /** One comment per (file, line, side): adding replaces. */
   upsertReviewComment(project: string, comment: ReviewComment): void {
-    this.reviewComments.update((prev) => {
-      const next = new Map(prev);
-      const entry = next.get(project) ?? { signature: '', comments: [] };
-      const without = entry.comments.filter(
-        (c) => !(c.filePath === comment.filePath && c.line === comment.line && c.side === comment.side),
-      );
-      next.set(project, { signature: entry.signature, comments: [...without, comment] });
-      return next;
-    });
+    this.reviews.upsertReviewComment(project, comment);
   }
 
   removeReviewComment(project: string, filePath: string, line: number, side: ReviewSide): void {
-    this.reviewComments.update((prev) => {
-      const entry = prev.get(project);
-      if (!entry) return prev;
-      const next = new Map(prev);
-      next.set(project, {
-        signature: entry.signature,
-        comments: entry.comments.filter(
-          (c) => !(c.filePath === filePath && c.line === line && c.side === side),
-        ),
-      });
-      return next;
-    });
+    this.reviews.removeReviewComment(project, filePath, line, side);
   }
 
   clearReviewComments(project: string): void {
-    this.reviewComments.update((prev) => {
-      if (!prev.has(project)) return prev;
-      const next = new Map(prev);
-      next.delete(project);
-      return next;
-    });
+    this.reviews.clearReviewComments(project);
   }
 
-  /** Reconciles stored comments against a freshly-fetched diff. No-op when the
-   *  diff signature is unchanged. Drops anchors that no longer resolve and
-   *  re-anchors the signature. Returns how many were dropped (drives a toast). */
+  /** Returns how many comments no longer resolve against `diff` and were dropped. */
   reconcileReviewComments(project: string, diff: DiffResult): number {
-    const entry = this.reviewComments().get(project);
-    if (!entry || entry.comments.length === 0) return 0;
-    const sig = diffSignature(diff);
-    if (sig === entry.signature) return 0;
-    const { kept, dropped } = reconcileComments(entry.comments, diff);
-    this.reviewComments.update((prev) => {
-      const next = new Map(prev);
-      if (kept.length === 0) next.delete(project);
-      else next.set(project, { signature: sig, comments: kept });
-      return next;
-    });
-    return dropped.length;
+    return this.reviews.reconcileReviewComments(project, diff);
   }
 
   // ── Footer-derived selectors (S-1 T-1) ───────────────────────────────────
@@ -815,7 +771,8 @@ export class AppStateService implements OnDestroy {
     this.wireBridgeEvents();
   }
 
-  private async hydratePinned() {
+  /** Also after a rename or move: main rewrites the pinned paths. */
+  async hydratePinned() {
     try {
       const enriched = await this.api.getPinned();
       const entries = Array.isArray(enriched) ? enriched : [];
@@ -1051,17 +1008,119 @@ export class AppStateService implements OnDestroy {
   }
 
   async setWorkspace(path: string) {
-    const cfg = await this.api.setConfig({ workspaceRoot: path });
-    this.config.set(cfg);
-    this.navPath.set('');
-    await this.reloadProjects();
+    await this.applyConfig({ workspaceRoot: path });
   }
 
   async saveConfig(partial: Partial<DeviaConfig>) {
+    await this.applyConfig(partial);
+  }
+
+  private async applyConfig(partial: Partial<DeviaConfig>) {
+    const from = this.config()?.workspaceRoot;
+    const trimmed = (root: string) => root.replace(/(?<=.)[/\\]+$/, '');
+    const moving = !!from && !!partial.workspaceRoot && trimmed(partial.workspaceRoot) !== trimmed(from);
+    // Pending saves belong to the workspace being left.
+    if (moving) await this.flushPendingSaves();
     const cfg = await this.api.setConfig(partial);
     this.config.set(cfg);
     this.navPath.set('');
+    if (!moving) {
+      await this.reloadProjects();
+      return;
+    }
+    // Keys are project names: what the other workspace showed must not appear under its namesakes.
+    this.forgetSessions(() => true);
+    this.selectedProject.set(null);
     await this.reloadProjects();
+    await this.hydrateChats();
+    await this.hydrateSessionStats();
+    await this.hydratePinned();
+  }
+
+  /**
+   * The window is going away (quit, close, reload): a reply still streaming exists only here,
+   * and its `process:end` would arrive too late. Nothing here may await before saving.
+   */
+  private readonly keepOpenStreams = (): void => {
+    const streams = this.assistantStreams();
+    if (streams.size === 0) return;
+    for (const key of [...streams.keys()]) {
+      if (parseWorkerRunKey(key) !== null) continue;
+      this.flushPendingTextDelta(key);
+      const stream = this.assistantStreams().get(key)!;
+      this.addMessage(key, {
+        ...stream,
+        streaming: false,
+        runStatus: 'canceled',
+        endedAt: Date.now(),
+        events: (stream.events ?? []).slice(-AppStateService.MAX_EVENTS),
+      });
+      const left = new Map(this.assistantStreams());
+      left.delete(key);
+      this.assistantStreams.set(left);
+    }
+    void this.flushPendingSaves();
+  };
+
+  constructor() {
+    window.addEventListener('pagehide', this.keepOpenStreams);
+  }
+
+  /** Before anything that changes what a chat key means: a rename, a move, another workspace. */
+  async flushPendingSaves(): Promise<void> {
+    await Promise.all([...this.saveTimers.keys()].map((k) => this.flushSave(k).catch(() => undefined)));
+  }
+
+  /** After a rename or move: what was held under the old name is read again under the new one. */
+  async adoptMovedProject(from: string, to: string): Promise<void> {
+    const moved = (path: string): boolean => path === to || path.startsWith(`${to}/`);
+    const selected = this.selectedProject();
+    this.forgetProject(from);
+    this.forgetProject(to);
+    const live = { chats: this.chats(), stats: this.sessionStats() };
+    await this.hydrateChats();
+    await this.hydrateSessionStats();
+    // Only the moved projects are taken from disk: the others may hold more than it does.
+    const merge = <V>(current: Map<SessionKey, V>, loaded: Map<SessionKey, V>): Map<SessionKey, V> =>
+      new Map([...current, ...[...loaded].filter(([key]) => moved(key))]);
+    this.chats.set(merge(live.chats, this.chats()));
+    this.sessionStats.set(merge(live.stats, this.sessionStats()));
+    if (selected === from || selected?.startsWith(`${from}/`)) this.selectProject(to + selected.slice(from.length));
+    await this.hydratePinned();
+  }
+
+  /** A trashed project (and its subfolders) leaves nothing a recreated one would inherit. */
+  forgetProject(path: string): void {
+    this.forgetSessions((key) => {
+      const project = this.sessionPersistence.get(key)?.baseProject ?? key;
+      return project === path || project.startsWith(`${path}/`);
+    });
+  }
+
+  private forgetSessions(matches: (key: SessionKey) => boolean): void {
+    const keys = new Set<SessionKey>([
+      ...this.saveTimers.keys(), ...this.chats().keys(), ...this.sessionStats().keys(),
+      ...this.assistantStreams().keys(), ...this.pendingQuestions().keys(), ...this._orphanCards().keys(),
+      ...this.sessionPersistence.keys(), ...this.pendingTextDeltas.keys(), ...this.lastPrompts.keys(),
+    ]);
+    const gone = [...keys].filter(matches);
+    if (gone.length === 0) return;
+    for (const key of gone) {
+      clearTimeout(this.saveTimers.get(key));
+      this.saveTimers.delete(key);
+      this.pendingTextDeltas.get(key)?.cancel();
+      this.pendingTextDeltas.delete(key);
+      this.lastPrompts.delete(key);
+      this.recentlyEnded.delete(key);
+      this.sessionPersistence.delete(key);
+    }
+    const drop = <V>(map: ReadonlyMap<SessionKey, V>): Map<SessionKey, V> =>
+      new Map([...map].filter(([key]) => !gone.includes(key)));
+    this.chats.update(drop);
+    this.sessionStats.update(drop);
+    this.assistantStreams.update(drop);
+    this.pendingQuestions.update(drop);
+    this._orphanCards.update(drop);
   }
 
   // ── Chat manipulation ─────────────────────────────────────────────────
@@ -1365,9 +1424,14 @@ export class AppStateService implements OnDestroy {
     const runMode = this.runMode(sessionKey);
     // S-75: cards still waiting for the user are saved after the thread (answered or dismissed ones are not).
     messages = [...messages, ...this.openOrphansFor(sessionKey)];
-    return target
+    const saved = target
       ? this.api.saveChatAs(target.baseProject, target.sessionId, messages, stats, target.workdir, target.worktreeBranch, runMode)
       : this.api.saveChat(sessionKey, messages, stats, runMode);
+    return saved.catch((err: unknown) => {
+      this.toast.dismissTag('save-failed'); // one toast, however many saves fail
+      this.toast.show(this.translate.instant('app_state.save_failed') as string, { kind: 'error', tag: 'save-failed' });
+      throw err;
+    });
   }
 
   private scheduleSave(project: string) {
@@ -1393,6 +1457,7 @@ export class AppStateService implements OnDestroy {
   // Root services are never destroyed in production, but this keeps the
   // pattern correct and avoids leaks in test environments.
   ngOnDestroy(): void {
+    window.removeEventListener('pagehide', this.keepOpenStreams);
     if (this.recentlyEndedSweepInterval !== null) {
       clearInterval(this.recentlyEndedSweepInterval);
       this.recentlyEndedSweepInterval = null;
@@ -1413,23 +1478,8 @@ export class AppStateService implements OnDestroy {
     this.lastPrompts.set(project, prompt);
   }
 
-  /**
-   * Re-send the last stored prompt for `project` via `sendInstruction`.
-   * Returns `false` (with a toast) when no prompt has been stored yet.
-   */
-  async retryLastPrompt(project: string): Promise<boolean> {
-    const prompt = this.lastPrompts.get(project);
-    if (!prompt) {
-      this.toast.show(this.translate.instant('app_state.no_retry_prompt'), { kind: 'error' });
-      return false;
-    }
-    try {
-      await this.api.sendInstruction(project, prompt, []);
-      return true;
-    } catch (err) {
-      console.error('[retryLastPrompt] failed:', err);
-      return false;
-    }
+  lastPrompt(project: string): string | undefined {
+    return this.lastPrompts.get(project);
   }
 
   // ── AskUserQuestion (TS-CLI-05) ────────────────────────────────────────

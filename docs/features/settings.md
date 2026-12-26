@@ -56,7 +56,7 @@ See [../reference/config.md](../reference/config.md).
 
 ## Tests
 
-- `src/renderer/app/features/settings/settings-modal/settings-modal.component.spec.ts`, `src/renderer/app/core/theme/*.spec.ts`, `tools/i18n-parity.test.ts`.
+- `src/renderer/app/features/settings/settings-modal/settings-modal.retention.spec.ts`, `src/renderer/app/core/theme/*.spec.ts`, `tools/i18n-parity.test.ts`.
 
 ## Related
 

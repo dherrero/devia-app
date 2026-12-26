@@ -50,3 +50,5 @@ None.
 ## Related
 
 [../architecture/build-and-distribution.md](../architecture/build-and-distribution.md)
+
+- **Unsaved files**: the restart action does nothing but warn while the file editor has unsaved changes; the update installs on the next quit.

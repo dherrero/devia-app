@@ -1,6 +1,7 @@
 import type { AgentEvent, AgentEventSink, StreamParser } from '../../domain/stream-parser';
 import type { GeminiStreamEvent } from './wire/gemini-wire';
 import { LineBuffer } from './line-buffer';
+import { canonicalDeviaToolName } from './tool-name';
 import { isRecord, safeParseJson, stringifyContent, extractErrorMessage } from './json-util';
 
 /**
@@ -113,7 +114,7 @@ export function createGeminiEventStreamParser(sink: AgentEventSink): StreamParse
     if (kind.includes('tool') || kind.includes('function')) {
       const info = pickToolInfo(obj);
       if (info) {
-        sink({ type: 'tool_use', id: info.id, name: info.name, input: info.input });
+        sink({ type: 'tool_use', id: info.id, name: canonicalDeviaToolName(info.name), input: info.input });
         return;
       }
       // Fall through to text extraction if no tool info found.

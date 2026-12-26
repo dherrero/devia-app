@@ -29,6 +29,8 @@ export interface MemoryDeps {
 
 export interface MemoryFeatureBuilt {
   readonly feature: Feature;
+  /** S-108: cached memory is keyed by path; call after folders are renamed or moved. */
+  readonly forgetCaches: () => void;
   /** Builds the bundled devia-memory MCP server config for a project, so the
    *  Claude runner can deliver it via `--mcp-config` (mirrors kanbanMcpServer). */
   readonly memoryMcpServer: (projectAbs: string, agentId?: string) => McpServerConfig;
@@ -114,6 +116,7 @@ export function buildMemoryFeature(deps: MemoryDeps): MemoryFeatureBuilt {
 
   return {
     feature,
+    forgetCaches: () => store.invalidateAll(),
     memoryMcpServer: (projectAbs: string, agentId?: string): McpServerConfig =>
       injector.serverConfig(projectAbs, agentId),
     memoryMcpInjector: injector,

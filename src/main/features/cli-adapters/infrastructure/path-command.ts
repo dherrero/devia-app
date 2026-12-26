@@ -60,7 +60,8 @@ export function execFileOnPath(
       } as ExecFileOptions,
       (error, stdout, stderr) => {
         if (error) {
-          reject(error);
+          // What the command said is the useful part of a failure.
+          reject(Object.assign(error, { stdout: String(stdout), stderr: String(stderr) }));
           return;
         }
         resolve({ stdout: String(stdout), stderr: String(stderr) });

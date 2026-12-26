@@ -106,9 +106,9 @@ describe('loadMcpServers', () => {
     expect(loadMcpServers(tmp)).toEqual([]);
   });
 
-  it('returns [] when JSON is malformed', () => {
+  it('returns null when JSON is malformed, so the last good list is kept', () => {
     fs.writeFileSync(path.join(tmp, 'mcp-servers.json'), '{ not json', 'utf-8');
-    expect(loadMcpServers(tmp)).toEqual([]);
+    expect(loadMcpServers(tmp)).toBeNull();
   });
 
   it('drops invalid entries silently', () => {
@@ -120,7 +120,7 @@ describe('loadMcpServers', () => {
       ],
     }), 'utf-8');
     const result = loadMcpServers(tmp);
-    expect(result.map(s => s.id)).toEqual(['ok']);
+    expect(result!.map(s => s.id)).toEqual(['ok']);
   });
 });
 
@@ -271,7 +271,7 @@ describe('buildMcpFeature lifecycle', () => {
   it('register() loads the registry from disk synchronously — no onReady needed', () => {
     writeServers(['context7']);
 
-    const built = buildMcpFeature({ deviaDir: () => tmp });
+    const built = buildMcpFeature({ deviaDir: () => tmp, resolveProject: (p: string) => p });
     expect(built.registry.list()).toEqual([]); // not loaded yet
 
     // register() runs in the composition root before the window loads, so the
@@ -288,7 +288,7 @@ describe('buildMcpFeature lifecycle', () => {
 
   it('mcp:rescan re-reads the file so external edits are picked up (#274)', () => {
     writeServers(['context7']);
-    const built = buildMcpFeature({ deviaDir: () => tmp });
+    const built = buildMcpFeature({ deviaDir: () => tmp, resolveProject: (p: string) => p });
     const { ctx, handlers } = recordingCtx();
     built.feature.register(ctx);
     try {

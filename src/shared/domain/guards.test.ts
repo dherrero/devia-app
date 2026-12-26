@@ -290,3 +290,42 @@ describe('security review fixes (S-71)', () => {
     expect(judge('echo ' + 'a'.repeat(9000) + '; rm -rf /; echo ' + 'b'.repeat(9000)).map((h) => h.ruleId)).toContain('destructive-shell');
   });
 });
+
+describe('isSafePattern — counted and optional repetition (S-108 Z1-8)', () => {
+  it.each([
+    '(\\w+\\s?){20}!',
+    '(a|a){40}b',
+    '(a+){30}b',
+    '(\\w+){8}!',
+    '(a?){30}a{30}',
+    '(a{1,3}){20}b',
+    '((a+)x){10}',
+    `${'a?'.repeat(30)}${'a'.repeat(30)}`,
+  ])('rejects %s', (pattern) => {
+    expect(isSafePattern(pattern)).toBe(false);
+  });
+
+  it.each([
+    '\\d{4}-\\d{2}-\\d{2}',
+    '(\\d{3}){2}',
+    '(?:ab){5}',
+    '(?=[a-z]*r)rm -[a-z]+',
+    'https?://[\\w.-]+(?::\\d+)?',
+    '(?:--force|-f)(?:\\s|$)',
+    'colou?r',
+  ])('keeps %s', (pattern) => {
+    expect(isSafePattern(pattern)).toBe(true);
+  });
+
+});
+
+describe('isSafePattern with an optional escaped character (S-108 Z1-8 review)', () => {
+  it.each(['(?:\\(?\\(?){12}x', '(?:\\+?\\+?){14}x', '(?:\\)?\\)?){12}x', '(?:\\??\\??){12}x', '(?:}?}?){12}x'])(
+    'rejects %s',
+    (pattern) => expect(isSafePattern(pattern)).toBe(false),
+  );
+
+  it.each(['a+?b', 'x{2}?y', '(?:ab)??c', 'rm\\s+-rf?\\b', 'foo\\(?bar'])('keeps %s', (pattern) => {
+    expect(isSafePattern(pattern)).toBe(true);
+  });
+});

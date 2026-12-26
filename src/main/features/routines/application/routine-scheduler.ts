@@ -50,24 +50,28 @@ export class RoutineScheduler {
     if (this.timer) return;
     this.interruptLeftovers();
     this.timer = this.setIntervalFn(() => {
-      if (this.ready) void this.tick();
+      if (this.ready) this.run();
     }, TICK_MS);
     // Never keep the app alive just for the scheduler.
     (this.timer as { unref?: () => void }).unref?.();
-    if (this.ready) void this.tick({ startup: true });
+    if (this.ready) this.run({ startup: true });
   }
 
   /** The renderer is listening: run the startup recovery now (once) and let the clock launch runs. */
   markRendererReady(): void {
     if (this.ready) return;
     this.ready = true;
-    if (this.timer) void this.tick({ startup: true });
+    if (this.timer) this.run({ startup: true });
   }
 
   stop(): void {
     if (!this.timer) return;
     this.clearIntervalFn(this.timer);
     this.timer = null;
+  }
+
+  private run(options?: Parameters<RoutineScheduler['tick']>[0]): void {
+    void Promise.resolve(this.tick(options)).catch((err: unknown) => console.warn('[routines] tick failed:', err));
   }
 
   async tick(opts: { startup?: boolean } = {}): Promise<void> {

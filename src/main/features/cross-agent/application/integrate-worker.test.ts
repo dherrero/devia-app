@@ -53,6 +53,34 @@ describe('integrateWorker (real git)', () => {
     expect(git(repo, 'branch', '--list', branch)).toBe('');
   });
 
+  it.each([
+    ['an untracked file', 'left.txt'],
+    ['an uncommitted edit', 'a.txt'],
+  ])('keeps the worktree and integrates nothing when the worker left %s (Z1-1)', async (_label, file) => {
+    workerCommit();
+    fs.writeFileSync(path.join(worktree, file), 'unfinished\n');
+    const before = git(repo, 'rev-parse', 'HEAD');
+
+    const r = await integrateWorker(deps(), input());
+
+    expect(r).toMatchObject({ ok: false, reason: 'worker_dirty' });
+    expect(git(repo, 'rev-parse', 'HEAD')).toBe(before);
+    expect(fs.readFileSync(path.join(worktree, file), 'utf8')).toBe('unfinished\n');
+  });
+
+  it('still integrates committed work when the worktree folder is already gone', async () => {
+    const sha = workerCommit();
+    fs.rmSync(worktree, { recursive: true, force: true });
+    expect(await integrateWorker(deps(), input())).toEqual({ ok: true, commits: [sha] });
+  });
+
+  it('still integrates when the only leftovers are the files Devia writes', async () => {
+    workerCommit();
+    fs.writeFileSync(path.join(worktree, '.mcp.json'), '{}');
+    expect(await integrateWorker(deps(), input())).toMatchObject({ ok: true });
+    expect(fs.existsSync(worktree)).toBe(false);
+  });
+
   it('returns not_ff and changes nothing when the controller branch moved on', async () => {
     workerCommit();
     fs.writeFileSync(path.join(repo, 'c.txt'), 'other\n');

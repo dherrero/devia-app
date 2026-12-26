@@ -1,9 +1,17 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import {
+  killTrackedProcesses, liveProcessCount, terminateTrackedProcesses, waitForProcesses,
+} from '../shared/process/process-tree';
 import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { bootstrap, beforeQuit, type BootstrapResult } from './composition-root';
 import { IPC } from '../../shared/contracts/ipc-channels';
 import { getStartupWindowState, trackWindowState, MIN_WIDTH, MIN_HEIGHT } from './window-state';
+import { mainText } from '../shared/i18n/main-text';
+import { onFileSetAside } from '../shared/persistence/safe-file';
+import { navigationVerdict, strandedAppRoute } from './navigation-policy';
 import { installContextMenu, pickSpellCheckerLanguages } from './context-menu';
+import { claimSingleInstance } from './single-instance';
 
 // Harden stdout/stderr against EPIPE. Electron forwards renderer console
 // messages to the main process console, and several features write directly to
@@ -106,10 +114,12 @@ function createWindow(): BrowserWindow {
   // dist/main/main/shell.
   const isDev = process.argv.includes('--dev');
   const devRendererUrl = process.env['ELECTRON_RENDERER_URL'];
+  const indexFile = path.join(app.getAppPath(), 'dist', 'renderer', 'browser', 'index.html');
+  const appUrl = isDev && devRendererUrl ? devRendererUrl : pathToFileURL(indexFile).href;
   if (isDev && devRendererUrl) {
     void win.loadURL(devRendererUrl);
   } else {
-    win.loadFile(path.join(app.getAppPath(), 'dist', 'renderer', 'browser', 'index.html'));
+    win.loadFile(indexFile);
   }
   if (isDev) win.webContents.openDevTools({ mode: 'detach' });
 
@@ -118,10 +128,28 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
-    if (isExternal(url)) {
-      event.preventDefault();
-      void shell.openExternal(url);
-    }
+    const verdict = navigationVerdict(url, { appUrl });
+    if (verdict === 'allow') return;
+    event.preventDefault();
+    if (verdict === 'external') void shell.openExternal(url);
+  });
+  // The renderer holds back an unload while files are unsaved: closing, quitting and
+  // reloading all go through here.
+  win.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'warning',
+      message: mainText('main.editor.unsavedChanges'),
+      buttons: [mainText('main.editor.keepEditing'), mainText('main.editor.discard')],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    // Preventing this event is what lets the unload go ahead.
+    if (choice === 1) event.preventDefault();
+  });
+  // ⌘R reloads without `will-navigate` and would leave the window blank.
+  win.webContents.on('did-fail-load', (_event, _code, _description, url, isMainFrame) => {
+    const route = isMainFrame ? strandedAppRoute(url, { appUrl }) : null;
+    if (route !== null) void win.loadFile(indexFile, { hash: route });
   });
 
   return win;
@@ -154,9 +182,14 @@ ipcMain.handle(IPC.windowIsMaximized, () => {
   return win?.isMaximized() ?? false;
 });
 
-app.whenReady().then(() => {
+const isPrimaryInstance = claimSingleInstance(app, getMainWindow, process.argv.includes('--dev'));
+
+if (isPrimaryInstance) void app.whenReady().then(() => {
   installed = bootstrap({ getMainWindow });
   mainWindow = createWindow();
+  onFileSetAside((file) => {
+    void dialog.showMessageBox({ type: 'warning', message: mainText('main.safeFile.setAside', { file }) });
+  });
 
   // Defer per-feature ready hooks until the renderer has finished its first
   // paint, so heavy work (Whisper warm-up, etc.) never competes with Angular
@@ -183,6 +216,32 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-app.on('before-quit', () => {
+/** How long quitting waits for agents and commands to close before killing them. */
+const QUIT_GRACE_MS = 3_000;
+let quitting = false;
+let processesGone = false;
+
+// `will-quit`, not `before-quit`: nothing is torn down until the windows have agreed
+// to close, so cancelling the unsaved-files question leaves the app as it was.
+app.on('will-quit', (event) => {
+  if (processesGone) return;
+  // A second Cmd+Q while waiting must not skip the SIGKILL.
+  if (quitting) return event.preventDefault();
+  quitting = true;
   if (installed) beforeQuit(installed.features);
+  terminateTrackedProcesses();
+  if (liveProcessCount() === 0) {
+    processesGone = true;
+    return;
+  }
+  event.preventDefault();
+  void waitForProcesses(QUIT_GRACE_MS).then(() => {
+    killTrackedProcesses();
+    processesGone = true;
+    app.quit();
+  });
 });
+
+// Children lead their own groups and no longer get the terminal's Ctrl+C: quit
+// properly, however many times the signal arrives (`electron` forwards it again).
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => app.quit());

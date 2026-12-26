@@ -29,6 +29,7 @@ Devia's own, fully local code graph of the user's project: served to every agent
 - Worktrees: graphs are per checkout; an isolated pane's worktree gets its own graph seeded from the base with `VACUUM INTO` in a short-lived worker, then synced in the background; dropped when the worktree is removed. A worktree without a graph gets no server (never the base's).
 - Usage metric (S-48): each `tools/call` is appended to `<dataDir>/tool-usage.jsonl`; the toolbar chip shows totals and warns when the graph is on but unused.
 - Renderer `/graph` view (`src/renderer/app/features/code-graph/`): Cytoscape.js + `cytoscape-fcose` (lazy chunk, behind the `GraphRenderer` port), `CodeGraphStateService`, `GraphViewStore` (expansions, LRU cap, filters), components empty-state, index-progress, toolbar, canvas, search, filters, node-detail; `resolveCollisions` keeps nodes from overlapping.
+- Incremental sync runs in a worker thread (`engine/indexer/sync-runner.ts`), like the full index, so a large branch switch does not freeze the app.
 
 ## Does NOT
 

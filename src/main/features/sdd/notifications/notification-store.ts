@@ -1,4 +1,6 @@
 import * as crypto from 'node:crypto';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
+import { loadOwnJson } from '../../../shared/persistence/safe-file';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -37,23 +39,14 @@ export class NotificationStore {
 
   private load(): SddNotification[] {
     if (this.cache) return this.cache;
-    try {
-      const raw = fs.readFileSync(this.file(), 'utf8');
-      const parsed = JSON.parse(raw);
-      this.cache = Array.isArray(parsed) ? parsed.filter(isNotification) : [];
-    } catch {
-      this.cache = [];
-    }
+    this.cache = loadOwnJson(this.file(), (value) => (Array.isArray(value) ? value.filter(isNotification) : null)) ?? [];
     return this.cache;
   }
 
   private save(list: SddNotification[]): void {
     this.cache = list;
     const file = this.file();
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(list, null, 2), 'utf8');
-    fs.renameSync(tmp, file);
+    writeFileAtomic(file, JSON.stringify(list, null, 2));
   }
 
   /** Add a notification. Returns it, or null when deduplicated. */

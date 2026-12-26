@@ -5,9 +5,11 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { McpServerRegistry } from '../domain/registry';
+import { ProjectMcpServers } from '../infrastructure/project-servers';
 import { McpSyncWriter } from '../infrastructure/mcp-sync-writer';
 import { InstallMcpUseCase } from './install-mcp.use-case';
 import { SetMcpExposureUseCase } from './set-mcp-exposure.use-case';
+import { RemoveMcpUseCase } from './remove-mcp.use-case';
 
 describe('SetMcpExposureUseCase', () => {
   let home: string;
@@ -25,7 +27,7 @@ describe('SetMcpExposureUseCase', () => {
     originalProfile = process.env['USERPROFILE'];
     process.env['HOME'] = home;
     process.env['USERPROFILE'] = home;
-    registry = new McpServerRegistry();
+    registry = new McpServerRegistry([], new ProjectMcpServers(() => deviaDir));
     install = new InstallMcpUseCase(registry, new McpSyncWriter(), () => deviaDir);
     setExposure = new SetMcpExposureUseCase(registry, install);
   });
@@ -90,9 +92,36 @@ describe('SetMcpExposureUseCase', () => {
       installTiendas({ scope: 'project', projectPath: project });
       expect(setExposure.execute('tiendas', 'codemode').ok).toBe(false);
       expect(setExposure.execute('tiendas', 'codemode', project).ok).toBe(true);
-      expect(registry.get('tiendas')?.exposure).toBe('codemode');
+      expect(registry.get('tiendas', project)?.exposure).toBe('codemode');
     } finally {
       fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('RemoveMcpUseCase with code mode (S-108 Z2-12)', () => {
+  it('does not write a code-mode server back when another one is removed', () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-rm-home-'));
+    const deviaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-rm-devia-'));
+    const original = process.env['HOME'];
+    process.env['HOME'] = home;
+    try {
+      const registry = new McpServerRegistry([], new ProjectMcpServers(() => deviaDir));
+      const writer = new McpSyncWriter();
+      const install = new InstallMcpUseCase(registry, writer, () => deviaDir);
+      const base = { command: 'npx', args: [], agents: ['gemini' as const], scope: 'global' as const, source: 'npm' as const };
+      install.execute({ ...base, id: 'viacode', name: 'viacode', exposure: 'codemode' });
+      install.execute({ ...base, id: 'other', name: 'other' });
+
+      new RemoveMcpUseCase(registry, writer, () => deviaDir).execute('other');
+
+      const file = fs.readFileSync(path.join(home, '.gemini', 'settings.json'), 'utf8');
+      expect(file).not.toContain('viacode');
+      expect(file).not.toContain('other');
+    } finally {
+      process.env['HOME'] = original;
+      fs.rmSync(home, { recursive: true, force: true });
+      fs.rmSync(deviaDir, { recursive: true, force: true });
     }
   });
 });

@@ -67,6 +67,8 @@ export interface SubAgent {
   readonly agents: ReadonlyArray<SubAgentCliId>;
   /** Markdown body (without the frontmatter block). */
   readonly body: string;
+  /** Frontmatter lines of keys Devia does not know, kept verbatim. */
+  readonly extra?: ReadonlyArray<string>;
 }
 
 /** Renderer-facing summary. */

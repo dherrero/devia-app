@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { writeFileAtomic } from './persistence/safe-file';
 import * as path from 'node:path';
 
 /**
@@ -15,8 +16,12 @@ export function ensureClaudeDefaults(projectAbsPath: string): void {
   const settingsPath = path.join(projectAbsPath, CLAUDE_SETTINGS_REL);
   if (fs.existsSync(settingsPath)) return;
 
-  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
-  fs.writeFileSync(settingsPath, JSON.stringify(DEFAULT_CLAUDE_SETTINGS, null, 2) + '\n');
+  try {
+    writeFileAtomic(settingsPath, JSON.stringify(DEFAULT_CLAUDE_SETTINGS, null, 2) + '\n', { root: projectAbsPath });
+  } catch (error) {
+    console.warn('[claude-defaults] default settings not written:', (error as Error).message);
+    return;
+  }
 
   appendGitignoreEntry(projectAbsPath, CLAUDE_SETTINGS_REL);
 }
@@ -70,26 +75,41 @@ function coversEntry(content: string): boolean {
   return content.split(/\r?\n/).map((l) => l.trim()).some((l) => GITIGNORE_COVERING_PATTERNS.includes(l));
 }
 
+/** The repository's shared git dir, following a linked worktree's `.git` pointer file. */
+function commonGitDir(projectAbsPath: string): string | null {
+  const dotGit = path.join(projectAbsPath, '.git');
+  try {
+    if (fs.statSync(dotGit).isDirectory()) return dotGit;
+    const pointer = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'))?.[1]?.trim();
+    if (!pointer) return null;
+    const gitDir = path.resolve(projectAbsPath, pointer);
+    const commonDir = fs.readFileSync(path.join(gitDir, 'commondir'), 'utf8').trim();
+    return path.resolve(gitDir, commonDir);
+  } catch {
+    return null;
+  }
+}
+
 function appendLine(file: string, existing: string, entry: string): void {
   const prefix = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
-  fs.writeFileSync(file, existing + prefix + entry + '\n');
+  // A repository's .gitignore stays inside it; git's own info/exclude may live elsewhere.
+  const root = path.basename(file) === '.gitignore' ? { root: path.dirname(file) } : {};
+  writeFileAtomic(file, existing + prefix + entry + '\n', root);
 }
 
 /**
  * Keep a Devia-owned local file out of git. In a git repository the entry goes to
  * `.git/info/exclude`: it is local by definition, so Devia never creates or edits a versioned
- * `.gitignore`, and the file does not show up as a change of the user's (T-672). Outside a
- * repo (or when `.git` is a worktree pointer file) the historical `.gitignore` is used.
+ * `.gitignore`, and the file does not show up as a change of the user's (T-672). In a linked
+ * worktree that is the COMMON git dir. Outside a repo the historical `.gitignore` is used.
  */
 function appendGitignoreEntry(projectAbsPath: string, entry: string): void {
   const gitignorePath = path.join(projectAbsPath, '.gitignore');
-  const gitDir = path.join(projectAbsPath, '.git');
   const gitignore = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf8') : '';
   if (coversEntry(gitignore)) return;
 
-  let isRepo = false;
-  try { isRepo = fs.statSync(gitDir).isDirectory(); } catch { /* not a repo */ }
-  if (isRepo) {
+  const gitDir = commonGitDir(projectAbsPath);
+  if (gitDir !== null) {
     const excludePath = path.join(gitDir, 'info', 'exclude');
     try {
       fs.mkdirSync(path.dirname(excludePath), { recursive: true });
@@ -324,7 +344,12 @@ function isRecord(v: unknown): v is JsonObject {
 
 function readSettingsObject(file: string): SettingsRead {
   let raw: string;
-  try { raw = fs.readFileSync(file, 'utf8'); } catch { return { kind: 'absent' }; }
+  try {
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    // Only a missing file may be created; one that cannot be read is left alone.
+    return { kind: (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'absent' : 'malformed' };
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     if (isRecord(parsed)) return { kind: 'object', data: parsed };
@@ -334,8 +359,10 @@ function readSettingsObject(file: string): SettingsRead {
 }
 
 function writeSettingsObject(file: string, settings: JsonObject): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(settings, null, 2) + '\n', 'utf8');
-  fs.renameSync(tmp, file);
+  try {
+    // <project>/.claude/settings.local.json
+    writeFileAtomic(file, JSON.stringify(settings, null, 2) + '\n', { root: path.dirname(path.dirname(file)) });
+  } catch (error) {
+    console.warn('[claude-defaults] settings not updated:', (error as Error).message);
+  }
 }

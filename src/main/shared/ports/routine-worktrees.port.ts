@@ -9,7 +9,7 @@ export interface FinishedWorktree {
   branch: string;
   /** Uncommitted work was saved as a commit on the branch so it survives a restart. */
   committed: boolean;
-  /** Work is still uncommitted (the snapshot commit failed): it can be lost when Devia restarts. */
+  /** Work is still uncommitted (the snapshot commit failed): it is only in the worktree folder. */
   uncommitted: boolean;
 }
 
@@ -23,6 +23,7 @@ export interface RoutineWorktrees {
   /**
    * After the run: removes the worktree AND its branch when nothing was produced (clean tree,
    * no commits); otherwise keeps both, snapshotting uncommitted work into a commit first.
+   * Async because that commit runs the repository's hooks. A failed commit keeps the folder.
    */
-  finish(project: string, sessionId: string, ctx: { routineName: string; at: number }): FinishedWorktree;
+  finish(project: string, sessionId: string, ctx: { routineName: string; at: number }): Promise<FinishedWorktree>;
 }

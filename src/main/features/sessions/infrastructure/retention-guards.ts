@@ -30,11 +30,17 @@ function readActiveByProject(stateFile: string): Array<[string, string]> | null 
   if (state === undefined) return [];
   const projects = state?.['projects'];
   if (projects === null || typeof projects !== 'object' || Array.isArray(projects)) return null;
-  const out: Array<[string, string]> = [];
-  for (const [name, info] of Object.entries(projects as Record<string, { activeSessionId?: unknown } | null>)) {
-    if (typeof info?.activeSessionId === 'string') out.push([name, info.activeSessionId]);
-  }
+  const out = activeIn(projects, '');
+  // The workspaces that are not open keep their projects aside.
+  const others = (state?.['workspaces'] ?? {}) as Record<string, { projects?: object } | null>;
+  for (const [root, saved] of Object.entries(others)) out.push(...activeIn(saved?.projects ?? {}, `${root}\n`));
   return out;
+}
+
+function activeIn(projects: object, prefix: string): Array<[string, string]> {
+  return Object.entries(projects as Record<string, { activeSessionId?: unknown } | null>)
+    .flatMap(([name, info]): Array<[string, string]> =>
+      typeof info?.activeSessionId === 'string' ? [[PANE_KEY_RE.test(name) ? name : prefix + name, info.activeSessionId]] : []);
 }
 
 export function readProtectedSessionIds(stateFile: string): ReadonlySet<string> | null {

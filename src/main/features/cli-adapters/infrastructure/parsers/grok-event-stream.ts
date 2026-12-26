@@ -34,16 +34,20 @@ interface GrokEvent {
 }
 
 export function createGrokEventStreamParser(sink: AgentEventSink): StreamParser {
-  const buf = new LineBuffer();
+  const buf = new LineBuffer(true);
+  // Once a line was not JSON, blank lines belong to that text.
+  let plain = false;
   let sessionEmitted = false;
 
   function handle(line: string): void {
     const parsed = safeParseJson(line);
     if (!isRecord(parsed)) {
-      if (line.trim()) sink({ type: 'text_delta', delta: line });
+      plain ||= line.trim() !== '';
+      if (plain) sink({ type: 'text_delta', delta: line + '\n' });
       return;
     }
     const obj = parsed as GrokEvent;
+    plain = false;
 
     // Capture the native session id once → enables `--session <id>` resume.
     if (!sessionEmitted && typeof obj.sessionID === 'string' && obj.sessionID) {

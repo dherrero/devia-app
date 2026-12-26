@@ -10,7 +10,6 @@ import {
   type AuxiliaryLLMClient,
   type SummariseInput,
 } from '../infrastructure/auxiliary-llm-client';
-import { __setPlanForTest, currentPlan, hasPlan } from './plan-gate';
 
 /**
  * Compressor tests for E-DSK-09 #263.
@@ -210,48 +209,5 @@ describe('compressIfOverflow', () => {
     const result = await compressIfOverflow(history, client, 8_000);
     expect(result.didCompress).toBe(true);
     expect(client.calls).toBeGreaterThanOrEqual(1);
-  });
-});
-
-describe('plan gate (stub for E-DSK-08 #252)', () => {
-  beforeEach(() => __setPlanForTest(undefined));
-
-  it('defaults to free when the env var is unset', () => {
-    delete process.env['DEVIA_PLAN'];
-    expect(currentPlan()).toBe('free');
-    expect(hasPlan('pro')).toBe(false);
-  });
-
-  it('reads DEVIA_PLAN from the env', () => {
-    process.env['DEVIA_PLAN'] = 'pro';
-    expect(currentPlan()).toBe('pro');
-    expect(hasPlan('pro')).toBe(true);
-    delete process.env['DEVIA_PLAN'];
-  });
-
-  it('honours the test override', () => {
-    __setPlanForTest('enterprise');
-    expect(currentPlan()).toBe('enterprise');
-    expect(hasPlan('pro')).toBe(true);
-  });
-
-  it('rejects unknown plan strings (defaults to free)', () => {
-    process.env['DEVIA_PLAN'] = 'gold';
-    expect(currentPlan()).toBe('free');
-    delete process.env['DEVIA_PLAN'];
-  });
-});
-
-describe('Free-path quota_exceeded emission (integration sketch)', () => {
-  it('caller checks hasPlan before invoking compress — documented contract', () => {
-    // The compressor itself is plan-agnostic by design; the runner
-    // wires the gate. This test pins the contract: if hasPlan('pro')
-    // is false, the runner should skip compress() and emit
-    // quota_exceeded instead.
-    __setPlanForTest('free');
-    expect(hasPlan('pro')).toBe(false);
-    __setPlanForTest('pro');
-    expect(hasPlan('pro')).toBe(true);
-    __setPlanForTest(undefined);
   });
 });

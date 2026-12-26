@@ -4627,3 +4627,31 @@ describe('RunInstructionUseCase — effective agent per project (S-53)', () => {
     expect(h.runner.captured.map((c) => c.req.def.id)).toEqual(['codex', 'pi']);
   });
 });
+
+describe('a launch that fails before returning (S-108 Z1-7)', () => {
+  it('leaves the project free and ends the run once', () => {
+    const h = build();
+    const ends = vi.fn();
+    h.runner.run = (_req, handlers) => {
+      handlers.onError('spawn E2BIG');
+      handlers.onError('again');
+      return { kill: vi.fn(), answer: vi.fn(() => false) };
+    };
+
+    h.uc.execute('proj-a', 'hola', [], makeHandlers({ onProcessEnd: ends }));
+
+    expect(h.registry.isRunning('proj-a')).toBe(false);
+    expect(ends).toHaveBeenCalledTimes(1);
+  });
+
+  it('does the same when the launcher throws', () => {
+    const h = build();
+    const ends = vi.fn();
+    h.runner.run = () => { throw new Error('boom'); };
+
+    h.uc.execute('proj-a', 'hola', [], makeHandlers({ onProcessEnd: ends }));
+
+    expect(h.registry.isRunning('proj-a')).toBe(false);
+    expect(ends).toHaveBeenCalledTimes(1);
+  });
+});

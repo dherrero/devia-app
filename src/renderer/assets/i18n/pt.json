@@ -879,6 +879,7 @@
     "update_downloading": "Baixando a atualização v{{version}}…",
     "update_ready": "Atualização v{{version}} pronta. Reinicie para instalar.",
     "update_restart": "Reiniciar e instalar",
+    "update_blocked_unsaved": "Salve seus arquivos primeiro. A atualização será instalada ao sair do Devia.",
     "engram_active_warning": "O Engram está ativo e pode saturar o contexto. Clique para gerenciá-lo em Configurações → Memória.",
     "close_aria": "Fechar",
     "context_high_warning": "O contexto está quase cheio; o agente vai compactar o histórico em breve.",
@@ -906,7 +907,7 @@
     "guard_warn": "⚠ Guarda {{rule}}: {{description}}",
     "guard_stop": "⛔ A Devia parou esta execução: guarda {{rule}}. {{description}} A chamada já tinha sido emitida e pode ter sido executada.",
     "guard_repeat": "⚠ A guarda {{rule}} continua a coincidir nesta execução; não voltará a ser anunciada.",
-    "no_retry_prompt": "Não há prompt para repetir",
+    "save_failed": "Não foi possível guardar a conversa no disco. Verifique o espaço livre e as permissões.",
     "session_delete_failed": "Não foi possível eliminar a sessão: {{error}}",
     "guard_stopped": "Parado por uma guarda: a chamada já tinha sido emitida e pode ter sido executada.",
     "plan_run": "Executar o plano aprovado: {{title}}",
@@ -956,6 +957,10 @@
       "pin": "Fixar (protege da limpeza automática)",
       "unpin": "Desafixar",
       "delete": "Eliminar",
+      "restore_confirm_title": "Restaurar snapshot",
+      "restore_confirm_message": "Os ficheiros deste snapshot voltam ao estado anterior. Os alterados depois são mantidos.",
+      "overwrite_confirm_title": "Substituir ficheiros alterados",
+      "overwrite_confirm_message": "{{count}} ficheiros mudaram depois do snapshot. Substituí-los também?",
       "restore_ok": "Restauro concluído.",
       "restore_partial": "O restauro terminou com erros em alguns ficheiros.",
       "restore_drift": "Alguns ficheiros tinham mudado depois do instantâneo e foram mantidos."
@@ -1777,6 +1782,13 @@
     }
   },
   "main": {
+    "safeFile": {
+      "outside": "A Devia não escreveu {{file}}: é uma ligação que sai do projeto.",
+      "setAside": "A Devia não conseguiu ler um ficheiro e manteve o conteúdo em {{file}}.",
+      "tomlTable": "O config.toml do Codex já tem um servidor \"{{id}}\" que a Devia não escreveu. Remova-o ou use outro nome.",
+      "unreadable": "A Devia não alterou {{file}}: não é possível lê-lo. Verifique as permissões e tente novamente.",
+      "invalid": "A Devia não alterou {{file}}: o conteúdo não é válido e reescrevê-lo iria perdê-lo. Corrija-o (comentários e vírgulas finais não são suportados) e tente novamente."
+    },
     "run": {
       "cancelledGuard": "Parado por uma guarda: a chamada já tinha sido emitida e pode ter sido executada.",
       "folderGone": "A pasta do projeto já não existe: {{path}}. Remova o projeto ou restaure a pasta.",
@@ -1840,7 +1852,8 @@
       "emptyName": "Nome vazio",
       "badJson": "JSON inválido: {{detail}}",
       "notConfigured": "Nenhum workspace configurado",
-      "notFound": "{{path}} não existe"
+      "notFound": "{{path}} não existe",
+      "busyWorkspace": "Pare os processos em execução antes de mudar de espaço de trabalho"
     },
     "docker": {
       "unknownAction": "Ação desconhecida: {{action}}"
@@ -1861,7 +1874,8 @@
       "unconfirmedFindings": "A auditoria encontrou problemas graves não confirmados",
       "projectRequired": "projectPath é obrigatório para scope=project",
       "auditFailedNoInstall": "Não foi possível auditar o servidor; não é instalado",
-      "auditFailed": "Não foi possível auditar o servidor"
+      "auditFailed": "Não foi possível auditar o servidor",
+      "untrustedServer": "Este servidor veio com o repositório e não o aprovou: abra Editar e guarde-o primeiro."
     },
     "sessions": {
       "badId": "O id de sessão não é um UUID válido",
@@ -1885,6 +1899,7 @@
       "subPathMissing": "O subcaminho do repositório não existe: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone falhou ({{code}}): {{detail}}",
+      "ownFolder": "\"{{path}}\" é uma pasta que o Devia não criou e não é substituída. Remova-a primeiro para instalar a skill.",
       "nameRules": "Nome de skill inválido (apenas letras, números, \".\", \"_\" e \"-\", sem espaços, a começar por letra ou número)",
       "unknownAgent": "Agente desconhecido: {{agent}}"
     },
@@ -1905,6 +1920,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptador desconhecido"
+    },
+    "editor": {
+      "unsavedChanges": "Há ficheiros com alterações por guardar. Descartá-las?",
+      "keepEditing": "Continuar a editar",
+      "discard": "Descartar"
     }
   },
   "upgrade": {

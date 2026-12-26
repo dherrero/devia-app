@@ -71,12 +71,16 @@ interface ResumeContext {
 
 const CONTINUE_PROMPT = 'Continue where you left off.';
 
-export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerIpcDeps): { dispose(): void } {
+export function registerClaudeRunnerIpc(
+  ctx: FeatureContext,
+  deps: ClaudeRunnerIpcDeps,
+): { shutdown(): void; dispose(): void } {
   // Automatic resume after the account's usage limit (see AutoResumeScheduler).
   const resumeContexts = new Map<string, ResumeContext & { agentId: string }>();
   // True only while the scheduler itself submits the continue, so that run is
   // not mistaken for the user typing (which cancels a pending resume).
   let resuming = false;
+  let closing = false;
   const autoResume = new AutoResumeScheduler({
     now: Date.now,
     onScheduled: (key, fireAt) => ctx.send('autoresume:scheduled', { project: key, fireAt }),
@@ -162,7 +166,8 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
   // this handles the user being on another window or having the app hidden.
   // Skips `busy`/`stopped` since those are user-initiated outcomes.
   const notifyIfBackground = (project: string, error: string | undefined): void => {
-    if (error === 'busy' || error === 'stopped') return;
+    // Runs cancelled by quitting are not news.
+    if (closing || error === 'busy' || error === 'stopped') return;
     if (!Notification.isSupported()) return;
     const win = ctx.getMainWindow();
     if (win && win.isFocused()) return;
@@ -628,11 +633,15 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
     resetSessionFor(projectName));
 
   ctx.ipc.handle(IPC.processStopAll, () => {
-    const stopped = deps.stopAll.execute();
-    for (const project of stopped) {
-      ctx.send('process:end', { project, code: null, error: 'stopped' });
+    const pending = autoResume.pendingKeys();
+    const running = deps.registry.paths().filter((key) => deps.registry.isRunning(key));
+    // "Stop all" must not be followed by the next queued item or a resume.
+    for (const key of new Set([...running, ...pending])) {
+      if (deps.queue.view(key).items.length > 0) deps.queue.pause(key);
     }
-    return stopped;
+    for (const key of pending) autoResume.cancel(key, 'stopped');
+    // Each run reports its own end as it closes.
+    return deps.stopAll.execute();
   });
 
   // devia-ui (S-25): the renderer sends the user's resolution of any interface
@@ -672,6 +681,13 @@ export function registerClaudeRunnerIpc(ctx: FeatureContext, deps: ClaudeRunnerI
   );
 
   return {
+    /** The app is quitting: every run is stopped and nothing follows it. */
+    shutdown: () => {
+      closing = true;
+      deps.queue.stopDraining();
+      autoResume.dispose();
+      deps.stopAll.execute();
+    },
     dispose: () => {
       powerMonitor.removeListener('resume', onPowerResume);
       unsubscribeConfig?.();

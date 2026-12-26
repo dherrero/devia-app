@@ -76,4 +76,5 @@ The composer (and the Telegram router) switch mode from the **first word** of th
 
 - Plan/analysis verbs (`plan`, `analiza`…) switch to `plan` from any other mode.
 - Execute verbs switch `plan` → `apply` only; `apply`/`apply-yolo` are never touched.
+- Asking for a plan or analysis is not an execute intent, although it opens with an execute verb ("haz un plan", "fais un plan", "mach einen Plan", "fai un piano", "сделай план", "做一个计划"): with an indefinite article the mode stays as it is. "Haz el plan" still switches to `apply`.
 - Latin-script execute verbs (`run`, `haz`, `ejecuta`, `implementa`, `fes-ho`, `mach`…) are matched as **whole words**, so "Runtime error…", "Hazard…", "implementation notes…" or "Ejecución de…" do not switch modes. Non-Latin scripts (ru/hi/ar/zh) still match by prefix.

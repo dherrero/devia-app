@@ -130,3 +130,34 @@ describe('QueueService — agentIdOverride round-trip (S-2 F3.4)', () => {
     expect('agentIdOverride' in item).toBe(false);
   });
 });
+
+describe('QueueService — a run that fails before starting (S-108 Z1-2)', () => {
+  it('dispatches once and pauses with the item still there', () => {
+    const svc = makeService();
+    const dispatch = vi.fn((project: string) => {
+      svc.dispatchNext(project); // the runner reports the end from inside execute()
+      return true;
+    });
+    svc.add('proj', 'one');
+    svc.add('proj', 'two');
+    svc.attachDispatcher({ dispatch });
+
+    svc.dispatchNext('proj');
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(svc.view('proj').paused).toBe(true);
+    expect(svc.view('proj').items.map((i) => i.text)).toEqual(['one', 'two']);
+  });
+
+  it('starts nothing once draining is stopped', () => {
+    const svc = makeService();
+    const dispatch = vi.fn(() => true);
+    svc.attachDispatcher({ dispatch });
+    svc.add('proj', 'one');
+
+    svc.stopDraining();
+    svc.dispatchNext('proj');
+
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+});

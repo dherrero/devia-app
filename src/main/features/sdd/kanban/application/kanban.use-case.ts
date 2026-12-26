@@ -142,6 +142,8 @@ export class KanbanUseCase {
     const board = this.store.load(projectPath);
     const now = Date.now();
     const validDeps = dependsOn.filter((d) => board.tasks.some((t) => t.id === d));
+    // Only what is still open holds the task back.
+    const unmet = validDeps.filter((d) => board.tasks.find((t) => t.id === d)?.column !== 'done');
     // The planner seeds tasks straight into `todo`; everything else
     // defaults to the backlog. `in_progress`/`done` are not valid entry
     // columns (they would bypass the start gate), so they fall back.
@@ -153,8 +155,8 @@ export class KanbanUseCase {
       title: title.trim() || `Task ${board.nextTaskSeq}`,
       body,
       // A task with unmet deps starts blocked; otherwise the requested column.
-      column: validDeps.length > 0 ? 'blocked' : requested,
-      ...(validDeps.length > 0 && { blockReason: 'dependency' as BlockReason }),
+      column: unmet.length > 0 ? 'blocked' : requested,
+      ...(unmet.length > 0 && { blockReason: 'dependency' as BlockReason }),
       dependsOn: validDeps,
       sortIndex: board.tasks.length,
       linkedCommits: [],
@@ -163,10 +165,10 @@ export class KanbanUseCase {
       createdAt: now,
       updatedAt: now,
     };
-    if (validDeps.length > 0 && validDeps[0]) {
+    if (unmet[0] !== undefined) {
       // Resolve back into the column it was meant for (todo for the planner).
       task.previousColumn = requested;
-      task.blockTarget = validDeps[0];
+      task.blockTarget = unmet[0];
     }
     board.nextTaskSeq += 1;
     board.tasks.push(task);
@@ -239,6 +241,7 @@ export class KanbanUseCase {
     if (opts.viaUser) {
       this.pushSystem(task, 'moved', 'sdd.event.moved', { column: to });
     }
+    if (to === 'done') this.resolveDependents(board, taskId);
     this.commit(board);
     if (to === 'in_progress') {
       this.hooks.onAgentWake?.(projectPath, task, 'started');
@@ -315,10 +318,14 @@ export class KanbanUseCase {
     if (idx === -1) return false;
     board.tasks.splice(idx, 1);
     for (const t of board.tasks) {
+      if (t.blockTarget === taskId) delete t.blockTarget;
       if (t.dependsOn.includes(taskId)) {
         t.dependsOn = t.dependsOn.filter((d) => d !== taskId);
+        // Deleting can only free a task, never block one the user moved on.
+        if (t.column !== 'blocked' || t.blockReason !== 'dependency') continue;
+        this.reconcileDependencyBlock(board, t);
+        if (this.columnOf(t) === 'in_progress') this.hooks.onAgentWake?.(board.projectPath, t, 'dependency_resolved');
       }
-      if (t.blockTarget === taskId) delete t.blockTarget;
     }
     this.commit(board);
     return true;
@@ -497,6 +504,11 @@ export class KanbanUseCase {
   }
 
   // ── internals ───────────────────────────────────────────────────
+
+  /** Reads the column again: a call in between may have moved the task. */
+  private columnOf(task: KanbanTask): KanbanTask['column'] {
+    return task.column;
+  }
 
   /**
    * Re-evaluate a task's dependency block after its `dependsOn` set

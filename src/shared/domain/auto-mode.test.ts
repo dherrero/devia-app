@@ -67,3 +67,48 @@ describe('detectModeIntent apply matching is whole-word', () => {
     expect(reconcileMode('plan', text)).toBe('apply');
   });
 });
+
+describe('asking for a plan is not an execute intent (S-108 Z6-7)', () => {
+  it.each([
+    'haz un plan para migrar',
+    'haz una planificación',
+    'haz un análisis del módulo',
+    'fais un plan de migration',
+    'fais-moi un plan',
+    'mach einen Plan dafür',
+    'mache bitte eine Analyse',
+    'fai un piano per il refactor',
+    'faz um plano',
+    'fes un pla de proves',
+    'сделай план миграции',
+    '做一个计划',
+    '做个分析',
+  ])('keeps Plan mode on "%s"', (text) => {
+    expect(reconcileMode('plan', text)).toBeNull();
+  });
+
+  it.each([
+    'haz el plan',
+    'hazlo',
+    'ejecuta un plan que ya tenemos',
+    'fais le plan',
+    'mach es',
+    'сделай это',
+    '做吧',
+    'haz un commit con el plan',
+    'run a plantuml render',
+  ])('still switches to apply on "%s"', (text) => {
+    expect(reconcileMode('plan', text)).toBe('apply');
+  });
+});
+
+describe('plan requests with punctuation or an adjective (S-108 Z6-7 review)', () => {
+  it.each(['¿Haz un plan?', '¡haz un plan!', '- haz un plan', 'haz un pequeño plan', 'haz una nueva planificación', 'fais un nouveau plan', 'fais une petite analyse'])(
+    'keeps Plan mode on "%s"',
+    (text) => expect(reconcileMode('plan', text)).toBeNull(),
+  );
+
+  it('still applies a change that only mentions a plan later', () => {
+    expect(reconcileMode('plan', 'haz un cambio en el plan')).toBe('apply');
+  });
+});

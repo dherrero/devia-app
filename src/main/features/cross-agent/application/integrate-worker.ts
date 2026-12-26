@@ -1,4 +1,6 @@
+import * as fs from 'node:fs';
 import type { GitRunner } from '../infrastructure/git-runner';
+import { hasUncommittedWork, WORK_STATUS_ARGS } from '../../../shared/worktree-work';
 
 export interface IntegrateWorkerInput {
   /** Checkout the controller works in (its pane worktree or the base project). */
@@ -10,7 +12,7 @@ export interface IntegrateWorkerInput {
   baseProject: string;
 }
 
-export type IntegrationFailure = 'not_ff' | 'dirty' | 'git_error';
+export type IntegrationFailure = 'not_ff' | 'dirty' | 'worker_dirty' | 'git_error';
 
 export type IntegrationResult =
   | { ok: true; commits: string[] }
@@ -20,8 +22,9 @@ export type IntegrationResult =
  * Brings a worker's commits into the controller's branch with `merge --ff-only`
  * (S-56). It never forces: if the controller moved on, or its uncommitted edits
  * would be overwritten, nothing changes and the reason comes back for the
- * controller to resolve. On success the worker's worktree and merged branch are
- * removed; on failure both are kept, because they hold the only copy of the work.
+ * controller to resolve. A worker that left uncommitted work is not integrated at
+ * all. On success the worker's worktree and merged branch are removed; on failure
+ * both are kept, because they hold the only copy of the work.
  */
 export async function integrateWorker(
   deps: { git: GitRunner },
@@ -32,6 +35,19 @@ export async function integrateWorker(
 
   const exists = git.run(controllerCwd, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]);
   if (!exists.ok) return { ok: false, reason: 'git_error', detail: `Branch ${branch} does not exist.` };
+
+  if (fs.existsSync(input.worktreeDir)) {
+    const status = git.run(input.worktreeDir, WORK_STATUS_ARGS);
+    if (!status.ok) return { ok: false, reason: 'git_error', detail: status.stderr || 'git status failed.' };
+    // GitRunner trims stdout, which only eats the leading space of the first status code.
+    if (hasUncommittedWork(status.stdout)) {
+      return {
+        ok: false,
+        reason: 'worker_dirty',
+        detail: `The worker left uncommitted changes in ${input.worktreeDir}. Nothing was integrated; the work is intact there, on ${branch}.`,
+      };
+    }
+  }
 
   const log = git.run(controllerCwd, ['log', '--reverse', '--format=%h', `HEAD..${branch}`]);
   if (!log.ok) return { ok: false, reason: 'git_error', detail: log.stderr || 'git log failed.' };

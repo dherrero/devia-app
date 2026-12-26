@@ -69,7 +69,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | Feature | Purpose | Docs |
 | --- | --- | --- |
 | `claude-runner` | Agent-agnostic core of a run: builds the `AgentRunPlan`, composes the system prompt, lifecycle, `RunInteraction` (cards + answers), auto-resume | [claude-runner](docs/features/claude-runner.md) |
-| `agents` | S-30: one mapper per agent behind the `AgentMapper` port (`claude/`, `pi/`, `opencode/`, generic `acp/`, `LegacyMapper`) with typed wire contracts and golden fixtures | [agents](docs/features/agents.md) |
+| `agents` | S-30: one mapper per agent behind the `AgentMapper` port (`claude/`, `codex/`, `pi/`, `opencode/`, generic `acp/`, `LegacyMapper`) with typed wire contracts and golden fixtures | [agents](docs/features/agents.md) |
 | `cli-adapters` | Agent defs (binary, models, flags, auth probes), detection, spawn-only launcher, legacy stream parsers, error classification, raw CLI log capture | [cli-adapters](docs/features/cli-adapters.md) |
 | `workspace` | Config persistence, project listing, tech detection, new-from-base, trash/move | [workspace](docs/features/workspace.md) |
 | `sessions` | Per-project chat history on disk (`~/.devia-app/sessions/`), switch/adopt/delete, stats rollups, startup cleanup of old sessions | [sessions](docs/features/sessions.md) |
@@ -130,7 +130,7 @@ Key components:
 - `ChatPanelComponent` — message list, composer, question card. The message list is **bottom-anchored windowed** (S-4 T-75): only the tail slice (`windowedMessages = currentMessages().slice(firstVisibleIdx)`, window of 20) is mounted; a top sentinel + `IntersectionObserver` prepends older messages in chunks of 10 as the user scrolls up, preserving scroll via `afterNextRender` (scrollHeight delta). The window re-pins to the tail only on a real session change (keyed by `"<project>:<firstMessageId>"`) or while `stickToBottom()` — a same-session append while the user has scrolled up never collapses the mounted window.
 - `MessageBubbleComponent` — renders markdown (marked + DOMPurify) + inline tool calls + diff viewer. Falls back to plain text if DOMPurify is unavailable (UC-FIX-016).
 - `ToolCallCardComponent` — tool use details (input, output, status, diff).
-- `DiffViewerComponent` — inline git diff with workspace-relative paths (UC-FIX-020). With `[commentable]="true"` (only the Cambios view sets it; the inline tool-call usage stays read-only) each non-hunk line opens an inline comment editor, and a bottom action bar offers **Cancelar** (discard + back to chat) and **Enviar a revisar** (build a `revisa:` prompt from the comments → `setComposerDraft` → back to chat). Comments live per-project in `AppStateService.reviewComments`, anchored to a diff snapshot: `reconcileReviewComments` (via `src/shared/domain/review-comment.ts`) prunes anchors that no longer resolve after a commit/stash/edit, so a stale line reference never reaches the agent.
+- `DiffViewerComponent` — inline git diff with workspace-relative paths (UC-FIX-020). With `[commentable]="true"` (only the Cambios view sets it; the inline tool-call usage stays read-only) each non-hunk line opens an inline comment editor, and a bottom action bar offers **Cancelar** (discard + back to chat) and **Enviar a revisar** (build a `revisa:` prompt from the comments → `setComposerDraft` → back to chat). Comments live per-project in `ReviewCommentsStore` (`core/services/review-comments.store.ts`, reached through `AppStateService`), anchored to a diff snapshot: `reconcileReviewComments` (via `src/shared/domain/review-comment.ts`) prunes anchors that no longer resolve after a commit/stash/edit, so a stale line reference never reaches the agent.
 - `SettingsModalComponent` — master-detail settings (sections: workspace, execution, appearance, memory, Devia Method, interface tools, remote control); detail in [docs/features/settings.md](docs/features/settings.md). The titlebar has a theme switcher and a kebab menu (Status, Stop all processes, zoom, Edit templates, Settings).
 - `ModalShellComponent` (`src/renderer/app/shared/components/modal-shell/`) — reusable master-detail shell for the large modals (Settings, Skills, MCP servers, Sub-agents). Consumers pass `[sections]` (`ModalNavSection[]`) + a two-way `[(active)]` id and project each section's body inside an `@switch (active())`. Open these dialogs by spreading `WIDE_DIALOG_OPTIONS` into `dialog.open()` so they match the Kanban board size.
 
@@ -201,6 +201,7 @@ Plain TypeScript interfaces, no logic, no side effects. Key types:
 - `classifyDetectionError()` strips host paths from agent detection errors before IPC.
 - Prompt-pack scanner uses `lstatSync` + `isSymbolicLink()` guard.
 - `isForeignEvent()` strict filter in `consumeAgentEvent` (runId mismatch drops event).
+- The main window never navigates away from the app page (`navigationVerdict`), and untrusted HTML only reaches the DOM through `sanitizeUntrustedHtml`.
 - Audit log uses timestamped rotation (`audit.log.<isoTs>.jsonl`) — never overwrites history.
 - `checkOutboundFile()` (roots + `realpath` + `SECRET_PATH_PATTERNS` denylist) in the `devia-ui` server AND again in main (`RunFileGate`) before any file leaves through the chat relay (S-32). The denylist is a code constant, never a setting.
 
@@ -256,7 +257,6 @@ npm run typecheck      # tsc --noEmit on both tsconfigs (does NOT compile Angula
 
 - **Main process tests**: pure unit tests with in-memory fakes. Never mock real CLIs (Claude, Codex, etc.).
 - **Renderer tests**: Angular TestBed via `@analogjs/vitest-angular`. Setup in `src/renderer/test-setup.ts`.
-- **Spec stubs**: `*.spec.ts` files with `it.todo()` document planned TestBed tests that require a DOM runner.
 - **Coverage thresholds**: set in `vitest.config.ts` just under the measured numbers. Never lower one to make a build green.
 
 ---
@@ -267,7 +267,7 @@ A single npm project at the repository root (Node `>=26.13.0` (Node 26 LTS), see
 
 ```bash
 npm install
-npm run dev            # tsc watch (main) + ng build watch (renderer) + electron --dev (DevTools)
+npm run dev            # tsc watch (main) + ng build watch (renderer) + electron --dev (DevTools; data in ~/.devia-app-dev)
 npm run dev:live       # same, but the renderer is served by `ng serve` on :4300 (hot reload)
 npm run start          # build, then electron without --dev
 npm run build          # main (CJS) + renderer (production)
@@ -279,6 +279,8 @@ npm run pack:dir       # unpacked, UNSIGNED app in release/ — quickest way to 
 npm run pack:win|pack:mac|pack:linux
 npm run audit:runtime  # npm audit gate for packaged dependencies
 ```
+
+**`npm run dev` / `dev:live` do not see the everyday data.** They pass `--dev`, which keeps everything in `~/.devia-app-dev/` (and its own `userData`), so a first run asks for the workspace and shows no chats, memory or kanban. Nothing is lost: the installed app and `npm start` keep using `~/.devia-app/`. Say so whenever you ask a person to try a change with their real projects.
 
 **Iteration loop**: `npm run dev` runs `tsc --watch` (main), `ng build --watch` (renderer) and `electron` in parallel. Renderer changes → Ctrl+R. Main changes → kill + restart `npm run dev` (or run `npm run watch:main` alone in a side terminal and relaunch electron manually).
 

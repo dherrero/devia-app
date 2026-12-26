@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { loadOwnJson, writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
 import type { MemoryStoreDoc } from '../../../../shared/domain/memory';
@@ -68,12 +69,8 @@ export function migrateWorktreeMemoryStores(deviaDir: string): WorktreeMemoryMig
       }
 
       const baseFile = path.join(projectsDir, baseKey, 'memory.json');
-      let base: MemoryStoreDoc | null = null;
-      try {
-        base = parseDoc(JSON.parse(fs.readFileSync(baseFile, 'utf8')), 'project');
-      } catch {
-        base = null;
-      }
+      // A corrupt base store is set aside; an unreadable one throws and this entry is retried later.
+      const base = loadOwnJson(baseFile, (value) => parseDoc(value, 'project'));
       const doc = base ?? freshDoc('project');
 
       for (const obs of orphan.observations) {
@@ -92,10 +89,7 @@ export function migrateWorktreeMemoryStores(deviaDir: string): WorktreeMemoryMig
         result.prompts += 1;
       }
 
-      fs.mkdirSync(path.dirname(baseFile), { recursive: true });
-      const tmp = `${baseFile}.${process.pid}.migration.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(doc, null, 2), 'utf8');
-      fs.renameSync(tmp, baseFile);
+      writeFileAtomic(baseFile, JSON.stringify(doc, null, 2));
       fs.renameSync(orphanFile, `${orphanFile}.migrated`);
       result.mergedStores += 1;
     } catch (err: unknown) {

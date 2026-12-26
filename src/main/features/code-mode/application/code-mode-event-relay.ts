@@ -1,6 +1,7 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 
 import type { AgentEvent } from '../../../../shared/domain/agent-event';
 import { CODE_MODE_DENIED_PREFIX, type CodeModeEvent } from '../../../../shared/domain/code-mode';
@@ -19,6 +20,8 @@ import { isRunScriptTool } from '../../../../shared/domain/code-mode-summary';
  */
 
 const POLL_MS = 150;
+/** Read per script and poll: a flood of events is spread over polls instead of freezing the app. */
+const MAX_BYTES_PER_POLL = 1_000_000;
 /** How long a script may wait for its `run_script` tool call before being paired by order. */
 const PAIR_BY_ORDER_AFTER_MS = 1500;
 
@@ -32,6 +35,7 @@ interface OpenRunScript {
 
 interface ScriptState {
   offset: number;
+  decoder: StringDecoder;
   partial: string;
   firstSeen: number;
   hash?: string;
@@ -82,10 +86,10 @@ export class CodeModeEventRelay {
     for (const scriptId of this.listScripts()) {
       let state = this.scripts.get(scriptId);
       if (!state) {
-        state = { offset: 0, partial: '', firstSeen: Date.now(), held: [] };
+        state = { offset: 0, decoder: new StringDecoder('utf8'), partial: '', firstSeen: Date.now(), held: [] };
         this.scripts.set(scriptId, state);
       }
-      for (const event of this.readNew(scriptId, state)) this.handle(state, event);
+      for (const event of this.readNew(scriptId, state, force)) this.handle(state, event);
     }
     this.matchHeld(force);
   }
@@ -102,7 +106,7 @@ export class CodeModeEventRelay {
     }
   }
 
-  private readNew(scriptId: string, state: ScriptState): CodeModeEvent[] {
+  private readNew(scriptId: string, state: ScriptState, whole: boolean): CodeModeEvent[] {
     const file = path.join(this.opts.eventsDir, `${scriptId}.jsonl`);
     let size: number;
     try {
@@ -111,15 +115,16 @@ export class CodeModeEventRelay {
       return [];
     }
     if (size <= state.offset) return [];
-    const buf = Buffer.alloc(size - state.offset);
+    const length = whole ? size - state.offset : Math.min(size - state.offset, MAX_BYTES_PER_POLL);
+    const buf = Buffer.alloc(length);
     const fd = fs.openSync(file, 'r');
     try {
       fs.readSync(fd, buf, 0, buf.length, state.offset);
     } finally {
       fs.closeSync(fd);
     }
-    state.offset = size;
-    const lines = (state.partial + buf.toString('utf8')).split('\n');
+    state.offset += length;
+    const lines = (state.partial + state.decoder.write(buf)).split('\n');
     state.partial = lines.pop() ?? ''; // a line without its newline is still being written
     const events: CodeModeEvent[] = [];
     for (const line of lines) {

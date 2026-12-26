@@ -24,6 +24,8 @@ nvm use && npm install
 npm run build && npm run dev
 ```
 
+> **`npm run dev` arranca con un perfil vacío.** Guarda sus datos en `~/.devia-app-dev/`, así que pide el workspace y no muestra tus chats, memoria ni kanban. Tus datos siguen intactos en `~/.devia-app/`, que es la carpeta que usan la app instalada y `npm start`.
+
 | Ruta | Contenido |
 | --- | --- |
 | [`src/main`](src/main) | Proceso principal de Electron (Node, CommonJS) |

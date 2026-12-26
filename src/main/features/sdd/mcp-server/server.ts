@@ -1,5 +1,6 @@
 import * as readline from 'node:readline';
 
+import { killTrackedProcesses } from '../../../shared/process/process-tree';
 import { KanbanUseCase } from '../kanban/application/kanban.use-case';
 import { KanbanStore } from '../kanban/infrastructure/kanban-store';
 import { createVerificationPorts } from '../verification/verification-ports';
@@ -136,7 +137,13 @@ function main(): void {
     }
     handle(msg);
   });
-  rl.on('close', () => process.exit(0));
+  // Verification commands run in their own process groups: they must not outlive the agent.
+  const quit = (): void => {
+    killTrackedProcesses();
+    process.exit(0);
+  };
+  rl.on('close', quit);
+  process.on('SIGTERM', quit);
 }
 
 main();

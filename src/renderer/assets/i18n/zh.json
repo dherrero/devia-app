@@ -879,6 +879,7 @@
     "update_downloading": "正在下载更新 v{{version}}…",
     "update_ready": "更新 v{{version}} 已就绪。重启以安装。",
     "update_restart": "重启并安装",
+    "update_blocked_unsaved": "请先保存文件。退出 Devia 时将安装更新。",
     "engram_active_warning": "Engram 已激活，可能占满上下文。点击在“设置 → 记忆”中管理。",
     "close_aria": "关闭",
     "context_high_warning": "上下文即将占满；智能体将很快压缩历史记录。",
@@ -906,7 +907,7 @@
     "guard_warn": "⚠ 防护 {{rule}}：{{description}}",
     "guard_stop": "⛔ Devia 已停止本次运行：防护 {{rule}}。{{description}} 该调用已发出，可能已经执行。",
     "guard_repeat": "⚠ 防护 {{rule}} 在本次运行中持续匹配；不再重复提示。",
-    "no_retry_prompt": "没有可重试的提示词",
+    "save_failed": "无法将对话保存到磁盘。请检查可用空间和权限。",
     "session_delete_failed": "无法删除会话：{{error}}",
     "guard_stopped": "被防护停止：该调用已发出，可能已经执行。",
     "plan_run": "执行已批准的计划：{{title}}",
@@ -956,6 +957,10 @@
       "pin": "固定（防止自动清理）",
       "unpin": "取消固定",
       "delete": "删除",
+      "restore_confirm_title": "恢复快照",
+      "restore_confirm_message": "此快照中的文件将恢复到之前的状态。之后修改过的文件会保留。",
+      "overwrite_confirm_title": "覆盖已修改的文件",
+      "overwrite_confirm_message": "快照之后有 {{count}} 个文件发生了变化。也要覆盖它们吗？",
       "restore_ok": "恢复完成。",
       "restore_partial": "恢复完成，但部分文件出错。",
       "restore_drift": "部分文件在快照之后已更改，予以保留。"
@@ -1777,6 +1782,13 @@
     }
   },
   "main": {
+    "safeFile": {
+      "outside": "Devia 未写入 {{file}}：它是指向项目之外的链接。",
+      "setAside": "Devia 无法读取某个文件，已将其内容保留在 {{file}}。",
+      "tomlTable": "Codex 的 config.toml 中已有名为“{{id}}”的服务器，并非由 Devia 写入。请删除它或换一个名称。",
+      "unreadable": "Devia 未修改 {{file}}：无法读取该文件。请检查权限后重试。",
+      "invalid": "Devia 未修改 {{file}}：内容无效，重写会导致内容丢失。请修复（不支持注释和尾随逗号）后重试。"
+    },
     "run": {
       "cancelledGuard": "被防护停止：该调用已发出，可能已经执行。",
       "folderGone": "项目文件夹已不存在：{{path}}。请移除项目或恢复文件夹。",
@@ -1840,7 +1852,8 @@
       "emptyName": "名称为空",
       "badJson": "JSON 无效：{{detail}}",
       "notConfigured": "未配置 workspace",
-      "notFound": "{{path}} 不存在"
+      "notFound": "{{path}} 不存在",
+      "busyWorkspace": "请先停止正在运行的进程，再切换工作区"
     },
     "docker": {
       "unknownAction": "未知操作：{{action}}"
@@ -1861,7 +1874,8 @@
       "unconfirmedFindings": "审计发现未确认的严重问题",
       "projectRequired": "scope=project 时必须提供 projectPath",
       "auditFailedNoInstall": "无法审计服务器；未安装",
-      "auditFailed": "无法审计服务器"
+      "auditFailed": "无法审计服务器",
+      "untrustedServer": "此服务器随代码仓库而来，尚未经您批准：请先打开“编辑”并保存。"
     },
     "sessions": {
       "badId": "会话 id 不是有效的 UUID",
@@ -1885,6 +1899,7 @@
       "subPathMissing": "仓库子路径不存在：{{path}}",
       "cache": "缓存：{{path}}",
       "cloneFailed": "git clone 失败 ({{code}})：{{detail}}",
+      "ownFolder": "\"{{path}}\" 是并非由 Devia 创建的文件夹，因此不会被替换。请先将其删除再安装该技能。",
       "nameRules": "skill 名称无效（仅限字母、数字、“.”“_”“-”，无空格，且以字母或数字开头）",
       "unknownAgent": "未知智能体：{{agent}}"
     },
@@ -1905,6 +1920,11 @@
     },
     "agents": {
       "unknownAdapter": "未知适配器"
+    },
+    "editor": {
+      "unsavedChanges": "有文件尚未保存。要放弃更改吗？",
+      "keepEditing": "继续编辑",
+      "discard": "放弃更改"
     }
   },
   "upgrade": {

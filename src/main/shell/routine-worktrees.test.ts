@@ -4,7 +4,8 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitResult, GitRunner } from '../features/cross-agent/infrastructure/git-runner';
 import { worktreeRefFor } from '../features/git/domain/worktree-ref';
-import { createRoutineWorktrees } from './routine-worktrees';
+import { WORK_STATUS_ARGS } from '../shared/worktree-work';
+import { createRoutineWorktrees, type RoutineWorktreesDeps } from './routine-worktrees';
 
 const ok = (stdout = ''): GitResult => ({ ok: true, stdout, stderr: '' });
 const fail = (stderr = 'boom'): GitResult => ({ ok: false, stdout: '', stderr });
@@ -29,7 +30,10 @@ function scriptedGit(answers: Record<string, GitResult | ((args: readonly string
   return { git, calls };
 }
 
-function setup(git: GitRunner, over: { ensureOk?: boolean; resolveOk?: boolean } = {}) {
+type CommitAll = RoutineWorktreesDeps['commitAll'];
+
+function setup(git: GitRunner, over: { ensureOk?: boolean; resolveOk?: boolean; commitAll?: CommitAll } = {}) {
+  const commitAll = vi.fn<CommitAll>(over.commitAll ?? (async () => ({ ok: true, output: '' })));
   const ref = worktreeRefFor(deviaDir, BASE, SID);
   const cleanup = vi.fn();
   const ensure = vi.fn(() =>
@@ -41,10 +45,11 @@ function setup(git: GitRunner, over: { ensureOk?: boolean; resolveOk?: boolean }
     ensure,
     cleanup,
     git,
+    commitAll,
   });
   /** The worktree folder exists once the git feature created it; simulate that. */
   const makeFolder = (): void => { fs.mkdirSync(ref.worktreeDir, { recursive: true }); };
-  return { wt, ref, cleanup, ensure, makeFolder };
+  return { wt, ref, cleanup, ensure, makeFolder, commitAll };
 }
 
 describe('createRoutineWorktrees.prepare', () => {
@@ -74,76 +79,73 @@ describe('createRoutineWorktrees.prepare', () => {
 describe('createRoutineWorktrees.finish', () => {
   const ctx = { routineName: 'Nightly', at: Date.UTC(2026, 11, 19, 3, 0, 0) };
 
-  it('removes the worktree and branch when nothing was produced (clean tree, no commits)', () => {
+  it('asks git for untracked files and submodules whatever the repo config says', async () => {
     const { git, calls } = scriptedGit({ 'rev-parse': ok('base'), status: ok(''), 'rev-list': ok('0') });
-    const { wt, cleanup, makeFolder, ref } = setup(git);
-    makeFolder();
-    wt.prepare('proj', SID);
-    expect(wt.finish('proj', SID, ctx)).toEqual({ kept: false, branch: ref.branch, committed: false, uncommitted: false });
-    expect(cleanup).toHaveBeenCalledWith('proj', SID, ref.branch);
-    expect(calls.some((c) => c.args[0] === 'commit')).toBe(false);
-  });
-
-  it('keeps it and snapshots uncommitted work as a commit on the branch', () => {
-    const { git, calls } = scriptedGit({
-      'rev-parse': ok('base'), status: ok(' M a.txt'), 'rev-list': ok('0'), add: ok(), commit: ok(),
-    });
-    const { wt, cleanup, makeFolder, ref } = setup(git);
-    makeFolder();
-    wt.prepare('proj', SID);
-    expect(wt.finish('proj', SID, ctx)).toEqual({ kept: true, branch: ref.branch, committed: true, uncommitted: false });
-    expect(cleanup).not.toHaveBeenCalled();
-    const commit = calls.find((c) => c.args[0] === 'commit')!;
-    expect(commit.args).toContain('-m');
-    expect(commit.args.join(' ')).toContain('routine: Nightly (2026-12-19T03:00:00.000Z)');
-    expect(commit.cwd).toBe(ref.worktreeDir);
-  });
-
-  it('keeps it without a new commit when the agent already committed and the tree is clean', () => {
-    const { git, calls } = scriptedGit({ 'rev-parse': ok('base'), status: ok(''), 'rev-list': ok('2') });
-    const { wt, cleanup, makeFolder, ref } = setup(git);
-    makeFolder();
-    wt.prepare('proj', SID);
-    expect(wt.finish('proj', SID, ctx)).toEqual({ kept: true, branch: ref.branch, committed: false, uncommitted: false });
-    expect(cleanup).not.toHaveBeenCalled();
-    expect(calls.some((c) => c.args[0] === 'commit')).toBe(false);
-  });
-
-  it('when the snapshot commit fails (a hook), the worktree stays and the work is flagged as uncommitted', () => {
-    const { git } = scriptedGit({
-      'rev-parse': ok('base'), status: ok(' M a.txt'), 'rev-list': ok('0'), add: ok(), commit: fail('pre-commit hook failed'),
-    });
-    const { wt, cleanup, makeFolder, ref } = setup(git);
-    makeFolder();
-    wt.prepare('proj', SID);
-    expect(wt.finish('proj', SID, ctx)).toEqual({ kept: true, branch: ref.branch, committed: false, uncommitted: true });
-    expect(cleanup).not.toHaveBeenCalled();
-  });
-
-  it('never passes --no-verify: hooks are not bypassed', () => {
-    const { git, calls } = scriptedGit({ 'rev-parse': ok('base'), status: ok(' M a'), 'rev-list': ok('0'), add: ok(), commit: ok() });
     const { wt, makeFolder } = setup(git);
     makeFolder();
     wt.prepare('proj', SID);
-    wt.finish('proj', SID, ctx);
-    expect(calls.flatMap((c) => c.args)).not.toContain('--no-verify');
+    await wt.finish('proj', SID, ctx);
+    expect(calls.find((c) => c.args[0] === 'status')!.args).toEqual(WORK_STATUS_ARGS);
   });
 
-  it('when git cannot tell what happened, NOTHING is deleted', () => {
+  it('removes the worktree and branch when nothing was produced (clean tree, no commits)', async () => {
+    const { git } = scriptedGit({ 'rev-parse': ok('base'), status: ok(''), 'rev-list': ok('0') });
+    const { wt, cleanup, makeFolder, ref, commitAll } = setup(git);
+    makeFolder();
+    wt.prepare('proj', SID);
+    expect(await wt.finish('proj', SID, ctx)).toEqual({ kept: false, branch: ref.branch, committed: false, uncommitted: false });
+    expect(cleanup).toHaveBeenCalledWith('proj', SID, ref.branch);
+    expect(commitAll).not.toHaveBeenCalled();
+  });
+
+  it('keeps it and snapshots uncommitted work as a commit on the branch', async () => {
+    const { git } = scriptedGit({ 'rev-parse': ok('base'), status: ok(' M a.txt'), 'rev-list': ok('0') });
+    const { wt, cleanup, makeFolder, ref, commitAll } = setup(git);
+    makeFolder();
+    wt.prepare('proj', SID);
+    expect(await wt.finish('proj', SID, ctx)).toEqual({ kept: true, branch: ref.branch, committed: true, uncommitted: false });
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(commitAll).toHaveBeenCalledWith(ref.worktreeDir, 'routine: Nightly (2026-12-19T03:00:00.000Z)');
+  });
+
+  it('keeps it without a new commit when the agent already committed and the tree is clean', async () => {
+    const { git } = scriptedGit({ 'rev-parse': ok('base'), status: ok(''), 'rev-list': ok('2') });
+    const { wt, cleanup, makeFolder, ref, commitAll } = setup(git);
+    makeFolder();
+    wt.prepare('proj', SID);
+    expect(await wt.finish('proj', SID, ctx)).toEqual({ kept: true, branch: ref.branch, committed: false, uncommitted: false });
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(commitAll).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['rejected by a hook', async () => ({ ok: false, output: 'pre-commit hook failed', reason: 'hook' as const })],
+    ['that throws', async () => Promise.reject(new Error('spawn failed'))],
+  ])('failed commit keeps the folder (%s) and flags the work as uncommitted', async (_name, commitAll) => {
+    const { git } = scriptedGit({ 'rev-parse': ok('base'), status: ok(' M a.txt'), 'rev-list': ok('0') });
+    const { wt, cleanup, makeFolder, ref } = setup(git, { commitAll });
+    makeFolder();
+    wt.prepare('proj', SID);
+    expect(await wt.finish('proj', SID, ctx)).toEqual({ kept: true, branch: ref.branch, committed: false, uncommitted: true });
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(fs.existsSync(ref.worktreeDir)).toBe(true);
+  });
+
+  it('when git cannot tell what happened, NOTHING is deleted', async () => {
     const { git } = scriptedGit({ 'rev-parse': ok('base'), status: fail('index locked'), 'rev-list': fail() });
     const { wt, cleanup, makeFolder } = setup(git);
     makeFolder();
     wt.prepare('proj', SID);
-    const r = wt.finish('proj', SID, ctx);
+    const r = await wt.finish('proj', SID, ctx);
     expect(r.kept).toBe(true);
     expect(cleanup).not.toHaveBeenCalled();
   });
 
-  it('a worktree whose folder is already gone has nothing to keep or clean', () => {
+  it('a worktree whose folder is already gone has nothing to keep or clean', async () => {
     const { git } = scriptedGit({ 'rev-parse': ok('base') });
     const { wt, cleanup } = setup(git);
     wt.prepare('proj', SID); // folder never created in this fake
-    expect(wt.finish('proj', SID, ctx).kept).toBe(false);
+    expect((await wt.finish('proj', SID, ctx)).kept).toBe(false);
     expect(cleanup).not.toHaveBeenCalled();
   });
 });

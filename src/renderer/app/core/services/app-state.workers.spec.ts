@@ -54,22 +54,27 @@ describe('AppStateService — cross-agent workers (S-56 T11)', () => {
   let onOutput: (e: { project: string; runId?: RunId; line: string }) => void;
   let onEnd: (e: { project: string; runId?: RunId; code: number | null; error?: string }) => void;
   let onWorker: (e: WorkerChangedEvent) => void;
+  let onDiff: (e: { project: string; toolCallId: string; diff: unknown }) => void;
   const toast = { show: vi.fn() };
+  let saveChat: ReturnType<typeof vi.fn>;
 
   const text = (delta: string): string => JSON.stringify({ type: 'text_delta', delta });
   const messages = (key: string) => service.chats().get(key) ?? [];
 
   beforeEach(() => {
     toast.show.mockClear();
+    saveChat = vi.fn(() => Promise.resolve());
     const api: Record<string, unknown> = new Proxy(
       {
         platform: 'linux',
+        saveChat,
         isWSL: false,
         getRunModes: () => Promise.resolve([]),
         onProcessStart: (cb: typeof onStart) => { onStart = cb; },
         onClaudeOutput: (cb: typeof onOutput) => { onOutput = cb; },
         onProcessEnd: (cb: typeof onEnd) => { onEnd = cb; },
         onWorkerChanged: (cb: typeof onWorker) => { onWorker = cb; },
+        onDiffSnapshot: (cb: typeof onDiff) => { onDiff = cb; },
       } as Record<string, unknown>,
       { get: (t, k: string) => (k in t ? t[k] : noop) },
     );
@@ -101,6 +106,59 @@ describe('AppStateService — cross-agent workers (S-56 T11)', () => {
     onEnd({ project: KEY, runId: RUN, code: 0 });
     expect(service.chats().has(KEY)).toBe(false);
     expect(service.assistantStreams().has(KEY)).toBe(false);
+  });
+
+  const bubble = (events: number) => ({
+    id: 'm1', role: 'assistant', text: 'whole text', streaming: true,
+    toolCalls: [{ id: 't1', name: 'edit' }],
+    events: Array.from({ length: events }, (_, n) => ({ type: 'text_delta', delta: String(n) })),
+  });
+  const stream = (events: number): void =>
+    service.assistantStreams.set(new Map([['proj-a', bubble(events) as never]]));
+
+  it.each([[600, 500], [100, 100]])('keeps %i events as %i once the run ends, and all the text (UC-FIX-010)', (sent, kept) => {
+    stream(sent);
+    onEnd({ project: 'proj-a', code: 0 });
+    expect(messages('proj-a')[0]!.events).toHaveLength(kept);
+    expect(messages('proj-a')[0]!.text).toBe('whole text');
+  });
+
+  it('a diff arriving just after the run ended still lands on its message (UC-FIX-011)', () => {
+    stream(0);
+    onEnd({ project: 'proj-a', code: 0 });
+    onDiff({ project: 'proj-a', toolCallId: 't1', diff: { files: [] } });
+    expect(messages('proj-a')[0]!.toolCalls![0]).toMatchObject({ diff: { files: [] } });
+  });
+
+  it('after the grace window the diff is ignored', () => {
+    vi.useFakeTimers();
+    stream(0);
+    onEnd({ project: 'proj-a', code: 0 });
+    vi.advanceTimersByTime(20_000);
+    onDiff({ project: 'proj-a', toolCallId: 't1', diff: { files: [] } });
+    vi.useRealTimers();
+    expect(messages('proj-a')[0]!.toolCalls![0]).not.toHaveProperty('diff');
+  });
+
+  it('destroying the service stops its sweep', () => {
+    const sweep = setInterval(() => undefined, 5_000);
+    service['recentlyEndedSweepInterval'] = sweep;
+    const cleared = vi.spyOn(globalThis, 'clearInterval');
+    service.ngOnDestroy();
+    expect(cleared).toHaveBeenCalledWith(sweep);
+    cleared.mockRestore();
+  });
+
+  it('a reply still streaming when the window goes away is saved as canceled', () => {
+    onStart({ project: 'proj-a', runId: RUN, agentId: 'pi' });
+    saveChat.mockClear();
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(service.assistantStreams().has('proj-a')).toBe(false);
+    expect(saveChat).toHaveBeenCalledWith(
+      'proj-a', [expect.objectContaining({ streaming: false, runStatus: 'canceled' })], expect.anything(), expect.anything(),
+    );
   });
 
   it('adds the finished worker message straight to the thread when the controller is not streaming', () => {

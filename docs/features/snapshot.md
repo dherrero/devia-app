@@ -11,7 +11,7 @@ Capture files before a destructive config operation so the user can restore them
 
 - `SnapshotCreateUseCase` captures a set of files into `<deviaDir>/snapshots/<feature>/<id>/` (`manifest.json` + one gzip per existing file), with fingerprint dedup (sha256 of path + content over the 20 most recent manifests).
 - Retention (`SnapshotRetentionUseCase`): per feature keeps at most 10 unpinned snapshots and drops those older than 30 days; pinned ones are exempt; runs after each create and on boot.
-- Restore re-writes captured files and deletes files that did not exist at snapshot time (`existed: false`).
+- Restore re-writes captured files and deletes files that did not exist at snapshot time (`existed: false`). Links to folders are recorded as links and put back (manifest `version: 2`). Restore is safe by default: a file changed, or a created file filled, since the snapshot is reported as drift and kept, unless `safe: false` (the undo toast, or the second confirmation in the history dialog). The current state is snapshotted first, writes are atomic, and `feature`/`id` are validated.
 - Callers that snapshot before writing: MCP install/sync (`mcp`), skills install/remove (`skills`) and sub-agents install/remove, each given `snapshotFeature.create` in `src/main/shell/composition-root.ts`.
 - UI: Settings → snapshot history dialog (`src/renderer/app/features/settings/snapshot-history/snapshot-history.component.ts`) with auto/manual filter, restore, pin, delete.
 

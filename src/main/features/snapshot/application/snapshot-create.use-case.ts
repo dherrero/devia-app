@@ -31,7 +31,8 @@ export class SnapshotCreateUseCase {
     private readonly retention: SnapshotRetentionUseCase,
   ) {}
 
-  execute(req: CreateSnapshotRequest): CreateSnapshotResult {
+  /** `keep` shields one more snapshot from the sweep: the one being restored. */
+  execute(req: CreateSnapshotRequest, keep?: string): CreateSnapshotResult {
     const fingerprint = fingerprintForRequest(req);
 
     // Dedup: same feature + same fingerprint + non-pinned → reuse.
@@ -55,7 +56,7 @@ export class SnapshotCreateUseCase {
     const manifest: SnapshotManifest = this.store.write(req, id);
     // Retention sweep AFTER the write so the just-created (unpinned)
     // snapshot isn't itself pruned.
-    this.retention.run(manifest.feature);
+    this.retention.run(manifest.feature, keep);
     return { id: manifest.id, deduped: false };
   }
 }

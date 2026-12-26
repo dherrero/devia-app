@@ -19,6 +19,7 @@
 import type { AgentEvent, AgentEventSink } from '../../../../../shared/domain/agent-event';
 import type { StreamParser } from '../../domain/stream-parser';
 import { LineBuffer } from './line-buffer';
+import { canonicalDeviaToolName } from './tool-name';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -76,7 +77,7 @@ export function createCopilotEventStreamParser(sink: AgentEventSink): StreamPars
       case 'tool.execution_start': {
         const id = typeof data['toolCallId'] === 'string' ? data['toolCallId'] : '';
         const name = typeof data['toolName'] === 'string' ? data['toolName'] : '';
-        if (id && name) sink({ type: 'tool_use', id, name, input: data['arguments'] ?? {} });
+        if (id && name) sink({ type: 'tool_use', id, name: canonicalDeviaToolName(name), input: data['arguments'] ?? {} });
         else sink({ type: 'raw', line: raw });
         return;
       }

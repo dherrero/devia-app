@@ -327,4 +327,20 @@ describe('local settings stay out of the user\'s git changes (T-672)', () => {
     grantClaudeMcpAccess(dir, ['devia-kanban']);
     expect(fs.readFileSync(path.join(dir, '.git', 'info', 'exclude'), 'utf8')).toBe('*.log\n.claude/settings.local.json\n');
   });
+
+  it('in a linked worktree the entry goes to the common info/exclude and .gitignore is not touched', () => {
+    const common = path.join(dir, 'base', '.git');
+    const gitDir = path.join(common, 'worktrees', 'wt');
+    const worktree = path.join(dir, 'wt');
+    fs.mkdirSync(gitDir, { recursive: true });
+    fs.mkdirSync(worktree);
+    fs.writeFileSync(path.join(gitDir, 'commondir'), '../..\n');
+    fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${gitDir}\n`);
+    fs.writeFileSync(path.join(worktree, '.gitignore'), 'node_modules\n');
+
+    grantClaudeMcpAccess(worktree, ['devia-kanban']);
+
+    expect(fs.readFileSync(path.join(worktree, '.gitignore'), 'utf8')).toBe('node_modules\n');
+    expect(fs.readFileSync(path.join(common, 'info', 'exclude'), 'utf8')).toContain('.claude/settings.local.json');
+  });
 });

@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import type { UpdateStatus } from '../../../../shared/domain/update';
+import { TranslateModule } from '@ngx-translate/core';
+import { EditorTabsService } from '../../features/file-editor/editor-tabs.service';
+import { ToastService } from './toast.service';
 import { ElectronApiService } from './electron-api.service';
 import { UpdateCheckService } from './update-check.service';
 
@@ -25,6 +28,7 @@ describe('UpdateCheckService', () => {
     vi.useFakeTimers();
     api = new FakeApi();
     TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
       providers: [UpdateCheckService, { provide: ElectronApiService, useValue: api }],
     });
     svc = TestBed.inject(UpdateCheckService);
@@ -87,5 +91,18 @@ describe('UpdateCheckService', () => {
     svc.events$.subscribe((s) => seen.push(s));
     api.emit({ state: 'available', version: '2.0.0' });
     expect(seen).toEqual([{ state: 'available', version: '2.0.0' }]);
+  });
+
+  it('does not restart to install while a file has unsaved changes', () => {
+    const dirty = vi.spyOn(TestBed.inject(EditorTabsService), 'hasUnsaved').mockReturnValue(true);
+    const show = vi.spyOn(TestBed.inject(ToastService), 'show');
+
+    svc.install();
+    expect(api.installUpdate).not.toHaveBeenCalled();
+    expect(show).toHaveBeenCalled();
+
+    dirty.mockReturnValue(false);
+    svc.install();
+    expect(api.installUpdate).toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
-import * as path from 'node:path';
 import type { BasesStore, ProjectFileSystem } from '../domain/ports';
 import type { ConfigRepository } from '../../../shared/ports';
+import { resolveInsideWorkspace, validateLeafName } from '../../../shared/workspace-paths';
 import type { NewFromBaseResult } from '../../../../shared/domain/base';
 import { mainText } from '../../../shared/i18n/main-text';
 
@@ -33,9 +33,10 @@ export class NewFromBaseUseCase {
       throw new Error(`Base "${baseName}" no encontrada`);
     }
 
-    const trimmedName = name.trim();
-    const fullPath = parentPath ? `${parentPath}/${trimmedName}` : trimmedName;
-    const dst = path.join(workspaceRoot, fullPath);
+    const leaf = validateLeafName(name);
+    resolveInsideWorkspace(this.deps.config, parentPath);
+    const fullPath = parentPath ? `${parentPath}/${leaf}` : leaf;
+    const dst = resolveInsideWorkspace(this.deps.config, fullPath).abs;
 
     if (this.deps.fileSystem.exists(dst)) {
       throw new Error(mainText('main.workspace.projectExistsAt', { path: fullPath }));

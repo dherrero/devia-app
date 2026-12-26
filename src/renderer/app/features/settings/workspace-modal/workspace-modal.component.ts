@@ -4,6 +4,8 @@ import { ButtonComponent, DialogRef, IconComponent, InputComponent } from '@devi
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LucideArrowRight, LucideCheck, LucideFolderOpen, LucideX } from '@lucide/angular';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { humanizeIpcError } from '../../../core/utils/ipc-error';
 import { AppStateService } from '../../../core/services/app-state.service';
 
 @Component({
@@ -19,6 +21,7 @@ export class WorkspaceModalComponent {
   private readonly state = inject(AppStateService);
   readonly ref = inject(DialogRef, { optional: true });
   private readonly translate = inject(TranslateService);
+  private readonly toast = inject(ToastService);
   readonly LucideArrowRight = LucideArrowRight;
   readonly LucideCheck = LucideCheck;
   readonly LucideFolderOpen = LucideFolderOpen;
@@ -40,6 +43,9 @@ export class WorkspaceModalComponent {
     try {
       await this.state.setWorkspace(path);
       this.ref?.close(true);
+    } catch (err) {
+      // Main refuses while something is running in the current workspace.
+      this.toast.show(humanizeIpcError(err), { kind: 'error', durationMs: 8000 });
     } finally {
       this.saving.set(false);
     }

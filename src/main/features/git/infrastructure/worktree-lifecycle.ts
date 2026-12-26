@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import type { GitExecFn } from './cli-git-worktree-manager';
 import { execFileSyncOnPath } from '../../cli-adapters/infrastructure/path-command';
 import type { WorktreeRef } from '../domain/worktree-ref';
+import { hasUncommittedWork, WORK_STATUS_ARGS } from '../../../shared/worktree-work';
 
 // ---------------------------------------------------------------------------
 // Injectable seams (defaulting to real fs + exec so the main path needs no args)
@@ -11,7 +12,6 @@ import type { WorktreeRef } from '../domain/worktree-ref';
 export interface FsOps {
   existsSync(p: string): boolean;
   readdirSync(p: string): string[];
-  rmSync(p: string, options: { recursive: boolean; force: boolean }): void;
 }
 
 function defaultExec(
@@ -25,7 +25,6 @@ function defaultExec(
 const defaultFs: FsOps = {
   existsSync: (p) => fs.existsSync(p),
   readdirSync: (p) => fs.readdirSync(p) as string[],
-  rmSync: (p, opts) => fs.rmSync(p, opts),
 };
 
 // ---------------------------------------------------------------------------
@@ -112,12 +111,9 @@ export interface SweepOrphansResult {
  * on and the user turned it off, the worktrees root may still contain
  * directories that need to be cleaned up on the next startup.
  *
- * For each orphan directory the strategy is:
- *   1. Try `git -C <worktreeDir> rev-parse --git-common-dir` to find the base
- *      repo. If successful, run `worktree remove --force` + `worktree prune`
- *      from the base so git's admin refs are cleaned up properly.
- *   2. If step 1 fails (broken / not a worktree), fall back to a plain
- *      `fs.rmSync` to reclaim the disk space without touching git.
+ * An orphan is removed only when git can read it AND it holds no uncommitted
+ * work. Anything else (modified or untracked files, a base repo that moved) is
+ * left on disk: a leftover folder costs space, a wrong delete costs work.
  */
 export function sweepOrphans(
   deviaDir: string,
@@ -152,48 +148,27 @@ export function sweepOrphans(
       // A live session's worktree must not be touched.
       if (liveWorktreeDirs.has(worktreeDir)) continue;
 
-      let cleanedViaGit = false;
       try {
-        // Resolve the base repo path from inside the worktree.
-        const commonDirBuf = exec(
-          'git',
-          ['-C', worktreeDir, 'rev-parse', '--git-common-dir'],
-          { cwd: worktreeDir, stdio: ['ignore', 'pipe', 'pipe'] },
-        );
-        // --git-common-dir returns the path to <base>/.git (or a relative path
-        // inside the worktree's own .git file — resolve against the worktree dir
-        // to get an absolute path, then walk up one level to the base repo).
-        const commonDirRaw = commonDirBuf.toString().trim();
+        const run = (args: readonly string[], cwd: string): string =>
+          exec('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+
+        // --git-common-dir is <base>/.git, possibly relative to the worktree.
+        const commonDirRaw = run(['-C', worktreeDir, 'rev-parse', '--git-common-dir'], worktreeDir).trim();
         const commonDirAbs = path.isAbsolute(commonDirRaw)
           ? commonDirRaw
           : path.resolve(worktreeDir, commonDirRaw);
-        // commonDirAbs is the .git directory of the base repo.
         const baseProject = path.dirname(commonDirAbs);
 
-        exec('git', ['worktree', 'remove', '--force', worktreeDir], {
-          cwd: baseProject,
-          stdio: ['ignore', 'pipe', 'pipe'],
-        });
+        if (hasUncommittedWork(run(['-C', worktreeDir, ...WORK_STATUS_ARGS], worktreeDir))) continue;
+
+        run(['worktree', 'remove', '--force', worktreeDir], baseProject);
         try {
-          exec('git', ['worktree', 'prune'], {
-            cwd: baseProject,
-            stdio: ['ignore', 'pipe', 'pipe'],
-          });
+          run(['worktree', 'prune'], baseProject);
         } catch {
           // prune failure after a successful remove is non-fatal
         }
-        cleanedViaGit = true;
       } catch {
-        // rev-parse or worktree remove failed — directory is broken/not a worktree
-      }
-
-      if (!cleanedViaGit) {
-        try {
-          fsOps.rmSync(worktreeDir, { recursive: true, force: true });
-        } catch {
-          // last-resort rm also failed; skip and move on
-          continue;
-        }
+        continue;
       }
 
       swept.push(worktreeDir);

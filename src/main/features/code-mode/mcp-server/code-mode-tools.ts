@@ -231,8 +231,12 @@ export class CodeModeGateway {
     };
     emit({ type: 'script_started', scriptId, codeHash, at: startedAt });
 
-    const bridge = createBridge({ pool: this.deps.pool, catalog, policy: this.deps.policy, emit, scriptId });
-    const result = await runInSandbox(checked.js, bridge, this.deps.limits);
+    const runaway = new AbortController();
+    const bridge = createBridge({
+      pool: this.deps.pool, catalog, policy: this.deps.policy, emit, scriptId,
+      onRunaway: (reason) => runaway.abort(reason),
+    });
+    const result = await runInSandbox(checked.js, bridge, this.deps.limits, runaway.signal);
     const durationMs = Date.now() - startedAt;
     const returned = result.ok ? Buffer.byteLength(JSON.stringify(result.value) ?? 'null', 'utf8') : 0;
 

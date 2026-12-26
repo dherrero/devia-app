@@ -13,3 +13,16 @@ export const AVATAR_SPEAK_FRAMES: DvChatAvatarSpeakFrames = {
   ei: { open: `${AVATAR_IMG}/Devia_vocal_E-i.png`, blink: `${AVATAR_IMG}/Devia_vocal_E-i_blink.png` },
   ou: { open: `${AVATAR_IMG}/Devia_vocal_O-U.png`, blink: `${AVATAR_IMG}/Devia_vocal_O-U_blink.png` },
 };
+
+const SPEECH_MS_PER_CHAR = 50;
+const SPEECH_MIN_MS = 2000;
+const SPEECH_MAX_MS = 8000;
+
+/**
+ * Until when the avatar keeps "reading aloud". Text arrives in short bursts, so
+ * each one buys time in proportion to its length, within limits counted from now.
+ */
+export function speechDeadline(previous: number, now: number, newChars: number): number {
+  const wanted = Math.max(previous, now) + newChars * SPEECH_MS_PER_CHAR;
+  return Math.min(Math.max(wanted, now + SPEECH_MIN_MS), now + SPEECH_MAX_MS);
+}

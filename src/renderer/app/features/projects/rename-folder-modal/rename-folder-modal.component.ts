@@ -12,6 +12,7 @@ import { ButtonComponent, DIALOG_DATA, DialogRef, IconComponent, InputComponent 
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LucidePencil, LucideX } from '@lucide/angular';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
+import { humanizeIpcError } from '../../../core/utils/ipc-error';
 import { AppStateService } from '../../../core/services/app-state.service';
 
 export interface RenameFolderModalData {
@@ -78,6 +79,7 @@ export class RenameFolderModalComponent implements AfterViewInit {
     this.renaming.set(true);
     this.errorMessage.set(null);
     try {
+      await this.state.flushPendingSaves();
       const newPath = await this.api.renameFolder(this.data.path, next);
       // Keep the user inside the renamed folder if they were navigated there
       // (or anywhere underneath), so the breadcrumb doesn't dangle on a stale
@@ -88,6 +90,7 @@ export class RenameFolderModalComponent implements AfterViewInit {
       } else if (nav.startsWith(this.data.path + '/')) {
         this.state.navPath.set(newPath + nav.slice(this.data.path.length));
       }
+      await this.state.adoptMovedProject(this.data.path, newPath);
       await this.state.reloadProjects();
       this.ref?.close(newPath);
     } catch (err) {
@@ -97,11 +100,4 @@ export class RenameFolderModalComponent implements AfterViewInit {
       this.renaming.set(false);
     }
   }
-}
-
-// Strips Electron's "Error invoking remote method 'channel':" prefix so the
-// localized message thrown by the use case is shown verbatim.
-function humanizeIpcError(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err);
-  return raw.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, '');
 }

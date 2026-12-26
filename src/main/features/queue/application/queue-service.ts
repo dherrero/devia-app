@@ -57,6 +57,10 @@ export class QueueService {
   }
 
   // ── Reads ────────────────────────────────────────────────────────────
+  private draining = true;
+  private readonly dispatching = new Set<string>();
+  private readonly failedAtStart = new Set<string>();
+
   view(projectName: string): ProjectQueueView {
     const q = this.queues.get(projectName);
     if (!q) return { items: [], paused: false };
@@ -194,6 +198,12 @@ export class QueueService {
    * detaches the process inside its onDone callback.
    */
   dispatchNext(projectName: string): void {
+    if (!this.draining) return;
+    // Re-entered from inside dispatch: the run ended before it even started.
+    if (this.dispatching.has(projectName)) {
+      this.failedAtStart.add(projectName);
+      return;
+    }
     const q = this.queues.get(projectName);
     if (!q || q.paused || q.items.length === 0) return;
     if (this.deps.registry.isRunning(projectName)) return;
@@ -201,14 +211,32 @@ export class QueueService {
 
     const next = q.items[0];
     if (!next) return;
-    const ok = this.dispatcher.dispatch(projectName, next.text, next);
+    let ok = false;
+    this.dispatching.add(projectName);
+    try {
+      ok = this.dispatcher.dispatch(projectName, next.text, next);
+    } finally {
+      this.dispatching.delete(projectName);
+    }
+    // Starting the next one would fail the same way: the queue waits for the user.
+    if (this.failedAtStart.delete(projectName)) {
+      q.paused = true;
+      this.persistAndNotify(projectName);
+      return;
+    }
     if (!ok) {
       // Dispatcher refused (no workspace, etc). Leave the item at the
       // head so the user can resume or remove it manually.
       return;
     }
-    q.items.shift();
+    const index = q.items.indexOf(next);
+    if (index >= 0) q.items.splice(index, 1);
     this.persistAndNotify(projectName);
+  }
+
+  /** The app is quitting: runs that end from now on start nothing. */
+  stopDraining(): void {
+    this.draining = false;
   }
 
   // ── Internals ────────────────────────────────────────────────────────

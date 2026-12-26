@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { FileReadResult } from '../../../../shared/domain/file-editor';
 import { ElectronApiService } from '../../core/services/electron-api.service';
 
@@ -37,7 +37,22 @@ export class EditorTabsService {
   readonly focusRequest = this._focusRequest.asReadonly();
   /** Bumps after each successful save: the file tree and git state refresh on it. */
   readonly savedCount = this._savedCount.asReadonly();
+  constructor() {
+    // Main asks the user before letting go of unsaved files.
+    const hold = (event: BeforeUnloadEvent): void => {
+      if (!this.hasUnsaved()) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', hold);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('beforeunload', hold));
+  }
+
   readonly activeTab = computed(() => this._tabs().find((t) => tabKey(t) === this.activeKey()) ?? null);
+
+  hasUnsaved(): boolean {
+    return this._tabs().some((t) => this.dirty(t));
+  }
 
   dirty(tab: EditorTab): boolean {
     return tab.content !== tab.savedContent;

@@ -52,6 +52,6 @@ describe('createGrokEventStreamParser (S-21)', () => {
 
   it('tolerates non-JSON output as assistant text (older grok / stray line)', () => {
     const events = collect(['plain line of output']);
-    expect(events).toEqual([{ type: 'text_delta', delta: 'plain line of output' }]);
+    expect(events).toEqual([{ type: 'text_delta', delta: 'plain line of output\n' }]);
   });
 });

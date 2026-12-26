@@ -1,4 +1,5 @@
 import { spawn, execFile, type ChildProcess } from 'node:child_process';
+import { resolveOnPath, toolchainPath } from '../cli-adapters/infrastructure/detection/path-resolver';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Feature, FeatureContext } from '../../shared/feature';
@@ -7,14 +8,19 @@ import { IPC } from '../../../shared/contracts/ipc-channels';
 import type { ComposeAction } from '../../../shared/domain/compose';
 import { mainText } from '../../shared/i18n/main-text';
 
+/** An app opened from the Finder has a minimal PATH: look where toolchains live. */
+const docker = (): string => resolveOnPath('docker') ?? 'docker';
+/** Docker runs helpers of its own (credential stores), found on the same PATH. */
+const dockerEnv = (): NodeJS.ProcessEnv => ({ ...process.env, PATH: toolchainPath() });
+
 /** Probe `docker compose version` to decide whether the Docker UI surfaces.
  *  Resolves false on any error (binary missing, daemon down, timeout). */
 function detectDocker(): Promise<{ available: boolean }> {
   return new Promise((resolve) => {
     const child = execFile(
-      'docker',
+      docker(),
       ['compose', 'version'],
-      { timeout: 4000, windowsHide: true },
+      { timeout: 4000, windowsHide: true, env: dockerEnv() },
       (err) => resolve({ available: !err }),
     );
     child.on('error', () => resolve({ available: false }));
@@ -137,7 +143,7 @@ export function buildComposeFeature(deps: ComposeDeps): Feature {
 
         let proc: ChildProcess;
         try {
-          proc = spawn('docker', ['compose', ...fileArgs, ...ARGS[action]], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+          proc = spawn(docker(), ['compose', ...fileArgs, ...ARGS[action]], { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: dockerEnv() });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : String(err);
           ctx.send('compose:end', { project, action, code: null, error: message });

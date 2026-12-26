@@ -1,4 +1,6 @@
 import type { Feature, FeatureContext } from '../../shared/feature';
+import { execFileSync } from 'node:child_process';
+import { hasUncommittedWork, WORK_STATUS_ARGS } from '../../shared/worktree-work';
 import type { ConfigRepository, GitInspector, WorktreeLifecycleHooks } from '../../shared/ports';
 
 import * as fs from 'node:fs';
@@ -46,6 +48,8 @@ export interface GitExports {
    * workspace-relative key. Returns null when the key cannot be resolved.
    */
   cleanupSessionWorktree: (baseProject: string, sessionId: string, branch?: string) => CleanupSessionResult | null;
+  /** Cleanup for a deleted session: keeps the worktree and branch (null) when there is uncommitted work. */
+  discardSessionWorktree: (baseProject: string, sessionId: string, branch?: string) => CleanupSessionResult | null;
   /**
    * S-3 F2.2 recovery chain. `isLiveSessionWorktree` validates a persisted
    * workdir before reattaching (exists + inside the managed worktrees root —
@@ -55,6 +59,15 @@ export interface GitExports {
    */
   isLiveSessionWorktree: (workdir: string) => boolean;
   reattachSessionWorktree: (baseProject: string, sessionId: string, branch: string) => string | null;
+}
+
+/** Unreadable counts as work: nothing is deleted on a guess. */
+function holdsWork(worktreeDir: string): boolean {
+  try {
+    return hasUncommittedWork(execFileSync('git', [...WORK_STATUS_ARGS], { cwd: worktreeDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30_000 }));
+  } catch {
+    return true;
+  }
 }
 
 export interface BuiltGitFeature {
@@ -105,6 +118,14 @@ export function buildGitFeature(deps: GitDeps): BuiltGitFeature {
       notifyWorktreeHook(deps.worktreeHooks, 'onRemoved', { worktreePath: ref.worktreeDir });
     }
     return result;
+  };
+
+  const discardByKey: typeof cleanupByKey = (baseProject, sessionId, branch) => {
+    const base = resolveBase(baseProject);
+    if (base === null) return null;
+    const { worktreeDir } = worktreeRefFor(deps.config.deviaDir(), base, sessionId);
+    if (fs.existsSync(worktreeDir) && holdsWork(worktreeDir)) return null;
+    return cleanupByKey(baseProject, sessionId, branch);
   };
 
   const feature: Feature = {
@@ -171,6 +192,7 @@ export function buildGitFeature(deps: GitDeps): BuiltGitFeature {
         return result;
       },
       cleanupSessionWorktree: cleanupByKey,
+      discardSessionWorktree: discardByKey,
       isLiveSessionWorktree: (workdir) => {
         const root = path.join(deps.config.deviaDir(), 'worktrees');
         // Worktree dirs carry a `.git` FILE pointing at the base repo.

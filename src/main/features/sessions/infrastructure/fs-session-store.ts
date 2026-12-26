@@ -1,4 +1,6 @@
+import { projectDataDir } from '../../../shared/persistence/project-data';
 import * as fs from 'node:fs';
+import { loadOwnJson, setAsideCorrupt, writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
 import type { ConfigRepository, SessionRetentionStore, SessionStore, StoredSessionRef } from '../../../shared/ports';
@@ -14,6 +16,8 @@ const QUARANTINE_MIN_AGE_MS = 30_000;
 /** Suffix of an unreadable session set aside. It no longer matches `session-*.json`, so it stops being listed and re-parsed, but the user can still recover it. */
 export const CORRUPT_SUFFIX = '.corrupt';
 
+/** Safe inside a file name; not only UUIDs, other agents have their own shapes. */
+const FILE_ID_RE = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -45,6 +49,9 @@ function statsOf(session: PersistedSession): SessionStats | null {
 export class FsSessionStore implements SessionStore, SessionRetentionStore {
   constructor(private readonly config: ConfigRepository) {}
 
+  /** Sessions that exist but could not be read; a save moves them aside first. */
+  private readonly unread = new Set<string>();
+
   private projectsRoot(): string {
     const dir = path.join(this.config.deviaDir(), 'projects');
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -58,12 +65,12 @@ export class FsSessionStore implements SessionStore, SessionRetentionStore {
     // so the directory key is always the same regardless of how the caller
     // constructed the path string.
     const abs = path.resolve(workspaceRoot, projectPath);
-    const dir = path.join(this.projectsRoot(), projectKey(abs));
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    return dir;
+    return projectDataDir(this.config.deviaDir(), projectKey(abs), abs);
   }
 
   private sessionFile(projectPath: string, sessionId: string): string | null {
+    // The id may come from the content of an imported transcript.
+    if (!FILE_ID_RE.test(sessionId)) return null;
     const dir = this.projectDir(projectPath);
     return dir ? path.join(dir, `session-${sessionId}.json`) : null;
   }
@@ -77,29 +84,27 @@ export class FsSessionStore implements SessionStore, SessionRetentionStore {
   }
 
   save(projectPath: string, session: PersistedSession): void {
-    const file = this.sessionFile(projectPath, session.id);
-    if (!file) return;
     if (parsePersistedSession(session) === null) {
       throw new Error(`Invalid PersistedSession: missing required fields on session "${session.id}"`);
     }
-    try {
-      fs.writeFileSync(file, JSON.stringify(session, null, 2));
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error('[sessions] save failed:', message);
-    }
+    if (!FILE_ID_RE.test(session.id)) throw new Error('Invalid session id');
+    const file = this.sessionFile(projectPath, session.id);
+    if (!file) return;
+    // Throws on failure: the caller must know the history was not stored.
+    if (this.unread.has(file) && fs.existsSync(file)) setAsideCorrupt(file);
+    this.unread.delete(file);
+    writeFileAtomic(file, JSON.stringify(session, null, 2));
   }
 
   load(projectPath: string, sessionId: string): PersistedSession | null {
     const file = this.sessionFile(projectPath, sessionId);
-    if (!file || !fs.existsSync(file)) return null;
+    if (!file) return null;
     try {
-      const parsed = parsePersistedSession(JSON.parse(fs.readFileSync(file, 'utf8')));
-      if (parsed === null) {
-        console.warn(`[sessions] skipping malformed session file: ${file}`);
-      }
-      return parsed;
-    } catch {
+      // The mark stays: a later good read does not mean the thread on screen has this history.
+      return loadOwnJson(file, parsePersistedSession);
+    } catch (error) {
+      console.warn('[sessions] load failed:', (error as Error).message);
+      this.unread.add(file);
       return null;
     }
   }

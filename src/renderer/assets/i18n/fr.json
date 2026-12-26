@@ -879,6 +879,7 @@
     "update_downloading": "Téléchargement de la mise à jour v{{version}}…",
     "update_ready": "Mise à jour v{{version}} prête. Redémarrez pour l'installer.",
     "update_restart": "Redémarrer et installer",
+    "update_blocked_unsaved": "Enregistrez d’abord vos fichiers. La mise à jour s’installera à la fermeture de Devia.",
     "engram_active_warning": "Engram est actif et peut saturer le contexte. Cliquez pour le gérer dans Paramètres → Mémoire.",
     "close_aria": "Fermer",
     "context_high_warning": "Le contexte est presque plein ; l'agent va bientôt compresser l'historique.",
@@ -906,7 +907,7 @@
     "guard_warn": "⚠ Garde {{rule}} : {{description}}",
     "guard_stop": "⛔ Devia a arrêté cette exécution : garde {{rule}}. {{description}} L'appel avait déjà été émis et a pu s'exécuter.",
     "guard_repeat": "⚠ La garde {{rule}} continue de correspondre dans cette exécution ; elle ne sera plus annoncée.",
-    "no_retry_prompt": "Aucun prompt à relancer",
+    "save_failed": "La conversation n'a pas pu être enregistrée sur le disque. Vérifiez l'espace libre et les droits.",
     "session_delete_failed": "Impossible de supprimer la session : {{error}}",
     "guard_stopped": "Arrêté par une garde : l'appel avait déjà été émis et a pu s'exécuter.",
     "plan_run": "Exécuter le plan approuvé : {{title}}",
@@ -1124,6 +1125,10 @@
       "pin": "Épingler (protège du nettoyage automatique)",
       "unpin": "Désépingler",
       "delete": "Supprimer",
+      "restore_confirm_title": "Restaurer l’instantané",
+      "restore_confirm_message": "Les fichiers de cet instantané reviennent à leur état antérieur. Ceux modifiés depuis sont conservés.",
+      "overwrite_confirm_title": "Écraser les fichiers modifiés",
+      "overwrite_confirm_message": "{{count}} fichiers ont changé depuis l’instantané. Les écraser aussi ?",
       "restore_ok": "Restauration terminée.",
       "restore_partial": "Restauration terminée avec des erreurs sur certains fichiers.",
       "restore_drift": "Certains fichiers avaient changé après l'instantané et ont été conservés."
@@ -1777,6 +1782,13 @@
     }
   },
   "main": {
+    "safeFile": {
+      "outside": "Devia n'a pas écrit {{file}} : c'est un lien qui sort du projet.",
+      "setAside": "Devia n'a pas pu lire un fichier et en a conservé le contenu dans {{file}}.",
+      "tomlTable": "Le config.toml de Codex contient déjà un serveur « {{id}} » que Devia n'a pas écrit. Supprimez-le ou choisissez un autre nom.",
+      "unreadable": "Devia n'a pas modifié {{file}} : le fichier est illisible. Vérifiez ses droits et réessayez.",
+      "invalid": "Devia n'a pas modifié {{file}} : son contenu n'est pas valide et le réécrire le ferait perdre. Corrigez-le (commentaires et virgules finales non pris en charge) et réessayez."
+    },
     "run": {
       "cancelledGuard": "Arrêté par une garde : l'appel avait déjà été émis et a pu s'exécuter.",
       "folderGone": "Le dossier du projet n'existe plus : {{path}}. Retirez le projet ou restaurez le dossier.",
@@ -1840,7 +1852,8 @@
       "emptyName": "Nom vide",
       "badJson": "JSON non valide : {{detail}}",
       "notConfigured": "Aucun workspace configuré",
-      "notFound": "{{path}} n'existe pas"
+      "notFound": "{{path}} n'existe pas",
+      "busyWorkspace": "Arrêtez les processus en cours avant de changer d’espace de travail"
     },
     "docker": {
       "unknownAction": "Action inconnue : {{action}}"
@@ -1861,7 +1874,8 @@
       "unconfirmedFindings": "L'audit a trouvé des problèmes graves non confirmés",
       "projectRequired": "projectPath est requis pour scope=project",
       "auditFailedNoInstall": "Impossible d'auditer le serveur ; il n'est pas installé",
-      "auditFailed": "Impossible d'auditer le serveur"
+      "auditFailed": "Impossible d'auditer le serveur",
+      "untrustedServer": "Ce serveur est arrivé avec le dépôt et vous ne l’avez pas approuvé : ouvrez Modifier et enregistrez-le d’abord."
     },
     "sessions": {
       "badId": "L'id de session n'est pas un UUID valide",
@@ -1885,6 +1899,7 @@
       "subPathMissing": "Le sous-chemin du dépôt n'existe pas : {{path}}",
       "cache": "Cache : {{path}}",
       "cloneFailed": "Échec de git clone ({{code}}) : {{detail}}",
+      "ownFolder": "\"{{path}}\" est un dossier que Devia n’a pas créé ; il n’est pas remplacé. Supprimez-le d’abord pour installer la skill.",
       "nameRules": "Nom de skill non valide (uniquement lettres, chiffres, « . », « _ » et « - », sans espaces, commençant par une lettre ou un chiffre)",
       "unknownAgent": "Agent inconnu : {{agent}}"
     },
@@ -1905,6 +1920,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptateur inconnu"
+    },
+    "editor": {
+      "unsavedChanges": "Des fichiers contiennent des modifications non enregistrées. Les abandonner ?",
+      "keepEditing": "Continuer la modification",
+      "discard": "Abandonner"
     }
   },
   "upgrade": {

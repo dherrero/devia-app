@@ -313,6 +313,7 @@ export class ChatPanelComponent {
     // The effect above is scheduler-driven; a destroy can outrun its last
     // flush (type → navigate instantly), so capture the final state here.
     this.destroyRef.onDestroy(() => {
+      this.recorder?.abort();
       const key = this.sessionKey();
       if (!key) return;
       this.draftStore.save(key, {
@@ -369,9 +370,10 @@ export class ChatPanelComponent {
     // T-156: an ADDITIONAL split pane keys its live state by runKey (a synthetic
     // UUID) but its history must persist under the real base project with its
     // own session id, so the sessions navbar lists it and it survives a restart.
-    // Register that redirect while mounted; the primary/single pane (no runKey)
+    // The redirect lives as long as the pane, not this component (a run may end after
+    // the user looked elsewhere): the panes container releases it. The primary pane (no runKey)
     // never registers, so its disk layout is unchanged.
-    effect((onCleanup) => {
+    effect(() => {
       const key = this.runKey();
       const base = this.effectiveProject();
       const sid = this.sessionId();
@@ -383,7 +385,6 @@ export class ChatPanelComponent {
         this.workdir() ?? undefined,
         this.worktreeBranch() ?? undefined,
       );
-      onCleanup(() => this.state.unregisterSessionPersistence(key));
     });
   }
 
@@ -943,8 +944,16 @@ export class ChatPanelComponent {
   async retryFromBubble(): Promise<void> {
     const key = this.sessionKey();
     if (!key) return;
-    const sent = await this.state.retryLastPrompt(key);
-    if (!sent) {
+    // Through the normal send path: same mode and pane identity as the composer.
+    const prompt = this.state.lastPrompt(key);
+    if (!prompt) {
+      this.toast.show(this.translate.instant('chat.no_retry_instruction'), { kind: 'warning' });
+      return;
+    }
+    try {
+      await this.resumeWith(prompt, '');
+    } catch (err) {
+      console.error('[chat] retry failed:', err);
       this.toast.show(this.translate.instant('chat.no_retry_instruction'), { kind: 'warning' });
     }
   }

@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { UnsafeFileError } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 import {
   MAX_RUNS_PER_ROUTINE,
@@ -37,6 +38,8 @@ function isUnder(project: string, root: string): boolean {
 /** Routines and their run history in one JSON document, flushed on every mutation. */
 export class FsRoutineStore implements RoutineStore {
   private doc: Doc;
+
+  private blocked = false;
 
   constructor(private readonly filePath: string) {
     this.doc = this.load();
@@ -108,7 +111,10 @@ export class FsRoutineStore implements RoutineStore {
     let raw: string;
     try {
       raw = fs.readFileSync(this.filePath, 'utf8');
-    } catch {
+    } catch (error) {
+      // Only "no file yet" may be written over. An unreadable one stays as it is: the
+      // app still starts, and every change fails instead of replacing all routines.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.blocked = true;
       return empty;
     }
     try {
@@ -129,6 +135,7 @@ export class FsRoutineStore implements RoutineStore {
   }
 
   private flush(): void {
+    if (this.blocked) throw new UnsafeFileError(this.filePath, 'unreadable');
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
     writeAtomic(this.filePath, JSON.stringify(this.doc));
   }

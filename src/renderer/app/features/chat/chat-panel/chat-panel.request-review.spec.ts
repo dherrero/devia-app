@@ -79,7 +79,7 @@ function createMockState() {
     registerSessionPersistence: vi.fn(),
     unregisterSessionPersistence: vi.fn(),
     resetSessionLocal: vi.fn().mockResolvedValue(undefined),
-    retryLastPrompt: vi.fn(),
+    lastPrompt: vi.fn(),
     // The view switches to Cambios, so the real diff viewer mounts.
     reconcileReviewComments: () => 0,
     getReviewComments: () => [],

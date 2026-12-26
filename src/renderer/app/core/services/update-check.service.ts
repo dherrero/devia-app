@@ -1,7 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import type { UpdateStatus } from '../../../../shared/domain/update';
+import { TranslateService } from '@ngx-translate/core';
+import { EditorTabsService } from '../../features/file-editor/editor-tabs.service';
 import { ElectronApiService } from './electron-api.service';
+import { ToastService } from './toast.service';
 
 /** What the update dialog renders. `'dev'` = this build has no updater;
  *  `null` = nothing checked yet. */
@@ -18,6 +21,9 @@ export class UpdateCheckService {
   static readonly CHECK_TIMEOUT_MS = 30_000;
 
   private readonly api = inject(ElectronApiService);
+  private readonly editorTabs = inject(EditorTabsService);
+  private readonly toast = inject(ToastService);
+  private readonly translate = inject(TranslateService);
   private readonly _status = signal<UpdateCheckStatus>(null);
   private lastEvent: UpdateStatus | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -52,6 +58,11 @@ export class UpdateCheckService {
   }
 
   install(): void {
+    // On Windows and Linux the installer starts before the app asks about unsaved files.
+    if (this.editorTabs.hasUnsaved()) {
+      this.toast.show(this.translate.instant('toasts.update_blocked_unsaved') as string, { kind: 'warning', durationMs: 12_000 });
+      return;
+    }
     void this.api.installUpdate();
   }
 

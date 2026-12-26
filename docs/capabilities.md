@@ -12,7 +12,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Drive CLI coding agents headlessly from one window | implemented | [cli-adapters](features/cli-adapters.md) | 13 agent defs: claude, codex, gemini, opencode, cursor-agent, copilot, grok, pi, kimi, hermes, qwen, qoder, deepseek |
 | Explain agent failures (what happened, why, what to do) | implemented (Claude, PI, OpenCode checked against real shapes; the other agents unverified live) | [cli-adapters](features/cli-adapters.md) | Error card with actions in the chat; plain text on Telegram; es/en |
 | Agent per project and per session (session > project > global) | implemented | [cli-adapters](features/cli-adapters.md) | `src/main/shared/effective-agent-resolver.ts`; the footer picks the project/session agent, Settings the default; no per-project model/effort/env |
-| Per-agent mappers behind a stable port | partial | [agents](features/agents.md) | dedicated: claude, pi, opencode; ACP: kimi, hermes + user-defined; the other 8 run on `LegacyMapper` |
+| Per-agent mappers behind a stable port | partial | [agents](features/agents.md) | dedicated: claude, codex, pi, opencode; ACP: kimi, hermes + user-defined; the other 7 run on `LegacyMapper` |
 | Agent Client Protocol (ACP) agents | implemented | [agents](features/agents.md) | SDK pinned 1.9.0; no `fs`/`terminal` served; kimi profile unverified |
 | User-defined agents | partial | [agents](features/agents.md) | ACP only (`agent-defs.json`) |
 | plan / apply / apply-yolo modes persisted per session | implemented | [run-modes](features/run-modes.md) | enforcement differs per agent; Codex plan relies on prompt discipline |
@@ -96,7 +96,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Auto-update of installed builds | implemented | [auto-update](features/auto-update.md) | not on unpackaged builds or Linux `.deb` |
 | Renew an expired Claude Code login (URL + code) | implemented | [claude-login](features/claude-login.md) | Claude subscription only; code-over-pipe against the real CLI is UNVERIFIED (manual probe) |
 | Audit log of tool calls | implemented | [security](features/security.md) | stored in Electron userData |
-| Default-deny environment for agent processes, SSRF guard | not implemented | [security](features/security.md) | the primitives exist (`env-slicer`, `ssrf-validator`) but are not wired |
+| Default-deny environment for agent processes, SSRF guard | not implemented | [security](features/security.md) | no primitives for either |
 | Platforms | implemented | [build-and-distribution](architecture/build-and-distribution.md) | macOS, Windows (nsis x64), Linux (AppImage, deb x64) |
 
 ## Related

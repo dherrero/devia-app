@@ -67,7 +67,12 @@ export class KanbanWatcher {
       setTimeout(() => {
         this.timers.delete(projectPath);
         this.store.invalidate(projectPath);
-        this.onChange(projectPath);
+        try {
+          this.onChange(projectPath);
+        } catch (error) {
+          // An unreadable board must not take the process down from a timer.
+          console.warn('[sdd] board refresh failed:', error instanceof Error ? error.message : String(error));
+        }
       }, DEBOUNCE_MS),
     );
   }

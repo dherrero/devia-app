@@ -17,3 +17,6 @@ tmp/
 # Local logs written by external tools (contain keys)
 /logs/
 tools/code-graph/eval/last-run.json
+
+# Added by Devia — Skill registry (#269)
+.devia/

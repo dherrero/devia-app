@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 import type { BasesStore } from '../domain/ports';
 import type { ConfigRepository } from '../../../shared/ports';
@@ -66,7 +67,7 @@ export class FsBasesStore implements BasesStore {
     }
     const dir = this.config.deviaDir();
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(this.filePath(), text);
+    writeFileAtomic(this.filePath(), text);
     return parsed as BasesMap;
   }
 }

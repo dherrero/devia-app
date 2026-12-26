@@ -1,4 +1,7 @@
+import { projectDataDir } from '../../../../shared/persistence/project-data';
+import { writeFileAtomic } from '../../../../shared/persistence/safe-file';
 import * as fs from 'node:fs';
+import { loadOwnJson } from '../../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
 import type {
@@ -45,9 +48,7 @@ export class KanbanStore {
   }
 
   private file(projectPath: string): string {
-    return path.join(
-      this.deviaDir(), 'projects', KanbanStore.keyForPath(projectPath), 'kanban.json',
-    );
+    return path.join(projectDataDir(this.deviaDir(), KanbanStore.keyForPath(projectPath), projectPath), 'kanban.json');
   }
 
   load(projectPath: string): KanbanBoard {
@@ -55,13 +56,13 @@ export class KanbanStore {
     if (cached) return cached;
     let board: KanbanBoard | null = null;
     let migrated = false;
-    try {
-      const raw = fs.readFileSync(this.file(projectPath), 'utf8');
-      const parsed = parseBoard(JSON.parse(raw), projectPath);
+    const parsed = loadOwnJson(this.file(projectPath), (value) =>
+      value !== null && typeof value === 'object' && (value as { version?: unknown }).version === 1
+        ? parseBoard(value, projectPath)
+        : null);
+    if (parsed) {
       board = parsed.board;
       migrated = parsed.migrated;
-    } catch {
-      board = null;
     }
     const result = board ?? freshBoard(projectPath);
     this.cache.set(projectPath, result);
@@ -79,16 +80,18 @@ export class KanbanStore {
   save(board: KanbanBoard): void {
     this.cache.set(board.projectPath, board);
     const file = this.file(board.projectPath);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(board, null, 2), 'utf8');
-    fs.renameSync(tmp, file);
+    writeFileAtomic(file, JSON.stringify(board, null, 2));
   }
 
   /** Drop the in-memory copy so the next `load()` re-reads from disk.
    *  Used when the out-of-process MCP server (T5) mutated the file. */
   invalidate(projectPath: string): void {
     this.cache.delete(projectPath);
+  }
+
+  /** Drops every cached board: after folders were renamed, paths mean something else. */
+  invalidateAll(): void {
+    this.cache.clear();
   }
 
   /** Absolute path of a project's board file (for fs.watch wiring). */

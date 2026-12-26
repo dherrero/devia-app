@@ -112,7 +112,6 @@ describe('sweepOrphans', () => {
     return {
       existsSync: vi.fn((p: string) => existingDirs.has(p)),
       readdirSync: vi.fn((p: string): string[] => existingDirs.get(p) ?? []),
-      rmSync: vi.fn((_p: string, _opts: { recursive: boolean; force: boolean }) => undefined),
     };
   }
 
@@ -151,7 +150,6 @@ describe('sweepOrphans', () => {
     const fsOps = {
       existsSync: vi.fn(() => false),
       readdirSync: vi.fn(() => [] as string[]),
-      rmSync: vi.fn(),
     };
     const exec: GitExecFn = vi.fn(() => Buffer.from(''));
 
@@ -161,7 +159,7 @@ describe('sweepOrphans', () => {
     expect(exec).not.toHaveBeenCalled();
   });
 
-  it('falls back to rmSync when rev-parse fails (broken worktree)', () => {
+  it('leaves the folder alone when git cannot read it', () => {
     const dirs = new Map<string, string[]>([
       [ROOT, [KEY]],
       [path.join(ROOT, KEY), [SID_1]],
@@ -169,13 +167,10 @@ describe('sweepOrphans', () => {
     const exec: GitExecFn = vi.fn(() => {
       throw new Error('not a git repository');
     });
-    const fsOps = makeFsOps(dirs);
 
-    const result = sweepOrphans(DEVIA_DIR, new Set(), exec, fsOps);
+    const result = sweepOrphans(DEVIA_DIR, new Set(), exec, makeFsOps(dirs));
 
-    expect(result.swept).toHaveLength(1);
-    expect(result.swept[0]).toBe(WT_1);
-    expect(fsOps.rmSync).toHaveBeenCalledWith(WT_1, { recursive: true, force: true });
+    expect(result.swept).toEqual([]);
   });
 
   it('uses git worktree remove + prune with the resolved base project path', () => {
@@ -203,19 +198,6 @@ describe('sweepOrphans', () => {
     const pruneCalls = calls.filter((c) => c.args[1] === 'prune');
     expect(pruneCalls).toHaveLength(1);
     expect(pruneCalls[0]!.cwd).toBe(BASE);
-  });
-
-  it('does not call rmSync when git-based removal succeeds', () => {
-    const dirs = new Map<string, string[]>([
-      [ROOT, [KEY]],
-      [path.join(ROOT, KEY), [SID_1]],
-    ]);
-    const exec = makeExec(BASE);
-    const fsOps = makeFsOps(dirs);
-
-    sweepOrphans(DEVIA_DIR, new Set(), exec, fsOps);
-
-    expect(fsOps.rmSync).not.toHaveBeenCalled();
   });
 
   it('handles an empty worktrees root gracefully (no project key dirs)', () => {
@@ -247,7 +229,7 @@ describe('sweepOrphans with real temp fs', () => {
     const calls: Array<readonly string[]> = [];
     const exec: GitExecFn = vi.fn((_cmd, args) => {
       calls.push(args);
-      if (args[0] === '-C') {
+      if (args[2] === 'rev-parse') {
         return Buffer.from(`${baseProject}/.git\n`);
       }
       return Buffer.from('');

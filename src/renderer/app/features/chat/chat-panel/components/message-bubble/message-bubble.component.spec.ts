@@ -18,6 +18,7 @@ import { AssistantTurnComponent } from './components/assistant-turn/assistant-tu
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 import type { ChatMessage, ToolCallRecord } from '../../../../../../../shared/domain/chat';
 import { MarkdownRendererService } from '../../services/markdown-renderer.service';
+import { speechDeadline } from './utils/devia-avatar';
 
 // ── Minimal stubs ─────────────────────────────────────────────────────────
 
@@ -327,6 +328,85 @@ describe('MessageBubbleComponent — pure computeds', () => {
       expect(assistantTurn().avatarState()).toBe('warning');
     });
 
+  });
+
+  describe('avatar speech', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const text = (value: string) => ({ kind: 'text' as const, text: value });
+    const ref = (id: string) => ({ kind: 'tool_ref' as const, toolCallId: id });
+    const show = (overrides: Partial<ChatMessage>) => {
+      fixture.componentRef.setInput('msg', makeAssistant({ id: 'm1', ...overrides }));
+      fixture.detectChanges();
+    };
+    const state = () => assistantTurn().avatarState();
+    const wait = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      fixture.detectChanges();
+    };
+
+    it('lasts in proportion to the text, between 2 and 8 seconds', () => {
+      expect(speechDeadline(0, 1000, 1)).toBe(3000);
+      expect(speechDeadline(0, 1000, 100)).toBe(6000);
+      expect(speechDeadline(0, 1000, 1000)).toBe(9000);
+      expect(speechDeadline(6000, 1000, 20)).toBe(7000);
+    });
+
+    it('keeps talking after a tool call that never got a result', () => {
+      show({ streaming: true, toolCalls: [makeTool('t1', 'Read')], contentBlocks: [ref('t1'), text('ya lo tengo')] });
+      expect(state()).toBe('streaming');
+      wait(8001);
+      expect(state()).toBe('thinking');
+    });
+
+    it('talks despite earlier thinking and a failed tool', () => {
+      show({ streaming: true, thinking: 'hmm', toolCalls: [makeTool('t1', 'Read', 'boom', true)], contentBlocks: [ref('t1'), text('vaya')] });
+      expect(state()).toBe('streaming');
+    });
+
+    it('keeps talking for a while after the run ends', () => {
+      show({ streaming: true, contentBlocks: [text('hola')] });
+      show({ streaming: false, runStatus: 'succeeded', contentBlocks: [text('hola')] });
+      expect(state()).toBe('streaming');
+      wait(2001);
+      expect(state()).toBe('success');
+    });
+
+    it('speaks a final chunk that lands together with the end of the run', () => {
+      show({ streaming: true });
+      show({ streaming: false, runStatus: 'succeeded', text: 'listo' });
+      expect(state()).toBe('streaming');
+      wait(2001);
+      expect(state()).toBe('success');
+    });
+
+    it('shuts up on a new tool, a cancel or a failure', () => {
+      show({ streaming: true, contentBlocks: [text('voy a mirar')] });
+      show({ streaming: true, toolCalls: [makeTool('t1', 'Read')], contentBlocks: [text('voy a mirar'), ref('t1')] });
+      expect(state()).toBe('searching');
+
+      for (const [runStatus, expected] of [['canceled', 'paused'], ['failed', 'error']] as const) {
+        show({ streaming: true, contentBlocks: [text('a')] });
+        show({ streaming: true, contentBlocks: [text('a medias')] });
+        expect(state()).toBe('streaming');
+        show({ streaming: false, runStatus, contentBlocks: [text('a medias')] });
+        expect(state()).toBe(expected);
+        expect(vi.getTimerCount()).toBe(0);
+      }
+    });
+
+    it('does not talk for a history message', () => {
+      show({ streaming: false, runStatus: 'succeeded', contentBlocks: [text('de ayer')] });
+      expect(state()).toBe('idle');
+    });
+
+    it('clears the pending timer on destroy', () => {
+      show({ streaming: true, contentBlocks: [text('hola')] });
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      fixture.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   // ── showRetry ─────────────────────────────────────────────────────────

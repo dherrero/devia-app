@@ -1,4 +1,6 @@
 import * as fs from 'node:fs';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
+import { UnsafeFileError } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
 import type { MemoryObservationType, MemoryScope } from '../../../../shared/domain/memory';
@@ -61,6 +63,7 @@ function drainQueue(file: string, scope: MemoryScope, projectKey: string | undef
       });
       promoted += 1;
     } catch (err: unknown) {
+      if (err instanceof UnsafeFileError) throw err; // keep the pending file for the next start
       console.warn('[devia:memory] pending proposal skipped:', err instanceof Error ? err.message : String(err));
     }
   }
@@ -81,9 +84,7 @@ function clearUnreviewed(file: string): number {
     }
   }
   if (cleared > 0) {
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(doc, null, 2), 'utf8');
-    fs.renameSync(tmp, file);
+    writeFileAtomic(file, JSON.stringify(doc, null, 2));
   }
   return cleared;
 }

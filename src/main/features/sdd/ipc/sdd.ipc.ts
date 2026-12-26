@@ -106,7 +106,13 @@ export function registerSddIpc(ctx: FeatureContext, deps: SddIpcDeps): void {
       }
     }
     for (const intent of intents) {
-      const n = notifications.add(intent);
+      let n: ReturnType<typeof notifications.add>;
+      try {
+        n = notifications.add(intent);
+      } catch (error) {
+        console.warn('[sdd] notification skipped:', error instanceof Error ? error.message : String(error));
+        break;
+      }
       if (!n) continue;
       // Token-only payload; the renderer localises it and decides whether
       // to raise the OS notification (it owns the i18n strings).

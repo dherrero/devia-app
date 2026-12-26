@@ -39,7 +39,7 @@ export function registerGitIpc(ctx: FeatureContext, deps: GitIpcDeps): void {
     return true;
   });
 
-  ctx.ipc.handle(IPC.gitDiff, (_e, projectPath: string) => deps.inspector.diff(projectPath));
+  ctx.ipc.handle(IPC.gitDiff, (_e, projectPath: string) => deps.inspector.asyncDiff(projectPath));
 
   ctx.ipc.handle(IPC.gitSync, async (_e, projectPath: string) => {
     const result = await deps.syncer.sync(projectPath);

@@ -19,6 +19,45 @@ import { mainText } from '../../../shared/i18n/main-text';
 const MAX_LINES_PER_FILE = 5000;
 const MAX_BUFFER = 32 * 1024 * 1024;
 
+/** Untracked files don't show up in `git diff`: each one is shown as all additions. */
+function untrackedFiles(cwd: string, untracked: readonly string[]): DiffFile[] {
+  const files: DiffFile[] = [];
+  for (const rel of untracked) {
+    const abs = path.join(cwd, rel);
+    let content = '';
+    try {
+      const stat = fs.statSync(abs);
+      if (!stat.isFile()) continue;
+      if (stat.size > 1024 * 1024) {
+        files.push({
+          path: rel, status: 'added',
+          lines: [{ type: 'hunk', text: mainText('main.git.noPreview', { size: (stat.size / 1024).toFixed(0) }) }],
+        });
+        continue;
+      }
+      content = fs.readFileSync(abs, 'utf8');
+    } catch {
+      continue;
+    }
+    if (content.includes('\0')) {
+      files.push({
+        path: rel, status: 'added',
+        lines: [{ type: 'hunk', text: '(binary file)' }],
+      });
+      continue;
+    }
+    const rawLines = content.split('\n');
+    const lines: DiffLine[] = rawLines.slice(0, MAX_LINES_PER_FILE).map((text, i) => ({
+      type: 'add', newLineNo: i + 1, text,
+    }));
+    if (rawLines.length > MAX_LINES_PER_FILE) {
+      lines.push({ type: 'hunk', text: mainText('main.git.moreLines', { count: rawLines.length - MAX_LINES_PER_FILE }) });
+    }
+    files.push({ path: rel, status: 'added', lines });
+  }
+  return files;
+}
+
 export class CliGitInspector implements GitInspector {
   // Per-absolute-path cache of the resolved default branch. Populated lazily
   // by `warmDefaultBranch`, consumed synchronously by `info()`. Survives for
@@ -108,39 +147,7 @@ export class CliGitInspector implements GitInspector {
       /* ignore */
     }
 
-    for (const rel of untracked) {
-      const abs = path.join(cwd, rel);
-      let content = '';
-      try {
-        const stat = fs.statSync(abs);
-        if (!stat.isFile()) continue;
-        if (stat.size > 1024 * 1024) {
-          files.push({
-            path: rel, status: 'added',
-            lines: [{ type: 'hunk', text: mainText('main.git.noPreview', { size: (stat.size / 1024).toFixed(0) }) }],
-          });
-          continue;
-        }
-        content = fs.readFileSync(abs, 'utf8');
-      } catch {
-        continue;
-      }
-      if (content.includes('\0')) {
-        files.push({
-          path: rel, status: 'added',
-          lines: [{ type: 'hunk', text: '(binary file)' }],
-        });
-        continue;
-      }
-      const rawLines = content.split('\n');
-      const lines: DiffLine[] = rawLines.slice(0, MAX_LINES_PER_FILE).map((text, i) => ({
-        type: 'add', newLineNo: i + 1, text,
-      }));
-      if (rawLines.length > MAX_LINES_PER_FILE) {
-        lines.push({ type: 'hunk', text: mainText('main.git.moreLines', { count: rawLines.length - MAX_LINES_PER_FILE }) });
-      }
-      files.push({ path: rel, status: 'added', lines });
-    }
+    files.push(...untrackedFiles(cwd, untracked));
 
     return { hasChanges: files.length > 0, files };
   }
@@ -195,83 +202,6 @@ export class CliGitInspector implements GitInspector {
 
     this.inflightWarmups.set(projectPath, work);
     return work;
-  }
-
-  diff(projectPath: string): DiffResult {
-    const { workspaceRoot } = this.config.get();
-    if (!workspaceRoot) return { hasChanges: false, files: [] };
-
-    const cwd = path.resolve(workspaceRoot, projectPath);
-    if (!fs.existsSync(path.join(cwd, '.git'))) {
-      return { hasChanges: false, files: [], reason: 'not-a-git-repo' };
-    }
-
-    const files: DiffFile[] = [];
-
-    // Tracked changes vs HEAD (staged + unstaged). Falls back to diffing
-    // against the empty tree if HEAD doesn't exist (no commits yet).
-    let trackedDiff = '';
-    try {
-      trackedDiff = execFileSyncOnPath('git', ['diff', 'HEAD', '--no-color'], {
-        cwd, maxBuffer: MAX_BUFFER, stdio: ['ignore', 'pipe', 'pipe'],
-      }).toString();
-    } catch {
-      try {
-        trackedDiff = execFileSyncOnPath('git', ['diff', '--no-color'], {
-          cwd, maxBuffer: MAX_BUFFER, stdio: ['ignore', 'pipe', 'pipe'],
-        }).toString();
-      } catch {
-        /* leave empty */
-      }
-    }
-    files.push(...parseUnifiedDiff(trackedDiff, MAX_LINES_PER_FILE));
-
-    // Untracked files don't show up in `git diff`. Pick them up here and
-    // synthesize an "all-additions" diff so the user sees their content.
-    let untracked: string[] = [];
-    try {
-      untracked = execFileSyncOnPath('git', ['ls-files', '--others', '--exclude-standard'], {
-        cwd, maxBuffer: MAX_BUFFER, stdio: ['ignore', 'pipe', 'pipe'],
-      }).toString().split('\n').filter(Boolean);
-    } catch {
-      /* ignore */
-    }
-
-    for (const rel of untracked) {
-      const abs = path.join(cwd, rel);
-      let content = '';
-      try {
-        const stat = fs.statSync(abs);
-        if (!stat.isFile()) continue;
-        if (stat.size > 1024 * 1024) {
-          files.push({
-            path: rel, status: 'added',
-            lines: [{ type: 'hunk', text: mainText('main.git.noPreview', { size: (stat.size / 1024).toFixed(0) }) }],
-          });
-          continue;
-        }
-        content = fs.readFileSync(abs, 'utf8');
-      } catch {
-        continue;
-      }
-      if (content.includes('\0')) {
-        files.push({
-          path: rel, status: 'added',
-          lines: [{ type: 'hunk', text: '(binary file)' }],
-        });
-        continue;
-      }
-      const rawLines = content.split('\n');
-      const lines: DiffLine[] = rawLines.slice(0, MAX_LINES_PER_FILE).map((text, i) => ({
-        type: 'add', newLineNo: i + 1, text,
-      }));
-      if (rawLines.length > MAX_LINES_PER_FILE) {
-        lines.push({ type: 'hunk', text: mainText('main.git.moreLines', { count: rawLines.length - MAX_LINES_PER_FILE }) });
-      }
-      files.push({ path: rel, status: 'added', lines });
-    }
-
-    return { hasChanges: files.length > 0, files };
   }
 }
 

@@ -54,6 +54,8 @@ export interface McpAgentTarget {
   readonly jsonOmitMarker?: boolean;
   /** For separate-file agents: the dir holding one file per server. */
   readonly perServerDir?: string;
+  /** The project the file belongs to: writes must not leave it through a symlink. */
+  readonly root?: string;
 }
 
 /**
@@ -63,6 +65,17 @@ export interface McpAgentTarget {
  * or any scope for agents without MCP support — DeepSeek, Qoder).
  */
 export function resolveAgentTarget(
+  agent: McpAgentId,
+  scope: McpScope,
+  ctx: { home: string; project?: string },
+): McpAgentTarget | null {
+  const target = targetFor(agent, scope, ctx);
+  if (!target || scope !== 'project' || !ctx.project) return target;
+  const inProject = path.resolve(target.file).startsWith(path.resolve(ctx.project) + path.sep);
+  return inProject ? { ...target, root: ctx.project } : target;
+}
+
+function targetFor(
   agent: McpAgentId,
   scope: McpScope,
   ctx: { home: string; project?: string },

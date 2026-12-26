@@ -16,7 +16,6 @@ Records an audit trail of agent tool calls and holds a library of security primi
 
 ## Does NOT
 
-- Does NOT wire `env-slicer.ts` (`ConcreteEnvSlicer`), `ssrf-validator.ts` (`SsrfValidator`), `tool-token-issuer.ts` (`ConcreteToolTokenIssuer`) or `workspace-boundary.ts` (`SimpleWorkspaceBoundary`) into any production code: no importer outside `src/main/features/security/` and tests (searched `src/main` and `src/shared`). Child processes inherit the host environment ([cli-adapters.md](cli-adapters.md)).
 - Does NOT sandbox agents: confinement depends on each CLI's own flags ([run-modes.md](run-modes.md)).
 - Guards (S-71, [guards.md](guards.md)) add audit entries named `guard:<ruleId>` (no command, path or content) when a tool call matches a rule; they detect after the call is emitted and are not a sandbox.
 - Install audit (S-72, [install-audit.md](install-audit.md)) adds audit entries `install-audit:*` (blocked, confirmed, the rule id, failed) with no path or content.
@@ -26,10 +25,6 @@ Records an audit trail of agent tool calls and holds a library of security primi
 ## Entry points
 
 - `src/main/features/security/audit-log.ts:FileAgentAuditLog` — in use
-- `src/main/features/security/env-slicer.ts:ConcreteEnvSlicer` — library only
-- `src/main/features/security/ssrf-validator.ts:SsrfValidator` — library only
-- `src/main/features/security/tool-token-issuer.ts:ConcreteToolTokenIssuer` — library only
-- `src/main/features/security/workspace-boundary.ts:createWorkspaceBoundary` — library only
 - `src/main/shared/secret-vault.ts` — secret sealing
 - `src/main/shared/workspace-paths.ts:resolveInsideWorkspace`
 

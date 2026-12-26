@@ -1,3 +1,5 @@
+import { projectDataDir } from '../../../shared/persistence/project-data';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -36,7 +38,7 @@ export class ConfirmationStore {
   constructor(private readonly deviaDir: () => string) {}
 
   fileFor(projectPath: string): string {
-    return path.join(this.deviaDir(), 'projects', projectKey(projectPath), 'ui-confirmations.json');
+    return path.join(projectDataDir(this.deviaDir(), projectKey(projectPath), projectPath), 'ui-confirmations.json');
   }
 
   list(projectPath: string): ConfirmationGrant[] {
@@ -94,10 +96,7 @@ export class ConfirmationStore {
 
   private save(projectPath: string, doc: StoreDoc): void {
     const file = this.fileFor(projectPath);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
-    fs.renameSync(tmp, file);
+    writeFileAtomic(file, `${JSON.stringify(doc, null, 2)}\n`);
   }
 }
 

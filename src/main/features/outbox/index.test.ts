@@ -100,4 +100,19 @@ describe('FsOutboxFlusher', () => {
     fs.mkdirSync(path.join(project, 'outbox', 'nested'));
     expect(flusher().flush(project)).toEqual([]);
   });
+
+  it.each([['the project itself', '.'], ['a folder outside it', '../../docs']])(
+    'leaves files alone when outbox is a link to %s (S-108 Z3-2)',
+    (_label, target) => {
+      fs.rmSync(path.join(project, 'outbox'), { recursive: true });
+      fs.mkdirSync(path.join(tmp, 'docs'));
+      fs.writeFileSync(path.join(tmp, 'docs', 'note.txt'), 'n');
+      fs.writeFileSync(path.join(project, 'package.json'), '{}');
+      fs.symlinkSync(target, path.join(project, 'outbox'), 'dir');
+
+      expect(flusher().flush(project)).toEqual([]);
+      expect(fs.existsSync(path.join(project, 'package.json'))).toBe(true);
+      expect(fs.existsSync(path.join(tmp, 'docs', 'note.txt'))).toBe(true);
+    },
+  );
 });

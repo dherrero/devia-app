@@ -9,13 +9,13 @@ import type {
   McpServerConfig,
   McpSource,
 } from '../../../../shared/domain/mcp';
+import { groupByAgent } from '../domain/group-by-agent';
 import { McpServerRegistry } from '../domain/registry';
 import { validateServerConfig } from '../domain/validate';
 import { targetsForServer } from '../domain/agent-targets';
 import { McpSyncWriter, type SyncTargetInput } from '../infrastructure/mcp-sync-writer';
-import { writeRegistry } from '../infrastructure/source-of-truth';
+import { assertRegistryWritable, writeRegistry } from '../infrastructure/source-of-truth';
 import { grantClaudeMcpAccess } from '../../../shared/claude-defaults';
-import { isCodeModeAgent } from '../../code-mode/domain/code-mode-agents';
 import type { SnapshotCapturer } from '../../../shared/ports';
 import { auditMcpConfig, missingAcknowledgement, type AuditFinding } from '../../../../shared/domain/install-audit';
 import type { AgentAuditLog } from '../../security/audit-log';
@@ -80,7 +80,13 @@ export class InstallMcpUseCase {
       createdAt: Date.now(), pinned: false,
       ...(req.env !== undefined && { env: req.env }),
       ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
-    });
+    }, { newId: this.previousFor(req) === undefined });
+  }
+
+  /** The server this request would replace, in its own scope only. */
+  private previousFor(req: InstallMcpRequest): McpServerConfig | undefined {
+    if (req.scope !== 'project') return this.registry.all().find((s) => s.id === req.id && (s.scope ?? 'global') === 'global');
+    return req.projectPath ? this.registry.projects?.find(req.projectPath, req.id)?.config : undefined;
   }
 
   private findingsFor(cfg: McpServerConfig): AuditFinding[] {
@@ -121,7 +127,8 @@ export class InstallMcpUseCase {
       ...(req.allowedEnvKeys !== undefined && { allowedEnvKeys: req.allowedEnvKeys }),
       ...(req.exposure !== undefined && { exposure: req.exposure }),
     };
-    const validated = validateServerConfig(candidate);
+    const before = this.previousFor(req);
+    const validated = validateServerConfig(candidate, { newId: before === undefined });
     if (!validated) {
       return { ok: false, affectedFiles: [], error: mainText('main.mcp.badConfig') };
     }
@@ -178,7 +185,11 @@ export class InstallMcpUseCase {
     // 3. Upsert + persist the Devia source of truth. Project-scope
     //    entries live inside the project tree; global ones in
     //    ~/.devia-app/mcp-servers.json.
-    const previous = this.registry.get(validated.id);
+    const file = InstallMcpUseCase.resolveProjectFile(this.deviaDir(), req.projectPath, req.scope);
+    assertRegistryWritable(file); // before touching the in-memory catalog
+
+    const project = req.scope === 'project' ? req.projectPath : undefined;
+    const previous = before;
     const merged: McpServerConfig = {
       ...validated,
       // Keep createdAt stable across re-installs.
@@ -187,39 +198,30 @@ export class InstallMcpUseCase {
       // Editing a server must not silently move it back out of code mode.
       ...(validated.exposure === undefined && previous?.exposure !== undefined && { exposure: previous.exposure }),
     };
-    this.registry.upsert(merged);
-
-    // Persist all entries for the matching scope. Project-scope state
-    // lives under the project so it travels with the repo.
-    const allServers = this.registry.all();
-    const file = req.scope === 'project' && req.projectPath
-      ? path.join(req.projectPath, '.devia', 'mcp-servers.json')
-      : path.join(this.deviaDir(), 'mcp-servers.json');
-    writeRegistry(file, allServers.filter((s) => (s.scope ?? 'global') === req.scope));
+    // Project-scope state lives under the project so it travels with the repo;
+    // only what the user installed is trusted to run or to reach an agent file.
+    let inScope: McpServerConfig[];
+    let trusted: McpServerConfig[];
+    if (project !== undefined) {
+      const projects = this.registry.projects;
+      if (!projects) throw new Error('Project MCP servers are not wired');
+      const others = projects.list(project).filter((s) => s.config.id !== merged.id);
+      inScope = [...others.map((s) => s.config), merged];
+      trusted = [...others.filter((s) => s.trusted).map((s) => s.config), merged];
+      writeRegistry(file, inScope, project);
+      projects.trust(project, merged);
+    } else {
+      this.registry.upsert(merged);
+      inScope = this.registry.all();
+      trusted = inScope;
+      writeRegistry(file, inScope);
+    }
 
     // 4. Synchronise each agent file.
-    const syncedServers = allServers.filter(
-      (s) => (s.scope ?? 'global') === req.scope && s.enabled,
-    );
+    const syncedServers = trusted.filter((s) => s.enabled);
     // Group by agent so each target file is written once with every
     // server belonging to that agent.
-    const byAgent = new Map<McpAgentId, McpServerConfig[]>();
-    // S-50: a server behind the code-mode gateway must not ALSO be declared in the
-    // agent's native file, or the agent would see it both ways and nothing would be
-    // saved. The agent keeps an entry in the map (maybe empty) so the write below
-    // still runs and removes what an earlier sync left there.
-    const removedIdsByAgent = new Map<McpAgentId, string[]>();
-    for (const s of syncedServers) {
-      for (const agentId of s.agents ?? ['claude']) {
-        const list = byAgent.get(agentId) ?? [];
-        if (s.exposure === 'codemode' && isCodeModeAgent(agentId)) {
-          removedIdsByAgent.set(agentId, [...(removedIdsByAgent.get(agentId) ?? []), s.id]);
-        } else {
-          list.push(s);
-        }
-        byAgent.set(agentId, list);
-      }
-    }
+    const { byAgent, removedIdsByAgent } = groupByAgent(syncedServers);
     // Editing a server can untick an agent. That agent keeps an entry (maybe empty)
     // so the write below still runs and removes what the server left in its file.
     const stillFor = new Set(validated.agents ?? ['claude']);
@@ -227,6 +229,16 @@ export class InstallMcpUseCase {
       if (stillFor.has(agentId)) continue;
       if (!byAgent.has(agentId)) byAgent.set(agentId, []);
       removedIdsByAgent.set(agentId, [...(removedIdsByAgent.get(agentId) ?? []), validated.id]);
+    }
+    // A project file may hold entries of servers Devia does not trust: nothing is pruned
+    // there, so what has to leave is named.
+    if (project !== undefined) {
+      for (const off of trusted.filter((t) => !t.enabled)) {
+        for (const agentId of off.agents ?? ['claude']) {
+          if (!byAgent.has(agentId)) byAgent.set(agentId, []);
+          removedIdsByAgent.set(agentId, [...(removedIdsByAgent.get(agentId) ?? []), off.id]);
+        }
+      }
     }
     const failed: string[] = [];
     for (const [agent, servers] of byAgent.entries()) {
@@ -238,6 +250,7 @@ export class InstallMcpUseCase {
         managed: servers,
         ...(removedIdsByAgent.has(agent) && { removedIds: removedIdsByAgent.get(agent) as string[] }),
         parentEnv: process.env,
+        ...(project !== undefined && { prune: false }),
       };
       try {
         this.writer.write(input);

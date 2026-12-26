@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { syncProject } from '../engine/indexer/sync';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -46,7 +47,7 @@ async function buildBaseGraph(): Promise<void> {
 let workerShim = 'seed-worker-shim.cjs';
 
 function make(deps: ConstructorParameters<typeof CodeGraphUseCase>[0] extends infer D ? Partial<D> : never = {}) {
-  useCase = new CodeGraphUseCase({ store, headCommit: async () => 'head1', ...deps });
+  useCase = new CodeGraphUseCase({ store, headCommit: async () => 'head1', sync: syncProject, ...deps });
   return createWorktreeGraph({ store, useCase, workerEntry: path.join(__dirname, '__fixtures__', workerShim) });
 }
 
@@ -85,7 +86,7 @@ describe('seedWorktreeGraph', () => {
     await buildBaseGraph();
     const { seedWorktreeGraph } = make({ sync: async () => ({ added: 0, modified: 0, deleted: 0, skippedBusy: true, truncated: false, fullIndexRequired: false }) });
     await seedWorktreeGraph({ baseProject: base, worktreePath: worktree });
-    const real = new CodeGraphUseCase({ store, headCommit: async () => 'head1' });
+    const real = new CodeGraphUseCase({ store, headCommit: async () => 'head1', sync: syncProject });
     const r = await real.syncNow(worktree);
     expect(r).not.toHaveProperty('fullIndexRequired', true);
     expect(r).toMatchObject({ added: 0, modified: 0, deleted: 0 });

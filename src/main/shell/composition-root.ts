@@ -64,6 +64,10 @@ import { buildSkillRegistryFeature } from '../features/skill-registry';
 import { buildSnapshotFeature } from '../features/snapshot';
 import { buildSubAgentsFeature, SubAgentReader } from '../features/sub-agents';
 import { createHarnessCatalog } from '../features/claude-runner/infrastructure/harness-catalog';
+import { relocateProjectData } from '../shared/persistence/project-data';
+import { projectKey } from '../shared/project-key';
+import { KanbanStore } from '../features/sdd/kanban/infrastructure/kanban-store';
+import { MemoryStore } from '../features/memory/infrastructure/memory-store';
 import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
@@ -138,7 +142,8 @@ export interface BootstrapResult {
 export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const send: SendToRenderer = <K extends keyof RendererEvents>(channel: K, payload: RendererEvents[K]) => {
     const win = opts.getMainWindow();
-    if (win) win.webContents.send(channel, payload);
+    // Runs stopped while quitting still report after the window is gone.
+    if (win && !win.isDestroyed?.()) win.webContents.send(channel, payload);
   };
   const ctx: FeatureContext = {
     ipc: ipcMain,
@@ -313,6 +318,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // install/remove flows.
   const mcpBuilt = buildMcpFeature({
     deviaDir: () => config.deviaDir(),
+    resolveProject: (projectPath) => resolveInsideWorkspace(config, projectPath).abs,
     snapshot: snapshotFeature.create,
     audit: auditLog,
   });
@@ -544,6 +550,11 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // S-86: scheduled and recurring AI runs. Drives the same runner as the chat
   // (through the run gateway) and the kanban (through the sdd board access). Built
   // before the array so the workspace can tell it about moved/trashed projects.
+  const routineGit = createCliRoutineGit({
+    removeWorktree: (project, sessionId, branch) => {
+      gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
+    },
+  });
   const routinesBuilt = buildRoutinesFeature({
     deviaDir: () => config.deviaDir(),
     board: sddBuilt.boardAccess,
@@ -576,12 +587,9 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       ensure: (ref) => gitBuilt.exports.ensureSessionWorktree(ref),
       cleanup: (project, sessionId, branch) => gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch),
       git: createGitRunner(),
+      commitAll: (worktree, message) => routineGit.commitAll(worktree, message),
     }),
-    git: createCliRoutineGit({
-      removeWorktree: (project, sessionId, branch) => {
-        gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
-      },
-    }),
+    git: routineGit,
     validateProject: (project) => {
       try {
         return fs.existsSync(resolveInsideWorkspace(config, project).abs);
@@ -592,6 +600,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     onChange: () => keepAwakeBuilt.refresh(),
   });
 
+  const terminal = buildTerminalFeature({ config });
   // S-103: holds the computer awake for Telegram and routines (or as the user chose).
   const keepAwakeBuilt = buildKeepAwakeFeature({
     config,
@@ -609,6 +618,17 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       projects: registry, sessions: sessionStore, pinned: pinnedStore, state: stateStore,
       sddPurger: sddBuilt.purger,
       routines: routinesBuilt.lifecycle,
+      projectData: {
+        moved: (from, to) => {
+          const { workspaceRoot } = config.get();
+          if (!workspaceRoot) return;
+          relocateProjectData(config.deviaDir(), workspaceRoot, from, to,
+            [projectKey, KanbanStore.keyForPath, MemoryStore.keyForPath]);
+          sddBuilt.forgetCaches();
+          memoryBuilt.forgetCaches();
+        },
+      },
+      releaseProject: (rel) => terminal.release(rel),
       configChanges,
     }),
     cliAdapters.feature,
@@ -730,7 +750,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       worktrees: {
         isLive: gitBuilt.exports.isLiveSessionWorktree,
         recreate: gitBuilt.exports.reattachSessionWorktree,
-        cleanup: gitBuilt.exports.cleanupSessionWorktree,
+        cleanup: gitBuilt.exports.discardSessionWorktree,
       },
     }),
     // S-20 (generalises S-18): import pre-existing CLI-agent sessions into Devia.
@@ -747,10 +767,10 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildClaudeLoginFeature(claudeLogin),
     buildOutboxFeature(),
     buildAttachmentsFeature(),
-    buildTerminalFeature({ config }),
+    terminal,
     snapshotFeature,
     skillsFeature,
-    buildSkillRegistryFeature({ reader: skillsFeature.reader }),
+    buildSkillRegistryFeature({ reader: skillsFeature.reader, config }),
     // #275: cross-CLI sub-agent manager. Consumes the SnapshotCapturer
     // port from #270 so install/remove offer the same "Deshacer" flow.
     buildSubAgentsFeature({ config, snapshot: snapshotFeature.create }),
@@ -807,5 +827,12 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
 }
 
 export function beforeQuit(installed: readonly Feature[]): void {
-  for (const feature of installed) feature.onBeforeQuit?.();
+  for (const feature of installed) {
+    // One feature failing to clean up must not leave the others' processes running.
+    try {
+      feature.onBeforeQuit?.();
+    } catch (err) {
+      console.error(`[feature:${feature.id}] onBeforeQuit failed:`, err);
+    }
+  }
 }

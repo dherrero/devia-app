@@ -182,6 +182,8 @@ export interface TerminalStartResult {
   shell: string;
   /** True when an existing pty for the project was returned (no fresh spawn). */
   reused: boolean;
+  /** With `reused`: the shell's recent output, to repaint the panel. */
+  scrollback?: string;
 }
 
 /**
@@ -477,15 +479,15 @@ export interface DeviaBridge {
   onAutoResumeCancelled(cb: (e: AutoResumeCancelledEvent) => void): void;
   /** Cancel the pending automatic resume of a session. */
   cancelAutoResume(project: string): Promise<void>;
-  onProcessEnd(cb: (e: ProcessEndEvent) => void): void;
+  onProcessEnd(cb: (e: ProcessEndEvent) => void): () => void;
   onComposeStart(cb: (e: ComposeStartEvent) => void): void;
   onComposeOutput(cb: (e: ComposeOutputEvent) => void): void;
   onComposeEnd(cb: (e: ComposeEndEvent) => void): void;
   onOutboxFile(cb: (f: OutboxFile) => void): void;
   onCloneStart(cb: (e: CloneStartEvent) => void): void;
-  onCloneOutput(cb: (e: CloneOutputEvent) => void): void;
-  onCloneEnd(cb: (e: CloneEndEvent) => void): void;
-  onGitInfoChanged(cb: (e: GitInfoChangedEvent) => void): void;
+  onCloneOutput(cb: (e: CloneOutputEvent) => void): () => void;
+  onCloneEnd(cb: (e: CloneEndEvent) => void): () => void;
+  onGitInfoChanged(cb: (e: GitInfoChangedEvent) => void): () => void;
   onConfigChanged(cb: (cfg: DeviaConfigView) => void): void;
   onNotificationClick(cb: (e: NotificationClickEvent) => void): void;
   onAgentChanged(cb: (e: AgentChangedEvent) => void): void;
@@ -621,10 +623,10 @@ export interface DeviaBridge {
    * legacy loader already used.
    */
   readonly mcp: {
-    /** Catalog snapshot (env values redacted). */
-    list(): Promise<McpServerView[]>;
+    /** Global servers plus those of `projectPath`, env values redacted. */
+    list(projectPath?: string): Promise<McpServerView[]>;
     /** One server with its env values, to fill the edit form (T-562); null when unknown. */
-    get(id: string): Promise<McpServerEditView | null>;
+    get(id: string, projectPath?: string): Promise<McpServerEditView | null>;
     /** Streaming refresh — fired after every install / remove / sync.
      *  Returns an unsubscribe so transient consumers (modals, per-message
      *  cards) can release the listener and avoid the EventEmitter leak. */
@@ -656,7 +658,7 @@ export interface DeviaBridge {
     sync(scope?: McpScope, projectPath?: string): Promise<McpInstallResult>;
     /** Spawn the server with an `initialize` request to check it
      *  actually starts. Caps at 5 s. */
-    probe(id: string): Promise<McpProbeResult>;
+    probe(id: string, projectPath?: string): Promise<McpProbeResult>;
     /** S-50: switch a server between "direct" (the agent sees its tools) and
      *  "codemode" (reachable only through `devia-code-mode` scripts). Re-syncs the
      *  agents' native files, since a code-mode server is not written to them. */
@@ -677,7 +679,7 @@ export interface DeviaBridge {
     onChanged(cb: (e: {
       projectPath: string;
       subAgents: SubAgentView[];
-    }) => void): void;
+    }) => void): () => void;
     /** Upsert a sub-agent into the project + sync to selected CLIs. */
     install(projectPath: string, entry: Omit<SubAgent, 'agents'> & {
       agents: SubAgentCliId[];

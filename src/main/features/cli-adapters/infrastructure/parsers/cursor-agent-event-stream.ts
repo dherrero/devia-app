@@ -23,6 +23,7 @@
 import type { AgentEvent, AgentEventSink } from '../../../../../shared/domain/agent-event';
 import type { StreamParser } from '../../domain/stream-parser';
 import { LineBuffer } from './line-buffer';
+import { canonicalDeviaToolName } from './tool-name';
 
 export function createCursorAgentEventStreamParser(sink: AgentEventSink): StreamParser {
   const buf = new LineBuffer();
@@ -82,7 +83,7 @@ export function createCursorAgentEventStreamParser(sink: AgentEventSink): Stream
         const id    = typeof obj['id'] === 'string' ? obj['id'] : '';
         const name  = typeof obj['name'] === 'string' ? obj['name'] : '';
         const input = obj['input'] ?? {};
-        if (id && name) sink({ type: 'tool_use', id, name, input });
+        if (id && name) sink({ type: 'tool_use', id, name: canonicalDeviaToolName(name), input });
         else sink({ type: 'raw', line: trimmed });
         return;
       }

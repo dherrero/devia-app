@@ -16,6 +16,8 @@ import type { ProjectDualReview } from '../../../shared/domain/dual-review';
 export interface ProjectRecord {
   readonly name: string;
   readonly isRunning: boolean;
+  /** The project a run under another key (split pane, routine) works in. */
+  baseProject?: string | undefined;
   newSession: boolean;
   activeSessionId: string | null;
   /** Session ID emitted by the agent in its stream (session_started event).

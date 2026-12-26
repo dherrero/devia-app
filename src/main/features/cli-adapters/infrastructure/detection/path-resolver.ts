@@ -135,6 +135,11 @@ function resolvePathDirs(): string[] {
   return cachedDirs;
 }
 
+/** The PATH a tool needs when the app was not started from a shell. */
+export function toolchainPath(): string {
+  return resolvePathDirs().join(path.delimiter);
+}
+
 /**
  * Search every PATH-like directory for `bin` (plus PATHEXT on Windows).
  * Returns the first hit or null.

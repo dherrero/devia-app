@@ -18,9 +18,26 @@ export function isLazyChunkLoadError(error: unknown): boolean {
   return DYNAMIC_IMPORT_FAILURES.some((fragment) => message.includes(fragment));
 }
 
+/**
+ * A packaged page's URL is `<folder>/#/route` (hash router), which cannot be
+ * reloaded: the window has to be sent to `index.html` instead.
+ */
+export function reloadTarget(href: string): string | null {
+  const url = new URL(href);
+  if (url.protocol !== 'file:' || !url.pathname.endsWith('/')) return null;
+  url.pathname += 'index.html';
+  return url.href;
+}
+
+function reloadApp(): void {
+  const target = reloadTarget(window.location.href);
+  if (target) window.location.replace(target);
+  else window.location.reload();
+}
+
 export async function recoverLazyImport<T>(
   loader: () => Promise<T>,
-  reload: () => void = () => window.location.reload(),
+  reload: () => void = reloadApp,
 ): Promise<T> {
   try {
     const loaded = await loader();

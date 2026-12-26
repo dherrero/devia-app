@@ -16,6 +16,8 @@ export function ensureGitignoreEntry(projectPath: string, entry: string): void {
   const file = path.join(projectPath, '.gitignore');
   let body: string;
   try {
+    // A linked `.gitignore` could point anywhere.
+    if (fs.lstatSync(file).isSymbolicLink()) return;
     body = fs.readFileSync(file, 'utf8');
   } catch {
     // No .gitignore → don't create one.

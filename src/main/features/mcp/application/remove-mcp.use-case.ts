@@ -2,14 +2,14 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import type {
-  McpAgentId,
   McpInstallResult,
   McpServerConfig,
 } from '../../../../shared/domain/mcp';
+import { groupByAgent } from '../domain/group-by-agent';
 import { McpServerRegistry } from '../domain/registry';
 import { targetsForServer } from '../domain/agent-targets';
 import { McpSyncWriter } from '../infrastructure/mcp-sync-writer';
-import { writeRegistry } from '../infrastructure/source-of-truth';
+import { assertRegistryWritable, writeRegistry } from '../infrastructure/source-of-truth';
 import { revokeClaudeMcpAccess } from '../../../shared/claude-defaults';
 import type { SnapshotCapturer } from '../../../shared/ports';
 
@@ -26,7 +26,8 @@ export class RemoveMcpUseCase {
   ) {}
 
   execute(id: string, projectPath?: string): McpInstallResult {
-    const server = this.registry.get(id);
+    const project = projectPath !== undefined ? this.registry.projects?.find(projectPath, id) : undefined;
+    const server = projectPath !== undefined ? project?.config : this.registry.get(id);
     if (!server) return { ok: false, affectedFiles: [], error: `Servidor "${id}" no encontrado` };
 
     const scope = server.scope ?? 'global';
@@ -59,26 +60,27 @@ export class RemoveMcpUseCase {
       }
     }
 
-    this.registry.remove(id);
-
-    // Persist + sync. Same grouping as install: each agent file is
-    // rewritten with the remaining managed servers for that scope.
-    const remaining = this.registry.all().filter(
-      (s) => (s.scope ?? 'global') === scope && s.enabled,
-    );
     const file = scope === 'project' && projectPath
       ? path.join(projectPath, '.devia', 'mcp-servers.json')
       : path.join(this.deviaDir(), 'mcp-servers.json');
-    writeRegistry(file, this.registry.all().filter((s) => (s.scope ?? 'global') === scope));
+    assertRegistryWritable(file); // before touching the in-memory catalog
 
-    const byAgent = new Map<McpAgentId, McpServerConfig[]>();
-    for (const s of remaining) {
-      for (const a of s.agents ?? ['claude']) {
-        const list = byAgent.get(a) ?? [];
-        list.push(s);
-        byAgent.set(a, list);
-      }
+    // Persist + sync. Same grouping as install: each agent file is
+    // rewritten with the remaining managed servers for that scope.
+    let remaining: McpServerConfig[];
+    if (scope === 'project' && projectPath !== undefined) {
+      const projects = this.registry.projects!;
+      const others = projects.list(projectPath).filter((s) => s.config.id !== id);
+      remaining = others.filter((s) => s.trusted && s.config.enabled).map((s) => s.config);
+      writeRegistry(file, others.map((s) => s.config), projectPath);
+      projects.forget(projectPath, id);
+    } else {
+      this.registry.remove(id);
+      remaining = this.registry.all().filter((s) => s.enabled);
+      writeRegistry(file, this.registry.all());
     }
+
+    const { byAgent, removedIdsByAgent } = groupByAgent(remaining);
 
     const failed: string[] = [];
     // Ensure every agent the removed server lived under gets a fresh
@@ -91,8 +93,9 @@ export class RemoveMcpUseCase {
           agent: a,
           target,
           managed: byAgent.get(a) ?? [],
-          removedIds: [id],
+          removedIds: [id, ...(removedIdsByAgent.get(a) ?? [])],
           parentEnv: process.env,
+          ...(scope === 'project' && { prune: false }),
         });
       } catch (err) {
         failed.push(`${a}: ${(err as Error).message}`);

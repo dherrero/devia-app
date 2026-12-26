@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
   ButtonComponent,
@@ -21,7 +21,7 @@ import type { ChatBubbleMessage } from '../../../../models/chat-bubble-contract.
 import { MarkdownRendererService } from '../../../../services/markdown-renderer.service';
 import { TypewriterDirective } from '../../../../directives/typewriter/typewriter.directive';
 import { toolArg } from '../../utils/message-bubble.utils';
-import { AVATAR_BLINK, AVATAR_OPEN, AVATAR_SPEAK_FRAMES } from '../../utils/devia-avatar';
+import { AVATAR_BLINK, AVATAR_OPEN, AVATAR_SPEAK_FRAMES, speechDeadline } from '../../utils/devia-avatar';
 
 /** Pre-processed content block used by the template — computed once per CD. */
 type RenderedBlock =
@@ -45,7 +45,7 @@ type ToolGroup = {
 /** Final display item after grouping. */
 type DisplayBlock = RenderedBlock | ToolGroup;
 
-declare const DOMPurify: { sanitize(html: string): string };
+declare const DOMPurify: HtmlPurifier;
 
 const FILE_TOOLS = new Set(['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookRead', 'NotebookEdit']);
 const CMD_TOOLS  = new Set(['Bash', 'Execute']);
@@ -78,6 +78,13 @@ function avatarStateForToolCall(tc: ToolCallRecord): DvChatAvatarState {
   return 'tool';
 }
 
+/** Characters of reply text in a message (reasoning and tool output excluded). */
+function replyLength(msg: ChatBubbleMessage): number {
+  const blocks = (msg.contentBlocks ?? []).filter((block) => block.kind === 'text');
+  if (blocks.length === 0) return msg.text?.length ?? 0;
+  return blocks.reduce((total, block) => total + block.text.length, 0);
+}
+
 /** An AskUserQuestion the user actually answered (timeouts/denials excluded). */
 function isAnsweredQuestion(tc: ToolCallRecord): boolean {
   return typeof tc.result === 'string' && tc.result.trim().length > 0 && tc.isError !== true;
@@ -99,7 +106,7 @@ function showsQuestionRecord(tc: ToolCallRecord, runStatus: string | undefined, 
 }
 
 import { AgentErrorCardComponent } from '../../../agent-error-card/agent-error-card.component';
-import { blockRemoteImages } from '../../../../../../../core/utils/block-remote-images';
+import { sanitizeUntrustedHtml, type HtmlPurifier } from '../../../../../../../core/utils/sanitize-html';
 
 @Component({
   selector: 'ds-assistant-turn',
@@ -186,12 +193,58 @@ export class AssistantTurnComponent {
   readonly justCompleted = signal(false);
   private wasStreaming = false;
 
+  /** True while the avatar is "reading aloud" the latest text it received. */
+  private readonly talking = signal(false);
+  private talkingUntil = 0;
+  private talkingTimer: ReturnType<typeof setTimeout> | null = null;
+  private heard: { id: string; length: number; streaming: boolean } | null = null;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopTalking());
+    effect(() => {
+      const msg = this.msg();
+      untracked(() => this.listen(msg));
+    });
     effect(() => {
       const streaming = this.msg().streaming === true;
       if (this.wasStreaming && !streaming) this.justCompleted.set(true);
       this.wasStreaming = streaming;
     });
+  }
+
+  /** Starts, extends or cuts the speech according to what changed in the message. */
+  private listen(msg: ChatBubbleMessage): void {
+    const streaming = msg.streaming === true;
+    const length = replyLength(msg);
+    const before = this.heard?.id === msg.id ? this.heard : null;
+    // Speech still pending belongs to the message it was heard from.
+    if (!before) this.stopTalking();
+    this.heard = { id: msg.id, length, streaming };
+
+    const interrupted =
+      msg.contentBlocks?.at(-1)?.kind === 'tool_ref' ||
+      msg.runStatus === 'failed' ||
+      msg.runStatus === 'canceled' ||
+      (before !== null && length < before.length);
+    if (interrupted) return this.stopTalking();
+
+    // A message that mounts already finished is history: it is not read aloud.
+    if (!streaming && !before?.streaming) return;
+    const newChars = length - (before?.length ?? 0);
+    if (newChars <= 0) return;
+
+    const now = Date.now();
+    this.talkingUntil = speechDeadline(this.talkingUntil, now, newChars);
+    if (this.talkingTimer) clearTimeout(this.talkingTimer);
+    this.talkingTimer = setTimeout(() => this.stopTalking(), this.talkingUntil - now);
+    this.talking.set(true);
+  }
+
+  private stopTalking(): void {
+    if (this.talkingTimer) clearTimeout(this.talkingTimer);
+    this.talkingTimer = null;
+    this.talkingUntil = 0;
+    this.talking.set(false);
   }
 
   private readonly _renderedLegacyMarkdown = computed(() => {
@@ -427,7 +480,7 @@ export class AssistantTurnComponent {
     const raw = this.msg().thinking ?? '';
     if (!raw) return null;
     try {
-      return (typeof DOMPurify !== 'undefined') ? blockRemoteImages(DOMPurify.sanitize(raw)) : null;
+      return (typeof DOMPurify !== 'undefined') ? sanitizeUntrustedHtml(DOMPurify, raw) : null;
     } catch {
       return null;
     }
@@ -484,7 +537,8 @@ export class AssistantTurnComponent {
 
   /**
    * 15-state mascot contract. Derived from the same signals the bubble already
-   * uses, so it tracks real run/tool state instead of a timer:
+   * uses, so it tracks real run/tool state. The one timer is the speech tail
+   * (see `listen`), which lets short bursts of text still read as talking.
    */
   readonly avatarOpenSrc = AVATAR_OPEN;
   readonly avatarBlinkSrc = AVATAR_BLINK;
@@ -499,16 +553,14 @@ export class AssistantTurnComponent {
     if (lastTool && isAskUserTool(lastTool.name) && lastTool.result === undefined && !lastTool.isError) return 'asking';
     if (m.runStatus === 'failed') return 'error';
     if (m.runStatus === 'canceled') return 'paused';
+    if (this.talking()) return 'streaming';
     if (m.toolCalls?.some((tc) => tc.isError)) return 'warning';
 
     if (m.streaming) {
-      const liveTool = this.inFlightToolCall();
-      if (liveTool) return avatarStateForToolCall(liveTool);
-      if (this.hasThinking()) return 'thinking';
-      const hasStreamingText =
-        !!m.text?.trim() ||
-        (m.contentBlocks ?? []).some((block) => block.kind === 'text' && block.text.trim().length > 0);
-      return hasStreamingText ? 'streaming' : 'thinking';
+      // Claude never streams main-thread tool results back, so a call stays
+      // "in flight" forever: text written after it proves it has finished.
+      const liveTool = m.contentBlocks?.at(-1)?.kind === 'text' ? null : this.inFlightToolCall();
+      return liveTool ? avatarStateForToolCall(liveTool) : 'thinking';
     }
 
     if (this.justCompleted()) return 'success';

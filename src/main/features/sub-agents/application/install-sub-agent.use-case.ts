@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
 import type {
@@ -67,21 +68,29 @@ export class InstallSubAgentUseCase {
     const previous = this.reader.readOne(sourceFile);
     const previousAgents = (previous?.agents ?? []) as SubAgentCliId[];
 
-    const effectiveBody = entry.body.trim().length > 0
-      ? entry.body
-      : (previous?.body ?? '');
-    const effectiveDescription = entry.description.trim().length > 0
-      ? entry.description
-      : (previous?.description ?? '');
-    const effectiveTools = entry.tools.length > 0
-      ? entry.tools
-      : (previous?.tools ?? []);
+    // A toggle (no body): the newest text is in the user's own file, if there is one,
+    // not in the copy Devia imported, which is also what the modal shows.
+    const written = entry.body.trim().length > 0;
+    const own = written ? null : this.writer.userFile(entry.name, previousAgents, projectPath);
+    const effectiveBody = written ? entry.body : (own?.body ?? previous?.body ?? '');
+    const effectiveDescription = own?.frontmatter.description
+      ?? (entry.description.trim().length > 0 ? entry.description : (previous?.description ?? ''));
+    const effectiveTools = own?.frontmatter.tools
+      ?? (entry.tools.length > 0 ? entry.tools : (previous?.tools ?? []));
+    // From the user's file, a key that is gone stays gone.
+    const model = own ? own.frontmatter.model : (entry.model ?? (written ? undefined : previous?.model));
+    const maxTurns = own ? own.frontmatter.maxTurns : (entry.maxTurns ?? previous?.maxTurns);
+    const extra = own ? own.frontmatter.extra : previous?.extra;
+    const { model: _model, maxTurns: _maxTurns, ...rest } = entry;
     const normalised: SubAgent = {
-      ...entry,
+      ...rest,
       description: effectiveDescription,
       tools: effectiveTools,
       body: effectiveBody,
       agents: supported,
+      ...(model !== undefined && { model }),
+      ...(maxTurns !== undefined && { maxTurns }),
+      ...(extra !== undefined && { extra }),
     };
 
     // ── 1. Snapshot pre-write. ───────────────────────────────────
@@ -115,14 +124,15 @@ export class InstallSubAgentUseCase {
         description: effectiveDescription,
         tools: [...effectiveTools],
         devia_managed: true,
-        ...(entry.model !== undefined && { model: entry.model }),
-        ...(entry.maxTurns !== undefined && { maxTurns: entry.maxTurns }),
+        ...(model !== undefined && { model }),
+        ...(maxTurns !== undefined && { maxTurns }),
         ...(entry.readonly !== undefined && { readonly: entry.readonly }),
         agents: [...entry.agents],
+        ...(extra !== undefined && { extra: [...extra] }),
       },
       effectiveBody,
     );
-    fs.writeFileSync(sourceFile, sotBody, 'utf8');
+    writeFileAtomic(sourceFile, sotBody, { root: projectPath });
 
     // ── 3. Delete from CLIs that lost the sub-agent. ─────────────
     if (removed.length > 0) {
@@ -130,7 +140,7 @@ export class InstallSubAgentUseCase {
     }
 
     // ── 4. Sync to each selected CLI. ────────────────────────────
-    const synced = this.writer.syncAll(normalised, projectPath);
+    const synced = this.writer.syncAll(normalised, projectPath, { keepUserFiles: !written });
 
     return {
       ok: true,

@@ -47,6 +47,9 @@ class FsOutboxFlusher implements OutboxFlusher {
 
     let entries: fs.Dirent[];
     try {
+      // Every file found is moved away: a linked `outbox` (`-> .`, `-> ~/Documents`) would
+      // empty whatever folder it points at.
+      if (!fs.lstatSync(outboxDir).isDirectory()) return [];
       entries = fs.readdirSync(outboxDir, { withFileTypes: true });
     } catch {
       return [];

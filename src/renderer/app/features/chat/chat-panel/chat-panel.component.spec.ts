@@ -127,7 +127,7 @@ function createMockState() {
     appendPlanMessage: vi.fn(),
     hasResumableSession: vi.fn(() => true),
     storeLastPrompt: vi.fn(),
-    retryLastPrompt: vi.fn().mockResolvedValue(true),
+    lastPrompt: vi.fn((): string | undefined => undefined),
     clearChat: vi.fn(),
     flushSave: vi.fn().mockResolvedValue(undefined),
     refreshSessions: vi.fn().mockResolvedValue(undefined),
@@ -609,6 +609,35 @@ describe('ChatPanelComponent — instanceable via project input (S-13 T-149)', (
     const args = sendSpy.mock.calls[0];
     expect(args[0]).toBe('/ws/project-a'); // base project = cwd source
     expect(args[5]).toEqual({ runKey: wt, isolate: true });
+  });
+
+  describe('Retry (S-108 Z6-2)', () => {
+    const send = () => mockApi.sendInstruction as ReturnType<typeof vi.fn>;
+
+    it('re-sends the last prompt with the mode and pane identity of this pane', async () => {
+      send().mockClear();
+      mockState._selectedProject.set('/ws/project-a');
+      fixture.componentRef.setInput('project', '/ws/project-a');
+      fixture.componentRef.setInput('runKey', 'pane-2');
+      fixture.componentRef.setInput('isolate', true);
+      mockState._runMode.set('plan');
+      mockState.lastPrompt.mockReturnValue('read this');
+      fixture.detectChanges();
+
+      await comp.retryFromBubble();
+
+      expect(send()).toHaveBeenCalledOnce();
+      const args = send().mock.calls[0]!;
+      expect([args[0], args[1], args[3], args[5]]).toEqual(['/ws/project-a', 'read this', 'plan', { runKey: 'pane-2', isolate: true }]);
+      expect(mockState.lastPrompt).toHaveBeenCalledWith('pane-2');
+    });
+
+    it('sends nothing when there is no prompt to retry', async () => {
+      send().mockClear();
+      mockState.lastPrompt.mockReturnValue(undefined);
+      await comp.retryFromBubble();
+      expect(send()).not.toHaveBeenCalled();
+    });
   });
 
   // S-75

@@ -4,6 +4,7 @@ import { AcpMapper } from '../acp/mapper';
 import { profileFor, type AcpAgentProfile } from '../acp/profile';
 import { profileFromUserDef } from '../acp/profiles/custom';
 import { ClaudeMapper } from '../claude/mapper';
+import { CodexMapper } from '../codex/mapper';
 import { PiMapper } from '../pi/mapper';
 import { OpencodeMapper } from '../opencode/mapper';
 import { LegacyMapper } from './legacy/legacy-mapper';
@@ -15,6 +16,7 @@ export type MapperFactory = (def: RuntimeAgentDef, deps: MapperDeps) => AgentMap
 /** Agents with their own mapper (S-30 phase 1); an id with an ACP profile (S-41) runs on `AcpMapper`; every other def on `LegacyMapper`. */
 export const DEDICATED_MAPPERS: Readonly<Record<string, MapperFactory>> = {
   claude: (def, deps) => new ClaudeMapper(def, deps),
+  codex: (def, deps) => new CodexMapper(def, deps),
   pi: (def, deps) => new PiMapper(def, deps),
   opencode: (def, deps) => new OpencodeMapper(def, deps),
 };

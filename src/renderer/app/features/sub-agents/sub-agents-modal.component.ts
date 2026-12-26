@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, inject, signal,
+  ChangeDetectionStrategy, Component, computed, inject, signal, DestroyRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -118,11 +118,12 @@ export class SubAgentsModalComponent {
 
   constructor() {
     void this.refresh();
-    this.api.onSubAgentsChanged((e) => {
+    const off = this.api.onSubAgentsChanged((e) => {
       if (e.projectPath === this.data.projectPath) {
         this.entries.set(e.subAgents);
       }
     });
+    inject(DestroyRef).onDestroy(() => off?.());
   }
 
   async refresh(): Promise<void> {

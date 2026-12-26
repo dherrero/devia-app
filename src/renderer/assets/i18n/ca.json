@@ -879,6 +879,7 @@
     "update_downloading": "Baixant l'actualització v{{version}}…",
     "update_ready": "Actualització v{{version}} a punt. Reinicia per instal·lar-la.",
     "update_restart": "Reinicia i instal·la",
+    "update_blocked_unsaved": "Desa primer els fitxers. L’actualització s’instal·larà en sortir de Devia.",
     "engram_active_warning": "Engram està actiu i pot saturar el context. Fes clic per gestionar-lo a Configuració → Memòria.",
     "close_aria": "Tancar",
     "context_high_warning": "El context està gairebé ple; l'agent comprimirà l'historial aviat.",
@@ -906,7 +907,7 @@
     "guard_warn": "⚠ Guarda {{rule}}: {{description}}",
     "guard_stop": "⛔ Devia ha aturat esta execució: guarda {{rule}}. {{description}} La crida ja s'havia emés i pot haver-se executat.",
     "guard_repeat": "⚠ La guarda {{rule}} continua coincidint en esta execució; no es tornarà a anunciar.",
-    "no_retry_prompt": "No hi ha cap prompt per a reintentar",
+    "save_failed": "No s'ha pogut desar la conversa al disc. Revisa l'espai lliure i els permisos.",
     "session_delete_failed": "No s'ha pogut esborrar la sessió: {{error}}",
     "guard_stopped": "Aturat per una guarda: la crida ja s'havia emés i pot haver-se executat.",
     "plan_run": "Executa el pla aprovat: {{title}}",
@@ -1124,6 +1125,10 @@
       "pin": "Fixa (protegix de la neteja automàtica)",
       "unpin": "Deixa de fixar",
       "delete": "Esborra",
+      "restore_confirm_title": "Restaura la instantània",
+      "restore_confirm_message": "Els fitxers d’aquesta instantània tornaran al seu estat anterior. Els modificats després es conserven.",
+      "overwrite_confirm_title": "Sobreescriu els fitxers modificats",
+      "overwrite_confirm_message": "{{count}} fitxers han canviat després de la instantània. Vols sobreescriure’ls també?",
       "restore_ok": "Restauració completada.",
       "restore_partial": "La restauració ha acabat amb errors en alguns fitxers.",
       "restore_drift": "Alguns fitxers havien canviat després de la instantània i s'han conservat."
@@ -1777,6 +1782,13 @@
     }
   },
   "main": {
+    "safeFile": {
+      "outside": "Devia no ha escrit {{file}}: és un enllaç que surt del projecte.",
+      "setAside": "Devia no ha pogut llegir un fitxer i n'ha conservat el contingut a {{file}}.",
+      "tomlTable": "El config.toml de Codex ja té un servidor anomenat \"{{id}}\" que Devia no ha escrit. Treu-lo o fes servir un altre nom.",
+      "unreadable": "Devia no ha modificat {{file}}: no es pot llegir. Revisa'n els permisos i torna-ho a provar.",
+      "invalid": "Devia no ha modificat {{file}}: el contingut no és vàlid i reescriure'l el perdria. Corregeix-lo (no s'admeten comentaris ni comes finals) i torna-ho a provar."
+    },
     "run": {
       "cancelledGuard": "Aturat per una guarda: la crida ja s'havia emés i pot haver-se executat.",
       "folderGone": "La carpeta del projecte ja no existix: {{path}}. Lleva el projecte o restaura la carpeta.",
@@ -1840,7 +1852,8 @@
       "emptyName": "Nom buit",
       "badJson": "JSON no vàlid: {{detail}}",
       "notConfigured": "Workspace no configurat",
-      "notFound": "{{path}} no existix"
+      "notFound": "{{path}} no existix",
+      "busyWorkspace": "Atura els processos en execució abans de canviar l’espai de treball"
     },
     "docker": {
       "unknownAction": "Acció desconeguda: {{action}}"
@@ -1861,7 +1874,8 @@
       "unconfirmedFindings": "L'auditoria ha trobat problemes greus sense confirmar",
       "projectRequired": "projectPath és obligatori per a scope=project",
       "auditFailedNoInstall": "No s'ha pogut auditar el servidor; no s'instal·la",
-      "auditFailed": "No s'ha pogut auditar el servidor"
+      "auditFailed": "No s'ha pogut auditar el servidor",
+      "untrustedServer": "Aquest servidor venia amb el repositori i no l’has aprovat: obre’l a Edita i desa’l primer."
     },
     "sessions": {
       "badId": "L'id de sessió no és un UUID vàlid",
@@ -1885,6 +1899,7 @@
       "subPathMissing": "La subruta del repositori no existix: {{path}}",
       "cache": "Memòria cau: {{path}}",
       "cloneFailed": "git clone ha fallat ({{code}}): {{detail}}",
+      "ownFolder": "\"{{path}}\" és una carpeta que Devia no ha creat i no se substitueix. Elimina-la primer per instal·lar la skill.",
       "nameRules": "Nom de skill no vàlid (només lletres, números, \".\", \"_\" i \"-\", sense espais, i ha de començar per lletra o número)",
       "unknownAgent": "Agent desconegut: {{agent}}"
     },
@@ -1905,6 +1920,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptador desconegut"
+    },
+    "editor": {
+      "unsavedChanges": "Hi ha fitxers amb canvis sense desar. Voleu descartar-los?",
+      "keepEditing": "Continua editant",
+      "discard": "Descarta"
     }
   },
   "upgrade": {

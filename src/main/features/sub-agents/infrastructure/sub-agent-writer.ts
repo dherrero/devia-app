@@ -9,7 +9,8 @@ import {
   resolveSubAgentTarget,
   type SubAgentTarget,
 } from '../domain/agent-targets';
-import { renderSubAgentFile } from './frontmatter';
+import { readJsonObject, writeFileAtomic } from '../../../shared/persistence/safe-file';
+import { parseSubAgentFile, renderSubAgentFile, type ParsedSubAgentFile } from './frontmatter';
 
 /**
  * Per-CLI writer that materialises a Devia sub-agent into the
@@ -40,15 +41,35 @@ export interface WriteResult {
 
 export class SubAgentWriter {
   /** Materialise the sub-agent into every selected CLI. */
-  syncAll(sub: SubAgent, projectPath: string): WriteResult {
+  syncAll(sub: SubAgent, projectPath: string, opts: { keepUserFiles?: boolean } = {}): WriteResult {
     const affected: string[] = [];
+    const failed: string[] = [];
     for (const cli of sub.agents) {
       const target = resolveSubAgentTarget(cli, sub.name, projectPath);
       if (!target) continue; // codex → no-op (handled by use case)
-      const touched = this.writeOne(sub, target, cli);
-      affected.push(...touched);
+      try {
+        const own = userContent(target, sub.name);
+        // A file Devia did not write is only replaced by content written in Devia.
+        if (own && opts.keepUserFiles) continue;
+        const extra = own?.frontmatter.extra ?? (target.file ? readParsed(target.file)?.frontmatter.extra : undefined);
+        const kept = extra ? { ...sub, extra } : sub;
+        affected.push(...this.writeOne(kept, target, cli, projectPath));
+      } catch (err) {
+        failed.push(`${cli}: ${(err as Error).message}`);
+      }
     }
+    if (failed.length > 0) throw new Error(failed.join('; '));
     return { affectedFiles: affected };
+  }
+
+  /** The first of these CLIs' files that the user wrote: it holds the newest text. */
+  userFile(name: string, clis: ReadonlyArray<SubAgentCliId>, projectPath: string): ParsedSubAgentFile | null {
+    for (const cli of clis) {
+      const target = resolveSubAgentTarget(cli, name, projectPath);
+      const own = target && target.strategy !== 'slash-command' ? userContent(target, name) : null;
+      if (own) return own;
+    }
+    return null;
   }
 
   /** Remove the sub-agent from every CLI that previously hosted it. */
@@ -58,12 +79,17 @@ export class SubAgentWriter {
     projectPath: string,
   ): WriteResult {
     const affected: string[] = [];
+    const failed: string[] = [];
     for (const cli of previousAgents) {
       const target = resolveSubAgentTarget(cli, name, projectPath);
       if (!target) continue;
-      const touched = this.deleteOne(name, target);
-      affected.push(...touched);
+      try {
+        affected.push(...this.deleteOne(name, target, projectPath));
+      } catch (err) {
+        failed.push(`${cli}: ${(err as Error).message}`);
+      }
     }
+    if (failed.length > 0) throw new Error(failed.join('; '));
     return { affectedFiles: affected };
   }
 
@@ -95,28 +121,28 @@ export class SubAgentWriter {
 
   // ─── strategies ───────────────────────────────────────────────
 
-  private writeOne(sub: SubAgent, target: SubAgentTarget, cli: SubAgentCliId): string[] {
+  private writeOne(sub: SubAgent, target: SubAgentTarget, cli: SubAgentCliId, root: string): string[] {
     switch (target.strategy) {
       case 'markdown-copy':
-        return this.writeMarkdown(sub, target, cli);
+        return this.writeMarkdown(sub, target, cli, root);
       case 'json-merge':
-        return this.writeJsonMerge(sub, target);
+        return this.writeJsonMerge(sub, target, root);
       case 'slash-command':
-        return this.writeSlashCommand(sub, target);
+        return this.writeSlashCommand(sub, target, root);
     }
   }
 
-  private deleteOne(name: string, target: SubAgentTarget): string[] {
+  private deleteOne(name: string, target: SubAgentTarget, root: string): string[] {
     switch (target.strategy) {
       case 'markdown-copy':
       case 'slash-command':
         return this.deleteFile(target.file ?? '');
       case 'json-merge':
-        return this.deleteJsonEntry(name, target);
+        return this.deleteJsonEntry(name, target, root);
     }
   }
 
-  private writeMarkdown(sub: SubAgent, target: SubAgentTarget, cli: SubAgentCliId): string[] {
+  private writeMarkdown(sub: SubAgent, target: SubAgentTarget, cli: SubAgentCliId, root: string): string[] {
     if (!target.file || !target.dir) return [];
     fs.mkdirSync(target.dir, { recursive: true });
 
@@ -131,19 +157,20 @@ export class SubAgentWriter {
       ...(sub.model !== undefined && { model: sub.model }),
       ...(sub.maxTurns !== undefined && { maxTurns: sub.maxTurns }),
       ...(cli === 'cursor-agent' && sub.readonly !== undefined && { readonly: sub.readonly }),
+      ...(sub.extra !== undefined && { extra: [...sub.extra] }),
     };
     const body = renderSubAgentFile(fm, sub.body);
-    writeAtomically(target.file, body);
+    writeFileAtomic(target.file, body, { root });
 
     const touched = [target.file];
     if (cli === 'gemini' && target.companionFile) {
-      const wrote = ensureGeminiExperimentalFlag(target.companionFile);
+      const wrote = ensureGeminiExperimentalFlag(target.companionFile, root);
       if (wrote) touched.push(target.companionFile);
     }
     return touched;
   }
 
-  private writeSlashCommand(sub: SubAgent, target: SubAgentTarget): string[] {
+  private writeSlashCommand(sub: SubAgent, target: SubAgentTarget, root: string): string[] {
     if (!target.file || !target.dir) return [];
     fs.mkdirSync(target.dir, { recursive: true });
     // Qwen accepts the same `name + description` frontmatter and
@@ -154,27 +181,31 @@ export class SubAgentWriter {
       description: sub.description,
       tools: [...sub.tools],
       devia_managed: true,
+      ...(sub.extra !== undefined && { extra: [...sub.extra] }),
     };
     const body = renderSubAgentFile(fm, sub.body);
-    writeAtomically(target.file, body);
+    writeFileAtomic(target.file, body, { root });
     return [target.file];
   }
 
-  private writeJsonMerge(sub: SubAgent, target: SubAgentTarget): string[] {
+  private writeJsonMerge(sub: SubAgent, target: SubAgentTarget, root: string): string[] {
     if (!target.jsonFile || !target.jsonParentKey) return [];
-    const root = readJson(target.jsonFile) ?? {};
-    const parent = (root[target.jsonParentKey] && typeof root[target.jsonParentKey] === 'object')
-      ? { ...(root[target.jsonParentKey] as Record<string, unknown>) }
+    const json = readJsonObject(target.jsonFile) ?? {};
+    const parent = (json[target.jsonParentKey] && typeof json[target.jsonParentKey] === 'object')
+      ? { ...(json[target.jsonParentKey] as Record<string, unknown>) }
       : {};
+    const current = parent[sub.name];
     parent[sub.name] = {
+      // Keys Devia does not know (mode, permission…) stay.
+      ...(current !== null && typeof current === 'object' ? (current as Record<string, unknown>) : {}),
       description: sub.description,
       prompt: sub.body,
       tools: [...sub.tools],
       ...(sub.model !== undefined && { model: sub.model }),
       [DEVIA_MANAGED_KEY]: sub.name,
     };
-    root[target.jsonParentKey] = parent;
-    writeAtomically(target.jsonFile, JSON.stringify(root, null, 2) + '\n');
+    json[target.jsonParentKey] = parent;
+    writeFileAtomic(target.jsonFile, JSON.stringify(json, null, 2) + '\n', { root });
     return [target.jsonFile];
   }
 
@@ -184,11 +215,11 @@ export class SubAgentWriter {
     catch { return []; }
   }
 
-  private deleteJsonEntry(name: string, target: SubAgentTarget): string[] {
+  private deleteJsonEntry(name: string, target: SubAgentTarget, root: string): string[] {
     if (!target.jsonFile || !target.jsonParentKey) return [];
-    const root = readJson(target.jsonFile);
-    if (!root) return [];
-    const parent = root[target.jsonParentKey];
+    const json = readJsonObject(target.jsonFile);
+    if (!json) return [];
+    const parent = json[target.jsonParentKey];
     if (parent === null || typeof parent !== 'object') return [];
     const entry = (parent as Record<string, unknown>)[name];
     if (entry === null || typeof entry !== 'object') return [];
@@ -200,11 +231,11 @@ export class SubAgentWriter {
     const next = { ...(parent as Record<string, unknown>) };
     delete next[name];
     if (Object.keys(next).length === 0) {
-      delete (root as Record<string, unknown>)[target.jsonParentKey];
+      delete (json as Record<string, unknown>)[target.jsonParentKey];
     } else {
-      (root as Record<string, unknown>)[target.jsonParentKey] = next;
+      (json as Record<string, unknown>)[target.jsonParentKey] = next;
     }
-    writeAtomically(target.jsonFile, JSON.stringify(root, null, 2) + '\n');
+    writeFileAtomic(target.jsonFile, JSON.stringify(json, null, 2) + '\n', { root });
     return [target.jsonFile];
   }
 
@@ -218,23 +249,31 @@ export class SubAgentWriter {
 
 // ─── helpers ──────────────────────────────────────────────────────
 
-function readJson(file: string): Record<string, unknown> | null {
-  try {
-    const raw = fs.readFileSync(file, 'utf8');
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
+function readParsed(file: string): ParsedSubAgentFile | null {
+  try { return parseSubAgentFile(fs.readFileSync(file, 'utf8')); } catch { return null; }
 }
 
-function writeAtomically(file: string, body: string): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, body, 'utf8');
-  fs.renameSync(tmp, file);
+/** What the user wrote for this sub-agent in a CLI, if Devia did not write it. */
+function userContent(target: SubAgentTarget, name: string): ParsedSubAgentFile | null {
+  if (target.strategy !== 'json-merge') return target.file ? userOwned(target.file) : null;
+  if (!target.jsonFile || !target.jsonParentKey) return null;
+  const parent = readJsonObject(target.jsonFile)?.[target.jsonParentKey] as Record<string, unknown> | undefined;
+  const entry = parent?.[name] as Record<string, unknown> | undefined;
+  if (!entry || typeof entry !== 'object' || entry[DEVIA_MANAGED_KEY] !== undefined) return null;
+  const tools = Array.isArray(entry['tools']) ? entry['tools'].filter((t): t is string => typeof t === 'string') : undefined;
+  return {
+    frontmatter: {
+      ...(typeof entry['description'] === 'string' && { description: entry['description'] }),
+      ...(tools !== undefined && { tools }),
+      ...(typeof entry['model'] === 'string' && { model: entry['model'] }),
+    },
+    body: typeof entry['prompt'] === 'string' ? entry['prompt'] : '',
+  };
+}
+
+function userOwned(file: string): ParsedSubAgentFile | null {
+  const parsed = readParsed(file);
+  return parsed && parsed.frontmatter.devia_managed !== true ? parsed : null;
 }
 
 /**
@@ -243,17 +282,8 @@ function writeAtomically(file: string, body: string): void {
  * when the file was actually mutated so the caller can include it
  * in the affected-files list.
  */
-function ensureGeminiExperimentalFlag(file: string): boolean {
-  let root: Record<string, unknown> = {};
-  let existed = false;
-  try {
-    const raw = fs.readFileSync(file, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      root = parsed as Record<string, unknown>;
-      existed = true;
-    }
-  } catch { /* doesn't exist yet */ }
+function ensureGeminiExperimentalFlag(file: string, projectRoot: string): boolean {
+  const root = readJsonObject(file) ?? {};
 
   const experimental = (root['experimental'] && typeof root['experimental'] === 'object')
     ? { ...(root['experimental'] as Record<string, unknown>) }
@@ -261,6 +291,6 @@ function ensureGeminiExperimentalFlag(file: string): boolean {
   if (experimental['enableAgents'] === true) return false;
   experimental['enableAgents'] = true;
   root['experimental'] = experimental;
-  writeAtomically(file, JSON.stringify(root, null, 2) + '\n');
-  return existed || true;
+  writeFileAtomic(file, JSON.stringify(root, null, 2) + '\n', { root: projectRoot });
+  return true;
 }

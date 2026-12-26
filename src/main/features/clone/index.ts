@@ -7,6 +7,7 @@ import type { CloneRequest } from '../../../shared/domain/clone';
 import { resolveInsideWorkspace } from '../../shared/workspace-paths';
 import { ensureAgentDefaults } from '../../shared/agent-defaults';
 import { cloneUrlError } from './clone-url';
+import { SPAWN_IN_GROUP, trackProcess } from '../../shared/process/process-tree';
 import { spawnOnPath } from '../cli-adapters/infrastructure/path-command';
 import { mainText } from '../../shared/i18n/main-text';
 
@@ -88,7 +89,8 @@ async function runClone(
     if (fs.existsSync(dst)) throw new Error(mainText('main.workspace.folderExistsAt', { path: fullPath }));
 
     onOutput(`$ git clone -- ${url} ${dst}`);
-    const proc = spawnOnPath('git', ['clone', '--', url, dst], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const proc = spawnOnPath('git', ['clone', '--', url, dst], { stdio: ['ignore', 'pipe', 'pipe'], detached: SPAWN_IN_GROUP });
+    trackProcess(proc);
     await streamProc(proc, onOutput, CLONE_TIMEOUT_MS);
 
     // No-op per agent when the cloned repo already ships its own config.

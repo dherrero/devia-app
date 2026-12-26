@@ -369,3 +369,15 @@ describe('retention', () => {
     expect(fs.existsSync(outside)).toBe(true);
   });
 });
+
+describe('FsSessionStore — session ids (S-108 Z3-16)', () => {
+  it.each(['x/../../../evil', '../evil', 'a\\b', ''])('refuses to write the id "%s"', (id) => {
+    expect(() => store.save('my-project', makeSession(id))).toThrow();
+    expect(fs.readdirSync(dataDir, { recursive: true }).filter((f) => String(f).includes('evil'))).toEqual([]);
+  });
+
+  it('accepts ids of other agents, not only UUIDs', () => {
+    store.save('my-project', makeSession('ses_01HXYZ-abc.1'));
+    expect(store.load('my-project', 'ses_01HXYZ-abc.1')?.id).toBe('ses_01HXYZ-abc.1');
+  });
+});

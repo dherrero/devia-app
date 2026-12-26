@@ -2,6 +2,7 @@ import { screen, type BrowserWindow } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
+import { deviaDirName } from '../shared/devia-dir';
 
 /**
  * Window size/position persistence. The shell owns the BrowserWindow
@@ -94,7 +95,7 @@ export function resolveBounds(
 }
 
 function stateFilePath(): string {
-  return path.join(os.homedir(), '.devia-app', 'window-state.json');
+  return path.join(os.homedir(), deviaDirName(), 'window-state.json');
 }
 
 function readWindowState(): WindowState | null {

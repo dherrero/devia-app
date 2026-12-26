@@ -98,9 +98,12 @@ class FakeWorktrees implements RoutineWorktrees {
     this.prepared.push({ project, sessionId });
     return this.prepareResult;
   }
-  finish(project: string, sessionId: string, ctx: { routineName: string; at: number }): FinishedWorktree {
+  /** Holds `finish` open, like a slow commit hook. */
+  gate: Promise<void> = Promise.resolve();
+  async finish(project: string, sessionId: string, ctx: { routineName: string; at: number }): Promise<FinishedWorktree> {
     this.calls.push('finish');
     this.finished.push({ project, sessionId, ...ctx });
+    await this.gate;
     return this.finishResult;
   }
 }
@@ -358,6 +361,32 @@ describe('RoutineRunner — kanban action', () => {
     expect(board.columns()).toEqual(['done', 'done']);
   });
 
+  it('a once routine is not stopped by having spent its schedule (S-108 Z4-8)', async () => {
+    const { store, gateway, runner } = setup([task('T-1', 'todo'), task('T-2', 'backlog')]);
+    const r = kanban({ schedule: { kind: 'once', at: 5 } });
+    // What the scheduler saves before launching a one-off.
+    store.saveRoutine({ ...r, enabled: false, nextRunAt: null });
+    void runner.start(r, 'schedule');
+
+    gateway.end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(gateway.submitted).toHaveLength(2);
+  });
+
+  it('pausing a one-off that was run by hand still stops it', async () => {
+    const { store, gateway, runner } = setup([task('T-1', 'todo'), task('T-2', 'backlog')]);
+    const r = kanban({ schedule: { kind: 'once', at: 5 } });
+    store.saveRoutine({ ...r, enabled: true, nextRunAt: 5 });
+    void runner.start(r, 'manual');
+    store.saveRoutine({ ...r, enabled: false, nextRunAt: null });
+
+    gateway.end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(gateway.submitted).toHaveLength(1);
+  });
+
   it('an invalid start board -> failed, no submit, board untouched', async () => {
     const { store, board, gateway, runner } = setup([task('T-1', 'backlog'), task('T-2', 'backlog')]);
     await runner.start(kanban(), 'schedule');
@@ -475,6 +504,34 @@ describe('RoutineRunner — optional git worktree (S-86)', () => {
     expect(store.last.status).toBe('failed');
     expect(store.last.note).toMatch(/boom/);
     expect(store.last.note).toMatch(/UNCOMMITTED/);
+  });
+
+  it('a session that cannot be stored fails the run and leaves the routine free', async () => {
+    const { store, sessions, worktrees, runner } = setup([], { withWorktrees: true });
+    sessions.register = () => { throw new Error('ENOSPC'); };
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    await runner.start(r, 'schedule');
+    expect(store.last.status).toBe('failed');
+    expect(store.last.note).toContain('ENOSPC');
+    expect(worktrees.finished).toHaveLength(1);
+    await runner.start(r, 'schedule');
+    expect(store.last.note).toContain('ENOSPC'); // not "busy"
+  });
+
+  it('the run stays open until the worktree snapshot is done', async () => {
+    const { store, gateway, worktrees, runner } = setup([], { withWorktrees: true });
+    let release = (): void => undefined;
+    worktrees.gate = new Promise<void>((r) => { release = r; });
+    const r = routine({ isolate: true });
+    store.saveRoutine(r);
+    const done = runner.start(r, 'schedule');
+    gateway.end();
+    await Promise.resolve();
+    expect(store.last.status).toBe('running');
+    release();
+    await done;
+    expect(store.last.status).toBe('completed');
   });
 
   it('finish runs on every terminal status of an isolated run', async () => {

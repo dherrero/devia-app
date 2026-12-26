@@ -69,7 +69,7 @@ function createMockState() {
     registerSessionPersistence: vi.fn(),
     unregisterSessionPersistence: vi.fn(),
     resetSessionLocal: vi.fn().mockResolvedValue(undefined),
-    retryLastPrompt: vi.fn(),
+    lastPrompt: vi.fn(),
     reconcileReviewComments: () => 0,
     getReviewComments: () => [],
     reviewCommentCount: () => 0,
