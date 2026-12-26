@@ -1061,9 +1061,10 @@ export class AppStateService implements OnDestroy {
 
   private async applyConfig(partial: Partial<DeviaConfig>) {
     const from = this.config()?.workspaceRoot;
-    const moving = !!from && !!partial.workspaceRoot && partial.workspaceRoot !== from;
+    const trimmed = (root: string) => root.replace(/(?<=.)[/\\]+$/, '');
+    const moving = !!from && !!partial.workspaceRoot && trimmed(partial.workspaceRoot) !== trimmed(from);
     // Pending saves belong to the workspace being left.
-    if (moving) await Promise.all([...this.saveTimers.keys()].map((k) => this.flushSave(k).catch(() => undefined)));
+    if (moving) await this.flushPendingSaves();
     const cfg = await this.api.setConfig(partial);
     this.config.set(cfg);
     this.navPath.set('');
@@ -1077,6 +1078,29 @@ export class AppStateService implements OnDestroy {
     await this.reloadProjects();
     await this.hydrateChats();
     await this.hydrateSessionStats();
+    await this.hydratePinned();
+  }
+
+  /** Before anything that changes what a chat key means: a rename, a move, another workspace. */
+  async flushPendingSaves(): Promise<void> {
+    await Promise.all([...this.saveTimers.keys()].map((k) => this.flushSave(k).catch(() => undefined)));
+  }
+
+  /** After a rename or move: what was held under the old name is read again under the new one. */
+  async adoptMovedProject(from: string, to: string): Promise<void> {
+    const moved = (path: string): boolean => path === to || path.startsWith(`${to}/`);
+    const selected = this.selectedProject();
+    this.forgetProject(from);
+    this.forgetProject(to);
+    const live = { chats: this.chats(), stats: this.sessionStats() };
+    await this.hydrateChats();
+    await this.hydrateSessionStats();
+    // Only the moved projects are taken from disk: the others may hold more than it does.
+    const merge = <V>(current: Map<SessionKey, V>, loaded: Map<SessionKey, V>): Map<SessionKey, V> =>
+      new Map([...current, ...[...loaded].filter(([key]) => moved(key))]);
+    this.chats.set(merge(live.chats, this.chats()));
+    this.sessionStats.set(merge(live.stats, this.sessionStats()));
+    if (selected === from || selected?.startsWith(`${from}/`)) this.selectProject(to + selected.slice(from.length));
     await this.hydratePinned();
   }
 

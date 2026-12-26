@@ -79,6 +79,7 @@ export class RenameFolderModalComponent implements AfterViewInit {
     this.renaming.set(true);
     this.errorMessage.set(null);
     try {
+      await this.state.flushPendingSaves();
       const newPath = await this.api.renameFolder(this.data.path, next);
       // Keep the user inside the renamed folder if they were navigated there
       // (or anywhere underneath), so the breadcrumb doesn't dangle on a stale
@@ -89,7 +90,7 @@ export class RenameFolderModalComponent implements AfterViewInit {
       } else if (nav.startsWith(this.data.path + '/')) {
         this.state.navPath.set(newPath + nav.slice(this.data.path.length));
       }
-      await this.state.hydratePinned();
+      await this.state.adoptMovedProject(this.data.path, newPath);
       await this.state.reloadProjects();
       this.ref?.close(newPath);
     } catch (err) {

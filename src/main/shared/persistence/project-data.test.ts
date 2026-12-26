@@ -39,14 +39,78 @@ describe('project data folders (S-108 Z3-1, Z3-5)', () => {
     expect(get(abs, 'kanban.json')).toBe('board');
   });
 
-  it('gives the second of two colliding projects its own copy', () => {
+  /** A folder as a released version left it: data, no owner. */
+  const released = (abs: string, files: Record<string, string>): string => {
+    const dir = path.join(deviaDir, 'projects', key(abs));
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+    return dir;
+  };
+  const session = (rel: string): string => JSON.stringify({ project: rel });
+
+  it('gives the second of two colliding projects its own sessions and a copy of the board', () => {
     const [first, second] = [project('my-app'), project('my_app')];
-    put(first, 'kanban.json', 'shared');
+    released(first, { 'kanban.json': 'shared', 'session-1.json': session('my-app'), 'session-2.json': session('my_app') });
+    dirOf(first);
 
     expect(dirOf(second)).not.toBe(dirOf(first));
     expect(get(second, 'kanban.json')).toBe('shared');
     put(second, 'kanban.json', 'mine');
     expect(get(first, 'kanban.json')).toBe('shared');
+    expect(get(second, 'session-2.json')).not.toBeNull();
+    expect(get(second, 'session-1.json')).toBeNull();
+    expect(get(first, 'session-2.json')).toBeNull();
+  });
+
+  it('gives a project created later under a colliding name nothing of the other', () => {
+    const first = project('my-app');
+    put(first, 'kanban.json', 'first');
+
+    expect(get(project('my_app'), 'kanban.json')).toBeNull();
+  });
+
+  it('still finds the data of the second once the first is gone', () => {
+    const [first, second] = [project('my-app'), project('my_app')];
+    put(first, 'kanban.json', 'first');
+    put(second, 'kanban.json', 'second');
+    fs.rmSync(first, { recursive: true });
+
+    expect(get(second, 'kanban.json')).toBe('second');
+  });
+
+  it('takes only its own when renaming out of a folder two projects still share', () => {
+    const from = project('my-app');
+    const other = project('my_app');
+    released(from, { 'kanban.json': 'shared', 'session-1.json': session('my-app'), 'session-2.json': session('my_app') });
+    fs.renameSync(from, path.join(ws, 'b'));
+
+    relocateProjectData(deviaDir, ws, 'my-app', 'b', [key]);
+
+    expect(get(path.join(ws, 'b'), 'kanban.json')).toBe('shared');
+    expect(get(path.join(ws, 'b'), 'session-2.json')).toBeNull();
+    expect(get(other, 'kanban.json')).toBe('shared');
+    expect(get(other, 'session-2.json')).not.toBeNull();
+  });
+
+  /** Sessions are named with one folding of the path, the board with another. */
+  describe('two naming schemes', () => {
+    const sessionKey = (p: string): string => p.replace(/[/\\:]/g, '-').replace(/^-/, '');
+    const dirs = (abs: string): [string, string] =>
+      [projectDataDir(deviaDir, sessionKey(abs), abs), projectDataDir(deviaDir, key(abs), abs)];
+
+    it.each([['myapp', 'my_app'], ['my_app', 'my-app'], ['my-app', 'my_app']])('renames %s to %s keeping both', (fromRel, toRel) => {
+      const from = project(fromRel);
+      const [sessions, board] = dirs(from);
+      fs.writeFileSync(path.join(sessions, 'session-1.json'), session(fromRel));
+      fs.writeFileSync(path.join(board, 'kanban.json'), 'board');
+      fs.renameSync(from, path.join(ws, toRel));
+
+      relocateProjectData(deviaDir, ws, fromRel, toRel, [sessionKey, key]);
+
+      const [newSessions, newBoard] = dirs(path.join(ws, toRel));
+      expect(JSON.parse(fs.readFileSync(path.join(newSessions, 'session-1.json'), 'utf8'))).toEqual({ project: toRel });
+      expect(fs.readFileSync(path.join(newBoard, 'kanban.json'), 'utf8')).toBe('board');
+    });
   });
 
   it('carries the data of a renamed folder and of the projects inside it', () => {

@@ -348,11 +348,9 @@ export class SidebarComponent {
     if (srcParent === targetFolderPath) return;
 
     try {
+      await this.state.flushPendingSaves();
       const newPath = await this.api.moveProject(src, targetFolderPath);
-      if (this.state.selectedProject() === src) {
-        this.state.selectedProject.set(newPath);
-      }
-      await this.state.hydratePinned();
+      await this.state.adoptMovedProject(src, newPath);
       await this.state.reloadProjects();
     } catch (err) {
       this.toast.show(

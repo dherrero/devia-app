@@ -105,4 +105,20 @@ describe('AppStateService — forgetting projects', () => {
     expect(s.chats().get('app')?.[0]?.text).toBe('from B');
     expect(s.selectedProject()).toBeNull();
   });
+
+  it('after a rename the chat is read again under the new name, and the others are left alone', async () => {
+    loadChats.mockResolvedValueOnce({ renamed: [msg('history')], other: [msg('stale on disk')] } as never);
+    s.addMessage('app', msg('history'));
+    s.addMessage('other', msg('live'));
+    s.selectedProject.set('app');
+
+    vi.spyOn(s, 'selectProject').mockImplementation((path) => s.selectedProject.set(path));
+
+    await s.adoptMovedProject('app', 'renamed');
+
+    expect([...s.chats().keys()].sort()).toEqual(['other', 'renamed']);
+    expect(s.chats().get('other')?.[0]?.text).toBe('live');
+    expect(s.chats().get('renamed')?.[0]?.text).toBe('history');
+    expect(s.selectedProject()).toBe('renamed');
+  });
 });
