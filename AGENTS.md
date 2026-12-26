@@ -257,7 +257,6 @@ npm run typecheck      # tsc --noEmit on both tsconfigs (does NOT compile Angula
 
 - **Main process tests**: pure unit tests with in-memory fakes. Never mock real CLIs (Claude, Codex, etc.).
 - **Renderer tests**: Angular TestBed via `@analogjs/vitest-angular`. Setup in `src/renderer/test-setup.ts`.
-- **Spec stubs**: `*.spec.ts` files with `it.todo()` document planned TestBed tests that require a DOM runner.
 - **Coverage thresholds**: set in `vitest.config.ts` just under the measured numbers. Never lower one to make a build green.
 
 ---

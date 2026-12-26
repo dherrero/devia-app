@@ -61,7 +61,7 @@ Language, theme, font size ([settings.md](settings.md)); `uiTools.enabled` can o
 
 ## Tests
 
-- `src/renderer/app/features/chat/**/*.spec.ts` (jsdom + `@analogjs/vitest-angular`); some specs are `it.todo()` placeholders for DOM-runner tests.
+- `src/renderer/app/features/chat/**/*.spec.ts` (jsdom + `@analogjs/vitest-angular`).
 
 ## Related
 
