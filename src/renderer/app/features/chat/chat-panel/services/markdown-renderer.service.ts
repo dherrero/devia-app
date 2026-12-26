@@ -1,10 +1,10 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { blockRemoteImages } from '../../../../core/utils/block-remote-images';
+import { sanitizeUntrustedHtml, type HtmlPurifier } from '../../../../core/utils/sanitize-html';
 
 type MarkdownGlobal = {
   marked?: { parse(text: string): string };
-  DOMPurify?: { sanitize(html: string): string };
+  DOMPurify?: HtmlPurifier;
   requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
   cancelIdleCallback?: (handle: number) => void;
 };
@@ -92,7 +92,7 @@ export class MarkdownRendererService implements OnDestroy {
 
     try {
       const html = globals.marked.parse(text);
-      const safe = blockRemoteImages(globals.DOMPurify.sanitize(this.decorateJsonCodeBlocks(html)));
+      const safe = sanitizeUntrustedHtml(globals.DOMPurify, this.decorateJsonCodeBlocks(html));
       return {
         html: this.sanitizer.bypassSecurityTrustHtml(safe),
         plainTextFallback: false,

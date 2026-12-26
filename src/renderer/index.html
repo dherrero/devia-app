@@ -4,8 +4,9 @@
   <meta charset="utf-8" />
   <title>Devia</title>
   <base href="./" />
-  <!-- T-674: no remote images (exfiltration channel for prompt-injected output), no plugins, no <base> hijack. -->
-  <meta http-equiv="Content-Security-Policy" content="img-src 'self' file: data: blob:; object-src 'none'; base-uri 'self'" />
+  <!-- T-674 / S-108: nothing remote loads on its own (exfiltration channel for prompt-injected output),
+       no plugins, no forms, no <base> hijack. localhost is the dev server. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file: blob: 'unsafe-inline'; worker-src 'self' file: blob:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file: data: blob:; font-src 'self' file: data:; connect-src 'self' file: data: blob: http://localhost:* ws://localhost:*; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     /* Keep the frameless Electron window transparent outside the app shell.

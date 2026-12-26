@@ -1418,23 +1418,8 @@ export class AppStateService implements OnDestroy {
     this.lastPrompts.set(project, prompt);
   }
 
-  /**
-   * Re-send the last stored prompt for `project` via `sendInstruction`.
-   * Returns `false` (with a toast) when no prompt has been stored yet.
-   */
-  async retryLastPrompt(project: string): Promise<boolean> {
-    const prompt = this.lastPrompts.get(project);
-    if (!prompt) {
-      this.toast.show(this.translate.instant('app_state.no_retry_prompt'), { kind: 'error' });
-      return false;
-    }
-    try {
-      await this.api.sendInstruction(project, prompt, []);
-      return true;
-    } catch (err) {
-      console.error('[retryLastPrompt] failed:', err);
-      return false;
-    }
+  lastPrompt(project: string): string | undefined {
+    return this.lastPrompts.get(project);
   }
 
   // ── AskUserQuestion (TS-CLI-05) ────────────────────────────────────────

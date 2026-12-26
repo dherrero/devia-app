@@ -78,7 +78,7 @@ describe('MarkdownRendererService', () => {
     expect(html).toContain('class="json-token json-boolean"');
     expect(html).toContain('class="json-token json-number"');
     expect(html).toContain('class="json-token json-null"');
-    expect(globals.DOMPurify?.sanitize).toHaveBeenCalledWith(expect.stringContaining('json-token json-key'));
+    expect(globals.DOMPurify?.sanitize).toHaveBeenCalledWith(expect.stringContaining('json-token json-key'), expect.anything());
   });
 
   it('adds a copy button after the code of every fenced block', () => {

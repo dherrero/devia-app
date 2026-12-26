@@ -907,7 +907,6 @@
     "guard_stop": "⛔ Devia 已停止本次运行：防护 {{rule}}。{{description}} 该调用已发出，可能已经执行。",
     "guard_repeat": "⚠ 防护 {{rule}} 在本次运行中持续匹配；不再重复提示。",
     "save_failed": "无法将对话保存到磁盘。请检查可用空间和权限。",
-    "no_retry_prompt": "没有可重试的提示词",
     "session_delete_failed": "无法删除会话：{{error}}",
     "guard_stopped": "被防护停止：该调用已发出，可能已经执行。",
     "plan_run": "执行已批准的计划：{{title}}",

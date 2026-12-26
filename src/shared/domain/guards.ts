@@ -155,12 +155,16 @@ export function normalizeGuardSettings(raw: unknown): GuardSettings {
 
 const MAX_PATTERN = 200;
 const MAX_UNBOUNDED = 2;
+/** Each `?` doubles the paths a failing match can try. */
+const MAX_OPTIONAL = 12;
+/** `{n}` with n > 1, `{n,}` or `{n,m}`: the preceding atom is run again and again. */
+const COUNTED_RE = /^\{(?:(?:[2-9]|\d{2,})\}|\d+,\d*\})/;
 
 /**
  * A pattern is safe to run over hostile input when it compiles, is short and
- * cannot backtrack catastrophically. Conservative on purpose: a group that is
- * repeated without a bound (`*`, `+`, `{n,}`) may contain neither another
- * quantifier nor an alternation, and back-references are refused.
+ * cannot backtrack catastrophically. Conservative on purpose: a repeated group
+ * (`*`, `+`, `{n}`, `{n,}`, `{n,m}`) may contain neither a variable quantifier
+ * nor an alternation, and back-references are refused.
  */
 export function isSafePattern(pattern: string): boolean {
   if (typeof pattern !== 'string' || pattern.length === 0 || pattern.length > MAX_PATTERN) return false;
@@ -171,12 +175,18 @@ export function isSafePattern(pattern: string): boolean {
   }
   if (/\\[1-9]/.test(pattern)) return false;
 
-  // frames[i]: does the open group contain an unbounded quantifier or an alternation?
+  // frames[i]: does the open group contain a variable quantifier or an alternation?
   const frames: boolean[] = [];
   let unbounded = 0;
+  let optional = 0;
   let inClass = false;
+  // After `(` a `?` is group syntax, and after a quantifier it only makes it lazy. Tracked by
+  // token: an escaped `\(` or a literal `}` is an ordinary character that `?` makes optional.
+  let previous: 'atom' | 'open' | 'quantifier' = 'atom';
   for (let i = 0; i < pattern.length; i++) {
     const c = pattern[i] as string;
+    const before = previous;
+    previous = 'atom';
     if (c === '\\') {
       i++;
       continue;
@@ -190,6 +200,7 @@ export function isSafePattern(pattern: string): boolean {
       continue;
     }
     if (c === '(') {
+      previous = 'open';
       frames.push(false);
       continue;
     }
@@ -197,19 +208,34 @@ export function isSafePattern(pattern: string): boolean {
       if (frames.length > 0) frames[frames.length - 1] = true;
       continue;
     }
-    if (c === '*' || c === '+' || (c === '{' && /^\{\d+,\d*\}/.test(pattern.slice(i)))) {
+    const braces = c === '{' ? /^\{\d+(,\d*)?\}/.exec(pattern.slice(i)) : null;
+    if (braces && braces[1] === undefined) {
+      previous = 'quantifier';
+      i += braces[0].length - 1;
+      continue;
+    }
+    if (c === '*' || c === '+' || braces) {
+      previous = 'quantifier';
+      if (braces) i += braces[0].length - 1;
       // Adjacent unbounded quantifiers multiply (`.*.*.*x` is cubic): at most two per pattern.
       if (++unbounded > MAX_UNBOUNDED) return false;
+      if (frames.length > 0) frames[frames.length - 1] = true;
+      continue;
+    }
+    if (c === '?') {
+      if (before !== 'atom') continue;
+      previous = 'quantifier';
+      if (++optional > MAX_OPTIONAL) return false;
       if (frames.length > 0) frames[frames.length - 1] = true;
       continue;
     }
     if (c === ')') {
       const risky = frames.pop() ?? false;
       const next = pattern[i + 1];
-      const repeated = next === '*' || next === '+' || (next === '{' && /^\{\d+,\d*\}/.test(pattern.slice(i + 1)));
+      const repeated = next === '*' || next === '+' || (next === '{' && COUNTED_RE.test(pattern.slice(i + 1)));
       if (risky && repeated) return false;
       // The enclosing group now contains a repeated group (or a risky one).
-      if (frames.length > 0 && (risky || repeated)) frames[frames.length - 1] = true;
+      if (frames.length > 0 && (risky || (repeated && next !== '{'))) frames[frames.length - 1] = true;
     }
   }
   return frames.length === 0;
