@@ -80,6 +80,7 @@ export function registerClaudeRunnerIpc(
   // True only while the scheduler itself submits the continue, so that run is
   // not mistaken for the user typing (which cancels a pending resume).
   let resuming = false;
+  let closing = false;
   const autoResume = new AutoResumeScheduler({
     now: Date.now,
     onScheduled: (key, fireAt) => ctx.send('autoresume:scheduled', { project: key, fireAt }),
@@ -165,7 +166,8 @@ export function registerClaudeRunnerIpc(
   // this handles the user being on another window or having the app hidden.
   // Skips `busy`/`stopped` since those are user-initiated outcomes.
   const notifyIfBackground = (project: string, error: string | undefined): void => {
-    if (error === 'busy' || error === 'stopped') return;
+    // Runs cancelled by quitting are not news.
+    if (closing || error === 'busy' || error === 'stopped') return;
     if (!Notification.isSupported()) return;
     const win = ctx.getMainWindow();
     if (win && win.isFocused()) return;
@@ -681,6 +683,7 @@ export function registerClaudeRunnerIpc(
   return {
     /** The app is quitting: every run is stopped and nothing follows it. */
     shutdown: () => {
+      closing = true;
       deps.queue.stopDraining();
       autoResume.dispose();
       deps.stopAll.execute();

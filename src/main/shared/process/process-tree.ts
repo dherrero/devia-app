@@ -17,6 +17,8 @@ export interface Killable {
 type Tracked = Killable & { once(event: 'close' | 'error', listener: () => void): unknown };
 
 const live = new Set<Tracked>();
+/** Groups signalled at quit: a grandchild can outlive the child that closed. */
+const quitting = new Set<Tracked>();
 
 export function trackProcess(child: Tracked): void {
   live.add(child);
@@ -52,19 +54,34 @@ export function liveProcessCount(): number {
 }
 
 export function terminateTrackedProcesses(): void {
-  for (const child of live) signalTree(child, 'SIGTERM');
+  for (const child of live) {
+    quitting.add(child);
+    signalTree(child, 'SIGTERM');
+  }
 }
 
 export function killTrackedProcesses(): void {
-  for (const child of live) signalTree(child, 'SIGKILL');
+  for (const child of new Set([...live, ...quitting])) signalTree(child, 'SIGKILL');
+  quitting.clear();
 }
 
-/** Resolves when every tracked child has closed, or after `timeoutMs`. */
+function groupAlive({ pid }: Killable): boolean {
+  if (pid === undefined || process.platform === 'win32') return false;
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Resolves when every tracked child and signalled group is gone, or after `timeoutMs`. */
 export function waitForProcesses(timeoutMs: number): Promise<void> {
   const until = Date.now() + timeoutMs;
   return new Promise((resolve) => {
     const check = (): void => {
-      if (live.size === 0 || Date.now() >= until) resolve();
+      const done = live.size === 0 && ![...quitting].some(groupAlive);
+      if (done || Date.now() >= until) resolve();
       else setTimeout(check, 50);
     };
     check();

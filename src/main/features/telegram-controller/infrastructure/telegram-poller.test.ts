@@ -130,9 +130,9 @@ describe('TelegramPoller', () => {
 describe('TelegramPoller — long commands (S-108 Z4-4)', () => {
   it('still delivers the next update while one is running', async () => {
     vi.useFakeTimers();
-    const update = (id: number): TelegramUpdate =>
-      ({ update_id: id, message: { message_id: id, date: 1, chat: { id: 5, type: 'private' }, text: 'x' } });
-    const batches = [[update(1), update(2)]];
+    const update = (id: number, text: string): TelegramUpdate =>
+      ({ update_id: id, message: { message_id: id, date: 1, chat: { id: 5, type: 'private' }, text } });
+    const batches = [[update(1, '/exec npm test'), update(2, '/stop')]];
     const seen: number[] = [];
     const poller = new TelegramPoller({
       client: makeClient({ getUpdates: vi.fn(async () => batches.shift() ?? never<TelegramUpdate[]>()) }),
@@ -140,7 +140,7 @@ describe('TelegramPoller — long commands (S-108 Z4-4)', () => {
     });
 
     poller.start();
-    await vi.advanceTimersByTimeAsync(2_100);
+    await vi.advanceTimersByTimeAsync(10);
 
     expect(seen).toEqual([1, 2]);
     poller.stop();

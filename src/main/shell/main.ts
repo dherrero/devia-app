@@ -206,16 +206,27 @@ app.on('window-all-closed', () => {
 /** How long quitting waits for agents and commands to close before killing them. */
 const QUIT_GRACE_MS = 3_000;
 let quitting = false;
+let processesGone = false;
 
 app.on('before-quit', (event) => {
-  if (quitting) return;
+  if (processesGone) return;
+  // A second Cmd+Q while waiting must not skip the SIGKILL.
+  if (quitting) return event.preventDefault();
   quitting = true;
   if (installed) beforeQuit(installed.features);
   terminateTrackedProcesses();
-  if (liveProcessCount() === 0) return;
+  if (liveProcessCount() === 0) {
+    processesGone = true;
+    return;
+  }
   event.preventDefault();
   void waitForProcesses(QUIT_GRACE_MS).then(() => {
     killTrackedProcesses();
+    processesGone = true;
     app.quit();
   });
 });
+
+// Children lead their own groups and no longer get the terminal's Ctrl+C: quit
+// properly, however many times the signal arrives (`electron` forwards it again).
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => app.quit());
