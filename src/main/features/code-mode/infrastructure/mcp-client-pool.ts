@@ -1,5 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
+import { signalTree } from '../../../shared/process/process-tree';
+import { createCommandInvocation, type CommandInvocation } from '../../cli-adapters/infrastructure/spawn-invocation';
+import { resolveOnPath } from '../../cli-adapters/infrastructure/detection/path-resolver';
 import type { McpServerConfig } from '../../../../shared/domain/mcp';
 import { composeServerEnv } from '../../mcp/infrastructure/temp-config-writer';
 import { classifyTool, type CatalogTool } from '../domain/tool-catalog';
@@ -30,6 +33,17 @@ interface Pending {
   detach?: () => void;
 }
 
+/** `npx` and friends are `.cmd` shims on Windows, which `spawn` cannot run by itself. */
+export function serverInvocation(command: string, args: readonly string[], env: NodeJS.ProcessEnv): CommandInvocation {
+  return createCommandInvocation({ command: resolveOnPath(command) ?? command, args, env });
+}
+
+/** Behind `cmd.exe` the server is a grandchild: on Windows the whole tree has to go. */
+function stopChild(child: ChildProcessWithoutNullStreams, signal: NodeJS.Signals): void {
+  if (process.platform === 'win32') signalTree(child, signal);
+  else child.kill(signal);
+}
+
 class StdioClient {
   private child: ChildProcessWithoutNullStreams | null = null;
   private nextId = 1;
@@ -48,7 +62,9 @@ class StdioClient {
   }
 
   async start(timeoutMs: number): Promise<void> {
-    const child = spawn(this.config.command, this.config.args, {
+    const invocation = serverInvocation(this.config.command, this.config.args, this.env);
+    const child = spawn(invocation.command, invocation.args, {
+      windowsVerbatimArguments: invocation.windowsVerbatimArguments,
       env: this.env,
       stdio: ['pipe', 'pipe', 'pipe'],
       shell: false,
@@ -104,12 +120,12 @@ class StdioClient {
     // No pid: the spawn itself failed, so there is no process to wait for.
     if (!child || child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
     await new Promise<void>((resolve) => {
-      const force = setTimeout(() => child.kill('SIGKILL'), KILL_GRACE_MS);
+      const force = setTimeout(() => stopChild(child, 'SIGKILL'), KILL_GRACE_MS);
       child.once('exit', () => {
         clearTimeout(force);
         resolve();
       });
-      child.kill('SIGTERM');
+      stopChild(child, 'SIGTERM');
     });
   }
 

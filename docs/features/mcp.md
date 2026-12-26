@@ -18,6 +18,7 @@ Registry, installer, prober and writer of MCP servers: what the user configures 
 - Use cases: install/upsert (`InstallMcpUseCase`, takes a snapshot first), remove, probe (`mcp:probe`), set exposure (`SetMcpExposureUseCase`, `mcp:set-exposure`: Direct vs Via code mode, see [code-mode.md](code-mode.md)).
 - Editing: Installed → Edit opens the custom form filled from `mcp:get` (`McpServerRegistry.editView`, the ONE call that returns env VALUES, only when the user opens the form); saving goes through the same `mcp:install` upsert, keeping `exposure`/`createdAt`/`pinned`, and removes the server from any agent that was unticked. Id and scope are locked while editing; args accept double quotes (`splitArgs`/`joinArgs`).
 - Claude: the temp `--mcp-config` file builder (`infrastructure/temp-config-writer.ts`) and per-project grants (`grantClaudeMcpAccess` in `src/main/shared/claude-defaults.ts`, writes `permissions.allow += mcp__<id>` and, for project-scope `.mcp.json` servers, `enabledMcpjsonServers`). Enterprise managed config (`managed-mcp.json`) disables injection ([claude-runner.md](claude-runner.md)).
+- Removing a server rewrites the agent files with the same rule as installing: servers exposed via code mode are never written back. "Probe" starts the server with the app environment, the toolchain PATH and the server's own env, and takes the first stdout line that answers `initialize` (banners are skipped).
 
 ## Does NOT
 

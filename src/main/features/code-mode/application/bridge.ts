@@ -52,6 +52,18 @@ export interface BridgeDeps {
   policy: BridgePolicy;
   emit: (event: CodeModeEvent) => void;
   scriptId: string;
+  /** Called once when the script keeps insisting on calls it was refused. */
+  onRunaway?: (reason: string) => void;
+}
+
+/** Refused calls cost no budget, so they need a limit of their own. */
+export const MAX_REFUSED_CALLS = 50;
+/** Arguments travel to the chat through the events file: a preview is enough there. */
+const MAX_EVENT_ARGS_CHARS = 4_000;
+
+function forEvent(args: unknown): unknown {
+  const json = JSON.stringify(args) ?? 'null';
+  return json.length <= MAX_EVENT_ARGS_CHARS ? args : { truncated: json.slice(0, MAX_EVENT_ARGS_CHARS) };
 }
 
 class Semaphore {
@@ -84,14 +96,24 @@ export function createBridge(deps: BridgeDeps): BridgeFn {
   const perTool = new Map<string, number>();
   let total = 0;
   let seq = 0;
+  let refused = 0;
+  const refuse = (): void => {
+    if (++refused === MAX_REFUSED_CALLS) {
+      deps.onRunaway?.(`The script was stopped after ${MAX_REFUSED_CALLS} refused calls.`);
+    }
+  };
 
   return async (server, toolName, args) => {
+    if (refused >= MAX_REFUSED_CALLS) throw new Error('The script was stopped: too many refused calls.');
     const tool = byIdentifier.get(`${server}.${toolName}`);
-    if (!tool) throw new Error(`tool not found: ${server}.${toolName}`);
+    if (!tool) {
+      refuse();
+      throw new Error(`tool not found: ${server}.${toolName}`);
+    }
 
     const callId = `${scriptId}-${++seq}`;
     const started = Date.now();
-    emit({ type: 'call_started', scriptId, callId, server: tool.server, tool: tool.name, args, at: started });
+    emit({ type: 'call_started', scriptId, callId, server: tool.server, tool: tool.name, args: forEvent(args), at: started });
     const finish = (extra: { ok: boolean; denied?: boolean; error?: string; bytes?: number }): void =>
       emit({
         type: 'call_finished',
@@ -107,6 +129,7 @@ export function createBridge(deps: BridgeDeps): BridgeFn {
     const decision = decide(tool, policy);
     if (!decision.allow) {
       finish({ ok: false, denied: true, error: decision.reason });
+      refuse();
       throw new ToolDeniedError(decision.reason);
     }
 
@@ -118,6 +141,7 @@ export function createBridge(deps: BridgeDeps): BridgeFn {
           ? `call budget exhausted: a script may make at most ${policy.maxCalls} tool calls`
           : `call budget exhausted for ${key}: at most ${policy.maxCallsPerTool} calls per script`;
       finish({ ok: false, error: message });
+      refuse();
       throw new Error(message);
     }
     total++;

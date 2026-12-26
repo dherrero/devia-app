@@ -13,6 +13,7 @@ Reusable sub-agent definitions kept in the project (`.devia/sub-agents/`) and sy
 - `AutoImportUseCase` runs on project open: copies every native sub-agent file it finds into `<project>/.devia/sub-agents/`, skipping files that already exist (re-entrant, no sentinel file). A declared `name` that is a path falls back to the file name, and nothing is written when `.devia` or `.devia/sub-agents` is a link. This repository's own agents (`.claude/agents/desktop-developer`, `qa-desktop`, `devia-safe-angular-implementer`) are imported this way.
 - Delivery at run time: `HarnessCatalog` lists enabled sub-agents (parked = no `agents:` in the front-matter); Claude gets them natively via `--agents <file>`, OpenCode as `agent` entries in its per-run config, every other agent through `devia_skill` (a sub-agent loads as a role).
 - UI: sub-agents modal (`src/renderer/app/features/sub-agents/sub-agents-modal.component.ts`).
+- Native files without `devia_managed` are the user's: ticking agents never rewrites them, and their content (not the imported copy) is what gets copied to the newly ticked ones. Saving new content from Devia does rewrite them. Unknown frontmatter keys (`color`, `hooks`…) are kept verbatim; block descriptions and block `tools:` lists are read.
 
 ## Does NOT
 

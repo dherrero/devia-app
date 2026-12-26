@@ -71,6 +71,7 @@ export class AutoImportSubAgentsUseCase {
           ...(sub.maxTurns !== undefined && { maxTurns: sub.maxTurns }),
           ...(sub.readonly !== undefined && { readonly: sub.readonly }),
           agents: [...sub.agents],
+          ...(sub.extra !== undefined && { extra: [...sub.extra] }),
         },
         sub.body,
       );

@@ -24,6 +24,7 @@ Static knowledge about each CLI agent (binary, models, flag builders, auth probe
 - `SetContextAgentUseCase` sets or clears (`agentId: null`) the agent of a project (`scope: 'project'`, stored as `ProjectRecord.preferredAgentId`) or of a session (`scope: 'session'`). It refuses unknown or non-CLI agents and any change while that pane runs (`AGENT_RUN_ACTIVE`). `GetEffectiveAgentUseCase` answers the renderer.
 - Footer: the agent chip opens `AgentPickerComponent` (`src/renderer/app/layout/statusbar/agent-picker/`). The target is the project, or the session for an additional split pane or a pane whose session already has its own agent (`AppStateService.agentTarget`). Settings › Execution chooses the global default.
 - CLIs are spawned as process-group leaders (POSIX): stop and the idle watchdog signal the whole group, escalate to SIGKILL after 5 s, and a run ends 2 s after `exit` even if a grandchild holds the pipes open.
+- Plain-text agents (and Grok's non-JSON fallback) stream every line verbatim: indentation and blank lines are part of the reply.
 
 ## Does NOT
 

@@ -10,7 +10,7 @@ import {
   type SubAgentTarget,
 } from '../domain/agent-targets';
 import { readJsonObject, writeFileAtomic } from '../../../shared/persistence/safe-file';
-import { renderSubAgentFile } from './frontmatter';
+import { parseSubAgentFile, renderSubAgentFile, type ParsedSubAgentFile } from './frontmatter';
 
 /**
  * Per-CLI writer that materialises a Devia sub-agent into the
@@ -41,20 +41,35 @@ export interface WriteResult {
 
 export class SubAgentWriter {
   /** Materialise the sub-agent into every selected CLI. */
-  syncAll(sub: SubAgent, projectPath: string): WriteResult {
+  syncAll(sub: SubAgent, projectPath: string, opts: { keepUserFiles?: boolean } = {}): WriteResult {
     const affected: string[] = [];
     const failed: string[] = [];
     for (const cli of sub.agents) {
       const target = resolveSubAgentTarget(cli, sub.name, projectPath);
       if (!target) continue; // codex → no-op (handled by use case)
       try {
-        affected.push(...this.writeOne(sub, target, cli, projectPath));
+        const own = target.strategy === 'json-merge' || !target.file ? null : userOwned(target.file);
+        // A file Devia did not write is only replaced by content written in Devia.
+        if (own && opts.keepUserFiles) continue;
+        const extra = own?.frontmatter.extra ?? (target.file ? readParsed(target.file)?.frontmatter.extra : undefined);
+        const kept = extra ? { ...sub, extra } : sub;
+        affected.push(...this.writeOne(kept, target, cli, projectPath));
       } catch (err) {
         failed.push(`${cli}: ${(err as Error).message}`);
       }
     }
     if (failed.length > 0) throw new Error(failed.join('; '));
     return { affectedFiles: affected };
+  }
+
+  /** The first of these CLIs' files that the user wrote: it holds the newest text. */
+  userFile(name: string, clis: ReadonlyArray<SubAgentCliId>, projectPath: string): ParsedSubAgentFile | null {
+    for (const cli of clis) {
+      const target = resolveSubAgentTarget(cli, name, projectPath);
+      const own = target?.strategy === 'markdown-copy' && target.file ? userOwned(target.file) : null;
+      if (own) return own;
+    }
+    return null;
   }
 
   /** Remove the sub-agent from every CLI that previously hosted it. */
@@ -142,6 +157,7 @@ export class SubAgentWriter {
       ...(sub.model !== undefined && { model: sub.model }),
       ...(sub.maxTurns !== undefined && { maxTurns: sub.maxTurns }),
       ...(cli === 'cursor-agent' && sub.readonly !== undefined && { readonly: sub.readonly }),
+      ...(sub.extra !== undefined && { extra: [...sub.extra] }),
     };
     const body = renderSubAgentFile(fm, sub.body);
     writeFileAtomic(target.file, body, { root });
@@ -228,6 +244,15 @@ export class SubAgentWriter {
 }
 
 // ─── helpers ──────────────────────────────────────────────────────
+
+function readParsed(file: string): ParsedSubAgentFile | null {
+  try { return parseSubAgentFile(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+
+function userOwned(file: string): ParsedSubAgentFile | null {
+  const parsed = readParsed(file);
+  return parsed && parsed.frontmatter.devia_managed !== true ? parsed : null;
+}
 
 /**
  * Gemini's sub-agent support is gated by a settings flag. We flip

@@ -2,16 +2,15 @@ import { spawn } from 'node:child_process';
 
 import type { McpProbeResult, McpServerConfig } from '../../../../shared/domain/mcp';
 import { createCommandInvocation } from '../../cli-adapters/infrastructure/spawn-invocation';
-import { resolveOnPath } from '../../cli-adapters/infrastructure/detection/path-resolver';
+import { resolveOnPath, toolchainPath } from '../../cli-adapters/infrastructure/detection/path-resolver';
 import { composeServerEnv } from '../infrastructure/temp-config-writer';
 
 /**
  * Health-probes an MCP server by spawning it, sending a single MCP
  * `initialize` request over stdio, and parsing the response (#273).
  *
- * Best-effort, capped at 5 s. The server's first stdout line must be
- * a JSON-RPC response with the matching `id`; anything else is a
- * failure. We do NOT keep the server alive — it gets SIGTERM'd
+ * Best-effort, capped at 5 s. The answer is the first stdout line that is
+ * a JSON-RPC response with the matching `id`. We do NOT keep the server alive — it gets SIGTERM'd
  * immediately after the response (or the timeout).
  *
  * No external MCP SDK dependency — the protocol envelope is small
@@ -28,9 +27,19 @@ interface InitializeResponse {
   error?: { code?: number; message?: string };
 }
 
+function answerTo(line: string): InitializeResponse | null {
+  try {
+    const frame = JSON.parse(line) as InitializeResponse;
+    return frame?.id === 1 && (frame.result || frame.error) ? frame : null;
+  } catch {
+    return null;
+  }
+}
+
 export class ProbeMcpUseCase {
   async execute(server: McpServerConfig): Promise<McpProbeResult> {
-    const env = composeServerEnv(server, process.env);
+    // What an agent would give it: the app's environment, the toolchain PATH and the server's own.
+    const env = { ...process.env, PATH: toolchainPath(), ...composeServerEnv(server, process.env) };
     const invocation = createMcpProbeInvocation(server, env);
     return new Promise<McpProbeResult>((resolve) => {
       let stderrBuf = '';
@@ -89,14 +98,10 @@ export class ProbeMcpUseCase {
 
       child.stdout?.on('data', (chunk: Buffer) => {
         stdoutBuf += chunk.toString('utf8');
-        // MCP frames are one JSON object per line. Try the first line
-        // as soon as we have a newline; subsequent output is ignored.
-        const newline = stdoutBuf.indexOf('\n');
-        if (newline === -1) return;
-        const line = stdoutBuf.slice(0, newline);
-        let parsed: InitializeResponse | null = null;
-        try { parsed = JSON.parse(line) as InitializeResponse; }
-        catch { /* keep waiting — sometimes servers print banners */ }
+        // One JSON object per line; banners and log lines may come first.
+        const lines = stdoutBuf.split('\n');
+        stdoutBuf = lines.pop() ?? '';
+        const parsed = lines.map(answerTo).find((a) => a !== null);
         if (!parsed) return;
         if (parsed.error) {
           clearTimeout(timer);
