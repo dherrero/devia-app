@@ -11,8 +11,8 @@ interface FakeChild {
 }
 
 function fakeChild(pid: number): FakeChild {
-  let data: (d: string) => void = () => {};
-  let exit: (e: { exitCode: number }) => void = () => {};
+  let data: (d: string) => void = () => undefined;
+  let exit: (e: { exitCode: number }) => void = () => undefined;
   const child = {
     pid,
     onData: (cb: typeof data) => { data = cb; },
