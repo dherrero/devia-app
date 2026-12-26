@@ -78,3 +78,27 @@ describe('sub-agents with hand-written native files (S-108 Z2-15)', () => {
     expect(written).toContain('color: red');
   });
 });
+
+describe('sub-agents with a hand-written opencode entry (S-108 Z2-15)', () => {
+  it('adding an agent leaves the entry alone and copies its prompt', () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-sub-oc-'));
+    try {
+      const file = path.join(project, 'opencode.json');
+      const original = JSON.stringify({ agent: { reviewer: { description: 'Mine', prompt: 'Imported prompt', mode: 'subagent' } } });
+      fs.writeFileSync(file, original);
+      const reader = new SubAgentReader();
+      new AutoImportSubAgentsUseCase(reader).execute(project);
+      const edited = original.replace('Imported prompt', 'Edited by hand');
+      fs.writeFileSync(file, edited);
+
+      new InstallSubAgentUseCase(reader, new SubAgentWriter()).execute(project, {
+        name: 'reviewer', description: 'Mine', tools: [], agents: ['opencode', 'claude'], body: '',
+      });
+
+      expect(fs.readFileSync(file, 'utf8')).toBe(edited);
+      expect(fs.readFileSync(path.join(project, '.claude', 'agents', 'reviewer.md'), 'utf8')).toContain('Edited by hand');
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
+});

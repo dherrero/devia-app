@@ -57,7 +57,7 @@ export interface BridgeDeps {
 }
 
 /** Refused calls cost no budget, so they need a limit of their own. */
-export const MAX_REFUSED_CALLS = 50;
+export const MAX_REFUSED_CALLS = 500;
 /** Arguments travel to the chat through the events file: a preview is enough there. */
 const MAX_EVENT_ARGS_CHARS = 4_000;
 

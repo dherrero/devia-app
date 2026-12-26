@@ -18,7 +18,7 @@ Lets an agent write ONE short TypeScript script that calls the user's MCP server
 - Limits (`DEFAULT_LIMITS`, `DEFAULT_POLICY_BUDGETS`): 50 s wall clock, 64 MB, 32 KB returned, 200 calls (100 per tool), 8 concurrent.
 - Policy (`application/bridge.ts`, the only door out of the sandbox): v1 scripts only READ; a tool without `readOnlyHint: true` is denied in every mode (`ToolDeniedError`, code `TOOL_DENIED`) without calling the server; `stats.denied` exposes swallowed denials; `decide()` is the single place a later phase widens.
 - Chat: the gateway appends `CodeModeEvent`s to `<runDir>/events/<scriptId>.jsonl`; `CodeModeEventRelay` turns them into ordinary `tool_use`/`tool_result` events with `parentToolUseId` = the agent's `run_script` call (matched by a hash of the code); `ToolCallCardComponent` renders header (servers · calls · time), result, nested calls, code, failure kinds and an estimate of tool data kept out of context (4 bytes/token, shown above ~500 tokens).
-- Refused calls (denied, over budget, unknown) are limited to 50 per script, then it is stopped; call arguments are previewed (4k characters) in the events file and the chat relay reads at most 1 MB per script per poll. On Windows, `.cmd` servers (`npx`, `uvx` shims) run through `cmd.exe` and are killed with their tree.
+- Refused calls (denied, over budget, unknown) are limited to 500 per script, then it is stopped; call arguments are previewed (4k characters) in the events file and the chat relay reads at most 1 MB per script per poll. On Windows, `.cmd` servers (`npx`, `uvx` shims) run through `cmd.exe` and are killed with their tree.
 
 ## Does NOT
 

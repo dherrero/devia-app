@@ -35,7 +35,9 @@ interface Pending {
 
 /** `npx` and friends are `.cmd` shims on Windows, which `spawn` cannot run by itself. */
 export function serverInvocation(command: string, args: readonly string[], env: NodeJS.ProcessEnv): CommandInvocation {
-  return createCommandInvocation({ command: resolveOnPath(command) ?? command, args, env });
+  // Elsewhere `spawn` searches the server's own PATH, which may name a virtualenv.
+  const resolved = process.platform === 'win32' ? (resolveOnPath(command) ?? command) : command;
+  return createCommandInvocation({ command: resolved, args, env });
 }
 
 /** Behind `cmd.exe` the server is a grandchild: on Windows the whole tree has to go. */

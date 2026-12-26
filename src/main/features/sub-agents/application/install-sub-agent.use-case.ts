@@ -77,11 +77,13 @@ export class InstallSubAgentUseCase {
       ?? (entry.description.trim().length > 0 ? entry.description : (previous?.description ?? ''));
     const effectiveTools = own?.frontmatter.tools
       ?? (entry.tools.length > 0 ? entry.tools : (previous?.tools ?? []));
-    const model = own?.frontmatter.model ?? entry.model ?? (written ? undefined : previous?.model);
-    const maxTurns = own?.frontmatter.maxTurns ?? entry.maxTurns ?? previous?.maxTurns;
-    const extra = own?.frontmatter.extra ?? previous?.extra;
+    // From the user's file, a key that is gone stays gone.
+    const model = own ? own.frontmatter.model : (entry.model ?? (written ? undefined : previous?.model));
+    const maxTurns = own ? own.frontmatter.maxTurns : (entry.maxTurns ?? previous?.maxTurns);
+    const extra = own ? own.frontmatter.extra : previous?.extra;
+    const { model: _model, maxTurns: _maxTurns, ...rest } = entry;
     const normalised: SubAgent = {
-      ...entry,
+      ...rest,
       description: effectiveDescription,
       tools: effectiveTools,
       body: effectiveBody,

@@ -47,6 +47,7 @@ export function createGrokEventStreamParser(sink: AgentEventSink): StreamParser 
       return;
     }
     const obj = parsed as GrokEvent;
+    plain = false;
 
     // Capture the native session id once → enables `--session <id>` resume.
     if (!sessionEmitted && typeof obj.sessionID === 'string' && obj.sessionID) {
