@@ -361,3 +361,38 @@ describe('KanbanUseCase — dual review receipt (S-69)', () => {
     expect(fx.uc.recordDualReview(fx.project, 'T-99', receipt('approved'))).toBeNull();
   });
 });
+
+describe('KanbanUseCase — dependencies never leave a task stuck (S-108 Z3-10, Z3-20)', () => {
+  let fx: ReturnType<typeof setup>;
+  beforeEach(() => { fx = setup(); });
+  afterEach(() => fx.cleanup());
+
+  const task = (title: string, deps: string[] = []) =>
+    fx.uc.createTask(fx.project, fx.uc.createSpec(fx.project, 's', '').id, title, '', deps, { column: 'todo' });
+  const column = (id: string) => fx.store.load(fx.project).tasks.find((t) => t.id === id)?.column;
+
+  it('does not block on a dependency that is already done', () => {
+    const first = task('a');
+    fx.uc.closeTask(fx.project, first.id);
+
+    expect(task('b', [first.id]).column).toBe('todo');
+  });
+
+  it('unblocks dependents when a task is moved to done', () => {
+    const first = task('a');
+    const second = task('b', [first.id]);
+
+    fx.uc.moveTask(fx.project, first.id, 'done');
+
+    expect(column(second.id)).toBe('todo');
+  });
+
+  it('unblocks dependents when the task they wait for is deleted', () => {
+    const first = task('a');
+    const second = task('b', [first.id]);
+
+    fx.uc.deleteTask(fx.project, first.id);
+
+    expect(column(second.id)).toBe('todo');
+  });
+});

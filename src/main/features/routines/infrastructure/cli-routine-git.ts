@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { resolveOnPath } from '../../cli-adapters/infrastructure/detection/path-resolver';
 import { WORK_STATUS_ARGS } from '../../../shared/worktree-work';
 import type { GitFailReason, GitStep, RoutineGit } from '../domain/git-ports';
 
@@ -24,7 +25,8 @@ const OUTPUT_CAP = 4000;
 export const defaultExec: ExecFn = (cmd, args, opts) =>
   new Promise((resolve) => {
     execFile(
-      cmd,
+      // `gh` is not on the PATH of an app opened from the Finder.
+      resolveOnPath(cmd) ?? cmd,
       [...args],
       {
         cwd: opts.cwd,

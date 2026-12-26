@@ -1739,3 +1739,23 @@ describe('createCommandRouter — Claude login renewal (S-80)', () => {
     expect(urlPart.replace(/\\([_*`[])/g, '$1')).toBe(real);
   });
 });
+
+describe('createCommandRouter — a queued message gets its own answer (S-108 Z4-6)', () => {
+  it('replies to the queued message when its run starts, not with the run in progress', async () => {
+    const gateway = new RunGateway();
+    gateway.bindSubmit(() => ({ queued: true, position: 1 }));
+    const router = createCommandRouter({ translator, gateway, activeProject: mutableProject('p'), ports: fakePorts(), now: () => 0, heartbeatMs: 1e9 });
+    const replies: string[] = [];
+    await router(makeMsg('segunda', replies));
+
+    // The run already in progress (started on the desktop) ends.
+    gateway.publish({ type: 'end', project: 'p', code: 0 });
+    await flush();
+    expect(replies).toHaveLength(1);
+
+    gateway.publish({ type: 'start', project: 'p', text: 'segunda' });
+    gateway.publish({ type: 'end', project: 'p', code: 1, error: 'boom' });
+    await flush();
+    expect(replies.at(-1)).toContain('boom');
+  });
+});

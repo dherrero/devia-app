@@ -14,6 +14,7 @@ Git status/diff for the active project, branch switching, one-click pull, and gi
 - Sync/pull: the footer "behind N" chip triggers `git:pull` → `CliGitSyncer.pull` → `git pull --ff-only` (never merges or rebases) through `AppStateService.pullGit` (blocked while an agent runs); `git:sync` is the sync path used by Telegram `/sync`.
 - Worktrees (`CliGitWorktreeManager`, `worktree-lifecycle.ts`, `worktree-hooks.ts`): `git:worktree-add`, `git:worktree-list`, `git:worktree-remove`, `git:worktree-cleanup`; session worktrees live under `<deviaDir>/worktrees/<projectKey>/<sessionId>`; session branches are created from the default branch (`config.worktreeBaseRef`).
 - Commit traceability: `Spec: S-n-T-n` trailer scan feeds the kanban ([sdd.md](sdd.md)).
+- `git:sync` runs git asynchronously with a 2 minute timeout and `GIT_TERMINAL_PROMPT=0`, so a remote that asks for credentials fails instead of hanging the app; `git` and `docker` are resolved through the login PATH (`resolveOnPath`).
 
 ## Does NOT
 

@@ -172,6 +172,9 @@ export interface TelegramControllerDeps {
   openFile?: OpenOutboundFile;
 }
 
+const RETRY_MIN_MS = 5_000;
+const RETRY_MAX_MS = 5 * 60_000;
+
 /** A media item pending download, extracted from an inbound message. */
 interface PendingMedia {
   fileId: string;
@@ -192,6 +195,11 @@ interface MediaGroup {
 export class TelegramController {
   private client: TelegramClient | null = null;
   private poller: TelegramPoller | null = null;
+  /** Bumped by every start and stop: a connection attempt that lost its turn gives up. */
+  private generation = 0;
+  private botUsername: string | undefined;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryDelayMs = RETRY_MIN_MS;
   private status: RemoteControlStatus = { state: 'disabled' };
   private allowedChatId = 0;
   /** Language the native command menu was last registered in. */
@@ -241,6 +249,8 @@ export class TelegramController {
       return;
     }
 
+    const attempt = ++this.generation;
+    this.clearRetry();
     this.setStatus({ state: 'connecting' });
     this.allowedChatId = chatId;
     this.client = this.makeClient(tg.botToken.trim());
@@ -249,14 +259,22 @@ export class TelegramController {
     try {
       username = (await this.client.getMe()).username;
     } catch (err) {
+      if (attempt !== this.generation) return;
       this.client = null;
-      this.setStatus(
-        err instanceof TelegramApiError && err.authError
-          ? { state: 'auth-error', detail: describeError(err) }
-          : { state: 'error', detail: describeError(err) },
-      );
+      if (err instanceof TelegramApiError && err.authError) {
+        this.setStatus({ state: 'auth-error', detail: describeError(err) });
+        return;
+      }
+      this.setStatus({ state: 'error', detail: describeError(err) });
+      // No network yet, a DNS hiccup: the bot must come back by itself.
+      this.retryTimer = setTimeout(() => void this.start(), this.retryDelayMs);
+      this.retryTimer.unref?.();
+      this.retryDelayMs = Math.min(this.retryDelayMs * 2, RETRY_MAX_MS);
       return;
     }
+    if (attempt !== this.generation) return;
+    this.retryDelayMs = RETRY_MIN_MS;
+    this.botUsername = username;
 
     // Keep the native Telegram `/` suggestion menu in sync with `/help`.
     // Always register at `chat` scope (not `default`) so a stale list at a
@@ -270,6 +288,7 @@ export class TelegramController {
     this.poller = new TelegramPoller({
       client: this.client,
       onUpdate: (u) => this.handleUpdate(u),
+      onSuccess: () => { if (this.status.state === 'error') this.markConnected(); },
       onError: (err) => this.setStatus({ state: 'error', detail: describeError(err) }),
       onAuthError: () => this.setStatus({ state: 'auth-error' }),
     });
@@ -300,6 +319,9 @@ export class TelegramController {
   }
 
   stop(): void {
+    this.generation++;
+    this.clearRetry();
+    this.retryDelayMs = RETRY_MIN_MS;
     this.poller?.stop();
     this.poller = null;
     this.client = null;
@@ -312,7 +334,13 @@ export class TelegramController {
    * to `powerMonitor`'s `resume` event. No-op when the bot is not running.
    */
   wake(): void {
-    this.poller?.wake();
+    if (this.retryTimer !== null) void this.start();
+    else this.poller?.wake();
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
   }
 
   /**
@@ -512,8 +540,8 @@ export class TelegramController {
   private markConnected(): void {
     if (this.status.state === 'connected') return;
     this.setStatus(
-      this.status.botUsername !== undefined
-        ? { state: 'connected', botUsername: this.status.botUsername }
+      this.botUsername !== undefined
+        ? { state: 'connected', botUsername: this.botUsername }
         : { state: 'connected' },
     );
   }

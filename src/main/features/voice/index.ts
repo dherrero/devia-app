@@ -1,4 +1,5 @@
 import type { Feature, FeatureContext } from '../../shared/feature';
+import { writableModelCache } from '../../shared/models/model-cache';
 import { IPC } from '../../../shared/contracts/ipc-channels';
 
 /**
@@ -25,9 +26,11 @@ export function buildVoiceFeature(): Feature {
       // shape; the cast is the seam between the package's typed generics and
       // the simple `Float32Array → { text }` contract we actually call.
       type LooseModule = {
+        env: { cacheDir: string };
         pipeline: (task: string, model: string, opts?: Record<string, unknown>) => Promise<unknown>;
       };
       const mod = (await import('@xenova/transformers')) as unknown as LooseModule;
+      mod.env.cacheDir = writableModelCache(mod.env.cacheDir);
       const pipe = await mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
         language: 'es',
         task: 'transcribe',

@@ -260,7 +260,9 @@ export class RoutineRunner implements RoutineExecutor {
       };
       const stopped = (): boolean => {
         const current = store.listRoutines().find((r) => r.id === routine.id);
-        return !current || !current.enabled;
+        if (!current) return true;
+        // A one-off is switched off by the scheduler as it fires: that is not a pause.
+        return !current.enabled && !(current.schedule.kind === 'once' && current.nextRunAt === null);
       };
 
       /**

@@ -17,7 +17,6 @@ Local speech-to-text for the composer using Whisper through `@xenova/transformer
 ## Does NOT
 
 - Does NOT choose the language from the UI language: `language: 'es'` is hard-coded in the pipeline options.
-- Does NOT ship the dependency in the packaged app's `dependencies`: `@xenova/transformers` is a devDependency in `package.json`, and electron-builder packages only `dependencies`. UNVERIFIED: whether the packaged app still resolves the module (run `npm run pack:dir` and test dictation before relying on it).
 - Does NOT stream partial results; it transcribes a finished recording.
 
 ## Entry points
@@ -31,7 +30,7 @@ Local speech-to-text for the composer using Whisper through `@xenova/transformer
 
 ## Persistence
 
-Model files cached by `@xenova/transformers` (location is the library default).
+Model files cached by `@xenova/transformers` beside its own files; a packaged app (read-only `app.asar`) caches them in `~/.devia-app/models` (`src/main/shared/models/model-cache.ts`).
 
 ## Config
 
@@ -43,7 +42,7 @@ None.
 
 ## Tests
 
-None found next to the feature.
+`src/main/shared/models/model-cache.test.ts` (cache location only; transcription is not unit-tested).
 
 ## Related
 

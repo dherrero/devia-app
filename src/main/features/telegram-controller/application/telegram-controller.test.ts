@@ -646,3 +646,43 @@ describe('TelegramController — inline button taps (S-76)', () => {
     expect(answered).toEqual([{ id: 'cb-1' }]);
   });
 });
+
+describe('TelegramController — connection (S-108 Z4-7, Z4-22)', () => {
+  const settings = { enabled: true, botToken: 'tok', chatId: '999' };
+
+  it('tries again after a failure that is not about the token', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const client = fakeClient({ username: 'devia_bot' });
+    const getMe = client.getMe.bind(client);
+    client.getMe = async () => {
+      if (++calls === 1) throw new Error('ENOTFOUND');
+      return getMe();
+    };
+    const c = new TelegramController({ translator, config: fakeConfig(settings), emitStatus: vi.fn(), createClient: () => client, now: () => NOW_MS });
+
+    await c.start();
+    expect(c.getStatus().state).toBe('error');
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(c.getStatus().state).toBe('connected');
+    c.stop();
+    vi.useRealTimers();
+  });
+
+  it('keeps one poller when two starts overlap', async () => {
+    let polls = 0;
+    const createClient = () => {
+      const client = fakeClient({});
+      client.getUpdates = async () => { polls++; return never<TelegramUpdate[]>(); };
+      return client;
+    };
+    const c = new TelegramController({ translator, config: fakeConfig(settings), emitStatus: vi.fn(), createClient, now: () => NOW_MS });
+
+    await Promise.all([c.start(), c.restart()]);
+    await flush();
+
+    expect(polls).toBe(1);
+    c.stop();
+  });
+});

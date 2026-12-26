@@ -9,6 +9,8 @@ export interface PtyStartResult {
   shell: string;
   /** True when an existing PTY for the project was returned instead of spawning a fresh one. */
   reused: boolean;
+  /** With `reused`: the shell's recent output. */
+  scrollback?: string;
 }
 
 export interface PtyExitInfo {

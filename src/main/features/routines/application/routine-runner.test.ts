@@ -361,6 +361,19 @@ describe('RoutineRunner — kanban action', () => {
     expect(board.columns()).toEqual(['done', 'done']);
   });
 
+  it('a once routine is not stopped by having spent its schedule (S-108 Z4-8)', async () => {
+    const { store, gateway, runner } = setup([task('T-1', 'todo'), task('T-2', 'backlog')]);
+    const r = kanban({ schedule: { kind: 'once', at: 5 } });
+    // What the scheduler saves before launching a one-off.
+    store.saveRoutine({ ...r, enabled: false, nextRunAt: null });
+    void runner.start(r, 'schedule');
+
+    gateway.end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(gateway.submitted).toHaveLength(2);
+  });
+
   it('an invalid start board -> failed, no submit, board untouched', async () => {
     const { store, board, gateway, runner } = setup([task('T-1', 'backlog'), task('T-2', 'backlog')]);
     await runner.start(kanban(), 'schedule');

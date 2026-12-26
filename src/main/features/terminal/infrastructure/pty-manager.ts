@@ -10,7 +10,11 @@ interface PtyEntry {
   child: IPty;
   cwd: string;
   shell: string;
+  /** The last output, for a panel that attaches again. */
+  scrollback: string;
 }
+
+const SCROLLBACK_CHARS = 200_000;
 
 export interface PtyHooks {
   onData(chunk: string): void;
@@ -44,6 +48,7 @@ export class PtyManager {
         cwd: existing.cwd,
         shell: existing.shell,
         reused: true,
+        scrollback: existing.scrollback,
       };
     }
 
@@ -52,7 +57,8 @@ export class PtyManager {
     const cols = clamp(size.cols, 2, 1000, 80);
     const rows = clamp(size.rows, 1, 500, 24);
 
-    const child = pty.spawn(shell, [], {
+    // macOS terminals run login shells: without it the PATH from ~/.zprofile is missing.
+    const child = pty.spawn(shell, process.platform === 'darwin' ? ['-l'] : [], {
       name: 'xterm-256color',
       cols,
       rows,
@@ -65,12 +71,16 @@ export class PtyManager {
       },
     });
 
-    const entry: PtyEntry = { child, cwd, shell };
+    const entry: PtyEntry = { child, cwd, shell, scrollback: '' };
     this.ptys.set(projectPath, entry);
 
-    child.onData((data) => hooks.onData(data));
+    child.onData((data) => {
+      entry.scrollback = (entry.scrollback + data).slice(-SCROLLBACK_CHARS);
+      hooks.onData(data);
+    });
     child.onExit(({ exitCode, signal }) => {
-      this.ptys.delete(projectPath);
+      // A stopped shell may end after its replacement has started.
+      if (this.ptys.get(projectPath) === entry) this.ptys.delete(projectPath);
       hooks.onExit({ code: exitCode ?? 0, signal: signal ?? 0 });
     });
 
