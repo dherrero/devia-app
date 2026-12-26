@@ -133,7 +133,10 @@ export class ChatPanelComponent {
   readonly sessionKey = computed(() => this.runKey() ?? this.effectiveProject() ?? '');
 
   /** S-70: the clean-cut suggestion of this panel's project, if any. */
-  readonly checkpointSuggestion = computed(() => this.checkpoints.forProject(this.effectiveProject()));
+  // S-113: not while the agent works — a fresh session would cut the reply short and lose it.
+  readonly checkpointSuggestion = computed(() =>
+    this.currentRunning() ? null : this.checkpoints.forProject(this.effectiveProject()),
+  );
   // True for an isolated additional pane that has its own git worktree (the
   // container sets it after creating the worktree). The state is still keyed by
   // runKey regardless; this only controls whether the run executes in a worktree.

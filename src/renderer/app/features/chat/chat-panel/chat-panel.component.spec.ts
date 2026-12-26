@@ -1204,6 +1204,7 @@ describe('ChatPanelComponent — checkpoint (S-70)', () => {
   let mockState: ReturnType<typeof createMockState> & { resetSessionLocal: ReturnType<typeof vi.fn> };
   let push: (e: CheckpointSuggestion) => void;
   const order: string[] = [];
+  const running = signal(false);
   const api = {
     ...mockApi,
     onCheckpointSuggested: vi.fn((cb: (e: CheckpointSuggestion) => void) => { push = cb; }),
@@ -1227,8 +1228,10 @@ describe('ChatPanelComponent — checkpoint (S-70)', () => {
     order.length = 0;
     api.resetSession.mockClear();
     api.sendInstruction.mockClear();
+    running.set(false);
     mockState = Object.assign(createMockState(), {
       resetSessionLocal: vi.fn(async () => { order.push('reset-local'); }),
+      isRunning: (_p: string) => running(),
     });
     await TestBed.configureTestingModule({
       imports: [ChatPanelComponent, TranslateModule.forRoot()],
@@ -1255,6 +1258,17 @@ describe('ChatPanelComponent — checkpoint (S-70)', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
     push(suggestion());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).not.toBeNull();
+  });
+
+  it('waits for the run to end before offering the fresh session (S-113)', () => {
+    running.set(true);
+    push(suggestion());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
+
+    running.set(false);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).not.toBeNull();
   });
