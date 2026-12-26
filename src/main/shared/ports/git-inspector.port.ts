@@ -7,7 +7,7 @@ import type { GitInfo, DiffResult } from '../../../shared/domain/git';
 export interface GitInspector {
   info(projectPath: string): GitInfo | null;
   /**
-   * Non-blocking async variant of `diff`. Uses `execFile` internally so it
+   * The working tree against HEAD, untracked files included. Uses `execFile` so it
    * never blocks the V8 event loop. Preferred for hot paths such as the
    * post-file-edit diff snapshot in `sendDiffSnapshot` (TS-CLI-10,
    * REV-TS-CLI-10-02). Returns `{ hasChanges: false, files: [] }` on any
