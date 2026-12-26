@@ -1286,6 +1286,17 @@ describe('ChatPanelComponent — checkpoint (S-70)', () => {
     expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
   });
 
+  it('continuing after a finished spec resets the session and sends nothing', async () => {
+    push(suggestion({ boundary: 'spec_done' }));
+    fixture.detectChanges();
+    await comp.continueFromCheckpoint();
+
+    expect(order).toEqual(['reset-main', 'reset-local']);
+    expect(api.sendInstruction).not.toHaveBeenCalled();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
+  });
+
   it('continuing with no suggestion does nothing', async () => {
     await comp.continueFromCheckpoint();
     expect(api.resetSession).not.toHaveBeenCalled();

@@ -906,13 +906,20 @@ export class ChatPanelComponent {
     }
   }
 
-  /** S-70: resume from the saved checkpoint in a fresh session of the same agent. */
+  /**
+   * S-70: continue in a fresh session of the same agent. A task boundary resumes from the
+   * saved checkpoint; a finished spec has nothing to resume, so nothing is sent (S-112).
+   */
   async continueFromCheckpoint(): Promise<void> {
     const suggestion = this.checkpointSuggestion();
     const base = this.effectiveProject();
     const key = this.sessionKey();
     if (!suggestion || !base || !key) return;
     this.checkpoints.dismiss(base);
+    if (suggestion.boundary === 'spec_done') {
+      await this.resetSession();
+      return;
+    }
     await this.runFollowUp({
       prompt: buildFreshSessionPrompt(suggestion.brief),
       displayText: this.translate.instant('chat.checkpoint.resume_message') as string,
