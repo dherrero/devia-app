@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import { UnsafeFileError } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
 
@@ -83,9 +84,7 @@ function clearUnreviewed(file: string): number {
     }
   }
   if (cleared > 0) {
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(doc, null, 2), 'utf8');
-    fs.renameSync(tmp, file);
+    writeFileAtomic(file, JSON.stringify(doc, null, 2));
   }
   return cleared;
 }

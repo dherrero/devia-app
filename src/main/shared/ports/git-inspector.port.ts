@@ -6,7 +6,6 @@ import type { GitInfo, DiffResult } from '../../../shared/domain/git';
  */
 export interface GitInspector {
   info(projectPath: string): GitInfo | null;
-  diff(projectPath: string): DiffResult;
   /**
    * Non-blocking async variant of `diff`. Uses `execFile` internally so it
    * never blocks the V8 event loop. Preferred for hot paths such as the
