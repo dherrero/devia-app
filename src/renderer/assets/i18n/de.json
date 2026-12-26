@@ -2045,6 +2045,11 @@
     },
     "agents": {
       "unknownAdapter": "Unbekannter Adapter"
+    },
+    "editor": {
+      "unsavedChanges": "Einige Dateien haben ungespeicherte Änderungen. Verwerfen?",
+      "keepEditing": "Weiter bearbeiten",
+      "discard": "Verwerfen"
     }
   },
   "native": {

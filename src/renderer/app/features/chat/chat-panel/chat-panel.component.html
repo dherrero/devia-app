@@ -65,6 +65,7 @@
       <!-- Keyed by review: the viewer only loads on creation, so another review needs a new one. -->
       @for (reviewId of [pendingReview()?.callId ?? '']; track reviewId) {
         <ds-diff-viewer [project]="gitDir()!"
+                        [draftKey]="sessionKey()"
                         [commentable]="true"
                         [toolMode]="!!pendingReview()"
                         [limitToPaths]="pendingReviewPaths()"

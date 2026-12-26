@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { EditorView } from '@codemirror/view';
+import { undo } from '@codemirror/commands';
 import { CodeEditorComponent } from './code-editor.component';
 
 function viewOf(fixture: ComponentFixture<CodeEditorComponent>): EditorView {
@@ -76,5 +77,37 @@ describe('CodeEditorComponent', () => {
     fixture.destroy();
 
     expect((fixture.nativeElement as HTMLElement).querySelector('.cm-editor')).toBeNull();
+  });
+
+  it('undo never brings another file into the buffer after switching tabs', async () => {
+    await mount('file A', 'a.txt');
+    const show = async (value: string, path: string): Promise<void> => {
+      fixture.componentRef.setInput('path', path);
+      fixture.componentRef.setInput('value', value);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    const changes: string[] = [];
+    fixture.componentInstance.valueChange.subscribe((v) => changes.push(v));
+
+    await show('file B', 'b.txt');
+    undo(viewOf(fixture));
+
+    expect(viewOf(fixture).state.doc.toString()).toBe('file B');
+    expect(changes).toEqual([]);
+  });
+
+  it('keeps each tab its own undo history', async () => {
+    await mount('A', 'a.txt');
+    viewOf(fixture).dispatch({ changes: { from: 1, insert: '!' }, userEvent: 'input.type' });
+    for (const [path, value] of [['b.txt', 'B'], ['a.txt', 'A!']]) {
+      fixture.componentRef.setInput('path', path);
+      fixture.componentRef.setInput('value', value);
+      fixture.detectChanges();
+    }
+
+    undo(viewOf(fixture));
+
+    expect(viewOf(fixture).state.doc.toString()).toBe('A');
   });
 });

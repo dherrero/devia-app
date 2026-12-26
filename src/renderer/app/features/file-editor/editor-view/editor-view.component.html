@@ -44,6 +44,7 @@
   <ds-code-editor class="ev-editor"
                   [value]="tab.content"
                   [path]="tab.path"
+                  [project]="tab.project"
                   (valueChange)="tabs.edit(tab.project, tab.path, $event)"
                   (save)="tabs.save(tab.project, tab.path)" />
 } @else {

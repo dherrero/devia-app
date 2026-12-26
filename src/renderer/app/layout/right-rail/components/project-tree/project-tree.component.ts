@@ -123,17 +123,10 @@ export class ProjectTreeComponent {
 
     // The agent or a git operation might have changed file contents and/or
     // tracked/untracked state. Force a refresh so the UI catches up
-    // without the user having to click. Subscribed at component scope —
-    // the listeners are unhooked when the tree leaves the DOM.
+    // without the user having to click, for as long as the tree is mounted.
     const onChange = () => this.refresh(true);
-    this.api.onProcessEnd(onChange);
-    this.api.onGitInfoChanged(onChange);
-    // The bridge has no removal API for these listeners, but the tree
-    // panel itself is mounted at most once at a time inside the right
-    // rail, so leaking the closures is bounded.
-    this.destroyRef.onDestroy(() => {
-      // intentional no-op (see comment above)
-    });
+    const offs = [this.api.onProcessEnd(onChange), this.api.onGitInfoChanged(onChange)];
+    this.destroyRef.onDestroy(() => offs.forEach((off) => off?.()));
 
     // A save changes tracked/untracked state; nothing else announces it.
     effect(() => {

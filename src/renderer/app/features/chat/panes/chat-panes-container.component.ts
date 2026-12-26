@@ -402,6 +402,7 @@ export class ChatPanesContainerComponent {
         /* worktree may not exist (never ran) — ignore */
       }
       this.state.clearChat(oldKey);
+      this.state.unregisterSessionPersistence(oldKey);
     }
     // S-14: the pane re-keys to the adopted session, so the previous key's
     // composer never remounts — drop its draft (and preview URLs).
@@ -431,6 +432,18 @@ export class ChatPanesContainerComponent {
     this.focusShellOn(adopted);
   }
 
+  private async stopRun(key: string): Promise<void> {
+    const wasRunning = this.state.isRunning(key);
+    try {
+      await this.api.stopProject(key);
+    } catch {
+      return; // never block the close
+    }
+    for (let i = 0; wasRunning && i < 100 && this.state.isRunning(key); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
   private async closePane(pane: Pane): Promise<void> {
     const key = this.runKeyFor(pane);
     if (key) {
@@ -440,7 +453,9 @@ export class ChatPanesContainerComponent {
       // later (F2.2 recovery chain). Decided BEFORE stopping/flushing.
       const untouched =
         !this.state.isRunning(key) && (this.state.chats().get(key)?.length ?? 0) === 0;
-      this.api.stopProject(key); // kill any running agent for this session
+      // Kill any running agent for this session, and let its end arrive: what it wrote
+      // last would otherwise land after the chat was saved and cleared.
+      await this.stopRun(key);
       // S-2 F5.3: flush any debounced save BEFORE clearing the live chat —
       // otherwise the pending timer fires after clearChat and persists an
       // EMPTY transcript over the session's last messages. The persistence
@@ -461,6 +476,7 @@ export class ChatPanesContainerComponent {
         /* worktree may not exist yet (no run happened) — ignore */
       }
       this.state.clearChat(key);
+      this.state.unregisterSessionPersistence(key);
       // S-14: no orphaned drafts — the entry dies with the pane (tombstoned
       // so the panel's late destroy-save cannot resurrect it).
       this.drafts.purge(key);

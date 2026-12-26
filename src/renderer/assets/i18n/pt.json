@@ -1919,6 +1919,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptador desconhecido"
+    },
+    "editor": {
+      "unsavedChanges": "Há ficheiros com alterações por guardar. Descartá-las?",
+      "keepEditing": "Continuar a editar",
+      "discard": "Descartar"
     }
   },
   "upgrade": {

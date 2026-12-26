@@ -1919,6 +1919,11 @@
     },
     "agents": {
       "unknownAdapter": "未知适配器"
+    },
+    "editor": {
+      "unsavedChanges": "有文件尚未保存。要放弃更改吗？",
+      "keepEditing": "继续编辑",
+      "discard": "放弃更改"
     }
   },
   "upgrade": {

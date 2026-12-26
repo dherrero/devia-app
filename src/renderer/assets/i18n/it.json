@@ -1919,6 +1919,11 @@
     },
     "agents": {
       "unknownAdapter": "Adattatore sconosciuto"
+    },
+    "editor": {
+      "unsavedChanges": "Alcuni file hanno modifiche non salvate. Annullarle?",
+      "keepEditing": "Continua a modificare",
+      "discard": "Annulla le modifiche"
     }
   },
   "upgrade": {

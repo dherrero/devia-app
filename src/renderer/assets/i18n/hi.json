@@ -1919,6 +1919,11 @@
     },
     "agents": {
       "unknownAdapter": "अज्ञात अडैप्टर"
+    },
+    "editor": {
+      "unsavedChanges": "कुछ फ़ाइलों में सहेजे न गए बदलाव हैं। उन्हें छोड़ दें?",
+      "keepEditing": "संपादन जारी रखें",
+      "discard": "छोड़ें"
     }
   },
   "upgrade": {

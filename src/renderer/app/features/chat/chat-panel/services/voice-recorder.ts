@@ -10,11 +10,17 @@ export class VoiceRecorder {
   private chunks: Blob[] = [];
   private resolveStop: ((pcm: Float32Array) => void) | null = null;
   private rejectStop:  ((err: unknown) => void) | null = null;
+  private aborted = false;
 
   /** Starts recording. Resolves with PCM (16kHz mono Float32) once stop() is called. */
   async start(): Promise<Float32Array> {
     if (this.recorder) throw new Error('already recording');
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Aborted while the permission prompt was open.
+    if (this.aborted) {
+      this.releaseMic();
+      return new Float32Array(0);
+    }
     this.chunks = [];
     this.recorder = new MediaRecorder(this.stream);
 
@@ -23,9 +29,8 @@ export class VoiceRecorder {
     });
 
     this.recorder.addEventListener('stop', () => {
-      const release = this.stream;
-      this.stream = null;
-      release?.getTracks().forEach((t) => t.stop());
+      this.releaseMic();
+      if (this.aborted) return;
 
       this.processBlobs()
         .then((pcm) => this.resolveStop?.(pcm))
@@ -41,6 +46,19 @@ export class VoiceRecorder {
   }
 
   stop() { this.recorder?.stop(); this.recorder = null; }
+
+  /** The owner is gone: release the microphone and throw the audio away. */
+  abort(): void {
+    this.aborted = true;
+    this.stop();
+    this.releaseMic();
+    this.chunks = [];
+  }
+
+  private releaseMic(): void {
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+  }
 
   private async processBlobs(): Promise<Float32Array> {
     const blob = new Blob(this.chunks, { type: this.chunks[0]?.type || 'audio/webm' });

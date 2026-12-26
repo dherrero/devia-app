@@ -1919,6 +1919,11 @@
     },
     "agents": {
       "unknownAdapter": "محوّل غير معروف"
+    },
+    "editor": {
+      "unsavedChanges": "توجد ملفات بها تغييرات غير محفوظة. هل تريد تجاهلها؟",
+      "keepEditing": "متابعة التحرير",
+      "discard": "تجاهل"
     }
   },
   "upgrade": {

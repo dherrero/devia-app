@@ -1919,6 +1919,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptateur inconnu"
+    },
+    "editor": {
+      "unsavedChanges": "Des fichiers contiennent des modifications non enregistrées. Les abandonner ?",
+      "keepEditing": "Continuer la modification",
+      "discard": "Abandonner"
     }
   },
   "upgrade": {

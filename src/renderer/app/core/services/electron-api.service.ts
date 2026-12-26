@@ -319,7 +319,7 @@ export class ElectronApiService {
     return this.api.subAgents.autoImport(projectPath);
   }
   onSubAgentsChanged(cb: Parameters<typeof this.api.subAgents.onChanged>[0]) {
-    this.api.subAgents.onChanged(cb);
+    return this.api.subAgents.onChanged(cb);
   }
 
   // Starter kits (S-38).

@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, signal,
+  ChangeDetectionStrategy, Component, computed, effect, inject, signal, DestroyRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -110,11 +110,11 @@ export class CreateProjectModalComponent {
 
   constructor() {
     void this.loadBases();
-    this.api.onCloneOutput((e) => {
+    const offOutput = this.api.onCloneOutput((e) => {
       const next = [...this.output(), e.line];
       this.output.set(next.length > 400 ? next.slice(-400) : next);
     });
-    this.api.onCloneEnd((e) => {
+    const offEnd = this.api.onCloneEnd((e) => {
       if (e.code === 0 && e.fullPath) {
         this.cloneResolve?.(e.fullPath);
       } else {
@@ -122,6 +122,10 @@ export class CreateProjectModalComponent {
         this.cloneResolve?.(null);
       }
       this.cloneResolve = null;
+    });
+    inject(DestroyRef).onDestroy(() => {
+      offOutput?.();
+      offEnd?.();
     });
     // Block dialog dismissal while a clone is mid-flight.
     effect(() => { if (this.ref) this.ref.disableClose = this.busy(); });

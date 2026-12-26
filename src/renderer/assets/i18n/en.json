@@ -2281,6 +2281,11 @@
     },
     "agents": {
       "unknownAdapter": "Unknown adapter"
+    },
+    "editor": {
+      "unsavedChanges": "Some files have unsaved changes. Discard them?",
+      "keepEditing": "Keep editing",
+      "discard": "Discard"
     }
   },
   "ui_kit": {

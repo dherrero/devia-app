@@ -16,6 +16,8 @@ Edit a single project file from Devia without an IDE and without spending agent 
 - `EditorViewComponent` (`editor-view/`) draws the file tabs (unsaved dot, close with a native `window.confirm` when dirty), the conflict banner (**Reload from disk** / **Keep my version**), save errors and a Save button. `CodeEditorComponent` (`code-editor/`) wraps CodeMirror 6 (line numbers, history, search, bracket matching, `Mod-s` emits `save`); languages load lazily through `languageForPath` (ts/tsx/js/jsx/mjs/cjs, json, css/scss, html, md, py, yml/yaml; anything else is plain text). Colours come from `--dv-*` tokens.
 - Keeping my version re-reads the disk mtime and saves again; reloading drops the edits. After a successful save the tree refreshes and `AppStateService.refreshGit` runs (`EditorTabsService.savedCount`).
 - Shift+click on a file in the tree keeps the previous behaviour: it focuses the file in the Changes (diff) view.
+- Each tab keeps its own editor state (undo history, selection), so undo never brings one file's text into another.
+- Unsaved files hold back closing, quitting and reloading: main asks whether to discard them (`will-prevent-unload`).
 
 ## Does NOT
 

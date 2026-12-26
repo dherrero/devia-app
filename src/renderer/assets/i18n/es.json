@@ -2281,6 +2281,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptador desconocido"
+    },
+    "editor": {
+      "unsavedChanges": "Hay ficheros con cambios sin guardar. ¿Descartarlos?",
+      "keepEditing": "Seguir editando",
+      "discard": "Descartar"
     }
   },
   "ui_kit": {

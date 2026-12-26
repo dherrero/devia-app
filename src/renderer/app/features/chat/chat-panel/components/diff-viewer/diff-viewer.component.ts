@@ -50,6 +50,8 @@ export class DiffViewerComponent {
    * (REV-TS-CLI-10-01)
    */
   readonly project = input<string>('');
+  /** Session whose composer receives the review; the diffed folder may be its worktree. */
+  readonly draftKey = input<string | null>(null);
 
   /**
    * Pre-fetched diff files (TS-CLI-10 inline mode). When set, the component
@@ -347,7 +349,7 @@ export class DiffViewerComponent {
     // touched: the agent is blocked waiting for this as its tool result, and
     // parking it in the composer would strand the run.
     if (this.toolMode()) this.reviewResolved.emit(text);
-    else this.state.setComposerDraft(p, text);
+    else this.state.setComposerDraft(this.draftKey() ?? p, text);
     this.state.clearReviewComments(p);
     this.requestChatView.emit();
   }

@@ -1919,6 +1919,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptador desconegut"
+    },
+    "editor": {
+      "unsavedChanges": "Hi ha fitxers amb canvis sense desar. Voleu descartar-los?",
+      "keepEditing": "Continua editant",
+      "discard": "Descarta"
     }
   },
   "upgrade": {

@@ -133,6 +133,19 @@ function createWindow(): BrowserWindow {
     event.preventDefault();
     if (verdict === 'external') void shell.openExternal(url);
   });
+  // The renderer holds back an unload while files are unsaved: closing, quitting and
+  // reloading all go through here.
+  win.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'warning',
+      message: mainText('main.editor.unsavedChanges'),
+      buttons: [mainText('main.editor.keepEditing'), mainText('main.editor.discard')],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    // Preventing this event is what lets the unload go ahead.
+    if (choice === 1) event.preventDefault();
+  });
   // ⌘R reloads without `will-navigate` and would leave the window blank.
   win.webContents.on('did-fail-load', (_event, _code, _description, url, isMainFrame) => {
     const route = isMainFrame ? strandedAppRoute(url, { appUrl }) : null;
@@ -208,7 +221,9 @@ const QUIT_GRACE_MS = 3_000;
 let quitting = false;
 let processesGone = false;
 
-app.on('before-quit', (event) => {
+// `will-quit`, not `before-quit`: nothing is torn down until the windows have agreed
+// to close, so cancelling the unsaved-files question leaves the app as it was.
+app.on('will-quit', (event) => {
   if (processesGone) return;
   // A second Cmd+Q while waiting must not skip the SIGKILL.
   if (quitting) return event.preventDefault();

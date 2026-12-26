@@ -44,6 +44,7 @@ function makeState() {
     chats: () => chats,
     _chats: chats,
     clearChat: vi.fn(),
+    unregisterSessionPersistence: vi.fn(),
     flushSave: vi.fn().mockResolvedValue(undefined),
     focusWorkdir: vi.fn((p: string) => _focusedWorkdir.set(p)),
     focusedSessionKey: _focusedSessionKey.asReadonly(),
@@ -228,6 +229,7 @@ describe('ChatPanesContainerComponent (S-13 T-143)', () => {
     await c.onSplit(0);
     const pane = c.layout().columns[1].panes[0];
     state._running.add(pane.sessionRef.sessionId);
+    api.stopProject.mockImplementation((key: string) => state._running.delete(key));
 
     await c.onRequestClose(pane);
     expect(c.pendingClose()?.id).toBe(pane.id); // modal shown, not closed yet
