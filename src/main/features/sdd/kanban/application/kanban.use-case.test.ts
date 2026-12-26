@@ -66,6 +66,18 @@ describe('KanbanUseCase — deleteTask', () => {
     expect(fx.uc.deleteTask(fx.project, 'T-999')).toBe(false);
   });
 
+  it('deleting one dependency never blocks a task the user moved on despite another (S-108)', () => {
+    const s = fx.uc.createSpec(fx.project, 's', '');
+    const open = fx.uc.createTask(fx.project, s.id, 'open', '');
+    const other = fx.uc.createTask(fx.project, s.id, 'other', '');
+    const task = fx.uc.createTask(fx.project, s.id, 'task', '', [open.id, other.id]);
+    fx.uc.moveTask(fx.project, task.id, 'in_progress');
+
+    fx.uc.deleteTask(fx.project, other.id);
+
+    expect(fx.store.load(fx.project).tasks.find((t) => t.id === task.id)?.column).toBe('in_progress');
+  });
+
   it('strips dangling references to the deleted task', () => {
     const s = fx.uc.createSpec(fx.project, 's', '');
     const dep = fx.uc.createTask(fx.project, s.id, 'dep', '');

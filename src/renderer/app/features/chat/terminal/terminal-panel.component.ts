@@ -8,7 +8,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal, type ITheme } from '@xterm/xterm';
 import { TranslateModule } from '@ngx-translate/core';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
-import { followTerminal } from './services/follow-terminal';
+import { followTerminal, type FollowedTerminal } from './services/follow-terminal';
 import { TerminalStreamService } from './services/terminal-stream.service';
 
 // xterm's webgl/canvas renderers don't resolve CSS custom properties, so the
@@ -126,7 +126,9 @@ export class TerminalPanelComponent implements AfterViewInit, OnDestroy {
     try { fit.fit(); } catch { /* host may briefly be 0×0 in flex layouts */ }
     const { cols, rows } = term;
 
+    let followed: FollowedTerminal | null = null;
     term.onData((data) => {
+      if (followed?.replaying()) return;
       const p = this.currentProject;
       if (p) this.api.terminalWrite(p, data);
     });
@@ -137,7 +139,7 @@ export class TerminalPanelComponent implements AfterViewInit, OnDestroy {
 
     this.subs.add(this.stream.exit$(project).subscribe((e) => this.exitCode.set(e.code)));
 
-    const followed = followTerminal(term, this.stream.data$(project), () => this.api.terminalStart(project, { cols, rows }));
+    followed = followTerminal(term, this.stream.data$(project), () => this.api.terminalStart(project, { cols, rows }));
     this.subs.add(followed.subscription);
     try {
       await followed.started;

@@ -321,7 +321,10 @@ export class KanbanUseCase {
       if (t.blockTarget === taskId) delete t.blockTarget;
       if (t.dependsOn.includes(taskId)) {
         t.dependsOn = t.dependsOn.filter((d) => d !== taskId);
+        // Deleting can only free a task, never block one the user moved on.
+        if (t.column !== 'blocked' || t.blockReason !== 'dependency') continue;
         this.reconcileDependencyBlock(board, t);
+        if (this.columnOf(t) === 'in_progress') this.hooks.onAgentWake?.(board.projectPath, t, 'dependency_resolved');
       }
     }
     this.commit(board);
@@ -501,6 +504,11 @@ export class KanbanUseCase {
   }
 
   // ── internals ───────────────────────────────────────────────────
+
+  /** Reads the column again: a call in between may have moved the task. */
+  private columnOf(task: KanbanTask): KanbanTask['column'] {
+    return task.column;
+  }
 
   /**
    * Re-evaluate a task's dependency block after its `dependsOn` set

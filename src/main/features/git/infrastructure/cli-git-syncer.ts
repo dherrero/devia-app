@@ -24,7 +24,26 @@ function git(args: string[], cwd: string): Promise<{ stdout: string }> {
 export class CliGitSyncer implements GitSyncer {
   constructor(private readonly config: ConfigRepository) {}
 
-  async sync(projectName: string): Promise<GitSyncResult> {
+  /** Git no longer blocks the app, so a second request must not run over the first. */
+  private readonly running = new Map<string, Promise<GitSyncResult>>();
+
+  sync(projectName: string): Promise<GitSyncResult> {
+    return this.once(projectName, () => this.doSync(projectName));
+  }
+
+  pull(projectName: string): Promise<GitSyncResult> {
+    return this.once(projectName, () => this.doPull(projectName));
+  }
+
+  private once(project: string, run: () => Promise<GitSyncResult>): Promise<GitSyncResult> {
+    const current = this.running.get(project);
+    if (current) return current;
+    const next = run().finally(() => this.running.delete(project));
+    this.running.set(project, next);
+    return next;
+  }
+
+  private async doSync(projectName: string): Promise<GitSyncResult> {
     const { workspaceRoot } = this.config.get();
     if (!workspaceRoot) return { ok: false, message: mainText('main.workspace.notConfigured') };
 
@@ -54,7 +73,7 @@ export class CliGitSyncer implements GitSyncer {
     }
   }
 
-  async pull(projectName: string): Promise<GitSyncResult> {
+  private async doPull(projectName: string): Promise<GitSyncResult> {
     const { workspaceRoot } = this.config.get();
     if (!workspaceRoot) return { ok: false, message: mainText('main.workspace.notConfigured') };
 

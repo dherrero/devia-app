@@ -374,6 +374,19 @@ describe('RoutineRunner — kanban action', () => {
     expect(gateway.submitted).toHaveLength(2);
   });
 
+  it('pausing a one-off that was run by hand still stops it', async () => {
+    const { store, gateway, runner } = setup([task('T-1', 'todo'), task('T-2', 'backlog')]);
+    const r = kanban({ schedule: { kind: 'once', at: 5 } });
+    store.saveRoutine({ ...r, enabled: true, nextRunAt: 5 });
+    void runner.start(r, 'manual');
+    store.saveRoutine({ ...r, enabled: false, nextRunAt: null });
+
+    gateway.end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(gateway.submitted).toHaveLength(1);
+  });
+
   it('an invalid start board -> failed, no submit, board untouched', async () => {
     const { store, board, gateway, runner } = setup([task('T-1', 'backlog'), task('T-2', 'backlog')]);
     await runner.start(kanban(), 'schedule');
