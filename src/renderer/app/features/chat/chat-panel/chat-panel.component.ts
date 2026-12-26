@@ -133,7 +133,10 @@ export class ChatPanelComponent {
   readonly sessionKey = computed(() => this.runKey() ?? this.effectiveProject() ?? '');
 
   /** S-70: the clean-cut suggestion of this panel's project, if any. */
-  readonly checkpointSuggestion = computed(() => this.checkpoints.forProject(this.effectiveProject()));
+  // S-113: not while the agent works — a fresh session would cut the reply short and lose it.
+  readonly checkpointSuggestion = computed(() =>
+    this.currentRunning() ? null : this.checkpoints.forProject(this.effectiveProject()),
+  );
   // True for an isolated additional pane that has its own git worktree (the
   // container sets it after creating the worktree). The state is still keyed by
   // runKey regardless; this only controls whether the run executes in a worktree.
@@ -906,13 +909,20 @@ export class ChatPanelComponent {
     }
   }
 
-  /** S-70: resume from the saved checkpoint in a fresh session of the same agent. */
+  /**
+   * S-70: continue in a fresh session of the same agent. A task boundary resumes from the
+   * saved checkpoint; a finished spec has nothing to resume, so nothing is sent (S-112).
+   */
   async continueFromCheckpoint(): Promise<void> {
     const suggestion = this.checkpointSuggestion();
     const base = this.effectiveProject();
     const key = this.sessionKey();
     if (!suggestion || !base || !key) return;
     this.checkpoints.dismiss(base);
+    if (suggestion.boundary === 'spec_done') {
+      await this.resetSession();
+      return;
+    }
     await this.runFollowUp({
       prompt: buildFreshSessionPrompt(suggestion.brief),
       displayText: this.translate.instant('chat.checkpoint.resume_message') as string,

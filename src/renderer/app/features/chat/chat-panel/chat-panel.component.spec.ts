@@ -1204,6 +1204,7 @@ describe('ChatPanelComponent — checkpoint (S-70)', () => {
   let mockState: ReturnType<typeof createMockState> & { resetSessionLocal: ReturnType<typeof vi.fn> };
   let push: (e: CheckpointSuggestion) => void;
   const order: string[] = [];
+  const running = signal(false);
   const api = {
     ...mockApi,
     onCheckpointSuggested: vi.fn((cb: (e: CheckpointSuggestion) => void) => { push = cb; }),
@@ -1227,8 +1228,10 @@ describe('ChatPanelComponent — checkpoint (S-70)', () => {
     order.length = 0;
     api.resetSession.mockClear();
     api.sendInstruction.mockClear();
+    running.set(false);
     mockState = Object.assign(createMockState(), {
       resetSessionLocal: vi.fn(async () => { order.push('reset-local'); }),
+      isRunning: (_p: string) => running(),
     });
     await TestBed.configureTestingModule({
       imports: [ChatPanelComponent, TranslateModule.forRoot()],
@@ -1259,6 +1262,17 @@ describe('ChatPanelComponent — checkpoint (S-70)', () => {
     expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).not.toBeNull();
   });
 
+  it('waits for the run to end before offering the fresh session (S-113)', () => {
+    running.set(true);
+    push(suggestion());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
+
+    running.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).not.toBeNull();
+  });
+
   it('dismissing hides it and does nothing else', () => {
     push(suggestion());
     fixture.detectChanges();
@@ -1282,6 +1296,17 @@ describe('ChatPanelComponent — checkpoint (S-70)', () => {
     expect(args[1]).toContain('Checkpoint for spec S-9: Login');
     expect(args[1]).toContain('kanban_list');
     expect(args[3]).toBe('apply-yolo');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
+  });
+
+  it('continuing after a finished spec resets the session and sends nothing', async () => {
+    push(suggestion({ boundary: 'spec_done' }));
+    fixture.detectChanges();
+    await comp.continueFromCheckpoint();
+
+    expect(order).toEqual(['reset-main', 'reset-local']);
+    expect(api.sendInstruction).not.toHaveBeenCalled();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('ds-checkpoint-banner')).toBeNull();
   });
