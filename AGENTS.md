@@ -69,7 +69,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | Feature | Purpose | Docs |
 | --- | --- | --- |
 | `claude-runner` | Agent-agnostic core of a run: builds the `AgentRunPlan`, composes the system prompt, lifecycle, `RunInteraction` (cards + answers), auto-resume | [claude-runner](docs/features/claude-runner.md) |
-| `agents` | S-30: one mapper per agent behind the `AgentMapper` port (`claude/`, `pi/`, `opencode/`, generic `acp/`, `LegacyMapper`) with typed wire contracts and golden fixtures | [agents](docs/features/agents.md) |
+| `agents` | S-30: one mapper per agent behind the `AgentMapper` port (`claude/`, `codex/`, `pi/`, `opencode/`, generic `acp/`, `LegacyMapper`) with typed wire contracts and golden fixtures | [agents](docs/features/agents.md) |
 | `cli-adapters` | Agent defs (binary, models, flags, auth probes), detection, spawn-only launcher, legacy stream parsers, error classification, raw CLI log capture | [cli-adapters](docs/features/cli-adapters.md) |
 | `workspace` | Config persistence, project listing, tech detection, new-from-base, trash/move | [workspace](docs/features/workspace.md) |
 | `sessions` | Per-project chat history on disk (`~/.devia-app/sessions/`), switch/adopt/delete, stats rollups, startup cleanup of old sessions | [sessions](docs/features/sessions.md) |

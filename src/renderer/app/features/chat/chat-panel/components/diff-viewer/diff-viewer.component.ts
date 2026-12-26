@@ -101,7 +101,7 @@ export class DiffViewerComponent {
     viewChild<ElementRef<HTMLTextAreaElement>>('commentEditor');
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const inline = this.inlineFiles();
       if (inline !== undefined) {
         // Inline mode: render the pre-fetched diff without an IPC call.
@@ -118,7 +118,11 @@ export class DiffViewerComponent {
         return;
       }
       this.loading.set(true);
+      // Replies can land out of order: one for a tree no longer shown is dropped.
+      let stale = false;
+      onCleanup(() => { stale = true; });
       this.api.getGitDiff(p).then((d) => {
+        if (stale) return;
         const result = this.narrowToRequestedPaths(d as DiffResult);
         this.diff.set(result);
         this.loading.set(false);
@@ -136,6 +140,7 @@ export class DiffViewerComponent {
         if (this.toolMode() && !result.hasChanges) this.nothingToReview.emit();
       }).catch((err: unknown) => {
         console.error('[diff]', err);
+        if (stale) return;
         this.diff.set({ hasChanges: false, files: [] });
         this.loading.set(false);
         if (this.toolMode()) this.nothingToReview.emit();

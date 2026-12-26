@@ -133,6 +133,8 @@ export class ProbeMcpUseCase {
           clientInfo: { name: 'devia-probe', version: '1.0.0' },
         },
       }) + '\n';
+      // A server that dies first breaks the pipe asynchronously (EPIPE); `exit` reports it.
+      child.stdin?.on('error', () => undefined);
       try { child.stdin?.write(request); child.stdin?.end(); } catch { /* swallow */ }
     });
   }
