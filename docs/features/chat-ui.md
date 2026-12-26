@@ -13,7 +13,7 @@ The central conversation surface: message list, composer, mode bar, tool-call ca
 - Components under `chat-panel/components/`: `input-bar`, `attachments-bar`, `mode-bar`, `chat-header`, `messages-feed`, `message-bubble` (markdown via `marked` + DOMPurify, falls back to plain text), `tool-call-card`, `diff-viewer`, `question-card`, `question-answered-card`, `plan-message`, `handoff-divider`, `empty-state`.
 - Views (`ChatView`): `chat`, `changes` and `editor`. The `editor` view (`ds-editor-view`, [file-editor.md](file-editor.md)) is entered when a file is opened from the tree; its header tab only exists while a file is open.
 - `ToolCallCardComponent`: tool input/output/status/diff; renders sub-agent cards with nested calls (open while running, folded when done), and a `run_script` card for [code-mode.md](code-mode.md).
-- `DiffViewerComponent` (`.../components/diff-viewer/`): inline git diff with workspace-relative paths. With `[commentable]="true"` (only the Changes view) each non-hunk line opens an inline comment editor; **Cancel** discards, **Send for review** builds a `revisa:` prompt from the comments (`buildReviewPrompt`, `src/shared/domain/review-comment.ts`) and puts it in the composer. Comments live per project in `AppStateService.reviewComments`, anchored to a diff snapshot; `reconcileReviewComments` prunes anchors that no longer resolve after a commit/stash/edit.
+- `DiffViewerComponent` (`.../components/diff-viewer/`): inline git diff with workspace-relative paths. With `[commentable]="true"` (only the Changes view) each non-hunk line opens an inline comment editor; **Cancel** discards, **Send for review** builds a `revisa:` prompt from the comments (`buildReviewPrompt`, `src/shared/domain/review-comment.ts`) and puts it in the composer. Comments live per project in `ReviewCommentsStore` (reached through `AppStateService`), anchored to a diff snapshot; `reconcileReviewComments` prunes anchors that no longer resolve after a commit/stash/edit.
 - Interface tools: `ds-ui-tool-host` (`src/renderer/app/features/chat/ui-tools/ui-tool-host.component.ts`) draws exactly one of three shapes: proposal (pending `devia_plan_approve`), executing (read-only stepper from `libs/ui`, opens by itself when a step needs an answer), loose (waiting card alone). State in `UiToolsService.executionStates` per session ([ui-tools.md](ui-tools.md)).
 - Untrusted HTML (agent markdown, assistant turns, registry descriptions) goes through `core/utils/sanitize-html.ts:sanitizeUntrustedHtml`: no `style` element or attribute, no form, audio, video or dialog; task-list checkboxes are drawn as ☑/☐; remote images are replaced.
 - Links in a reply never navigate the window: web links open in the system browser, file and anchor links do nothing ([shell.md](shell.md)).
@@ -38,6 +38,7 @@ The central conversation surface: message list, composer, mode bar, tool-call ca
 - `src/renderer/app/features/chat/ui-tools/ui-tools.service.ts:UiToolsService`
 - `src/renderer/app/core/services/app-state.service.ts:AppStateService`
 - `src/renderer/app/core/services/electron-api.service.ts:ElectronApiService`
+- `src/renderer/app/core/services/review-comments.store.ts:ReviewCommentsStore`
 - `src/shared/domain/review-comment.ts` — comment anchors and prompt
 
 ## IPC / MCP surface
@@ -46,7 +47,7 @@ The central conversation surface: message list, composer, mode bar, tool-call ca
 
 ## Persistence
 
-Chat history via [sessions.md](sessions.md); review comments in memory (`AppStateService.reviewComments`); layout in localStorage.
+Chat history via [sessions.md](sessions.md); review comments in memory (`ReviewCommentsStore`); layout in localStorage.
 
 ## Config
 
