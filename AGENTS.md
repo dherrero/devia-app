@@ -281,6 +281,8 @@ npm run pack:win|pack:mac|pack:linux
 npm run audit:runtime  # npm audit gate for packaged dependencies
 ```
 
+**`npm run dev` / `dev:live` do not see the everyday data.** They pass `--dev`, which keeps everything in `~/.devia-app-dev/` (and its own `userData`), so a first run asks for the workspace and shows no chats, memory or kanban. Nothing is lost: the installed app and `npm start` keep using `~/.devia-app/`. Say so whenever you ask a person to try a change with their real projects.
+
 **Iteration loop**: `npm run dev` runs `tsc --watch` (main), `ng build --watch` (renderer) and `electron` in parallel. Renderer changes → Ctrl+R. Main changes → kill + restart `npm run dev` (or run `npm run watch:main` alone in a side terminal and relaunch electron manually).
 
 **Startup race (S-25, cost hours to diagnose):** because those three run IN PARALLEL, electron boots in a couple of seconds while the initial `tsc` pass takes much longer — so a fresh `npm run dev` after main-process changes loads the PREVIOUS `dist/main`, and the main process does NOT hot-reload. Symptom: the renderer shows your new code while main behaves like the old build (e.g. a new bundled MCP server never reaches the agent). **Run `npm run build` FIRST, then `npm run dev`.** To confirm which build main is actually running, check an artefact it writes — e.g. `.claude/settings.local.json` should list `mcp__devia-ui` once S-25 is live.
