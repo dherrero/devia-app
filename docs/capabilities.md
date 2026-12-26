@@ -96,7 +96,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Auto-update of installed builds | implemented | [auto-update](features/auto-update.md) | not on unpackaged builds or Linux `.deb` |
 | Renew an expired Claude Code login (URL + code) | implemented | [claude-login](features/claude-login.md) | Claude subscription only; code-over-pipe against the real CLI is UNVERIFIED (manual probe) |
 | Audit log of tool calls | implemented | [security](features/security.md) | stored in Electron userData |
-| Default-deny environment for agent processes, SSRF guard | not implemented | [security](features/security.md) | the primitives exist (`env-slicer`, `ssrf-validator`) but are not wired |
+| Default-deny environment for agent processes, SSRF guard | not implemented | [security](features/security.md) | no primitives for either |
 | Platforms | implemented | [build-and-distribution](architecture/build-and-distribution.md) | macOS, Windows (nsis x64), Linux (AppImage, deb x64) |
 
 ## Related

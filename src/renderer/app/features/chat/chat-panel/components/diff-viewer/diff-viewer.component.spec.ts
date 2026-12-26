@@ -256,3 +256,26 @@ describe('DiffViewerComponent — collapsible file blocks', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('true');
   });
 });
+
+describe('DiffViewerComponent — replies out of order', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+
+  it('keeps the diff of the current tree when an earlier, slower reply lands last', async () => {
+    const v = await mountReview();
+    const api = TestBed.inject(ElectronApiService);
+    const replies = new Map<string, (d: typeof DIFF) => void>();
+    vi.mocked(api.getGitDiff).mockImplementation(
+      (p: string) => new Promise((resolve) => replies.set(p, resolve as (d: typeof DIFF) => void)),
+    );
+    v.fixture.componentRef.setInput('project', 'base');
+    await v.settle();
+    v.fixture.componentRef.setInput('project', 'worktree');
+    await v.settle();
+
+    replies.get('worktree')!({ ...DIFF, files: [{ ...DIFF.files[0]!, path: 'worktree.ts' }] });
+    replies.get('base')!({ ...DIFF, files: [{ ...DIFF.files[0]!, path: 'base.ts' }] });
+    await v.settle();
+
+    expect(v.c.diff()!.files[0]!.path).toBe('worktree.ts');
+  });
+});

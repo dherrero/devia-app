@@ -40,7 +40,7 @@ Each item names the code that enforces it.
 
 - The CSP still allows inline script and style (`'unsafe-inline'`), which Angular needs today.
 - MCP server config replicated into each CLI's own file (e.g. `~/.claude.json`) keeps the CLI's permissions; Devia does not tighten files it does not own. The edit form still receives env VALUES (`McpServerEditView`) on demand so a typo can be fixed; the list view (`McpServerView`) never carries them.
-- No default-deny environment for children: the host environment is inherited ([../features/cli-adapters.md](../features/cli-adapters.md)); `env-slicer.ts`, `ssrf-validator.ts`, `tool-token-issuer.ts` and `workspace-boundary.ts` exist but nothing imports them ([../features/security.md](../features/security.md)).
+- No default-deny environment for children: the host environment is inherited ([../features/cli-adapters.md](../features/cli-adapters.md), [../features/security.md](../features/security.md)).
 - No OS-level sandbox for agents beyond what each CLI flag provides ([../features/run-modes.md](../features/run-modes.md)).
 
 ## Related

@@ -9,6 +9,7 @@ describe('canonicalDeviaToolName', () => {
     ['devia-kanban_kanban_list', 'mcp__devia-kanban__kanban_list'],
     ['devia-code-graph-graph_node', 'mcp__devia-code-graph__graph_node'],
     ['mcp__devia-ui__devia_todo', 'mcp__devia-ui__devia_todo'],
+    ['mcp_devia-code-mode_run_script', 'mcp__devia-code-mode__run_script'],
   ])('rewrites %s', (raw, canonical) => {
     expect(canonicalDeviaToolName(raw)).toBe(canonical);
   });

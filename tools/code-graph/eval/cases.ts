@@ -105,7 +105,7 @@ export const EVAL_CASES: EvalCase[] = [
   sym('C6-5', 'C6', 'importers', { file: 'src/main/shared/workspace-paths.ts', excludeTests: true }, [
     'src/main/shell/composition-root.ts',
     ...under(F, 'claude-runner/application/run-instruction.use-case.ts', 'cli-adapters/infrastructure/resolve-cwd.ts', 'clone/index.ts', 'code-graph/engine/graph/source-reader.ts', 'code-graph/ipc/code-graph.ipc.ts', 'code-graph/mcp-server/graph-tools.ts',
-      'file-editor/infrastructure/fs-file-editor.ts', 'git/index.ts', 'git/ipc/git.ipc.ts', 'sdd/index.ts', 'sdd/ipc/sdd.ipc.ts', 'sdd/ipc/verification.ipc.ts', 'security/workspace-boundary.ts',
+      'file-editor/infrastructure/fs-file-editor.ts', 'git/index.ts', 'git/ipc/git.ipc.ts', 'sdd/index.ts', 'sdd/ipc/sdd.ipc.ts', 'sdd/ipc/verification.ipc.ts',
       'session-import/application/import-sessions.use-case.ts', 'session-import/application/scan-sessions.use-case.ts', 'skills/application/install-skills.use-case.ts', 'skills/application/list-skills.use-case.ts', 'skills/application/remove-skill.use-case.ts',
       'sub-agents/ipc/sub-agents.ipc.ts', 'workspace/application/move-project.use-case.ts', 'workspace/application/new-folder.use-case.ts', 'workspace/application/new-project.use-case.ts', 'workspace/application/rename-folder.use-case.ts', 'workspace/application/trash-project.use-case.ts'),
   ]),
