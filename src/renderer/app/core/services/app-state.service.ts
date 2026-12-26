@@ -815,7 +815,8 @@ export class AppStateService implements OnDestroy {
     this.wireBridgeEvents();
   }
 
-  private async hydratePinned() {
+  /** Also after a rename or move: main rewrites the pinned paths. */
+  async hydratePinned() {
     try {
       const enriched = await this.api.getPinned();
       const entries = Array.isArray(enriched) ? enriched : [];
@@ -1051,17 +1052,90 @@ export class AppStateService implements OnDestroy {
   }
 
   async setWorkspace(path: string) {
-    const cfg = await this.api.setConfig({ workspaceRoot: path });
-    this.config.set(cfg);
-    this.navPath.set('');
-    await this.reloadProjects();
+    await this.applyConfig({ workspaceRoot: path });
   }
 
   async saveConfig(partial: Partial<DeviaConfig>) {
+    await this.applyConfig(partial);
+  }
+
+  private async applyConfig(partial: Partial<DeviaConfig>) {
+    const from = this.config()?.workspaceRoot;
+    const trimmed = (root: string) => root.replace(/(?<=.)[/\\]+$/, '');
+    const moving = !!from && !!partial.workspaceRoot && trimmed(partial.workspaceRoot) !== trimmed(from);
+    // Pending saves belong to the workspace being left.
+    if (moving) await this.flushPendingSaves();
     const cfg = await this.api.setConfig(partial);
     this.config.set(cfg);
     this.navPath.set('');
+    if (!moving) {
+      await this.reloadProjects();
+      return;
+    }
+    // Keys are project names: what the other workspace showed must not appear under its namesakes.
+    this.forgetSessions(() => true);
+    this.selectedProject.set(null);
     await this.reloadProjects();
+    await this.hydrateChats();
+    await this.hydrateSessionStats();
+    await this.hydratePinned();
+  }
+
+  /** Before anything that changes what a chat key means: a rename, a move, another workspace. */
+  async flushPendingSaves(): Promise<void> {
+    await Promise.all([...this.saveTimers.keys()].map((k) => this.flushSave(k).catch(() => undefined)));
+  }
+
+  /** After a rename or move: what was held under the old name is read again under the new one. */
+  async adoptMovedProject(from: string, to: string): Promise<void> {
+    const moved = (path: string): boolean => path === to || path.startsWith(`${to}/`);
+    const selected = this.selectedProject();
+    this.forgetProject(from);
+    this.forgetProject(to);
+    const live = { chats: this.chats(), stats: this.sessionStats() };
+    await this.hydrateChats();
+    await this.hydrateSessionStats();
+    // Only the moved projects are taken from disk: the others may hold more than it does.
+    const merge = <V>(current: Map<SessionKey, V>, loaded: Map<SessionKey, V>): Map<SessionKey, V> =>
+      new Map([...current, ...[...loaded].filter(([key]) => moved(key))]);
+    this.chats.set(merge(live.chats, this.chats()));
+    this.sessionStats.set(merge(live.stats, this.sessionStats()));
+    if (selected === from || selected?.startsWith(`${from}/`)) this.selectProject(to + selected.slice(from.length));
+    await this.hydratePinned();
+  }
+
+  /** A trashed project (and its subfolders) leaves nothing a recreated one would inherit. */
+  forgetProject(path: string): void {
+    this.forgetSessions((key) => {
+      const project = this.sessionPersistence.get(key)?.baseProject ?? key;
+      return project === path || project.startsWith(`${path}/`);
+    });
+  }
+
+  private forgetSessions(matches: (key: SessionKey) => boolean): void {
+    const keys = new Set<SessionKey>([
+      ...this.saveTimers.keys(), ...this.chats().keys(), ...this.sessionStats().keys(),
+      ...this.assistantStreams().keys(), ...this.pendingQuestions().keys(), ...this._orphanCards().keys(),
+      ...this.sessionPersistence.keys(), ...this.pendingTextDeltas.keys(), ...this.lastPrompts.keys(),
+    ]);
+    const gone = [...keys].filter(matches);
+    if (gone.length === 0) return;
+    for (const key of gone) {
+      clearTimeout(this.saveTimers.get(key));
+      this.saveTimers.delete(key);
+      this.pendingTextDeltas.get(key)?.cancel();
+      this.pendingTextDeltas.delete(key);
+      this.lastPrompts.delete(key);
+      this.recentlyEnded.delete(key);
+      this.sessionPersistence.delete(key);
+    }
+    const drop = <V>(map: ReadonlyMap<SessionKey, V>): Map<SessionKey, V> =>
+      new Map([...map].filter(([key]) => !gone.includes(key)));
+    this.chats.update(drop);
+    this.sessionStats.update(drop);
+    this.assistantStreams.update(drop);
+    this.pendingQuestions.update(drop);
+    this._orphanCards.update(drop);
   }
 
   // ── Chat manipulation ─────────────────────────────────────────────────

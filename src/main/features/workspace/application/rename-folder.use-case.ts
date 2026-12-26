@@ -5,20 +5,22 @@ import type {
   ProjectRegistry,
   SessionStore,
   StateStore,
+  PinnedStore,
   RoutineProjectLifecycle,
 } from '../../../shared/ports';
 import {
   resolveInsideWorkspace,
   validateLeafName,
 } from '../../../shared/workspace-paths';
+import { followMovedProject, runningIn, type ProjectDataMover } from './follow-moved-project';
 import { mainText } from '../../../shared/i18n/main-text';
 
 /**
  * Renames a folder (or any project directory). Refuses if any descendant
  * project is running — the user must stop them first, otherwise we'd leak
  * child processes pointing at a path that no longer exists. Migrates the
- * project registry keys and session files so sessions remain reachable
- * under the new path.
+ * project registry keys, sessions, board, memory, pins and verification
+ * commands so they remain reachable under the new path.
  */
 export class RenameFolderUseCase {
   constructor(private readonly deps: {
@@ -27,6 +29,10 @@ export class RenameFolderUseCase {
     projects: ProjectRegistry;
     sessions: SessionStore;
     state: StateStore;
+    pinned: PinnedStore;
+    projectData?: ProjectDataMover;
+    /** Ends what holds the folder open, such as its terminals. */
+    releaseProject?: (relPath: string) => void;
     /** S-86: routines of the folder's projects follow the new path. */
     routines?: RoutineProjectLifecycle;
   }) {}
@@ -40,8 +46,7 @@ export class RenameFolderUseCase {
     const parentRel = path.dirname(folderPath);
     const newRel = parentRel === '.' ? leaf : `${parentRel}/${leaf}`;
 
-    const runningDescendants = this.findRunningDescendants(folderPath);
-    if (runningDescendants.length > 0) {
+    if (runningIn(this.deps.projects, folderPath).length > 0) {
       throw new Error(mainText('main.workspace.busyFolder'));
     }
 
@@ -51,23 +56,11 @@ export class RenameFolderUseCase {
       throw new Error(mainText('main.workspace.folderExists'));
     }
 
+    this.deps.releaseProject?.(folderPath);
     this.deps.fileSystem.rename(absFrom, absTo);
-    this.deps.projects.renamePrefix(folderPath, newRel);
-    this.deps.routines?.projectMoved(folderPath, newRel);
+    followMovedProject(this.deps, folderPath, newRel);
     this.deps.state.save();
 
     return newRel;
-  }
-
-  private findRunningDescendants(folderPath: string): string[] {
-    const prefix = folderPath + '/';
-    const matches: string[] = [];
-    for (const record of this.deps.projects.values()) {
-      if (!record.isRunning) continue;
-      if (record.name === folderPath || record.name.startsWith(prefix)) {
-        matches.push(record.name);
-      }
-    }
-    return matches;
   }
 }

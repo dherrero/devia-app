@@ -1,3 +1,4 @@
+import { projectDataDir } from '../../shared/persistence/project-data';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -44,6 +45,8 @@ export interface SddFeatureBuilt {
   readonly feature: Feature;
   /** Purges a project's SDD cache on trash (consumed by workspace). */
   readonly purger: SddProjectPurger;
+  /** S-108: cached boards are keyed by path; call after folders are renamed or moved. */
+  readonly forgetCaches: () => void;
   /** Records a dual-review receipt on a task (S-69), through the use case the UI watches. */
   readonly reviewReceipts: ReviewReceiptSink;
   /** Binds the checkpoint feature (S-70): it is told whenever a task becomes done. */
@@ -82,7 +85,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
     purge(absProjectPath: string): void {
       watcherRef.current?.unwatch(absProjectPath);
       store.invalidate(absProjectPath);
-      const dir = path.join(deviaDir(), 'projects', KanbanStore.keyForPath(absProjectPath));
+      const dir = projectDataDir(deviaDir(), KanbanStore.keyForPath(absProjectPath), absProjectPath);
       for (const file of ['kanban.json', 'bootstrap.json']) {
         try { fs.rmSync(path.join(dir, file), { force: true }); } catch { /* best-effort */ }
       }
@@ -150,6 +153,7 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
   return {
     feature,
     purger,
+    forgetCaches: () => store.invalidateAll(),
     bindBoardTransitionSink: (sink) => {
       checkpointSinkRef.current = sink;
     },

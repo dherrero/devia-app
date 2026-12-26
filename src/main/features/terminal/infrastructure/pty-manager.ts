@@ -109,6 +109,13 @@ export class PtyManager {
     return true;
   }
 
+  /** Every terminal of a folder and its subfolders; '' means all. */
+  stopUnder(relPath: string): void {
+    for (const key of Array.from(this.ptys.keys())) {
+      if (relPath === '' || key === relPath || key.startsWith(`${relPath}/`)) this.stop(key);
+    }
+  }
+
   stopAll(): string[] {
     const stopped: string[] = [];
     for (const projectPath of Array.from(this.ptys.keys())) {

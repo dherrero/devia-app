@@ -348,16 +348,9 @@ export class SidebarComponent {
     if (srcParent === targetFolderPath) return;
 
     try {
+      await this.state.flushPendingSaves();
       const newPath = await this.api.moveProject(src, targetFolderPath);
-      if (this.state.selectedProject() === src) {
-        this.state.selectedProject.set(newPath);
-      }
-      const pins = this.state.pinnedPaths();
-      if (pins.includes(src)) {
-        const newPins = pins.map((x) => (x === src ? newPath : x));
-        this.state.pinnedPaths.set(newPins);
-        await this.api.setPinned(newPins);
-      }
+      await this.state.adoptMovedProject(src, newPath);
       await this.state.reloadProjects();
     } catch (err) {
       this.toast.show(
@@ -602,6 +595,7 @@ export class SidebarComponent {
       // notifications) so recreating the project at the same path is a
       // fresh first contact. Persistent cache is purged main-side.
       this.kanban.forgetProject(p.path);
+      this.state.forgetProject(p.path);
       await this.state.reloadProjects();
       this.state.pinnedPaths.set(this.state.pinnedPaths().filter((x) => x !== p.path));
     } catch (err) {

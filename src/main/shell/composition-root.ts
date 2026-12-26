@@ -64,6 +64,10 @@ import { buildSkillRegistryFeature } from '../features/skill-registry';
 import { buildSnapshotFeature } from '../features/snapshot';
 import { buildSubAgentsFeature, SubAgentReader } from '../features/sub-agents';
 import { createHarnessCatalog } from '../features/claude-runner/infrastructure/harness-catalog';
+import { relocateProjectData } from '../shared/persistence/project-data';
+import { projectKey } from '../shared/project-key';
+import { KanbanStore } from '../features/sdd/kanban/infrastructure/kanban-store';
+import { MemoryStore } from '../features/memory/infrastructure/memory-store';
 import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
@@ -595,6 +599,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     onChange: () => keepAwakeBuilt.refresh(),
   });
 
+  const terminal = buildTerminalFeature({ config });
   // S-103: holds the computer awake for Telegram and routines (or as the user chose).
   const keepAwakeBuilt = buildKeepAwakeFeature({
     config,
@@ -612,6 +617,17 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
       projects: registry, sessions: sessionStore, pinned: pinnedStore, state: stateStore,
       sddPurger: sddBuilt.purger,
       routines: routinesBuilt.lifecycle,
+      projectData: {
+        moved: (from, to) => {
+          const { workspaceRoot } = config.get();
+          if (!workspaceRoot) return;
+          relocateProjectData(config.deviaDir(), workspaceRoot, from, to,
+            [projectKey, KanbanStore.keyForPath, MemoryStore.keyForPath]);
+          sddBuilt.forgetCaches();
+          memoryBuilt.forgetCaches();
+        },
+      },
+      releaseProject: (rel) => terminal.release(rel),
       configChanges,
     }),
     cliAdapters.feature,
@@ -750,7 +766,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildClaudeLoginFeature(claudeLogin),
     buildOutboxFeature(),
     buildAttachmentsFeature(),
-    buildTerminalFeature({ config }),
+    terminal,
     snapshotFeature,
     skillsFeature,
     buildSkillRegistryFeature({ reader: skillsFeature.reader, config }),

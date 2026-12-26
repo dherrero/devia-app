@@ -1851,7 +1851,8 @@
       "emptyName": "खाली नाम",
       "badJson": "अमान्य JSON: {{detail}}",
       "notConfigured": "कोई workspace कॉन्फ़िगर नहीं है",
-      "notFound": "{{path}} मौजूद नहीं है"
+      "notFound": "{{path}} मौजूद नहीं है",
+      "busyWorkspace": "वर्कस्पेस बदलने से पहले चल रही प्रक्रियाएँ रोकें"
     },
     "docker": {
       "unknownAction": "अज्ञात कार्रवाई: {{action}}"

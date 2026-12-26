@@ -1,3 +1,4 @@
+import { projectDataDir } from '../../../shared/persistence/project-data';
 import * as fs from 'node:fs';
 import { loadOwnJson } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
@@ -84,7 +85,7 @@ export class MemoryStore {
   private cacheKey(scope: MemoryScope, projectPath?: string): string {
     if (scope === 'personal') return '__global__';
     if (!projectPath) throw new Error('project scope requires projectPath');
-    return MemoryStore.keyForPath(projectPath);
+    return path.resolve(projectPath);
   }
 
   fileFor(scope: MemoryScope, projectPath?: string): string {
@@ -92,12 +93,7 @@ export class MemoryStore {
       return path.join(this.deviaDir(), 'memory-global.json');
     }
     if (!projectPath) throw new Error('project scope requires projectPath');
-    return path.join(
-      this.deviaDir(),
-      'projects',
-      MemoryStore.keyForPath(projectPath),
-      'memory.json',
-    );
+    return path.join(projectDataDir(this.deviaDir(), MemoryStore.keyForPath(projectPath), projectPath), 'memory.json');
   }
 
   // ── CRUD ────────────────────────────────────────────────────────
@@ -127,6 +123,10 @@ export class MemoryStore {
    *  Used after an out-of-process MCP tool mutates the file. */
   invalidate(scope: MemoryScope, projectPath?: string): void {
     this.cache.delete(this.cacheKey(scope, projectPath));
+  }
+
+  invalidateAll(): void {
+    this.cache.clear();
   }
 
   /** Every read-modify-write MUST start from disk, never from the cache: the

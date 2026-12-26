@@ -1,3 +1,4 @@
+import { projectDataDir } from '../../../../shared/persistence/project-data';
 import * as fs from 'node:fs';
 import { loadOwnJson } from '../../../../shared/persistence/safe-file';
 import * as path from 'node:path';
@@ -46,9 +47,7 @@ export class KanbanStore {
   }
 
   private file(projectPath: string): string {
-    return path.join(
-      this.deviaDir(), 'projects', KanbanStore.keyForPath(projectPath), 'kanban.json',
-    );
+    return path.join(projectDataDir(this.deviaDir(), KanbanStore.keyForPath(projectPath), projectPath), 'kanban.json');
   }
 
   load(projectPath: string): KanbanBoard {
@@ -90,6 +89,11 @@ export class KanbanStore {
    *  Used when the out-of-process MCP server (T5) mutated the file. */
   invalidate(projectPath: string): void {
     this.cache.delete(projectPath);
+  }
+
+  /** Drops every cached board: after folders were renamed, paths mean something else. */
+  invalidateAll(): void {
+    this.cache.clear();
   }
 
   /** Absolute path of a project's board file (for fs.watch wiring). */

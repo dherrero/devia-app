@@ -1,3 +1,4 @@
+import { projectDataDir } from '../../../shared/persistence/project-data';
 import * as fs from 'node:fs';
 import { loadOwnJson, setAsideCorrupt, writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as path from 'node:path';
@@ -64,9 +65,7 @@ export class FsSessionStore implements SessionStore, SessionRetentionStore {
     // so the directory key is always the same regardless of how the caller
     // constructed the path string.
     const abs = path.resolve(workspaceRoot, projectPath);
-    const dir = path.join(this.projectsRoot(), projectKey(abs));
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    return dir;
+    return projectDataDir(this.config.deviaDir(), projectKey(abs), abs);
   }
 
   private sessionFile(projectPath: string, sessionId: string): string | null {

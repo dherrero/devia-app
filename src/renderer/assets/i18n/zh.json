@@ -1851,7 +1851,8 @@
       "emptyName": "名称为空",
       "badJson": "JSON 无效：{{detail}}",
       "notConfigured": "未配置 workspace",
-      "notFound": "{{path}} 不存在"
+      "notFound": "{{path}} 不存在",
+      "busyWorkspace": "请先停止正在运行的进程，再切换工作区"
     },
     "docker": {
       "unknownAction": "未知操作：{{action}}"

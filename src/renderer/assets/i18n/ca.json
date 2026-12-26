@@ -1851,7 +1851,8 @@
       "emptyName": "Nom buit",
       "badJson": "JSON no vàlid: {{detail}}",
       "notConfigured": "Workspace no configurat",
-      "notFound": "{{path}} no existix"
+      "notFound": "{{path}} no existix",
+      "busyWorkspace": "Atura els processos en execució abans de canviar l’espai de treball"
     },
     "docker": {
       "unknownAction": "Acció desconeguda: {{action}}"

@@ -7,10 +7,11 @@ export interface TerminalDeps {
   config: ConfigRepository;
 }
 
-export function buildTerminalFeature(deps: TerminalDeps): Feature {
+export function buildTerminalFeature(deps: TerminalDeps): Feature & { release(relPath: string): void } {
   const ptys = new PtyManager(deps.config);
   return {
     id: 'terminal',
+    release: (relPath) => ptys.stopUnder(relPath),
     register(ctx: FeatureContext) {
       registerTerminalIpc(ctx, { ptys });
     },

@@ -11,6 +11,7 @@ import { DEFAULT_DUAL_REVIEW, type ProjectDualReview } from '../../../../shared/
 
 interface MutableRecord {
   name: string;
+  baseProject?: string | undefined;
   newSession: boolean;
   activeSessionId: string | null;
   agentSessionId: string | null;
@@ -39,6 +40,8 @@ export class InMemoryProjectRegistry implements ProcessTrackingRegistry {
     return {
       get name() { return record.name; },
       get isRunning() { return record.handle !== null; },
+      get baseProject() { return record.baseProject; },
+      set baseProject(v: string | undefined) { record.baseProject = v; },
       get newSession() { return record.newSession; },
       set newSession(v: boolean) { record.newSession = v; },
       get activeSessionId() { return record.activeSessionId; },
