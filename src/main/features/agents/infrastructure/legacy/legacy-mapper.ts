@@ -20,7 +20,7 @@ import type { MapperDeps } from '../mapper-deps';
 
 
 /**
- * `AgentMapper` over an existing `RuntimeAgentDef` — exactly the behaviour the
+ * `AgentMapper` driven only by a `RuntimeAgentDef` — exactly the behaviour the
  * use case and launcher had before S-30, moved behind the port. Every agent
  * without a dedicated mapper runs through it; each dedicated mapper (Claude
  * T-349, pi T-350, OpenCode T-351) takes its agent's branches over, and the
@@ -32,7 +32,7 @@ export class LegacyMapper implements AgentMapper {
   readonly isolatesExternalMcp: boolean;
   readonly freezesSystemPrompt = false;
 
-  constructor(readonly def: RuntimeAgentDef, private readonly deps: MapperDeps) {
+  constructor(readonly def: RuntimeAgentDef, protected readonly deps: MapperDeps) {
     this.id = def.id;
     const hasMcp = mcpStrategyFor(def.id) !== 'none';
     // Skills and sub-agents ride `devia_skill`, so they reach whoever gets MCP.
@@ -54,7 +54,6 @@ export class LegacyMapper implements AgentMapper {
 
   prepareRun(plan: AgentRunPlan, systemPrompt: string, delivery: DeliveryResolution): PrepareResult {
     const mcp = prepareLegacyMcp(this.def.id, delivery);
-    if (this.def.id === 'codex') this.deps.ensureCodexTrust?.(plan.cwd);
     const extraArgs = this.def.buildExtraArgs?.({
       systemPrompt,
       capabilities: plan.capabilities,
