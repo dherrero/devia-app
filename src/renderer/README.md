@@ -211,7 +211,6 @@ npm run test:renderer    # Vitest + jsdom + @analogjs/vitest-angular
 
 - Configuración en `vitest.angular.config.ts`.
 - Inicialización de TestBed en `renderer/test-setup.ts`.
-- Los `.spec.ts` con `it.todo()` documentan tests pendientes que requieren setup adicional.
 
 Componentes con tests reales:
 - `QuestionCardComponent` — 4 tests DOM.

@@ -68,3 +68,23 @@ describe('SettingsExecutionSectionComponent — view vs default (T-678)', () => 
     expect(defaults).toEqual([]);
   });
 });
+
+describe('SettingsExecutionSectionComponent — secrets (UC-FIX-017)', () => {
+  it('shows a stored secret masked until the user chooses to replace it', () => {
+    TestBed.resetTestingModule();
+    const { fixture, el } = mount();
+    fixture.componentRef.setInput('agents', [{ ...agent('claude', 'Claude Code'), envOverrideKeys: ['ANTHROPIC_API_KEY'] }]);
+    fixture.componentRef.setInput('agentForm', { model: 'default', reasoning: 'default', env: { ANTHROPIC_API_KEY: 'sk-secret' } });
+    fixture.componentInstance.toggleEnv();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.secret-mask')).not.toBeNull();
+    expect(el.innerHTML).not.toContain('sk-secret');
+
+    fixture.componentInstance.startEditSecret('ANTHROPIC_API_KEY');
+    fixture.detectChanges();
+
+    expect(el.querySelector('.secret-mask')).toBeNull();
+    expect(fixture.componentInstance.agentForm().env['ANTHROPIC_API_KEY']).toBe('');
+  });
+});
