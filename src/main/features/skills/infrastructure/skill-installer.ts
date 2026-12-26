@@ -84,6 +84,7 @@ export class SkillInstaller {
     }
 
     let blockedForReview = false;
+    let keptOwnFolder: string | undefined;
     const log: string[] = [];
     const pushLine = (line: string) => {
       if (log.length >= OUTPUT_LINE_CAP) log.shift();
@@ -169,11 +170,19 @@ export class SkillInstaller {
           if (!dest) continue;
           ensureDir(dest);
           const linkPath = path.join(dest, name);
+          if (isOwnFolder(linkPath)) {
+            keptOwnFolder = mainText('main.skills.ownFolder', { path: linkPath });
+            pushLine(`! ${keptOwnFolder}`);
+            continue;
+          }
           const mode = linkOrCopy(cachedPath, linkPath);
           pushLine(`  → ${agentLabel(agent)} (${mode}): ${linkPath}`);
         }
       }
 
+      if (keptOwnFolder !== undefined) {
+        return { ...failed(keptOwnFolder, log), ...(snapshotId !== undefined && { snapshotId }) };
+      }
       return {
         ok: true,
         code: 0,
@@ -226,6 +235,8 @@ export class SkillInstaller {
     }
     const name = (req.skillName ?? '').trim();
     if (!name) return failed(mainText('main.skills.nameRequired'));
+    // One folder inside the skills dir, never a path: what is found here is deleted.
+    if (name === '.' || name === '..' || /[/\\\0]/.test(name)) return failed(mainText('main.skills.badName'));
     const mapping = agentById(req.agent);
     if (!mapping) return failed(mainText('main.skills.unknownAgent', { agent: req.agent }));
 
@@ -235,6 +246,11 @@ export class SkillInstaller {
 
     if (!fs.existsSync(target) && !isBrokenSymlink(target)) {
       return failed(mainText('main.workspace.notFound', { path: target }));
+    }
+
+    // A repository can ship its skills folder as a link to anywhere.
+    if (req.scope === 'project' && !isInside(fs.realpathSync(req.project), fs.realpathSync(dest))) {
+      return failed(mainText('main.workspace.outside'));
     }
 
     try {
@@ -267,6 +283,11 @@ function destinationFor(agent: SkillAgent, scope: 'project' | 'global', projectA
   return mapping.globalDir(os.homedir());
 }
 
+function isInside(root: string, target: string): boolean {
+  const rel = path.relative(root, target);
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
 function ensureDir(dir: string): void {
   fs.mkdirSync(dir, { recursive: true });
 }
@@ -281,6 +302,20 @@ function agentLabel(agent: SkillAgent): string {
     case 'copilot':      return 'GitHub Copilot CLI';
     case 'qwen':         return 'Qwen Code';
     case 'qoder':        return 'Qoder CLI';
+  }
+}
+
+/** Marks a folder Devia copied where it could not link (Windows across volumes). */
+const COPY_MARKER = '.devia-skill';
+
+/** A real folder that is not one of Devia's copies holds work that exists nowhere else. */
+function isOwnFolder(p: string): boolean {
+  try {
+    const stat = fs.lstatSync(p);
+    if (stat.isSymbolicLink()) return false;
+    return !stat.isDirectory() || !fs.existsSync(path.join(p, COPY_MARKER));
+  } catch {
+    return false;
   }
 }
 
@@ -317,6 +352,7 @@ function linkOrCopy(src: string, dst: string): 'symlink' | 'junction' | 'copy' {
       return 'junction';
     } catch {
       copyDirRecursive(src, dst);
+      fs.writeFileSync(path.join(dst, COPY_MARKER), '');
       return 'copy';
     }
   }

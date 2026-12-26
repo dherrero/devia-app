@@ -62,12 +62,10 @@ export class ProjectAssetsService {
     // registry watcher, and fire the idempotent sub-agent auto-import.
     effect(() => {
       const project = this.state.selectedProject();
-      // MCP servers are global+project scoped, so the catalog itself is
-      // project-independent — but we refresh on every project switch (and on
-      // the effect's initial run) so the badge count is reliably populated,
-      // mirroring how skills/sub-agents refresh below. A one-shot fetch in the
+      // MCP servers are global+project scoped: re-read on every project switch
+      // (and on the effect's initial run), mirroring skills/sub-agents below. A one-shot fetch in the
       // constructor could miss if it raced the registry load on startup.
-      void this.refreshMcp();
+      void this.refreshMcp(project);
       if (!project) {
         this.projectSkills.set([]);
         this.globalSkills.set([]);
@@ -100,7 +98,7 @@ export class ProjectAssetsService {
     // Live updates from install/remove (the initial fetch happens in the
     // project-switch effect above). Release the listener on destroy so the
     // contextBridge channel does not accumulate handlers (T-73).
-    const unsubscribeMcp = this.api.onMcpListChanged((next) => this._mcpServers.set(next));
+    const unsubscribeMcp = this.api.onMcpListChanged(() => void this.refreshMcp(this.state.selectedProject()));
     this.destroyRef.onDestroy(unsubscribeMcp);
   }
 
@@ -129,9 +127,10 @@ export class ProjectAssetsService {
     }
   }
 
-  private async refreshMcp(): Promise<void> {
+  private async refreshMcp(project: string | null): Promise<void> {
     try {
-      this._mcpServers.set(await this.api.mcpList());
+      const list = await this.api.mcpList(project ?? undefined);
+      if (this.state.selectedProject() === project) this._mcpServers.set(list);
     } catch {
       this._mcpServers.set([]);
     }

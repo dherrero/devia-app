@@ -1013,6 +1013,10 @@
       "unpin": "Unpin",
       "delete": "Delete",
       "close": "Close",
+      "restore_confirm_title": "Restore snapshot",
+      "restore_confirm_message": "The files in this snapshot go back to their earlier state. Files changed since then are kept.",
+      "overwrite_confirm_title": "Overwrite changed files",
+      "overwrite_confirm_message": "{{count}} files changed after the snapshot. Overwrite them too?",
       "restore_ok": "Restore completed.",
       "restore_partial": "Restore finished with errors on some files.",
       "restore_drift": "Some files changed after the snapshot and were preserved.",
@@ -2230,7 +2234,8 @@
       "unconfirmedFindings": "The audit found serious findings that were not confirmed",
       "projectRequired": "projectPath is required for scope=project",
       "auditFailedNoInstall": "The server could not be audited; it is not installed",
-      "auditFailed": "The server could not be audited"
+      "auditFailed": "The server could not be audited",
+      "untrustedServer": "This server came with the repository and you have not approved it: open Edit and save it first."
     },
     "sessions": {
       "badId": "The session id is not a valid UUID",
@@ -2254,6 +2259,7 @@
       "subPathMissing": "The repository sub-path does not exist: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone failed ({{code}}): {{detail}}",
+      "ownFolder": "\"{{path}}\" is a folder Devia did not create, so it is not replaced. Remove it first to install the skill.",
       "nameRules": "Invalid skill name (only letters, numbers, \".\", \"_\" and \"-\", no spaces, starting with a letter or number)",
       "unknownAgent": "Unknown agent: {{agent}}"
     },

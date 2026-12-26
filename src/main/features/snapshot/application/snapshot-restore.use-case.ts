@@ -1,40 +1,40 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
-import * as path from 'node:path';
 
 import type {
   SnapshotFeature,
   SnapshotRestoreResult,
 } from '../../../../shared/domain/snapshot';
-import { SnapshotStore } from '../infrastructure/snapshot-store';
+import type { SnapshotEntry } from '../../../../shared/domain/snapshot';
+import { readLink, SnapshotStore } from '../infrastructure/snapshot-store';
+import type { SnapshotCreateUseCase } from './snapshot-create.use-case';
+import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import { mainText } from '../../../shared/i18n/main-text';
 
 export interface RestoreOptions {
   /**
-   * Opt-in drift protection. When `true`, an entry whose current
-   * sha256 differs from the snapshot's captured sha256 is reported
-   * under `drift` instead of being overwritten. Default false:
-   * snapshots are "ground truth" for undo, so restore overwrites
-   * unconditionally and the renderer prompts via confirm dialog if
-   * the operation is large enough to warrant it.
-   *
-   * Drift detection is most useful for the history modal's manual
-   * "Restaurar" button — the snapshot may be days old and the user
-   * has had time to make further changes. The per-feature undo toast
-   * (clicked seconds after the destructive op) leaves it off.
+   * Drift protection, on unless the caller passes `false`: an entry changed (or
+   * a created file filled) since the snapshot is reported under `drift` and kept.
+   * The undo toast, clicked seconds after the operation, turns it off.
    */
   readonly safe?: boolean;
 }
 
+type Drift = { path: string; currentSha256: string; snapshotSha256: string };
+type Failure = { path: string; error: string };
+
 /**
- * Reverts every file in a snapshot to its captured state.
+ * Reverts every file and link in a snapshot to its captured state, after taking
+ * a snapshot of the current one.
  *
- * Files marked `existed: false` at capture are re-deleted by restore
- * — that's how we undo a destructive op that created new files (e.g.
- * `specify init` writing `.specify/` + `specs/`).
+ * Entries marked `existed: false` at capture are deleted again — that's how we
+ * undo a destructive op that created new files.
  */
 export class SnapshotRestoreUseCase {
-  constructor(private readonly store: SnapshotStore) {}
+  constructor(
+    private readonly store: SnapshotStore,
+    private readonly backup?: Pick<SnapshotCreateUseCase, 'execute'>,
+  ) {}
 
   execute(
     feature: SnapshotFeature,
@@ -50,55 +50,83 @@ export class SnapshotRestoreUseCase {
       };
     }
 
+    const safe = options.safe !== false;
     const restored: string[] = [];
-    const drift: SnapshotRestoreResult['drift'] = [] as SnapshotRestoreResult['drift'];
-    const failed: SnapshotRestoreResult['failed'] = [] as SnapshotRestoreResult['failed'];
+    const drift: Drift[] = [];
+    const failed: Failure[] = [];
 
+    // Read everything first: the backup below may let retention prune this snapshot.
+    const contents = new Map<SnapshotEntry, Buffer>();
     for (const entry of manifest.entries) {
       try {
-        if (entry.existed && entry.sha256) {
-          // Drift protection is opt-in via `safe: true`. See
-          // RestoreOptions for the rationale.
-          if (options.safe) {
-            const current = currentSha256(entry.path);
-            if (current !== null && current !== entry.sha256) {
-              (drift as Array<{ path: string; currentSha256: string; snapshotSha256: string }>).push({
-                path: entry.path,
-                currentSha256: current,
-                snapshotSha256: entry.sha256,
-              });
-              continue;
-            }
-          }
+        const buf = this.store.readEntryContent(manifest.feature, manifest.id, entry);
+        if (buf) contents.set(entry, buf);
+      } catch (err) {
+        failed.push({ path: entry.path, error: errorText(err) });
+      }
+    }
+    try {
+      this.backup?.execute({
+        feature: manifest.feature,
+        reason: `before restoring ${manifest.id}`,
+        paths: manifest.entries.map((e) => e.path),
+        ...(manifest.projectPath !== undefined && { projectPath: manifest.projectPath }),
+      }, manifest.id);
+    } catch (err) {
+      return { restored, drift, failed: [{ path: id, error: errorText(err) }] };
+    }
 
-          const buf = this.store.readEntryContent(manifest.feature, manifest.id, entry);
-          if (!buf) {
-            (failed as Array<{ path: string; error: string }>).push({
-              path: entry.path,
-              error: mainText('main.snapshot.emptyBlob'),
-            });
+    for (const entry of manifest.entries) {
+      if (failed.some((f) => f.path === entry.path)) continue;
+      try {
+        if (entry.directory) continue;
+        if (entry.linkTarget !== undefined) {
+          if (readLink(entry.path) === entry.linkTarget) continue;
+          if (readLink(entry.path) !== null) fs.unlinkSync(entry.path);
+          fs.symlinkSync(entry.linkTarget, entry.path, process.platform === 'win32' ? 'junction' : 'dir');
+          restored.push(entry.path);
+        } else if (entry.existed && entry.sha256) {
+          const current = currentSha256(entry.path);
+          if (current === entry.sha256) {
+            restored.push(entry.path);
             continue;
           }
-          fs.mkdirSync(path.dirname(entry.path), { recursive: true });
-          fs.writeFileSync(entry.path, buf);
+          if (safe && current !== null) {
+            drift.push({ path: entry.path, currentSha256: current, snapshotSha256: entry.sha256 });
+            continue;
+          }
+          const buf = contents.get(entry);
+          if (!buf) {
+            failed.push({ path: entry.path, error: mainText('main.snapshot.emptyBlob') });
+            continue;
+          }
+          writeFileAtomic(entry.path, buf);
+          restored.push(entry.path);
+        } else if (manifest.version === 2 && readLink(entry.path) !== null) {
+          fs.unlinkSync(entry.path);
           restored.push(entry.path);
         } else {
           // Re-delete files the destructive op created.
-          if (safeIsFile(entry.path)) {
-            fs.rmSync(entry.path, { force: true });
-            restored.push(entry.path);
+          const current = currentSha256(entry.path);
+          if (current === null) continue;
+          if (safe) {
+            drift.push({ path: entry.path, currentSha256: current, snapshotSha256: '' });
+            continue;
           }
+          fs.rmSync(entry.path, { force: true });
+          restored.push(entry.path);
         }
       } catch (err) {
-        (failed as Array<{ path: string; error: string }>).push({
-          path: entry.path,
-          error: err instanceof Error ? err.message : String(err),
-        });
+        failed.push({ path: entry.path, error: errorText(err) });
       }
     }
 
     return { restored, drift, failed };
   }
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 function currentSha256(p: string): string | null {
@@ -109,8 +137,4 @@ function currentSha256(p: string): string | null {
   } catch {
     return null;
   }
-}
-
-function safeIsFile(p: string): boolean {
-  try { return fs.statSync(p).isFile(); } catch { return false; }
 }

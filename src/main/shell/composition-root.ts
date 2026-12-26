@@ -313,6 +313,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // install/remove flows.
   const mcpBuilt = buildMcpFeature({
     deviaDir: () => config.deviaDir(),
+    resolveProject: (projectPath) => resolveInsideWorkspace(config, projectPath).abs,
     snapshot: snapshotFeature.create,
     audit: auditLog,
   });
@@ -752,7 +753,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildTerminalFeature({ config }),
     snapshotFeature,
     skillsFeature,
-    buildSkillRegistryFeature({ reader: skillsFeature.reader }),
+    buildSkillRegistryFeature({ reader: skillsFeature.reader, config }),
     // #275: cross-CLI sub-agent manager. Consumes the SnapshotCapturer
     // port from #270 so install/remove offer the same "Deshacer" flow.
     buildSubAgentsFeature({ config, snapshot: snapshotFeature.create }),

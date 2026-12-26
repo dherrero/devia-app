@@ -1124,6 +1124,10 @@
       "pin": "Fixa (protegix de la neteja automàtica)",
       "unpin": "Deixa de fixar",
       "delete": "Esborra",
+      "restore_confirm_title": "Restaura la instantània",
+      "restore_confirm_message": "Els fitxers d’aquesta instantània tornaran al seu estat anterior. Els modificats després es conserven.",
+      "overwrite_confirm_title": "Sobreescriu els fitxers modificats",
+      "overwrite_confirm_message": "{{count}} fitxers han canviat després de la instantània. Vols sobreescriure’ls també?",
       "restore_ok": "Restauració completada.",
       "restore_partial": "La restauració ha acabat amb errors en alguns fitxers.",
       "restore_drift": "Alguns fitxers havien canviat després de la instantània i s'han conservat."
@@ -1868,7 +1872,8 @@
       "unconfirmedFindings": "L'auditoria ha trobat problemes greus sense confirmar",
       "projectRequired": "projectPath és obligatori per a scope=project",
       "auditFailedNoInstall": "No s'ha pogut auditar el servidor; no s'instal·la",
-      "auditFailed": "No s'ha pogut auditar el servidor"
+      "auditFailed": "No s'ha pogut auditar el servidor",
+      "untrustedServer": "Aquest servidor venia amb el repositori i no l’has aprovat: obre’l a Edita i desa’l primer."
     },
     "sessions": {
       "badId": "L'id de sessió no és un UUID vàlid",
@@ -1892,6 +1897,7 @@
       "subPathMissing": "La subruta del repositori no existix: {{path}}",
       "cache": "Memòria cau: {{path}}",
       "cloneFailed": "git clone ha fallat ({{code}}): {{detail}}",
+      "ownFolder": "\"{{path}}\" és una carpeta que Devia no ha creat i no se substitueix. Elimina-la primer per instal·lar la skill.",
       "nameRules": "Nom de skill no vàlid (només lletres, números, \".\", \"_\" i \"-\", sense espais, i ha de començar per lletra o número)",
       "unknownAgent": "Agent desconegut: {{agent}}"
     },

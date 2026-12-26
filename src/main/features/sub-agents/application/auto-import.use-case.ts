@@ -47,10 +47,16 @@ export class AutoImportSubAgentsUseCase {
       return { imported: [], skipped: true };
     }
 
+    // A cloned repository can commit either folder as a link to anywhere.
+    if (isLink(path.join(projectPath, DEVIA_DIR)) || isLink(targetDir)) {
+      return { imported: [], skipped: true };
+    }
     fs.mkdirSync(targetDir, { recursive: true });
     const imported: string[] = [];
     for (const sub of found) {
       const file = path.join(targetDir, `${sub.name}.md`);
+      // Also covers a dangling link, which `safeIsFile` reports as absent.
+      if (isLink(file)) continue;
       // Skip when the file already exists — the user (or a previous
       // run) may have edited it and we don't want to clobber edits.
       // New native files always land on the next scan.
@@ -68,11 +74,15 @@ export class AutoImportSubAgentsUseCase {
         },
         sub.body,
       );
-      fs.writeFileSync(file, body, 'utf8');
+      fs.writeFileSync(file, body, { encoding: 'utf8', flag: 'wx' });
       imported.push(sub.name);
     }
     return { imported, skipped: false };
   }
+}
+
+function isLink(p: string): boolean {
+  try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; }
 }
 
 function safeIsDir(p: string): boolean {

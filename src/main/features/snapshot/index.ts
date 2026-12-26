@@ -31,7 +31,7 @@ export function buildSnapshotFeature(deps: SnapshotDeps): SnapshotFeatureBuilt {
   const retention = new SnapshotRetentionUseCase(store);
   const create = new SnapshotCreateUseCase(store, retention);
   const list = new SnapshotListUseCase(store);
-  const restore = new SnapshotRestoreUseCase(store);
+  const restore = new SnapshotRestoreUseCase(store, create);
 
   return {
     id: 'snapshot',

@@ -9,8 +9,8 @@
         <div class="server-section-lbl">{{ 'mcp.modal.scope_project' | translate }}</div>
         @for (s of projectServers(); track s.id) {
           <button class="server-item" type="button"
-                  [class.active]="selectedServerId() === s.id"
-                  (click)="selectedServerId.set(s.id)">
+                  [class.active]="selectedKey() === keyOf(s)"
+                  (click)="selectedKey.set(keyOf(s))">
             <span class="srv-dot" [class.s-green]="statusOf(s) === 'connected'" [class.s-red]="statusOf(s) === 'error'" [class.s-gray]="statusOf(s) === 'unchecked'"></span>
             <span class="srv-info">
               <span class="srv-name">{{ s.name }}</span>
@@ -21,8 +21,8 @@
         <div class="server-section-lbl">{{ 'mcp.modal.scope_global' | translate }}</div>
         @for (s of globalServers(); track s.id) {
           <button class="server-item" type="button"
-                  [class.active]="selectedServerId() === s.id"
-                  (click)="selectedServerId.set(s.id)">
+                  [class.active]="selectedKey() === keyOf(s)"
+                  (click)="selectedKey.set(keyOf(s))">
             <span class="srv-dot" [class.s-green]="statusOf(s) === 'connected'" [class.s-red]="statusOf(s) === 'error'" [class.s-gray]="statusOf(s) === 'unchecked'"></span>
             <span class="srv-info">
               <span class="srv-name">{{ s.name }}</span>
@@ -85,7 +85,7 @@
                 <dv-icon [icon]="LucidePlay" size="sm" />
                 {{ 'mcp.modal.probe' | translate }}
               </dv-button>
-              @if (probeResults()[s.id]; as p) {
+              @if (probeResults()[keyOf(s)]; as p) {
                 <span class="probe-result" [class.probe-ok]="p.ok" [class.probe-err]="!p.ok">
                   {{ p.ok ? (p.version ?? ('mcp.modal.probe_ok' | translate)) : (p.error ?? ('mcp.modal.probe_fail' | translate)) }}
                 </span>

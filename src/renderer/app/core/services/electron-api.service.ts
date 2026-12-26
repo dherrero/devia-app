@@ -282,8 +282,8 @@ export class ElectronApiService {
   }
 
   // MCP management (#272/273/274). Read side + install / remove / probe.
-  mcpList() { return this.api.mcp.list(); }
-  mcpGet(id: string) { return this.api.mcp.get(id); }
+  mcpList(projectPath?: string) { return this.api.mcp.list(projectPath); }
+  mcpGet(id: string, projectPath?: string) { return this.api.mcp.get(id, projectPath); }
   mcpInstall(req: Parameters<typeof this.api.mcp.install>[0]) {
     return this.api.mcp.install(req);
   }
@@ -293,7 +293,7 @@ export class ElectronApiService {
   mcpSync(scope?: Parameters<typeof this.api.mcp.sync>[0], projectPath?: string) {
     return this.api.mcp.sync(scope, projectPath);
   }
-  mcpProbe(id: string) { return this.api.mcp.probe(id); }
+  mcpProbe(id: string, projectPath?: string) { return this.api.mcp.probe(id, projectPath); }
   mcpAudit(req: Parameters<typeof this.api.mcp.audit>[0]) { return this.api.mcp.audit(req); }
   mcpSetExposure(id: string, exposure: 'direct' | 'codemode', projectPath?: string) {
     return this.api.mcp.setExposure(id, exposure, projectPath);

@@ -97,7 +97,7 @@ describe('McpInstalledTabComponent — edit (T-562)', () => {
   it('asks to edit the server that is selected, not the first one', () => {
     const second = view({ id: 'b', name: 'B' });
     const { fixture, asked } = mount([view(), second]);
-    fixture.componentInstance.selectedServerId.set('b');
+    fixture.componentInstance.selectedKey.set('global:b');
     fixture.detectChanges();
     const edit = (fixture.nativeElement as HTMLElement).querySelector('.detail-actions dv-button') as HTMLElement;
     edit.querySelector('button')?.click();
@@ -118,15 +118,33 @@ describe('McpInstalledTabComponent — connection status (T-691)', () => {
 
   it('shows connected only after a successful probe and error after a failed one', () => {
     const { fixture, component } = setup([view()]);
-    component.probeResults.set({ tiendas: { ok: true } });
+    component.probeResults.set({ 'global:tiendas': { ok: true } });
     fixture.detectChanges();
     expect(component.statusOf(view())).toBe('connected');
     expect(badge(fixture).classList.contains('s-connected')).toBe(true);
 
-    component.probeResults.set({ tiendas: { ok: false, error: 'spawn /no/existe ENOENT' } });
+    component.probeResults.set({ 'global:tiendas': { ok: false, error: 'spawn /no/existe ENOENT' } });
     fixture.detectChanges();
     expect(component.statusOf(view())).toBe('error');
     expect(badge(fixture).classList.contains('s-error')).toBe(true);
   });
 });
 
+
+describe('McpInstalledTabComponent — same id in the project and globally', () => {
+  it('acts on the one that was clicked', () => {
+    const project = view({ scope: 'project', name: 'Project one' });
+    const global = view({ scope: 'global', name: 'Global one' });
+    const { fixture, component } = setup([global, project]);
+    const removed: McpServerView[] = [];
+    component.removeRequested.subscribe((s) => removed.push(s));
+    const el = fixture.nativeElement as HTMLElement;
+
+    (el.querySelector('.server-item') as HTMLElement).click(); // the project section comes first
+    fixture.detectChanges();
+    (el.querySelectorAll('.detail-actions dv-button button')[1] as HTMLElement).click();
+
+    expect(removed).toEqual([project]);
+    expect(el.querySelectorAll('.server-item.active')).toHaveLength(1);
+  });
+});

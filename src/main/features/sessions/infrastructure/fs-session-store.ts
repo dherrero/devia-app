@@ -15,6 +15,8 @@ const QUARANTINE_MIN_AGE_MS = 30_000;
 /** Suffix of an unreadable session set aside. It no longer matches `session-*.json`, so it stops being listed and re-parsed, but the user can still recover it. */
 export const CORRUPT_SUFFIX = '.corrupt';
 
+/** Safe inside a file name; not only UUIDs, other agents have their own shapes. */
+const FILE_ID_RE = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -68,6 +70,8 @@ export class FsSessionStore implements SessionStore, SessionRetentionStore {
   }
 
   private sessionFile(projectPath: string, sessionId: string): string | null {
+    // The id may come from the content of an imported transcript.
+    if (!FILE_ID_RE.test(sessionId)) return null;
     const dir = this.projectDir(projectPath);
     return dir ? path.join(dir, `session-${sessionId}.json`) : null;
   }
@@ -81,11 +85,12 @@ export class FsSessionStore implements SessionStore, SessionRetentionStore {
   }
 
   save(projectPath: string, session: PersistedSession): void {
-    const file = this.sessionFile(projectPath, session.id);
-    if (!file) return;
     if (parsePersistedSession(session) === null) {
       throw new Error(`Invalid PersistedSession: missing required fields on session "${session.id}"`);
     }
+    if (!FILE_ID_RE.test(session.id)) throw new Error('Invalid session id');
+    const file = this.sessionFile(projectPath, session.id);
+    if (!file) return;
     // Throws on failure: the caller must know the history was not stored.
     if (this.unread.has(file) && fs.existsSync(file)) setAsideCorrupt(file);
     this.unread.delete(file);

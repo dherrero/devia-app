@@ -1124,6 +1124,10 @@
       "unpin": "Lösen",
       "delete": "Löschen",
       "close": "Schließen",
+      "restore_confirm_title": "Snapshot wiederherstellen",
+      "restore_confirm_message": "Die Dateien dieses Snapshots kehren in ihren früheren Zustand zurück. Danach geänderte Dateien bleiben erhalten.",
+      "overwrite_confirm_title": "Geänderte Dateien überschreiben",
+      "overwrite_confirm_message": "{{count}} Dateien wurden nach dem Snapshot geändert. Auch diese überschreiben?",
       "restore_ok": "Wiederherstellung abgeschlossen.",
       "restore_partial": "Die Wiederherstellung wurde bei einigen Dateien mit Fehlern beendet.",
       "restore_drift": "Einige Dateien wurden nach dem Snapshot geändert und blieben erhalten."
@@ -1994,7 +1998,8 @@
       "unconfirmedFindings": "Die Prüfung fand schwerwiegende, nicht bestätigte Probleme",
       "projectRequired": "projectPath ist für scope=project erforderlich",
       "auditFailedNoInstall": "Der Server konnte nicht geprüft werden; er wird nicht installiert",
-      "auditFailed": "Der Server konnte nicht geprüft werden"
+      "auditFailed": "Der Server konnte nicht geprüft werden",
+      "untrustedServer": "Dieser Server kam mit dem Repository und wurde nicht freigegeben: Öffnen Sie zuerst „Bearbeiten“ und speichern Sie ihn."
     },
     "sessions": {
       "badId": "Die Sitzungs-ID ist keine gültige UUID",
@@ -2018,6 +2023,7 @@
       "subPathMissing": "Der Unterpfad im Repository existiert nicht: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone fehlgeschlagen ({{code}}): {{detail}}",
+      "ownFolder": "\"{{path}}\" ist ein Ordner, den Devia nicht erstellt hat; er wird nicht ersetzt. Entferne ihn zuerst, um den Skill zu installieren.",
       "nameRules": "Ungültiger Skill-Name (nur Buchstaben, Zahlen, „.“, „_“ und „-“, keine Leerzeichen, Beginn mit Buchstabe oder Zahl)",
       "unknownAgent": "Unbekannter Agent: {{agent}}"
     },

@@ -235,12 +235,12 @@ const bridge: DeviaBridge = {
 
   // MCP management (#272/273/274).
   mcp: {
-    list:           ()                     => ipcRenderer.invoke('mcp:list'),
-    get:            (id)                   => ipcRenderer.invoke('mcp:get', id),
+    list:           (projectPath)          => ipcRenderer.invoke('mcp:list', projectPath),
+    get:            (id, projectPath)      => ipcRenderer.invoke('mcp:get', id, projectPath),
     install:        (req)                  => ipcRenderer.invoke('mcp:install', req),
     remove:         (id, projectPath)      => ipcRenderer.invoke('mcp:remove', id, projectPath),
     sync:           (scope, projectPath)   => ipcRenderer.invoke('mcp:sync', scope, projectPath),
-    probe:          (id)                   => ipcRenderer.invoke('mcp:probe', id),
+    probe:          (id, projectPath)      => ipcRenderer.invoke('mcp:probe', id, projectPath),
     audit:          (req)                  => ipcRenderer.invoke('mcp:audit', req),
     setExposure:    (id, exposure, projectPath) => ipcRenderer.invoke('mcp:set-exposure', id, exposure, projectPath),
     onListChanged:  (cb)                   => {

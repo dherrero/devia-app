@@ -956,6 +956,10 @@
       "pin": "Fissa (protegge dalla pulizia automatica)",
       "unpin": "Sblocca",
       "delete": "Elimina",
+      "restore_confirm_title": "Ripristina snapshot",
+      "restore_confirm_message": "I file di questo snapshot tornano allo stato precedente. Quelli modificati dopo vengono conservati.",
+      "overwrite_confirm_title": "Sovrascrivi i file modificati",
+      "overwrite_confirm_message": "{{count}} file sono cambiati dopo lo snapshot. Sovrascrivere anche quelli?",
       "restore_ok": "Ripristino completato.",
       "restore_partial": "Ripristino terminato con errori su alcuni file.",
       "restore_drift": "Alcuni file erano cambiati dopo lo snapshot e sono stati conservati."
@@ -1868,7 +1872,8 @@
       "unconfirmedFindings": "L'analisi ha trovato problemi gravi non confermati",
       "projectRequired": "projectPath è obbligatorio per scope=project",
       "auditFailedNoInstall": "Impossibile analizzare il server; non viene installato",
-      "auditFailed": "Impossibile analizzare il server"
+      "auditFailed": "Impossibile analizzare il server",
+      "untrustedServer": "Questo server è arrivato con il repository e non l’hai approvato: aprilo in Modifica e salvalo prima."
     },
     "sessions": {
       "badId": "L'id di sessione non è un UUID valido",
@@ -1892,6 +1897,7 @@
       "subPathMissing": "Il sottopercorso del repository non esiste: {{path}}",
       "cache": "Cache: {{path}}",
       "cloneFailed": "git clone fallito ({{code}}): {{detail}}",
+      "ownFolder": "\"{{path}}\" è una cartella non creata da Devia e non viene sostituita. Rimuovila prima per installare la skill.",
       "nameRules": "Nome della skill non valido (solo lettere, numeri, \".\", \"_\" e \"-\", senza spazi, iniziando con lettera o numero)",
       "unknownAgent": "Agente sconosciuto: {{agent}}"
     },
