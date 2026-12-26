@@ -19,7 +19,7 @@ export class VoiceRecorder {
     // Aborted while the permission prompt was open.
     if (this.aborted) {
       this.releaseMic();
-      return new Promise<Float32Array>(() => {});
+      return new Promise<Float32Array>(() => undefined);
     }
     this.chunks = [];
     this.recorder = new MediaRecorder(this.stream);
