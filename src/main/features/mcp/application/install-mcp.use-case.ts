@@ -9,13 +9,13 @@ import type {
   McpServerConfig,
   McpSource,
 } from '../../../../shared/domain/mcp';
+import { groupByAgent } from '../domain/group-by-agent';
 import { McpServerRegistry } from '../domain/registry';
 import { validateServerConfig } from '../domain/validate';
 import { targetsForServer } from '../domain/agent-targets';
 import { McpSyncWriter, type SyncTargetInput } from '../infrastructure/mcp-sync-writer';
 import { assertRegistryWritable, writeRegistry } from '../infrastructure/source-of-truth';
 import { grantClaudeMcpAccess } from '../../../shared/claude-defaults';
-import { isCodeModeAgent } from '../../code-mode/domain/code-mode-agents';
 import type { SnapshotCapturer } from '../../../shared/ports';
 import { auditMcpConfig, missingAcknowledgement, type AuditFinding } from '../../../../shared/domain/install-audit';
 import type { AgentAuditLog } from '../../security/audit-log';
@@ -221,23 +221,7 @@ export class InstallMcpUseCase {
     const syncedServers = trusted.filter((s) => s.enabled);
     // Group by agent so each target file is written once with every
     // server belonging to that agent.
-    const byAgent = new Map<McpAgentId, McpServerConfig[]>();
-    // S-50: a server behind the code-mode gateway must not ALSO be declared in the
-    // agent's native file, or the agent would see it both ways and nothing would be
-    // saved. The agent keeps an entry in the map (maybe empty) so the write below
-    // still runs and removes what an earlier sync left there.
-    const removedIdsByAgent = new Map<McpAgentId, string[]>();
-    for (const s of syncedServers) {
-      for (const agentId of s.agents ?? ['claude']) {
-        const list = byAgent.get(agentId) ?? [];
-        if (s.exposure === 'codemode' && isCodeModeAgent(agentId)) {
-          removedIdsByAgent.set(agentId, [...(removedIdsByAgent.get(agentId) ?? []), s.id]);
-        } else {
-          list.push(s);
-        }
-        byAgent.set(agentId, list);
-      }
-    }
+    const { byAgent, removedIdsByAgent } = groupByAgent(syncedServers);
     // Editing a server can untick an agent. That agent keeps an entry (maybe empty)
     // so the write below still runs and removes what the server left in its file.
     const stillFor = new Set(validated.agents ?? ['claude']);

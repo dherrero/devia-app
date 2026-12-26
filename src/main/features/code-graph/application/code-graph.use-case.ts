@@ -3,7 +3,8 @@ import { openGraphDb } from '../engine/db/connection';
 import { GraphQueries } from '../engine/db/queries';
 import { isFullIndexRunning } from '../engine/db/writer-lock';
 import { runIndexInWorker, type IndexRun, type RunIndexOptions } from '../engine/indexer/index-runner';
-import { syncProject, type SyncOptions, type SyncResult } from '../engine/indexer/sync';
+import type { SyncOptions, SyncResult } from '../engine/indexer/sync';
+import { runSyncInWorker } from '../engine/indexer/sync-runner';
 import { isSupported } from '../engine/indexer/extract-file';
 import { isResolutionConfig } from '../engine/indexer/resolution-config';
 import { CodeGraphStore, type ProjectDoc } from '../infrastructure/code-graph-store';
@@ -100,7 +101,7 @@ export class CodeGraphUseCase {
   constructor(deps: CodeGraphUseCaseDeps) {
     this.store = deps.store;
     this.runIndex = deps.runIndex ?? runIndexInWorker;
-    this.sync = deps.sync ?? syncProject;
+    this.sync = deps.sync ?? runSyncInWorker;
     this.headCommit = deps.headCommit ?? gitHeadCommit;
     this.changedSince = deps.changedSince ?? gitChangedFileCount;
     this.now = deps.now ?? Date.now;

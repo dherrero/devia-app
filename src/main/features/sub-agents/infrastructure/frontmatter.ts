@@ -27,6 +27,8 @@ export interface SubAgentFrontmatter {
   /** Devia source-of-truth field: which CLIs this sub-agent should
    *  materialise into. Optional in the on-disk file. */
   agents?: string[];
+  /** Lines of keys Devia does not know (hooks, color…), kept verbatim. */
+  extra?: string[];
 }
 
 const FRONT_RE = /^---\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)/;
@@ -60,6 +62,7 @@ export function renderSubAgentFile(
   if (fm.agents && fm.agents.length > 0) {
     lines.push(`agents: [${fm.agents.join(', ')}]`);
   }
+  lines.push(...(fm.extra ?? []));
   lines.push('---');
   lines.push('');
   return lines.join('\n') + body.replace(/^\n+/, '');
@@ -67,44 +70,63 @@ export function renderSubAgentFile(
 
 // ─── internals ────────────────────────────────────────────────────
 
+/** A top-level key line with the indented (or list) lines that belong to it. */
+function entriesOf(block: string): string[][] {
+  const entries: string[][] = [];
+  for (const line of block.split(/\r?\n/)) {
+    const current = entries[entries.length - 1];
+    if (current && (/^(\s|-)/.test(line) || line === '')) current.push(line);
+    else if (line.trim() && !line.startsWith('#')) entries.push([line]);
+  }
+  return entries;
+}
+
+/** `|` keeps the lines, `>` folds them into one. */
+function textOf(value: string, rest: readonly string[]): string {
+  if (!/^[|>][+-]?$/.test(value)) return unquote(value);
+  const indent = Math.min(...rest.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length));
+  return rest.map((l) => l.slice(indent)).join(value.startsWith('|') ? '\n' : ' ').trim();
+}
+
+function listOf(value: string, rest: readonly string[]): string[] {
+  if (value) return parseList(value);
+  return rest.map((l) => l.trim()).filter((l) => l.startsWith('-')).map((l) => unquote(l.slice(1).trim())).filter(Boolean);
+}
+
 function parseFrontmatterBlock(block: string): SubAgentFrontmatter {
   const out: SubAgentFrontmatter = {};
-  for (const rawLine of block.split(/\r?\n/)) {
-    const line = rawLine.trimEnd();
-    if (!line.trim() || line.trim().startsWith('#')) continue;
-    const eq = line.indexOf(':');
+  for (const [first = '', ...rest] of entriesOf(block)) {
+    const eq = first.indexOf(':');
     if (eq < 0) continue;
-    const key = line.slice(0, eq).trim();
-    const valueRaw = line.slice(eq + 1).trim();
+    const key = first.slice(0, eq).trim();
+    const value = first.slice(eq + 1).trim();
     if (!key) continue;
 
     switch (key) {
       case 'name':
       case 'description':
       case 'model':
-        (out as Record<string, unknown>)[key] = unquote(valueRaw);
+        out[key] = textOf(value, rest);
         break;
       case 'tools':
-        out.tools = parseList(valueRaw);
+        out.tools = listOf(value, rest);
         break;
       case 'agents':
-        out.agents = parseList(valueRaw);
+        out.agents = listOf(value, rest);
         break;
       case 'maxTurns': {
-        const n = Number(unquote(valueRaw));
+        const n = Number(unquote(value));
         if (Number.isFinite(n)) out.maxTurns = n;
         break;
       }
       case 'readonly':
-        out.readonly = unquote(valueRaw).toLowerCase() === 'true';
+        out.readonly = unquote(value).toLowerCase() === 'true';
         break;
       case 'devia_managed':
-        out.devia_managed = unquote(valueRaw).toLowerCase() === 'true';
+        out.devia_managed = unquote(value).toLowerCase() === 'true';
         break;
       default:
-        // Tolerate unknown keys so external author intent doesn't
-        // get clobbered on round-trip — but we drop them when
-        // re-rendering (renderSubAgentFile only knows our schema).
+        (out.extra ??= []).push(first, ...rest);
         break;
     }
   }
@@ -130,9 +152,11 @@ function unquote(s: string): string {
   if (s.length >= 2) {
     const first = s.charCodeAt(0);
     const last = s.charCodeAt(s.length - 1);
-    if ((first === 34 && last === 34) || (first === 39 && last === 39)) {
-      return s.slice(1, -1);
+    if (first === 34 && last === 34) {
+      // What `quoteIfNeeded` writes is JSON, escapes included.
+      try { return JSON.parse(s) as string; } catch { return s.slice(1, -1); }
     }
+    if (first === 39 && last === 39) return s.slice(1, -1);
   }
   return s;
 }
@@ -141,7 +165,7 @@ function quoteIfNeeded(value: string): string {
   if (value.length === 0) return '""';
   // Quote when the value contains characters YAML would interpret —
   // colons, square brackets, leading/trailing whitespace, etc.
-  if (/[:[\]{}#&*!|>'"%@`,]/.test(value) || /^\s|\s$/.test(value)) {
+  if (/[:[\]{}#&*!|>'"%@`,\n]/.test(value) || /^\s|\s$/.test(value)) {
     return JSON.stringify(value);
   }
   return value;

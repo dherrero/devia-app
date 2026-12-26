@@ -2,10 +2,10 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import type {
-  McpAgentId,
   McpInstallResult,
   McpServerConfig,
 } from '../../../../shared/domain/mcp';
+import { groupByAgent } from '../domain/group-by-agent';
 import { McpServerRegistry } from '../domain/registry';
 import { targetsForServer } from '../domain/agent-targets';
 import { McpSyncWriter } from '../infrastructure/mcp-sync-writer';
@@ -80,14 +80,7 @@ export class RemoveMcpUseCase {
       writeRegistry(file, this.registry.all());
     }
 
-    const byAgent = new Map<McpAgentId, McpServerConfig[]>();
-    for (const s of remaining) {
-      for (const a of s.agents ?? ['claude']) {
-        const list = byAgent.get(a) ?? [];
-        list.push(s);
-        byAgent.set(a, list);
-      }
-    }
+    const { byAgent, removedIdsByAgent } = groupByAgent(remaining);
 
     const failed: string[] = [];
     // Ensure every agent the removed server lived under gets a fresh
@@ -100,7 +93,7 @@ export class RemoveMcpUseCase {
           agent: a,
           target,
           managed: byAgent.get(a) ?? [],
-          removedIds: [id],
+          removedIds: [id, ...(removedIdsByAgent.get(a) ?? [])],
           parentEnv: process.env,
           ...(scope === 'project' && { prune: false }),
         });

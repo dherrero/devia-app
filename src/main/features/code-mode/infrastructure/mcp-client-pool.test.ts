@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { McpServerConfig } from '../../../../shared/domain/mcp';
-import { McpClientPool } from './mcp-client-pool';
+import { McpClientPool, serverInvocation } from './mcp-client-pool';
 
 const FIXTURE = path.join(__dirname, '..', '__fixtures__', 'fake-mcp-server.cjs');
 
@@ -119,5 +119,16 @@ describe('McpClientPool', () => {
     await p.close();
     await new Promise((r) => setTimeout(r, 100));
     for (const pid of pids) expect(alive(pid)).toBe(false);
+  });
+});
+
+describe('serverInvocation on Windows (S-108 Z5-3)', () => {
+  it('runs a .cmd shim through cmd.exe', () => {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('win32');
+    const invocation = serverInvocation('C:\\tools\\npx.cmd', ['-y', 'pkg'], { ComSpec: 'cmd.exe' });
+    vi.restoreAllMocks();
+
+    expect(invocation).toMatchObject({ command: 'cmd.exe', windowsVerbatimArguments: true });
+    expect(invocation.args.join(' ')).toContain('npx.cmd -y pkg');
   });
 });

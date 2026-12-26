@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CodeModeEvent } from '../../../../shared/domain/code-mode';
 import type { CatalogTool } from '../domain/tool-catalog';
-import { createBridge, ToolDeniedError, type BridgePolicy } from './bridge';
+import { runInSandbox } from '../infrastructure/sandbox';
+import { createBridge, MAX_REFUSED_CALLS, ToolDeniedError, type BridgePolicy } from './bridge';
 
 const CATALOG: CatalogTool[] = [
   { server: 'tiendas', name: 'listar', inputSchema: {}, readOnly: true },
@@ -111,5 +112,41 @@ describe('createBridge', () => {
     await expect(bridge('tiendas', 'listar', {})).rejects.toThrow('mcp down');
     expect(events.at(-1)).toMatchObject({ type: 'call_finished', ok: false, error: 'mcp down' });
     expect(events.at(-1)).not.toHaveProperty('denied');
+  });
+});
+
+describe('runaway scripts (S-108 Z5-2)', () => {
+  const run = async (js: string) => {
+    const events: CodeModeEvent[] = [];
+    const stop = new AbortController();
+    const bridge = createBridge({
+      pool: { call: vi.fn().mockResolvedValue({}) },
+      catalog: CATALOG,
+      policy: POLICY,
+      emit: (e) => events.push(e),
+      scriptId: 's1',
+      onRunaway: (why) => stop.abort(why),
+    });
+    const startedAt = Date.now();
+    const result = await runInSandbox(js, bridge, { timeoutMs: 20_000, memoryBytes: 64 * 1024 * 1024, maxOutputBytes: 1000, maxLogBytes: 1000 }, stop.signal);
+    return { result, events, ms: Date.now() - startedAt };
+  };
+
+  it.each([
+    ['awaiting each refused call', 'while (true) { try { await tools.tiendas.borrar({}) } catch {} }'],
+    ['never yielding', 'while (true) { tools.tiendas.borrar({}).catch(() => {}) }'],
+  ])('stops a script %s long before its time runs out', async (_name, js) => {
+    const { result, events, ms } = await run(js);
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining('refused') });
+    expect(events.length).toBeLessThanOrEqual(2 * MAX_REFUSED_CALLS);
+    expect(ms).toBeLessThan(10_000);
+  }, 25_000);
+
+  it('does not copy huge arguments into the events', async () => {
+    const { bridge, events, call } = setup();
+    const args = { blob: 'x'.repeat(100_000) };
+    await bridge('tiendas', 'listar', args);
+    expect(JSON.stringify(events[0]).length).toBeLessThan(10_000);
+    expect(call.mock.calls[0]?.[2]).toEqual(args);
   });
 });
