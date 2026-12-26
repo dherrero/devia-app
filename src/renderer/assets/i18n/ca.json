@@ -879,6 +879,7 @@
     "update_downloading": "Baixant l'actualització v{{version}}…",
     "update_ready": "Actualització v{{version}} a punt. Reinicia per instal·lar-la.",
     "update_restart": "Reinicia i instal·la",
+    "update_blocked_unsaved": "Desa primer els fitxers. L’actualització s’instal·larà en sortir de Devia.",
     "engram_active_warning": "Engram està actiu i pot saturar el context. Fes clic per gestionar-lo a Configuració → Memòria.",
     "close_aria": "Tancar",
     "context_high_warning": "El context està gairebé ple; l'agent comprimirà l'historial aviat.",
@@ -1919,6 +1920,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptador desconegut"
+    },
+    "editor": {
+      "unsavedChanges": "Hi ha fitxers amb canvis sense desar. Voleu descartar-los?",
+      "keepEditing": "Continua editant",
+      "discard": "Descarta"
     }
   },
   "upgrade": {

@@ -47,6 +47,8 @@ const highlight = HighlightStyle.define([
 export class CodeEditorComponent {
   readonly value = input.required<string>();
   readonly path = input('');
+  /** With `path`, identifies the file shown. */
+  readonly project = input('');
   readonly valueChange = output<string>();
   readonly save = output<void>();
 
@@ -54,56 +56,76 @@ export class CodeEditorComponent {
   private readonly language = new Compartment();
   private view: EditorView | null = null;
 
+  /** One state per file: undo history, selection and scroll belong to it, not to the widget. */
+  private readonly states = new Map<string, EditorState>();
+  private shown = '';
+
   constructor() {
     afterNextRender(() => {
+      this.shown = untracked(() => this.stateKey());
       this.view = new EditorView({
         parent: this.host().nativeElement,
-        state: EditorState.create({
-          doc: untracked(() => this.value()),
-          extensions: [
-            Prec.highest(
-              keymap.of([{ key: 'Mod-s', preventDefault: true, run: () => (this.save.emit(), true) }]),
-            ),
-            lineNumbers(),
-            history(),
-            drawSelection(),
-            highlightActiveLine(),
-            highlightSelectionMatches(),
-            bracketMatching(),
-            indentOnInput(),
-            keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
-            theme,
-            syntaxHighlighting(highlight),
-            this.language.of([]),
-            EditorView.updateListener.of((u) => {
-              if (u.docChanged && !u.transactions.some((tr) => tr.annotation(External))) {
-                this.valueChange.emit(u.state.doc.toString());
-              }
-            }),
-          ],
-        }),
+        state: this.createState(untracked(() => this.value())),
       });
       this.applyLanguage(untracked(() => this.path()));
     });
 
     effect(() => {
       const next = this.value();
+      const key = this.stateKey();
       const view = this.view;
-      if (!view || view.state.doc.toString() === next) return;
+      if (!view) return;
+      if (key !== this.shown) {
+        this.states.set(this.shown, view.state);
+        this.shown = key;
+        const kept = this.states.get(key);
+        // A file that changed meanwhile starts over: its old history would undo into stale text.
+        // CodeMirror keeps `\n` only, whatever the file uses.
+        view.setState(kept && kept.doc.toString() === next.replace(/\r\n?/g, '\n') ? kept : this.createState(next));
+        this.applyLanguage(untracked(() => this.path()));
+        return;
+      }
+      if (view.state.doc.toString() === next) return;
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: next },
         annotations: External.of(true),
       });
     });
 
-    effect(() => {
-      const path = this.path();
-      if (this.view) this.applyLanguage(path);
-    });
-
     inject(DestroyRef).onDestroy(() => {
       this.view?.destroy();
       this.view = null;
+    });
+  }
+
+  private stateKey(): string {
+    return `${this.project()}\0${this.path()}`;
+  }
+
+  private createState(doc: string): EditorState {
+    return EditorState.create({
+      doc,
+      extensions: [
+        Prec.highest(
+          keymap.of([{ key: 'Mod-s', preventDefault: true, run: () => (this.save.emit(), true) }]),
+        ),
+        lineNumbers(),
+        history(),
+        drawSelection(),
+        highlightActiveLine(),
+        highlightSelectionMatches(),
+        bracketMatching(),
+        indentOnInput(),
+        keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+        theme,
+        syntaxHighlighting(highlight),
+        this.language.of([]),
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged && !u.transactions.some((tr) => tr.annotation(External))) {
+            this.valueChange.emit(u.state.doc.toString());
+          }
+        }),
+      ],
     });
   }
 

@@ -907,6 +907,7 @@
     "update_downloading": "Downloading update v{{version}}…",
     "update_ready": "Update v{{version}} ready. Restart to install.",
     "update_restart": "Restart and install",
+    "update_blocked_unsaved": "Save your files first. The update will install when you quit Devia.",
     "engram_active_warning": "Engram is active and may bloat the context. Click to manage it in Settings → Memory.",
     "close_aria": "Close",
     "context_high_warning": "Context is almost full; the agent will compress history soon.",
@@ -2281,6 +2282,11 @@
     },
     "agents": {
       "unknownAdapter": "Unknown adapter"
+    },
+    "editor": {
+      "unsavedChanges": "Some files have unsaved changes. Discard them?",
+      "keepEditing": "Keep editing",
+      "discard": "Discard"
     }
   },
   "ui_kit": {

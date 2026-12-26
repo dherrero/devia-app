@@ -157,15 +157,15 @@ const bridge: DeviaBridge = {
   onSessionsPruned: (cb) => { ipcRenderer.on('sessions:pruned',    (_e, d) => cb(d)); },
   onAutoResumeScheduled: (cb) => { ipcRenderer.on('autoresume:scheduled', (_e, d) => cb(d)); },
   onAutoResumeCancelled: (cb) => { ipcRenderer.on('autoresume:cancelled', (_e, d) => cb(d)); },
-  onProcessEnd:     (cb) => { ipcRenderer.on('process:end',       (_e, d) => cb(d)); },
+  onProcessEnd:     (cb) => subscribe('process:end', cb),
   onComposeStart:   (cb) => { ipcRenderer.on('compose:start',     (_e, d) => cb(d)); },
   onComposeOutput:  (cb) => { ipcRenderer.on('compose:output',    (_e, d) => cb(d)); },
   onComposeEnd:     (cb) => { ipcRenderer.on('compose:end',       (_e, d) => cb(d)); },
   onOutboxFile:     (cb) => { ipcRenderer.on('outbox:file',       (_e, d) => cb(d)); },
   onCloneStart:     (cb) => { ipcRenderer.on('clone:start',       (_e, d) => cb(d)); },
-  onCloneOutput:    (cb) => { ipcRenderer.on('clone:output',      (_e, d) => cb(d)); },
-  onCloneEnd:       (cb) => { ipcRenderer.on('clone:end',         (_e, d) => cb(d)); },
-  onGitInfoChanged: (cb) => { ipcRenderer.on('git:info-changed',  (_e, d) => cb(d)); },
+  onCloneOutput:    (cb) => subscribe('clone:output', cb),
+  onCloneEnd:       (cb) => subscribe('clone:end', cb),
+  onGitInfoChanged: (cb) => subscribe('git:info-changed', cb),
   onConfigChanged:  (cb) => { ipcRenderer.on('config:changed',    (_e, d) => cb(d)); },
   onNotificationClick: (cb) => { ipcRenderer.on('notification:click', (_e, d) => cb(d)); },
   onAgentChanged:   (cb) => { ipcRenderer.on('agent:changed',     (_e, d) => cb(d)); },
@@ -257,9 +257,7 @@ const bridge: DeviaBridge = {
     install:     (projectPath, entry)      => ipcRenderer.invoke('subAgents:install', projectPath, entry),
     remove:      (projectPath, name)       => ipcRenderer.invoke('subAgents:remove', projectPath, name),
     autoImport:  (projectPath)             => ipcRenderer.invoke('subAgents:autoImport', projectPath),
-    onChanged:   (cb)                      => {
-      ipcRenderer.on('subAgents:changed', (_e, d) => cb(d));
-    },
+    onChanged:   (cb)                      => subscribe('subAgents:changed', cb),
   },
 
   // Devia-native SDD (E-DSK-12) — bootstrap + kanban + notifications.
@@ -401,5 +399,12 @@ const bridge: DeviaBridge = {
     cancel: (sessionId)       => ipcRenderer.invoke('claude-login:cancel', sessionId),
   },
 };
+
+/** Subscribes to a main event and returns how to stop: components come and go. */
+function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
+  const handler = (_e: unknown, payload: T): void => cb(payload);
+  ipcRenderer.on(channel, handler);
+  return () => void ipcRenderer.removeListener(channel, handler);
+}
 
 contextBridge.exposeInMainWorld('devia', bridge);

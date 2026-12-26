@@ -477,15 +477,15 @@ export interface DeviaBridge {
   onAutoResumeCancelled(cb: (e: AutoResumeCancelledEvent) => void): void;
   /** Cancel the pending automatic resume of a session. */
   cancelAutoResume(project: string): Promise<void>;
-  onProcessEnd(cb: (e: ProcessEndEvent) => void): void;
+  onProcessEnd(cb: (e: ProcessEndEvent) => void): () => void;
   onComposeStart(cb: (e: ComposeStartEvent) => void): void;
   onComposeOutput(cb: (e: ComposeOutputEvent) => void): void;
   onComposeEnd(cb: (e: ComposeEndEvent) => void): void;
   onOutboxFile(cb: (f: OutboxFile) => void): void;
   onCloneStart(cb: (e: CloneStartEvent) => void): void;
-  onCloneOutput(cb: (e: CloneOutputEvent) => void): void;
-  onCloneEnd(cb: (e: CloneEndEvent) => void): void;
-  onGitInfoChanged(cb: (e: GitInfoChangedEvent) => void): void;
+  onCloneOutput(cb: (e: CloneOutputEvent) => void): () => void;
+  onCloneEnd(cb: (e: CloneEndEvent) => void): () => void;
+  onGitInfoChanged(cb: (e: GitInfoChangedEvent) => void): () => void;
   onConfigChanged(cb: (cfg: DeviaConfigView) => void): void;
   onNotificationClick(cb: (e: NotificationClickEvent) => void): void;
   onAgentChanged(cb: (e: AgentChangedEvent) => void): void;
@@ -677,7 +677,7 @@ export interface DeviaBridge {
     onChanged(cb: (e: {
       projectPath: string;
       subAgents: SubAgentView[];
-    }) => void): void;
+    }) => void): () => void;
     /** Upsert a sub-agent into the project + sync to selected CLIs. */
     install(projectPath: string, entry: Omit<SubAgent, 'agents'> & {
       agents: SubAgentCliId[];

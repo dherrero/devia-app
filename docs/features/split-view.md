@@ -22,6 +22,8 @@ Up to 4 panes (2×2) in one window, each driving its own session and, for additi
 - `PersistedSession` carries `workdir` + `worktreeBranch`, validated by `isLiveSessionWorktree` (exists and contained in `<deviaDir>/worktrees`).
 - Focus: `AppStateService.focusedSessionKey` drives which pane the right-rail git/tree and footer reflect; sidebar "Panel" badge.
 - Composer drafts per pane survive route changes (`ComposerDraftStore`, `src/renderer/app/features/chat/composer/composer-draft.store.ts`).
+- A pane's history redirect lives as long as the pane, not its panel: a run that ends while the user is elsewhere is saved under the base project. Closing a pane waits for its run to end before saving.
+- In an isolated pane, "send to review" puts the text in that session's composer.
 
 ## Does NOT
 

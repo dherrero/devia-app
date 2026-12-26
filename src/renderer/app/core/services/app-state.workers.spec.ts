@@ -55,15 +55,18 @@ describe('AppStateService — cross-agent workers (S-56 T11)', () => {
   let onEnd: (e: { project: string; runId?: RunId; code: number | null; error?: string }) => void;
   let onWorker: (e: WorkerChangedEvent) => void;
   const toast = { show: vi.fn() };
+  let saveChat: ReturnType<typeof vi.fn>;
 
   const text = (delta: string): string => JSON.stringify({ type: 'text_delta', delta });
   const messages = (key: string) => service.chats().get(key) ?? [];
 
   beforeEach(() => {
     toast.show.mockClear();
+    saveChat = vi.fn(() => Promise.resolve());
     const api: Record<string, unknown> = new Proxy(
       {
         platform: 'linux',
+        saveChat,
         isWSL: false,
         getRunModes: () => Promise.resolve([]),
         onProcessStart: (cb: typeof onStart) => { onStart = cb; },
@@ -101,6 +104,18 @@ describe('AppStateService — cross-agent workers (S-56 T11)', () => {
     onEnd({ project: KEY, runId: RUN, code: 0 });
     expect(service.chats().has(KEY)).toBe(false);
     expect(service.assistantStreams().has(KEY)).toBe(false);
+  });
+
+  it('a reply still streaming when the window goes away is saved as canceled', () => {
+    onStart({ project: 'proj-a', runId: RUN, agentId: 'pi' });
+    saveChat.mockClear();
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(service.assistantStreams().has('proj-a')).toBe(false);
+    expect(saveChat).toHaveBeenCalledWith(
+      'proj-a', [expect.objectContaining({ streaming: false, runStatus: 'canceled' })], expect.anything(), expect.anything(),
+    );
   });
 
   it('adds the finished worker message straight to the thread when the controller is not streaming', () => {

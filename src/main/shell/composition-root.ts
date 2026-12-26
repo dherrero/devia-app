@@ -142,7 +142,8 @@ export interface BootstrapResult {
 export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   const send: SendToRenderer = <K extends keyof RendererEvents>(channel: K, payload: RendererEvents[K]) => {
     const win = opts.getMainWindow();
-    if (win) win.webContents.send(channel, payload);
+    // Runs stopped while quitting still report after the window is gone.
+    if (win && !win.isDestroyed?.()) win.webContents.send(channel, payload);
   };
   const ctx: FeatureContext = {
     ipc: ipcMain,

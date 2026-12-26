@@ -12,6 +12,7 @@ Local speech-to-text for the composer using Whisper through `@xenova/transformer
 - The renderer captures audio (MediaRecorder + Web Audio, `src/renderer/app/features/chat/chat-panel/services/voice-recorder.ts`) and sends 16 kHz mono Float32 PCM; `voice:transcribe` runs the pipeline in main (`src/main/features/voice/index.ts:buildVoiceFeature`).
 - The model is `Xenova/whisper-base`, loaded lazily (dynamic import; fired from `onReady`, deferred 1.5 s after first paint), `chunk_length_s` 30, `stride_length_s` 5, language fixed to `es`.
 - No API or network is used for transcription once the model files are cached.
+- Leaving the chat or closing the pane while recording releases the microphone and discards the audio.
 
 ## Does NOT
 

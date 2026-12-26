@@ -879,6 +879,7 @@
     "update_downloading": "Téléchargement de la mise à jour v{{version}}…",
     "update_ready": "Mise à jour v{{version}} prête. Redémarrez pour l'installer.",
     "update_restart": "Redémarrer et installer",
+    "update_blocked_unsaved": "Enregistrez d’abord vos fichiers. La mise à jour s’installera à la fermeture de Devia.",
     "engram_active_warning": "Engram est actif et peut saturer le contexte. Cliquez pour le gérer dans Paramètres → Mémoire.",
     "close_aria": "Fermer",
     "context_high_warning": "Le contexte est presque plein ; l'agent va bientôt compresser l'historique.",
@@ -1919,6 +1920,11 @@
     },
     "agents": {
       "unknownAdapter": "Adaptateur inconnu"
+    },
+    "editor": {
+      "unsavedChanges": "Des fichiers contiennent des modifications non enregistrées. Les abandonner ?",
+      "keepEditing": "Continuer la modification",
+      "discard": "Abandonner"
     }
   },
   "upgrade": {

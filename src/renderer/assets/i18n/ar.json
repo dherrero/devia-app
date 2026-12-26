@@ -879,6 +879,7 @@
     "update_downloading": "جارٍ تنزيل التحديث v{{version}}…",
     "update_ready": "التحديث v{{version}} جاهز. أعد التشغيل للتثبيت.",
     "update_restart": "إعادة التشغيل والتثبيت",
+    "update_blocked_unsaved": "احفظ ملفاتك أولاً. سيُثبَّت التحديث عند إغلاق Devia.",
     "engram_active_warning": "Engram نشط وقد يُثقل السياق. انقر لإدارته في الإعدادات ← الذاكرة.",
     "close_aria": "إغلاق",
     "context_high_warning": "السياق ممتلئ تقريبًا؛ سيضغط الوكيل المحادثة قريبًا.",
@@ -1919,6 +1920,11 @@
     },
     "agents": {
       "unknownAdapter": "محوّل غير معروف"
+    },
+    "editor": {
+      "unsavedChanges": "توجد ملفات بها تغييرات غير محفوظة. هل تريد تجاهلها؟",
+      "keepEditing": "متابعة التحرير",
+      "discard": "تجاهل"
     }
   },
   "upgrade": {

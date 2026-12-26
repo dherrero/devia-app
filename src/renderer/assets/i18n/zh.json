@@ -879,6 +879,7 @@
     "update_downloading": "正在下载更新 v{{version}}…",
     "update_ready": "更新 v{{version}} 已就绪。重启以安装。",
     "update_restart": "重启并安装",
+    "update_blocked_unsaved": "请先保存文件。退出 Devia 时将安装更新。",
     "engram_active_warning": "Engram 已激活，可能占满上下文。点击在“设置 → 记忆”中管理。",
     "close_aria": "关闭",
     "context_high_warning": "上下文即将占满；智能体将很快压缩历史记录。",
@@ -1919,6 +1920,11 @@
     },
     "agents": {
       "unknownAdapter": "未知适配器"
+    },
+    "editor": {
+      "unsavedChanges": "有文件尚未保存。要放弃更改吗？",
+      "keepEditing": "继续编辑",
+      "discard": "放弃更改"
     }
   },
   "upgrade": {

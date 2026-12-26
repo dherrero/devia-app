@@ -44,6 +44,7 @@ function makeState() {
     chats: () => chats,
     _chats: chats,
     clearChat: vi.fn(),
+    unregisterSessionPersistence: vi.fn(),
     flushSave: vi.fn().mockResolvedValue(undefined),
     focusWorkdir: vi.fn((p: string) => _focusedWorkdir.set(p)),
     focusedSessionKey: _focusedSessionKey.asReadonly(),
@@ -228,6 +229,7 @@ describe('ChatPanesContainerComponent (S-13 T-143)', () => {
     await c.onSplit(0);
     const pane = c.layout().columns[1].panes[0];
     state._running.add(pane.sessionRef.sessionId);
+    api.stopProject.mockImplementation((key: string) => state._running.delete(key));
 
     await c.onRequestClose(pane);
     expect(c.pendingClose()?.id).toBe(pane.id); // modal shown, not closed yet
@@ -237,6 +239,29 @@ describe('ChatPanesContainerComponent (S-13 T-143)', () => {
     // closePane awaits flushSave + removeWorktree — give the macrotask queue a tick.
     await new Promise((r) => setTimeout(r, 0));
     expect(api.stopProject).toHaveBeenCalledWith(pane.sessionRef.sessionId);
+    expect(paneCount(c.layout())).toBe(1);
+  });
+
+  it('switching project while a pane closes removes it from the project it belongs to', async () => {
+    const fixture = build();
+    const c = fixture.componentInstance;
+    fixture.detectChanges();
+    await c.onSplit(0);
+    const pane = c.layout().columns[1].panes[0];
+    let finish!: () => void;
+    const held = (): Promise<void> => new Promise<void>((r) => (finish = r));
+    api.removeWorktree.mockImplementation(held);
+    api.cleanupWorktree.mockImplementation(held);
+
+    const closing = c['closePane'](pane);
+    await new Promise((r) => setTimeout(r, 0));
+    state._selectedProject.set('/ws/proj-b');
+    fixture.detectChanges();
+    finish();
+    await closing;
+    state._selectedProject.set('/ws/proj-a');
+    fixture.detectChanges();
+
     expect(paneCount(c.layout())).toBe(1);
   });
 
