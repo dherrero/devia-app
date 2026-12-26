@@ -35,7 +35,7 @@ Static knowledge about each CLI agent (binary, models, flag builders, auth probe
 - Does NOT own prompt/MCP/stream logic any more (moved to the mappers, [agents.md](agents.md)).
 - Does NOT include a `mimo` agent: no def exists in this branch (spec S-23 did not land).
 - Does NOT keep user-defined `env` for custom agent defs (dropped), nor let a custom def re-point a built-in id.
-- Does NOT sanitise the inherited parent environment: the host `process.env` reaches the child (the default-deny `env-slicer` in the security feature is not wired in, see [security.md](security.md)).
+- Does NOT sanitise the inherited parent environment: the host `process.env` reaches the child.
 - Does NOT retry or fall back to another agent on failure: the explanation only tells the user what to do.
 - Explanations are verified against real agent logs for Claude (shapes from its decoder and matchers), PI and OpenCode (`~/.devia-app/logs/agent-cli/`). Codex, Gemini, Cursor, Copilot, Qwen, DeepSeek, Qoder, Grok, Kimi and Hermes have NO recorded failure logs: their rules come from their matcher tables (Kimi/Hermes: ACP "authentication required" conventions) and are UNVERIFIED against a live failure.
 - OpenCode's `APIError` frame keeps its `statusCode` in the wire frame, but the decoder passes only the message text, so its explainer reads text, not the status.

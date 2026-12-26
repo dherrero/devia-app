@@ -19,7 +19,6 @@ Summarise a long chat history with a cheap auxiliary LLM. In the current code it
 - Does NOT compress the history of a normal run: `compress` and `compressIfOverflow` have no caller outside the feature and its tests (searched `src/main`, `src/shared`, `src/renderer`). The old README claim "resumes long history automatically with Haiku / GPT-5-mini / Gemini-Flash" is not what the code does.
 - Has an auxiliary client ONLY for Claude with an API key in the environment. No OpenAI or Gemini client exists.
 - Does NOT use the user's primary model for summarising.
-- `plan-gate.ts` reads `DEVIA_PLAN` (`free` default, `pro`, `pro-cloud`, `enterprise`) and is a placeholder for a subscription gate; no code in this repo changes behaviour based on it beyond tests. Nothing outside the feature folder imports `plan-gate` (searched `src/main`, `src/shared`, `src/renderer`).
 
 ## Entry points
 
@@ -27,7 +26,6 @@ Summarise a long chat history with a cheap auxiliary LLM. In the current code it
 - `src/main/features/context-compression/application/context-compressor.ts:compress` — algorithm
 - `src/main/features/context-compression/application/handoff-summariser.ts:HandoffSummariser` — handoff precompute
 - `src/main/features/context-compression/infrastructure/auxiliary-llm-client.ts:selectAuxiliaryClient` — client selection
-- `src/main/features/context-compression/application/plan-gate.ts:currentPlan` — plan placeholder
 - `src/shared/domain/context-budget.ts:estimateTokens` — budgets
 
 ## IPC / MCP surface

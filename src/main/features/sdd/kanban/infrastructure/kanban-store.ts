@@ -1,4 +1,5 @@
 import { projectDataDir } from '../../../../shared/persistence/project-data';
+import { writeFileAtomic } from '../../../../shared/persistence/safe-file';
 import * as fs from 'node:fs';
 import { loadOwnJson } from '../../../../shared/persistence/safe-file';
 import * as path from 'node:path';
@@ -79,10 +80,7 @@ export class KanbanStore {
   save(board: KanbanBoard): void {
     this.cache.set(board.projectPath, board);
     const file = this.file(board.projectPath);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(board, null, 2), 'utf8');
-    fs.renameSync(tmp, file);
+    writeFileAtomic(file, JSON.stringify(board, null, 2));
   }
 
   /** Drop the in-memory copy so the next `load()` re-reads from disk.
