@@ -103,6 +103,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `context-recovery` | Re-inject memory after the agent compacted itself | [context-recovery](docs/features/context-recovery.md) |
 | `auto-update` | electron-updater wiring | [auto-update](docs/features/auto-update.md) |
 | `code-graph` | S-44: own code graph, `devia-code-graph` server, `/graph` view | [code-graph](docs/features/code-graph.md) |
+| `agent-instructions` | S-116: warns when a project's `AGENTS.md`/`CLAUDE.md` passes 40,000 chars (projects with a graph) | [agent-instructions](docs/features/agent-instructions.md) |
 | `routines` | S-86: scheduled / recurring AI runs (prompt or kanban-spec cycle), `/routines` view | [routines](docs/features/routines.md) |
 | `keep-awake` | S-103: footer switch that holds back idle suspension (Electron blocker plus a Windows/Linux helper); the only owner of a sleep blocker | [keep-awake](docs/features/keep-awake.md) |
 | `code-mode` | S-50: sandboxed scripts over the user's MCP servers | [code-mode](docs/features/code-mode.md) |

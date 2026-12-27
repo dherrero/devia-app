@@ -1,5 +1,6 @@
 import type { AuditFinding } from '../domain/install-audit';
 import type { KeepAwakeStatus } from '../domain/keep-awake';
+import type { AgentInstructionsHealth } from '../domain/agent-instructions';
 import type { CheckpointPlanDecision, CheckpointSuggestion } from '../domain/checkpoint';
 import type { GuardTriggeredEvent } from '../domain/guards';
 import type { ProjectVerification } from '../domain/verification';
@@ -869,6 +870,9 @@ export interface DeviaBridge {
   codeGraphSearch(project: string, q: string): Promise<GraphSearchResult[]>;
   /** How much the agents have called the graph tools in this project (S-48). */
   codeGraphUsage(project: string): Promise<ToolUsageSummary>;
+
+  /** S-116: the oversized instructions file of a project with a code graph, or null. */
+  agentInstructionsHealth(project: string): Promise<AgentInstructionsHealth | null>;
   onCodeGraphProgress(cb: (e: CodeGraphProgressPayload) => void): () => void;
   onCodeGraphStatusChanged(cb: (e: CodeGraphStatusChangedPayload) => void): () => void;
 

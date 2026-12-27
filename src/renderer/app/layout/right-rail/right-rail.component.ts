@@ -15,6 +15,7 @@ import { TerminalPanelComponent } from '../../features/chat/terminal/terminal-pa
 import { ProjectTreeComponent } from './components/project-tree/project-tree.component';
 import { DockerPanelComponent } from './components/docker-panel/docker-panel.component';
 import { RightRailStateService } from './services/right-rail-state.service';
+import { AgentInstructionsHealthService } from '../../core/services/agent-instructions-health.service';
 import { ProjectAssetsService } from '../../core/services/project-assets.service';
 import { SkillsModalComponent } from '../../features/skills/skills-modal.component';
 import { NotificationCenterComponent } from '../../features/kanban/components/notification-center/notification-center.component';
@@ -62,6 +63,7 @@ export class RightRailComponent {
   readonly state = inject(AppStateService);
   readonly rail = inject(RightRailStateService);
   readonly assets = inject(ProjectAssetsService);
+  readonly instructions = inject(AgentInstructionsHealthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);

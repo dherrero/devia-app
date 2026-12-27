@@ -1575,6 +1575,20 @@
       "test": "Test",
       "hub": "Node central",
       "exported": "Exportat"
+    },
+    "memory_warning": {
+      "badge": "La memòria de l'agent és massa gran",
+      "detail": "{{file}} té {{chars}} caràcters (uns {{tokens}} tokens) i omple el context a cada sessió.",
+      "cost": "Optimitzar-lo gasta tokens.",
+      "optimize": "Optimitza",
+      "dialog": {
+        "title": "Vols optimitzar la memòria de l'agent?",
+        "message": "S'obre una sessió nova i l'agent reparteix les instruccions en fitxers dins de docs/. Gasta tokens i modifica fitxers del teu projecte.",
+        "confirm": "Optimitza",
+        "cancel": "Cancel·la"
+      },
+      "request": "Optimitza la memòria de l'agent ({{file}})",
+      "failed": "No s'ha pogut iniciar l'optimització."
     }
   },
   "file_editor": {

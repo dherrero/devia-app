@@ -14,6 +14,8 @@ import { GraphSearchComponent } from './components/graph-search/graph-search.com
 import { CodeGraphToolbarComponent } from './components/graph-toolbar/graph-toolbar.component';
 import { CodeGraphIndexProgressComponent } from './components/index-progress/index-progress.component';
 import { NodeDetailComponent } from './components/node-detail/node-detail.component';
+import { CodeGraphMemoryWarningComponent } from './components/memory-warning/memory-warning.component';
+import { AgentInstructionsHealthService } from '../../core/services/agent-instructions-health.service';
 import { CodeGraphStateService } from './services/code-graph-state.service';
 import { GraphViewStore } from './services/graph-view.store';
 
@@ -29,7 +31,7 @@ type CodeGraphView =
   imports: [
     ButtonComponent, IconComponent, SpinnerComponent, TooltipDirective, TranslateModule,
     CodeGraphEmptyStateComponent, CodeGraphIndexProgressComponent, CodeGraphToolbarComponent, GraphCanvasComponent,
-    GraphFiltersComponent, GraphSearchComponent, NodeDetailComponent,
+    GraphFiltersComponent, GraphSearchComponent, NodeDetailComponent, CodeGraphMemoryWarningComponent,
   ],
   // Mod+F and Esc belong to this page only: the listener lives and dies with the /graph route.
   host: { '(window:keydown)': 'onWindowKeydown($event)' },
@@ -43,6 +45,7 @@ export default class CodeGraphPageComponent {
   private readonly router = inject(Router);
   readonly graph = inject(CodeGraphStateService);
   private readonly viewStore = inject(GraphViewStore);
+  private readonly instructions = inject(AgentInstructionsHealthService);
   private readonly injector = inject(Injector);
 
   readonly LucideNetwork = LucideNetwork;
@@ -88,6 +91,11 @@ export default class CodeGraphPageComponent {
       });
     });
     effect(() => this.moveFocusOnTransition(this.view()));
+    // Building or resetting the graph changes whether the project gets the warning (S-116).
+    effect(() => {
+      const view = this.view();
+      if (view === 'graph' || view === 'none') untracked(() => void this.instructions.refresh());
+    });
     inject(DestroyRef).onDestroy(() => void this.graph.close());
   }
 

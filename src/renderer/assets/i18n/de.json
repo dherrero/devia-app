@@ -1575,6 +1575,20 @@
       "test": "Test",
       "hub": "Zentraler Knoten",
       "exported": "Exportiert"
+    },
+    "memory_warning": {
+      "badge": "Der Agent-Speicher ist zu groß",
+      "detail": "{{file}} hat {{chars}} Zeichen (etwa {{tokens}} Tokens) und füllt den Kontext in jeder Sitzung.",
+      "cost": "Die Optimierung verbraucht Tokens.",
+      "optimize": "Optimieren",
+      "dialog": {
+        "title": "Agent-Speicher optimieren?",
+        "message": "Eine neue Sitzung startet und der Agent verteilt die Anweisungen auf Dateien unter docs/. Das verbraucht Tokens und ändert Dateien in deinem Projekt.",
+        "confirm": "Optimieren",
+        "cancel": "Abbrechen"
+      },
+      "request": "Optimiere den Agent-Speicher ({{file}})",
+      "failed": "Die Optimierung konnte nicht gestartet werden."
     }
   },
   "file_editor": {
