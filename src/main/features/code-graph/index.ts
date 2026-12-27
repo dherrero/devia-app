@@ -25,6 +25,8 @@ export interface CodeGraphDeps {
 export interface CodeGraphFeatureBuilt {
   readonly feature: Feature;
   readonly useCase: CodeGraphUseCase;
+  /** Whether this exact path has a graph on disk, whatever its agent access switch says. */
+  readonly hasGraph: (projectAbs: string) => boolean;
   /** Keeps the graphs of these projects fresh with no UI open (boot). */
   readonly keepWatching: (projects: readonly string[]) => void;
   /** Seeds a new worktree's graph from its base project / drops it with the worktree. */
@@ -79,6 +81,7 @@ export function buildCodeGraphFeature(deps: CodeGraphDeps): CodeGraphFeatureBuil
   return {
     feature,
     useCase,
+    hasGraph: (projectAbs) => store.exists(projectAbs),
     keepWatching: (projects) => {
       for (const p of projects) {
         try {

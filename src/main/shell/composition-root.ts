@@ -72,6 +72,7 @@ import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
 import { buildKeepAwakeFeature } from '../features/keep-awake';
+import { buildAgentInstructionsFeature } from '../features/agent-instructions';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -781,6 +782,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     memoryBuilt.feature,
     // S-44: Code Graph.
     codeGraphBuilt.feature,
+    // S-116: oversized agent instructions warning (graph panel).
+    buildAgentInstructionsFeature({ config, hasGraph: codeGraphBuilt.hasGraph }),
     // S-39: bundled starter kits (Devia Method).
     starterKitsBuilt.feature,
 
