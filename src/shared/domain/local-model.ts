@@ -12,7 +12,7 @@ export const LOCAL_TOKEN_ENV = 'DEVIA_LOCAL_API_KEY';
 /** Sent when the server needs no token: every CLI refuses a provider without one. */
 export const LOCAL_DUMMY_TOKEN = 'lm-studio';
 /** Agents whose mapper can inject the local server; only these offer local models. */
-export const LOCAL_MODEL_AGENTS: readonly string[] = [];
+export const LOCAL_MODEL_AGENTS: readonly string[] = ['pi', 'opencode', 'claude', 'codex'];
 
 export interface LocalModelServer {
   baseUrl: string;
@@ -109,4 +109,18 @@ export function withLocalModels(
     ...models,
     ...server.models.map((m) => ({ id: `${LOCAL_MODEL_PREFIX}${m}`, label: `${m} (local)` })),
   ];
+}
+
+/** `provider/model` for the CLIs that pick a model that way. */
+export function localProviderModel(run: LocalRunModel): string {
+  return `${LOCAL_PROVIDER_ID}/${run.modelId}`;
+}
+
+export function localMaxOutput(run: LocalRunModel): number {
+  return Math.min(8192, Math.floor(run.contextWindow / 4));
+}
+
+/** The OpenAI-style base the CLIs expect. */
+export function localOpenAiUrl(run: LocalRunModel): string {
+  return `${run.baseUrl}/v1`;
 }

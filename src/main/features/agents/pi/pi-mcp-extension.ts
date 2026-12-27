@@ -14,6 +14,7 @@
  * with `exposure: 'direct'`, their tools are declared to the model like
  * built-ins (named `mcp__<server>__<tool>`, server sanitised to `[A-Za-z0-9_]`).
  */
+import { LOCAL_PROVIDER_ID, LOCAL_TOKEN_ENV, localMaxOutput, localOpenAiUrl, type LocalRunModel } from '../../../../shared/domain/local-model';
 import { writeFileAtomic } from '../../../shared/persistence/safe-file';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
@@ -39,6 +40,7 @@ interface PiServerEntry {
 export function buildPiMcpExtensionSource(
   servers: readonly McpServerConfig[],
   parentEnv: NodeJS.ProcessEnv,
+  local?: LocalRunModel,
 ): string {
   const entries: Record<string, PiServerEntry> = {};
   for (const s of servers) {
@@ -60,9 +62,29 @@ export function buildPiMcpExtensionSource(
     `const SERVERS = ${JSON.stringify(entries, null, 2)};`,
     'export default function deviaMcp(pi) {',
     '  for (const [name, config] of Object.entries(SERVERS)) pi.registerMcpServer(name, config);',
+    ...(local ? [`  pi.registerProvider(${JSON.stringify(LOCAL_PROVIDER_ID)}, ${JSON.stringify(localProvider(local), null, 2)});`] : []),
     '}',
     '',
   ].join('\n');
+}
+
+/** S-117: the token is read by pi from the environment, never written here. */
+function localProvider(local: LocalRunModel): object {
+  return {
+    name: 'Devia local',
+    baseUrl: localOpenAiUrl(local),
+    apiKey: `$${LOCAL_TOKEN_ENV}`,
+    api: 'openai-completions',
+    models: [{
+      id: local.modelId,
+      name: local.modelId,
+      reasoning: false,
+      input: ['text'],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      contextWindow: local.contextWindow,
+      maxTokens: localMaxOutput(local),
+    }],
+  };
 }
 
 /**
@@ -73,13 +95,14 @@ export function writePiMcpExtension(
   servers: readonly McpServerConfig[],
   deviaDir: string,
   parentEnv: NodeJS.ProcessEnv,
+  local?: LocalRunModel,
 ): TempMcpConfig | null {
-  if (servers.length === 0) return null;
+  if (servers.length === 0 && !local) return null;
   const tmpDir = path.join(deviaDir, 'tmp');
   const filePath = path.join(tmpDir, `pi-mcp-${crypto.randomUUID()}.mjs`);
   try {
     fs.mkdirSync(tmpDir, { recursive: true });
-    fs.writeFileSync(filePath, buildPiMcpExtensionSource(servers, parentEnv), { encoding: 'utf8', mode: 0o600 });
+    fs.writeFileSync(filePath, buildPiMcpExtensionSource(servers, parentEnv, local), { encoding: 'utf8', mode: 0o600 });
   } catch (err) {
     console.warn('[mcp] failed to write the pi MCP extension:', err instanceof Error ? err.message : String(err));
     return null;

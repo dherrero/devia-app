@@ -1,3 +1,4 @@
+import { LOCAL_TOKEN_ENV, localProviderModel } from '../../../../shared/domain/local-model';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import type { RuntimeAgentDef } from '../../cli-adapters/domain/runtime-agent-def';
 import type {
@@ -59,11 +60,15 @@ export class PiMapper implements AgentMapper {
     const servers = [...plan.harness.mcp.user, ...plan.harness.mcp.devia].filter((s) => delivered.has(s.id));
     // A `.pi/mcp.json` entry overrides a registration with the same name.
     retirePiProjectMcp(plan.cwd);
-    const extension = writePiMcpExtension(servers, plan.deviaDir, process.env);
+    const local = plan.localModel;
+    const extension = writePiMcpExtension(servers, plan.deviaDir, process.env, local);
+    // Without it pi would not know the server, and could pick a cloud model.
+    if (local && !extension) return { ok: false, error: 'Could not write the local model configuration for pi.' };
 
     const flags = this.def.buildExtraArgs?.({ systemPrompt, capabilities: plan.capabilities }) ?? [];
     const resume = plan.resumeSessionId !== undefined ? this.def.buildResumeArgs?.(plan.resumeSessionId) ?? [] : [];
-    const built = buildDefInvocation(this.def, plan, systemPrompt, [
+    const invoked = local ? { ...plan, model: localProviderModel(local) } : plan;
+    const built = buildDefInvocation(this.def, invoked, systemPrompt, [
       ...flags,
       ...resume,
       ...(extension ? ['-e', extension.path] : []),
@@ -79,6 +84,7 @@ export class PiMapper implements AgentMapper {
         args: built.invocation.args,
         stdin: built.invocation.stdin,
         env: { ...plan.envOverrides },
+        ...(local && { agentEnv: { [LOCAL_TOKEN_ENV]: local.token } }),
         mcpServerIds: extension ? servers.map((s) => s.id) : [],
         notices: [],
         cleanup: () => {
