@@ -31,7 +31,8 @@ export interface LocalRunModel {
 }
 
 /** Ids reach argv (through `cmd.exe` shims on Windows), so only an inert alphabet passes. */
-const SAFE_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,199}$/;
+// 194 = the 200 a stored model preference allows, minus `local/`: longer, and it would be dropped for the cloud default.
+const SAFE_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,193}$/;
 
 export function isSafeModelId(id: unknown): id is string {
   return typeof id === 'string' && SAFE_MODEL_ID.test(id);

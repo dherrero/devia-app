@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localModelId, normalizeBaseUrl, normalizeLocalModelServer } from './local-model';
+import { localModelId, normalizeBaseUrl, normalizeLocalModelServer, isSafeModelId } from './local-model';
 
 describe('normalizeBaseUrl', () => {
   it('strips the trailing slash and /v1, keeping LAN hosts and path prefixes', () => {
@@ -39,5 +39,12 @@ describe('normalizeLocalModelServer', () => {
     expect(normalizeLocalModelServer({ baseUrl: 'http://h', models: [] })?.contextWindow).toBe(32768);
     expect(normalizeLocalModelServer({ baseUrl: 'ftp://h' })).toBeNull();
     expect(normalizeLocalModelServer(null)).toBeNull();
+  });
+});
+
+describe('isSafeModelId length', () => {
+  it('leaves room for the local/ prefix, so a picked model is never dropped as too long', () => {
+    expect(isSafeModelId('a'.repeat(194))).toBe(true);
+    expect(isSafeModelId('a'.repeat(195))).toBe(false);
   });
 });

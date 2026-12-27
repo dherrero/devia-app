@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { LOCAL_DUMMY_TOKEN } from '../../../../shared/domain/local-model';
 import type { McpServerConfig } from '../../../../shared/domain/mcp';
 import { claudeAgentDef } from '../../cli-adapters/infrastructure/defs/claude';
 import { makeRunPlan } from '../testing/make-run-plan';
@@ -144,6 +145,37 @@ describe('ClaudeMapper — local model (S-117)', () => {
     expect(JSON.parse(settings).env.ANTHROPIC_BASE_URL).toBe('http://h:1');
     expect(settings).not.toContain('sk-secret-1');
     expect(r.args.join(' ')).not.toContain('sk-secret-1');
+    r.cleanup();
+  });
+
+  it('overrides, from --settings, every credential and provider switch the user\'s settings could carry', () => {
+    const r = run({ model: LOCAL.modelId, localModel: LOCAL });
+    const raw = fs.readFileSync(r.args[r.args.indexOf('--settings') + 1] ?? '', 'utf8');
+    const settings = JSON.parse(raw) as { apiKeyHelper: string; env: Record<string, string> };
+    expect(settings.env).toMatchObject({
+      ANTHROPIC_API_KEY: '',
+      ANTHROPIC_AUTH_TOKEN: '',
+      ANTHROPIC_CUSTOM_HEADERS: '',
+      CLAUDE_CODE_USE_BEDROCK: '',
+      CLAUDE_CODE_USE_VERTEX: '',
+      CLAUDE_CODE_USE_FOUNDRY: '',
+      CLAUDE_CODE_USE_ANTHROPIC_AWS: '',
+      CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD: '',
+      CLAUDE_CODE_USE_MANTLE: '',
+      CLAUDE_CODE_USE_GATEWAY: '',
+    });
+    // The helper hands over the local token from the environment, never by value.
+    expect(settings.apiKeyHelper).toContain('DEVIA_LOCAL_API_KEY');
+    expect(raw).not.toContain('sk-secret-1');
+    expect(r.agentEnv).toMatchObject({ DEVIA_LOCAL_API_KEY: 'sk-secret-1', ANTHROPIC_CUSTOM_HEADERS: '', CLAUDE_CODE_USE_FOUNDRY: '' });
+    r.cleanup();
+  });
+
+  it('writes the dummy token as is when the server has none', () => {
+    const r = run({ model: LOCAL.modelId, localModel: { ...LOCAL, token: LOCAL_DUMMY_TOKEN } });
+    const settings = JSON.parse(fs.readFileSync(r.args[r.args.indexOf('--settings') + 1] ?? '', 'utf8')) as { apiKeyHelper: string; env: Record<string, string> };
+    expect(settings.env['ANTHROPIC_AUTH_TOKEN']).toBe(LOCAL_DUMMY_TOKEN);
+    expect(settings.apiKeyHelper).toBe(`echo ${LOCAL_DUMMY_TOKEN}`);
     r.cleanup();
   });
 

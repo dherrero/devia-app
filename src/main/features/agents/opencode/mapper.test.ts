@@ -101,9 +101,9 @@ describe('OpencodeMapper', () => {
 describe('OpencodeMapper — local model (S-117)', () => {
   const LOCAL = { baseUrl: 'http://h:1', modelId: 'qwen/q3', token: 'sk-secret-1', contextWindow: 16384 };
 
-  it('declares the provider in the per-run config and selects its model, the token only in env', () => {
+  it('declares the provider inline, above any project config, and selects its model, the token only in env', () => {
     const run = prepare(mapper(), planWith({ model: LOCAL.modelId, localModel: LOCAL }));
-    const raw = fs.readFileSync(run.agentEnv?.['OPENCODE_CONFIG'] ?? '', 'utf8');
+    const raw = run.agentEnv?.['OPENCODE_CONFIG_CONTENT'] ?? '';
     expect(JSON.parse(raw).provider['devia-local']).toEqual({
       npm: '@ai-sdk/openai-compatible',
       name: 'Devia local',
@@ -111,9 +111,34 @@ describe('OpencodeMapper — local model (S-117)', () => {
       models: { 'qwen/q3': { name: 'qwen/q3', tool_call: true, limit: { context: 16384, output: 4096 } } },
     });
     expect(raw).not.toContain('sk-secret-1');
+    expect(fs.readFileSync(run.agentEnv?.['OPENCODE_CONFIG'] ?? '', 'utf8')).not.toContain('sk-secret-1');
     expect(run.args.slice(run.args.indexOf('--model'), run.args.indexOf('--model') + 2)).toEqual(['--model', 'devia-local/qwen/q3']);
     expect(run.args.join(' ')).not.toContain('sk-secret-1');
     expect(run.agentEnv?.['DEVIA_LOCAL_API_KEY']).toBe('sk-secret-1');
+    run.cleanup();
+  });
+
+  it('keeps side calls and known agents on the local model', () => {
+    const def = path.join(project, 'reviewer.md');
+    fs.writeFileSync(def, '---\nname: reviewer\ndescription: Reviews\n---\nBe strict.');
+    const run = prepare(mapper(), planWith({
+      model: LOCAL.modelId,
+      localModel: LOCAL,
+      harness: { mcp: { devia: [], user: [] }, skills: [], subagents: [{ name: 'reviewer', description: 'Reviews', file: def }], isolateExternalMcp: false },
+    }));
+    const inline = JSON.parse(run.agentEnv?.['OPENCODE_CONFIG_CONTENT'] ?? '{}') as { model: string; small_model: string; agent: Record<string, unknown> };
+    const local = 'devia-local/qwen/q3';
+    expect(inline.model).toBe(local);
+    expect(inline.small_model).toBe(local);
+    for (const name of ['build', 'plan', 'general', 'explore', 'title', 'summary', 'compaction', 'reviewer']) {
+      expect(inline.agent[name]).toEqual({ model: local });
+    }
+    run.cleanup();
+  });
+
+  it('sends no inline config for a cloud model', () => {
+    const run = prepare(mapper());
+    expect(run.agentEnv).not.toHaveProperty('OPENCODE_CONFIG_CONTENT');
     run.cleanup();
   });
 

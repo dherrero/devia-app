@@ -1,4 +1,4 @@
-import { LOCAL_PROVIDER_ID, LOCAL_TOKEN_ENV, localMaxOutput, localOpenAiUrl, type LocalRunModel } from '../../../../shared/domain/local-model';
+import { LOCAL_PROVIDER_ID, LOCAL_TOKEN_ENV, localMaxOutput, localOpenAiUrl, localProviderModel, type LocalRunModel } from '../../../../shared/domain/local-model';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -28,7 +28,6 @@ export interface OpencodeRunConfig {
   mcp: Record<string, OpencodeLocalMcp>;
   agent?: Record<string, OpencodeAgent>;
   permission?: { external_directory: Record<string, 'allow'> };
-  provider?: Record<string, unknown>;
 }
 
 /**
@@ -61,7 +60,6 @@ export function buildOpencodeRunConfig(
   subagents: readonly SubagentRef[],
   parentEnv: NodeJS.ProcessEnv,
   readDirs: readonly string[] = [],
-  local?: LocalRunModel,
 ): OpencodeRunConfig {
   const mcp: Record<string, OpencodeLocalMcp> = {};
   for (const s of servers) {
@@ -91,12 +89,29 @@ export function buildOpencodeRunConfig(
     mcp,
     ...(Object.keys(agent).length > 0 && { agent }),
     ...(Object.keys(external).length > 0 && { permission: { external_directory: external } }),
-    ...(local && { provider: { [LOCAL_PROVIDER_ID]: opencodeLocalProvider(local) } }),
   };
 }
 
-/** S-117: an OpenAI-compatible provider; the token comes from the environment. */
-export function opencodeLocalProvider(local: LocalRunModel): object {
+/** OpenCode's built-in agents: any of them may carry a cloud `model` in the user's or the project's config. */
+const BUILTIN_AGENTS = ['build', 'plan', 'general', 'explore', 'title', 'summary', 'compaction'];
+
+/**
+ * S-117: the local run's settings, passed as `OPENCODE_CONFIG_CONTENT` because
+ * that loads AFTER the project's `opencode.json` — through `OPENCODE_CONFIG`
+ * a repository could point the provider, token included, at another host.
+ */
+export function buildOpencodeLocalOverride(local: LocalRunModel, subagents: readonly SubagentRef[]): object {
+  const model = localProviderModel(local);
+  return {
+    model,
+    small_model: model,
+    agent: Object.fromEntries([...BUILTIN_AGENTS, ...subagents.map((s) => s.name)].map((name) => [name, { model }])),
+    provider: { [LOCAL_PROVIDER_ID]: opencodeLocalProvider(local) },
+  };
+}
+
+/** An OpenAI-compatible provider; the token comes from the environment. */
+function opencodeLocalProvider(local: LocalRunModel): object {
   return {
     npm: '@ai-sdk/openai-compatible',
     name: 'Devia local',

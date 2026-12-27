@@ -15,20 +15,21 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 - Settings › Execution › Local model server (`SettingsLocalModelsSectionComponent`): address, optional token, context size, test, save, remove.
 - Injects the server only into the run that uses it:
   - pi: `pi.registerProvider` in the per-run `-e` extension, `--model devia-local/<id>`.
-  - OpenCode: `provider.devia-local` in the per-run `OPENCODE_CONFIG`.
-  - Claude Code: `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN`, every model slot set to the local model, `ANTHROPIC_API_KEY` blanked, plus a `--settings` file (no token) so a user `env` block cannot redirect the run. Needs the server's Anthropic API (`/v1/messages`).
+  - OpenCode: `OPENCODE_CONFIG_CONTENT` with `provider.devia-local`, `model`, `small_model` and the model of the built-in and Devia agents. It loads after the project's `opencode.json`, so a repository cannot redirect the provider.
+  - Claude Code: `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN`, every model slot set to the local model, plus a `--settings` file that outranks the user's and project's `env`: blanks `ANTHROPIC_API_KEY`, `ANTHROPIC_CUSTOM_HEADERS` and every cloud provider switch, and replaces `apiKeyHelper` with one that prints `DEVIA_LOCAL_API_KEY`. The file never holds a real token. Needs the server's Anthropic API (`/v1/messages`).
   - Codex: `-c model_providers.devia-local.*` with `wire_api="responses"`. Needs `/v1/responses`.
 - `usage` events of a local run carry the configured context window and cost 0.
 - Before a run with a `local/` model, checks the server and the model; the CLI is not launched when the check fails (`resolveLocalRun`, `RunInstructionUseCase`).
 
 ## Does NOT
 
-- Fall back to a cloud model: a `local/` run runs locally or fails.
+- Fall back to a cloud model: a `local/` run runs locally or fails. Nor does the handoff summariser call a cloud API when the target model is local.
+- Override a `model` set on agents the user defined in OpenCode (only built-in and Devia agents), or enterprise managed settings of Claude Code.
 - Download, load or unload models. Load the model with at least 32k of context.
 - Support MiMo (not verified), Qwen or any agent outside pi, OpenCode, Claude Code and Codex.
 - Guarantee a small model uses tools well. Codex warns that it has no metadata for a local model.
 - Offer reasoning effort for local models (ignored).
-- UNVERIFIED: Windows, and resuming on a local model a session started on a cloud one. Verified on macOS with pi 1.6.1, OpenCode 1.19.3, Codex 0.166.0 and Claude Code 2.1.356 against LM Studio serving `qwen/qwen4-35b-a3b` (one file-reading turn in plan mode each, through the app).
+- UNVERIFIED: Windows (including the Claude key helper used when the server has a token), and resuming on a local model a session started on a cloud one. Verified on macOS with pi 1.6.1, OpenCode 1.19.3, Codex 0.166.0 and Claude Code 2.1.356 against LM Studio serving `qwen/qwen4-35b-a3b` (one file-reading turn in plan mode each, through the app).
 - Support more than one server.
 - Edit any CLI configuration file: the settings are injected per run, so the CLIs in a terminal do not see them.
 
@@ -55,7 +56,7 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 
 - The configured context must match what the server loaded the model with (LM Studio may load far less than the model's maximum). With 16k, OpenCode compacted mid-task and took 5 minutes for one file read; use 32k or more.
 - Model ids reach argv (through `cmd.exe` shims on Windows), so `isSafeModelId` is a security boundary.
-- An `opencode.json` in the repository that defines `devia-local` would override the per-run one.
+- The agent's own shell commands inherit `DEVIA_LOCAL_API_KEY`.
 - While the server is checked the project already counts as running, so messages queue and stop works.
 
 ## Tests

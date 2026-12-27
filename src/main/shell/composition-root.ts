@@ -11,6 +11,7 @@ import { FileAgentAuditLog } from '../features/security/audit-log';
 import {
   HandoffSummariser,
   UnavailableAuxiliaryLLMClient,
+  type AuxiliaryLLMClient,
   selectAuxiliaryClient,
 } from '../features/context-compression';
 
@@ -259,10 +260,13 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // The runner's execute() is synchronous, so the summary is precomputed the
   // moment a handoff becomes foreseeable (agent switch / foreign-session
   // switch/adopt) and consumed from this cache with zero added run latency.
+  const auxiliaryClientFor = (identity: string): AuxiliaryLLMClient => {
+    const agentId = agentIdForIdentity(identity);
+    return selectAuxiliaryClient(agentId, process.env, config.get().agentModels[agentId]?.model);
+  };
   const handoffSummariser = new HandoffSummariser({
-    client: (identity) => selectAuxiliaryClient(agentIdForIdentity(identity)),
-    clientAvailable: (identity) =>
-      !(selectAuxiliaryClient(agentIdForIdentity(identity)) instanceof UnavailableAuxiliaryLLMClient),
+    client: auxiliaryClientFor,
+    clientAvailable: (identity) => !(auxiliaryClientFor(identity) instanceof UnavailableAuxiliaryLLMClient),
   });
   const prepareHandoffIfForeign = (
     identity: string,
