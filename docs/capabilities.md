@@ -80,6 +80,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Agents manage scheduled routines | implemented | [routines](features/routines.md) | S-96: `devia_routines` (apply and apply-yolo, desktop); max 10 agent-created routines per project, runs at least 1 h apart, no `openPr`, agents change only the routines they created, routine runs cannot manage routines |
 | Dual review by two different agents | implemented | [cross-agent](features/cross-agent.md) | S-69: `devia_review_dual`, verdict computed from both STATUS reports, receipt on the task; per-project mode and reviewers in Settings; only exercised with fakes, not a closing gate |
 | Own code graph (6 languages) served over MCP and a `/graph` view | implemented | [code-graph](features/code-graph.md) | |
+| Warning for an oversized `AGENTS.md`/`CLAUDE.md`, with a one-click split into `docs/` | implemented | [agent-instructions](features/agent-instructions.md) | only projects with a code graph |
 | Sandboxed TypeScript scripts over MCP servers (code mode) | implemented | [code-mode](features/code-mode.md) | read-only v1 |
 | Plugin / extension system for third-party panels, themes or workers | not implemented | [settings](features/settings.md) | searched `src` for a plugin manifest/host API: none (the kit's `.claude-plugin` is Claude's own plugin format) |
 | Computer use (drive desktop apps), mobile emulators | not implemented | [mcp](features/mcp.md) | searched `src` for accessibility tree, computer use, simulator/emulator: none; Playwright MCP is only a catalog entry |

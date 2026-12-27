@@ -1676,6 +1676,20 @@
       "test": "Test",
       "hub": "Central node",
       "exported": "Exported"
+    },
+    "memory_warning": {
+      "badge": "Agent memory is too large",
+      "detail": "{{file}} has {{chars}} characters (about {{tokens}} tokens) and fills the context on every session.",
+      "cost": "Optimizing it spends tokens.",
+      "optimize": "Optimize",
+      "dialog": {
+        "title": "Optimize agent memory?",
+        "message": "A new session starts and the agent splits the instructions into files under docs/. It spends tokens and modifies files in your project.",
+        "confirm": "Optimize",
+        "cancel": "Cancel"
+      },
+      "request": "Optimize the agent memory ({{file}})",
+      "failed": "The optimization could not be started."
     }
   },
   "claude_login": {

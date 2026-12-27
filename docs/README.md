@@ -74,6 +74,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/install-audit.md](features/install-audit.md) | Scan skills and MCP servers before installing; serious findings need acknowledgement (S-72) |
 | [features/guards.md](features/guards.md) | Detect risky tool calls of any agent and warn or stop the run (S-71) |
 | [features/code-graph.md](features/code-graph.md) | Own code graph, `devia-code-graph` server, `/graph` view |
+| [features/agent-instructions.md](features/agent-instructions.md) | Warning and one-click split for an oversized `AGENTS.md` |
 | [features/code-mode.md](features/code-mode.md) | Sandboxed TypeScript scripts over the user's MCP servers |
 
 ### Remote, git and infrastructure

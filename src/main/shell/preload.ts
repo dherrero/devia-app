@@ -349,6 +349,7 @@ const bridge: DeviaBridge = {
   codeGraphNodeDetail:     (project, nodeId)  => ipcRenderer.invoke('code-graph:node-detail', project, nodeId),
   codeGraphSearch:         (project, q)       => ipcRenderer.invoke('code-graph:search', project, q),
   codeGraphUsage:          (project)          => ipcRenderer.invoke('code-graph:usage', project),
+  agentInstructionsHealth: (project)          => ipcRenderer.invoke('agent-instructions:health', project),
   onCodeGraphProgress:     (cb)               => {
     const handler = (_e: unknown, d: Parameters<typeof cb>[0]) => cb(d);
     ipcRenderer.on('code-graph:progress', handler);

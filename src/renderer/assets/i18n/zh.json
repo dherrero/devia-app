@@ -1422,6 +1422,20 @@
       "test": "测试",
       "hub": "中心节点",
       "exported": "已导出"
+    },
+    "memory_warning": {
+      "badge": "智能体记忆过大",
+      "detail": "{{file}} 有 {{chars}} 个字符（约 {{tokens}} 个令牌），每次会话都会占满上下文。",
+      "cost": "优化会消耗令牌。",
+      "optimize": "优化",
+      "dialog": {
+        "title": "优化智能体记忆？",
+        "message": "将开启新会话，智能体会把指令拆分到 docs/ 下的文件中。这会消耗令牌并修改你项目中的文件。",
+        "confirm": "优化",
+        "cancel": "取消"
+      },
+      "request": "优化智能体记忆（{{file}}）",
+      "failed": "无法启动优化。"
     }
   },
   "file_editor": {

@@ -6,6 +6,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { IconComponent, TooltipDirective } from '@devia/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AgentInstructionsHealthService } from '../../core/services/agent-instructions-health.service';
 import { AppStateService } from '../../core/services/app-state.service';
 import { ProjectAssetsService } from '../../core/services/project-assets.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -16,9 +17,11 @@ import { RightRailStateService } from './services/right-rail-state.service';
 describe('RightRailComponent — code graph button (S-44 T-506)', () => {
   let fixture: ComponentFixture<RightRailComponent>;
   const navigateByUrl = vi.fn(() => Promise.resolve(true));
+  const warning = signal<unknown>(null);
 
   beforeEach(async () => {
     navigateByUrl.mockClear();
+    warning.set(null);
     await TestBed.configureTestingModule({
       imports: [RightRailComponent, TranslateModule.forRoot()],
       providers: [
@@ -49,6 +52,7 @@ describe('RightRailComponent — code graph button (S-44 T-506)', () => {
           useValue: { skillCount: signal(0), mcpCount: signal(0), subAgentCount: signal(0) },
         },
         { provide: KanbanStateService, useValue: { board: signal(null), isPlanning: () => false } },
+        { provide: AgentInstructionsHealthService, useValue: { warning } },
         { provide: ToastService, useValue: { show: vi.fn() } },
         { provide: Dialog, useValue: { open: vi.fn() } },
         { provide: Router, useValue: { navigateByUrl } },
@@ -70,6 +74,16 @@ describe('RightRailComponent — code graph button (S-44 T-506)', () => {
   it('renders the code graph button right after the Kanban button', () => {
     const labels = buttons().map((b) => b.getAttribute('aria-label'));
     expect(labels.indexOf('codeGraph.title')).toBe(labels.indexOf('sdd.kanban_title') + 1);
+  });
+
+  it('shows the graph warning badge only when there is a warning (S-116)', () => {
+    const badge = (): Element | null => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="graph-warning-badge"]');
+    expect(badge()).toBeNull();
+    warning.set({ file: 'AGENTS.md', chars: 50_000, approxTokens: 12_500 });
+    fixture.detectChanges();
+    expect(badge()).not.toBeNull();
+    const button = badge()?.closest('button');
+    expect(button?.getAttribute('aria-label')).toContain('codeGraph.memory_warning.badge');
   });
 
   it('navigates to /graph when clicked', () => {
@@ -106,6 +120,7 @@ describe('RightRailComponent — shortcut hints (T-633)', () => {
         { provide: RightRailStateService, useValue: { activeTab: signal(null), widthPx: signal(320), isOpen: signal(false), isResizing: signal(false), setWidth: vi.fn(), openTab: vi.fn(), toggleTab: vi.fn() } },
         { provide: ProjectAssetsService, useValue: { skillCount: signal(0), mcpCount: signal(0), subAgentCount: signal(0) } },
         { provide: KanbanStateService, useValue: { board: signal(null), isPlanning: () => false } },
+        { provide: AgentInstructionsHealthService, useValue: { warning: signal(null) } },
         { provide: ToastService, useValue: { show: vi.fn() } },
         { provide: Dialog, useValue: { open: vi.fn() } },
         { provide: Router, useValue: { navigateByUrl: vi.fn() } },

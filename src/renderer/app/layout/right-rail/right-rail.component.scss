@@ -129,4 +129,8 @@
       line-height: 1;
       pointer-events: none;
     }
+
+    .dsr-count--warn {
+      background: var(--dv-warn);
+    }
   

@@ -1422,6 +1422,20 @@
       "test": "Teste",
       "hub": "Nó central",
       "exported": "Exportado"
+    },
+    "memory_warning": {
+      "badge": "A memória do agente é grande demais",
+      "detail": "{{file}} tem {{chars}} caracteres (cerca de {{tokens}} tokens) e enche o contexto em cada sessão.",
+      "cost": "Otimizá-lo gasta tokens.",
+      "optimize": "Otimizar",
+      "dialog": {
+        "title": "Otimizar a memória do agente?",
+        "message": "Abre-se uma nova sessão e o agente divide as instruções em ficheiros dentro de docs/. Gasta tokens e modifica ficheiros do seu projeto.",
+        "confirm": "Otimizar",
+        "cancel": "Cancelar"
+      },
+      "request": "Otimiza a memória do agente ({{file}})",
+      "failed": "Não foi possível iniciar a otimização."
     }
   },
   "file_editor": {
