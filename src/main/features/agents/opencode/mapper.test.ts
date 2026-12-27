@@ -97,3 +97,31 @@ describe('OpencodeMapper', () => {
     expect(canonicalOpencodeToolName('bash', ids)).toBe('bash');
   });
 });
+
+describe('OpencodeMapper — local model (S-117)', () => {
+  const LOCAL = { baseUrl: 'http://h:1', modelId: 'qwen/q3', token: 'sk-secret-1', contextWindow: 16384 };
+
+  it('declares the provider in the per-run config and selects its model, the token only in env', () => {
+    const run = prepare(mapper(), planWith({ model: LOCAL.modelId, localModel: LOCAL }));
+    const raw = fs.readFileSync(run.agentEnv?.['OPENCODE_CONFIG'] ?? '', 'utf8');
+    expect(JSON.parse(raw).provider['devia-local']).toEqual({
+      npm: '@ai-sdk/openai-compatible',
+      name: 'Devia local',
+      options: { baseURL: 'http://h:1/v1', apiKey: '{env:DEVIA_LOCAL_API_KEY}' },
+      models: { 'qwen/q3': { name: 'qwen/q3', tool_call: true, limit: { context: 16384, output: 4096 } } },
+    });
+    expect(raw).not.toContain('sk-secret-1');
+    expect(run.args.slice(run.args.indexOf('--model'), run.args.indexOf('--model') + 2)).toEqual(['--model', 'devia-local/qwen/q3']);
+    expect(run.args.join(' ')).not.toContain('sk-secret-1');
+    expect(run.agentEnv?.['DEVIA_LOCAL_API_KEY']).toBe('sk-secret-1');
+    run.cleanup();
+  });
+
+  it('fails rather than run without the config', () => {
+    const file = path.join(deviaDir, 'not-a-dir');
+    fs.writeFileSync(file, '');
+    const plan = planWith({ model: LOCAL.modelId, localModel: LOCAL, deviaDir: file });
+    const m = mapper();
+    expect(m.prepareRun(plan, 'SYS', m.resolveDelivery(plan)).ok).toBe(false);
+  });
+});

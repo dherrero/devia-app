@@ -1,3 +1,4 @@
+import { LOCAL_PROVIDER_ID, LOCAL_TOKEN_ENV, localMaxOutput, localOpenAiUrl, type LocalRunModel } from '../../../../shared/domain/local-model';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -27,6 +28,7 @@ export interface OpencodeRunConfig {
   mcp: Record<string, OpencodeLocalMcp>;
   agent?: Record<string, OpencodeAgent>;
   permission?: { external_directory: Record<string, 'allow'> };
+  provider?: Record<string, unknown>;
 }
 
 /**
@@ -59,6 +61,7 @@ export function buildOpencodeRunConfig(
   subagents: readonly SubagentRef[],
   parentEnv: NodeJS.ProcessEnv,
   readDirs: readonly string[] = [],
+  local?: LocalRunModel,
 ): OpencodeRunConfig {
   const mcp: Record<string, OpencodeLocalMcp> = {};
   for (const s of servers) {
@@ -88,6 +91,23 @@ export function buildOpencodeRunConfig(
     mcp,
     ...(Object.keys(agent).length > 0 && { agent }),
     ...(Object.keys(external).length > 0 && { permission: { external_directory: external } }),
+    ...(local && { provider: { [LOCAL_PROVIDER_ID]: opencodeLocalProvider(local) } }),
+  };
+}
+
+/** S-117: an OpenAI-compatible provider; the token comes from the environment. */
+export function opencodeLocalProvider(local: LocalRunModel): object {
+  return {
+    npm: '@ai-sdk/openai-compatible',
+    name: 'Devia local',
+    options: { baseURL: localOpenAiUrl(local), apiKey: `{env:${LOCAL_TOKEN_ENV}}` },
+    models: {
+      [local.modelId]: {
+        name: local.modelId,
+        tool_call: true,
+        limit: { context: local.contextWindow, output: localMaxOutput(local) },
+      },
+    },
   };
 }
 
