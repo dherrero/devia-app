@@ -52,6 +52,11 @@ export function shouldOrphanOnEnd(cancelReason: CancelReason | undefined): boole
   return cancelReason !== 'user' && cancelReason !== 'guard';
 }
 
+/** A wait asks nothing: once its run is over there is no question left to answer. */
+export function canOrphan(tool: UiToolName): boolean {
+  return tool !== 'wait';
+}
+
 export function openOrphanCards(messages: readonly unknown[]): OrphanCard[] {
   return messages.filter(isOrphanCard).filter((c) => c.status === 'open');
 }

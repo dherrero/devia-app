@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameOrphanAnswer, isOrphanCard, openOrphanCards, orphanQuestionText, orphanToQuestionEvent, shouldOrphanOnEnd, type OrphanCard } from './orphan-card';
+import { canOrphan, frameOrphanAnswer, isOrphanCard, openOrphanCards, orphanQuestionText, orphanToQuestionEvent, shouldOrphanOnEnd, type OrphanCard } from './orphan-card';
 
 const labels = { prefix: 'Answer to your question', confirmNote: 'The action is requested again.' };
 
@@ -35,6 +35,12 @@ describe('orphan-card', () => {
     expect(shouldOrphanOnEnd('idle')).toBe(true);
     expect(shouldOrphanOnEnd('user')).toBe(false);
     expect(shouldOrphanOnEnd('guard')).toBe(false);
+  });
+
+  it('canOrphan is false only for a wait, which has nothing to answer later', () => {
+    expect(canOrphan('wait')).toBe(false);
+    expect(canOrphan('ask_user')).toBe(true);
+    expect(canOrphan('confirm')).toBe(true);
   });
 
   it('openOrphanCards ignores answered and dismissed cards and other messages', () => {
