@@ -28,7 +28,7 @@ import { parseWorkerRunKey, type WorkerRun } from '../../../../shared/domain/cro
 import { parseRoutineRunKey } from '../../../../shared/domain/routine';
 import type { ChatMessage, ContentBlock, ToolCallRecord } from '../../../../shared/domain/chat';
 import { isAskUserTool } from '../../../../shared/domain/question-ask';
-import { frameOrphanAnswer, isOrphanCard, shouldOrphanOnEnd, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
+import { canOrphan, frameOrphanAnswer, isOrphanCard, shouldOrphanOnEnd, type OrphanCard, type OrphanCardStatus } from '../../../../shared/domain/orphan-card';
 import { extractSessionIdentity } from '../../../../shared/domain/session';
 import { normalizePlanApproveInput, parsePlanApproveAnswer, planRecordText, type PlanRecord, type TodoItem } from '../../../../shared/domain/ui-tools';
 import {
@@ -2655,7 +2655,7 @@ function splitOrphans(saved: readonly unknown[]): { thread: ChatMessage[]; orpha
   const orphans: OrphanCard[] = [];
   for (const m of saved) {
     if (isOrphanCard(m)) {
-      if (m.status === 'open') orphans.push(m);
+      if (m.status === 'open' && canOrphan(m.tool)) orphans.push(m);
     } else {
       thread.push(m as ChatMessage);
     }
