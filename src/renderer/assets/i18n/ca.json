@@ -855,7 +855,7 @@
       "agent_select_failed": "No s'ha pogut seleccionar l'agent."
     },
     "local_models": {
-      "heading": "Servidor de models local",
+      "heading": "Model local",
       "hint": "Executa aquest agent amb un model de LM Studio o un altre servidor compatible. En provar la connexió, els seus models apareixen al desplegable Model.",
       "url": "Adreça del servidor",
       "token": "Token (opcional)",

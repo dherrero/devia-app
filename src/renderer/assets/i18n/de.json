@@ -855,7 +855,7 @@
       "rule_remote_transport": "Verbindet sich mit einem entfernten Server"
     },
     "local_models": {
-      "heading": "Lokaler Modellserver",
+      "heading": "Lokales Modell",
       "hint": "Diesen Agenten mit einem Modell aus LM Studio oder einem anderen kompatiblen Server ausführen. Nach dem Test erscheinen dessen Modelle in der Modellliste.",
       "url": "Serveradresse",
       "token": "Token (optional)",

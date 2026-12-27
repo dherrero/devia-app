@@ -855,7 +855,7 @@
       "agent_select_failed": "无法选择该智能体。"
     },
     "local_models": {
-      "heading": "本地模型服务器",
+      "heading": "本地模型",
       "hint": "使用 LM Studio 或其他兼容服务器上的模型运行此代理。测试连接后，其模型会出现在“模型”列表中。",
       "url": "服务器地址",
       "token": "令牌（可选）",

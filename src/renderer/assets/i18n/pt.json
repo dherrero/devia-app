@@ -855,7 +855,7 @@
       "agent_select_failed": "Não foi possível selecionar o agente."
     },
     "local_models": {
-      "heading": "Servidor de modelos local",
+      "heading": "Modelo local",
       "hint": "Execute este agente com um modelo do LM Studio ou de outro servidor compatível. Depois do teste, os modelos aparecem na lista Modelo.",
       "url": "Endereço do servidor",
       "token": "Token (opcional)",

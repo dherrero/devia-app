@@ -58,7 +58,7 @@ export class SettingsAgentLocalModelComponent implements OnInit {
   readonly testing = signal(false);
   readonly problem = signal<ProbeFailure | 'noModels' | null>(null);
   readonly server = computed(() => this.draft() ?? EMPTY);
-  readonly copyOptions = computed(() => this.others().map((o) => ({ value: o.id, label: o.name })));
+  readonly copyOptions = computed(() => [{ value: '', label: '—' }, ...this.others().map((o) => ({ value: o.id, label: o.name }))]);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => { this.destroyed = true; });
