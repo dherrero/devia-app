@@ -856,18 +856,20 @@
     },
     "local_models": {
       "heading": "Serveur de modèles local",
-      "hint": "Utilisez des modèles de LM Studio ou d'un autre serveur compatible. Ils apparaîtront dans la liste des agents compatibles.",
+      "hint": "Exécutez cet agent avec un modèle de LM Studio ou d'un autre serveur compatible. Après le test, ses modèles apparaissent dans la liste Modèle.",
       "url": "Adresse du serveur",
       "token": "Jeton (facultatif)",
       "context": "Taille du contexte (tokens)",
       "test": "Tester la connexion",
-      "save": "Enregistrer le serveur",
       "remove": "Retirer",
       "models": "Modèles disponibles :",
       "error_invalid_url": "L'adresse n'est pas valide. Elle doit commencer par http:// ou https://.",
       "error_unreachable": "Connexion impossible. Vérifiez que le serveur est démarré.",
       "error_unauthorized": "Le serveur a refusé le jeton.",
-      "error_bad_response": "La réponse ne vient pas d'un serveur de modèles."
+      "error_bad_response": "La réponse ne vient pas d'un serveur de modèles.",
+      "copy_from": "Copier d'un autre agent",
+      "error_noModels": "Le serveur ne propose aucun modèle. Chargez-en un et testez à nouveau.",
+      "untested": "Testez la connexion du modèle local de {{agent}} avant d'enregistrer."
     }
   },
   "queue": {

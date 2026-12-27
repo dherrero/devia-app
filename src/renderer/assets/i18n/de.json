@@ -856,18 +856,20 @@
     },
     "local_models": {
       "heading": "Lokaler Modellserver",
-      "hint": "Nutze Modelle aus LM Studio oder einem anderen kompatiblen Server. Sie erscheinen in der Modellliste der unterstützten Agenten.",
+      "hint": "Diesen Agenten mit einem Modell aus LM Studio oder einem anderen kompatiblen Server ausführen. Nach dem Test erscheinen dessen Modelle in der Modellliste.",
       "url": "Serveradresse",
       "token": "Token (optional)",
       "context": "Kontextgröße (Tokens)",
       "test": "Verbindung testen",
-      "save": "Server speichern",
       "remove": "Entfernen",
       "models": "Verfügbare Modelle:",
       "error_invalid_url": "Die Adresse ist ungültig. Sie muss mit http:// oder https:// beginnen.",
       "error_unreachable": "Keine Verbindung. Prüfe, ob der Server läuft.",
       "error_unauthorized": "Der Server hat das Token abgelehnt.",
-      "error_bad_response": "Die Antwort stammt nicht von einem Modellserver."
+      "error_bad_response": "Die Antwort stammt nicht von einem Modellserver.",
+      "copy_from": "Von anderem Agenten übernehmen",
+      "error_noModels": "Der Server hat keine Modelle. Lade eines und teste erneut.",
+      "untested": "Teste vor dem Speichern die Verbindung zum lokalen Modell von {{agent}}."
     }
   },
   "queue": {

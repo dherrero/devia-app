@@ -1,0 +1,54 @@
+<button type="button" class="toggle" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+  <span class="agent-detail-title">{{ 'modals.local_models.heading' | translate }}</span>
+  <dv-icon class="chevron rtl-flip" [icon]="LucideChevronRight" size="sm" />
+</button>
+
+@if (open()) {
+  <p class="hint inline">{{ 'modals.local_models.hint' | translate }}</p>
+
+  @if (others().length) {
+    <div class="field copy-from">
+      <span>{{ 'modals.local_models.copy_from' | translate }}</span>
+      <dv-select size="sm" [ngModel]="''" (ngModelChange)="copyFrom($event)" [options]="copyOptions()" />
+    </div>
+  }
+
+  <label class="field">
+    <span>{{ 'modals.local_models.url' | translate }}</span>
+    <input class="local-input mono" type="url" spellcheck="false" [placeholder]="exampleUrl"
+           [ngModel]="server().baseUrl" (ngModelChange)="setUrl($event)" />
+  </label>
+  <label class="field">
+    <span>{{ 'modals.local_models.token' | translate }}</span>
+    <input class="local-input mono" type="password" spellcheck="false" autocomplete="off"
+           [ngModel]="server().token" (ngModelChange)="setToken($event)" />
+  </label>
+  <label class="field">
+    <span>{{ 'modals.local_models.context' | translate }}</span>
+    <input class="local-input mono" type="number" [min]="minContext" [max]="maxContext" step="1024"
+           [ngModel]="server().contextWindow" (ngModelChange)="setContext($event)" />
+  </label>
+
+  <div class="actions">
+    <dv-button variant="secondary" size="sm" shape="pill" type="button"
+               [disabled]="testing() || !server().baseUrl.trim()" (clicked)="test()">
+      {{ 'modals.local_models.test' | translate }}
+    </dv-button>
+    @if (draft()) {
+      <dv-button variant="secondary" size="sm" shape="pill" type="button" (clicked)="remove()">
+        {{ 'modals.local_models.remove' | translate }}
+      </dv-button>
+    }
+  </div>
+
+  @if (problem(); as reason) {
+    <p class="hint inline" role="alert">{{ 'modals.local_models.error_' + reason | translate }}</p>
+  } @else if (server().models.length) {
+    <p class="hint inline">{{ 'modals.local_models.models' | translate }}</p>
+    <ul class="models mono">
+      @for (model of server().models; track model) {
+        <li>{{ model }}</li>
+      }
+    </ul>
+  }
+}
