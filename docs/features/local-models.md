@@ -28,7 +28,7 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 - Support MiMo (not verified), Qwen or any agent outside pi, OpenCode, Claude Code and Codex.
 - Guarantee a small model uses tools well. Codex warns that it has no metadata for a local model.
 - Offer reasoning effort for local models (ignored).
-- UNVERIFIED: tested with pi 1.6.1, OpenCode 1.19.3, Codex 0.166.0 and Claude Code 2.1.356 against a stand-in server, not against LM Studio itself. Resuming on a local model a session started on a cloud one was not tried.
+- UNVERIFIED: Windows, and resuming on a local model a session started on a cloud one. Verified on macOS with pi 1.6.1, OpenCode 1.19.3, Codex 0.166.0 and Claude Code 2.1.356 against LM Studio serving `qwen/qwen4-35b-a3b` (one file-reading turn in plan mode each, through the app).
 - Support more than one server.
 - Edit any CLI configuration file: the settings are injected per run, so the CLIs in a terminal do not see them.
 
@@ -53,6 +53,7 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 
 ## Gotchas
 
+- The configured context must match what the server loaded the model with (LM Studio may load far less than the model's maximum). With 16k, OpenCode compacted mid-task and took 5 minutes for one file read; use 32k or more.
 - Model ids reach argv (through `cmd.exe` shims on Windows), so `isSafeModelId` is a security boundary.
 - An `opencode.json` in the repository that defines `devia-local` would override the per-run one.
 - While the server is checked the project already counts as running, so messages queue and stop works.
