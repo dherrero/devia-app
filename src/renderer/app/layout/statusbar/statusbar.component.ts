@@ -185,6 +185,8 @@ export class StatusbarComponent {
   });
 
   shortModel(model: string): string {
+    const local = /^(?:local|devia-local)\/(.+)$/.exec(model);
+    if (local) return `${local[1]} (local)`;
     if (model.startsWith('claude-')) return model.slice('claude-'.length);
     if (model.startsWith('anthropic.')) return model.slice('anthropic.'.length);
     return model;

@@ -66,6 +66,7 @@
             (agentDefaultSelected)="setDefaultAgent($event)"
             (importSessions)="openSessionImport()"
           />
+          <ds-settings-local-models-section (changed)="refreshAgents()" />
         }
 
         @case ('appearance') {

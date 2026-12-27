@@ -1,6 +1,7 @@
 import type { FeatureContext } from '../../../shared/feature';
 import { IPC } from '../../../../shared/contracts/ipc-channels';
 import type { DetectedAgent } from '../domain/runtime-agent-def';
+import { withLocalModels, type LocalModelServer } from '../../../../shared/domain/local-model';
 import type { AgentHarnessView, DetectedAgentView } from '../../../../shared/domain/agent';
 import type { ListAgentsUseCase } from '../application/list-agents.use-case';
 import type { SelectAgentUseCase } from '../application/select-agent.use-case';
@@ -23,9 +24,11 @@ export interface CliAdaptersIpcDeps {
   onAgentSelected?: () => void;
   /** The agent's harness capabilities (from its mapper), when known. */
   describe?: (agentId: string) => AgentHarnessView | undefined;
+  /** S-117: the local model server, whose models join the picker. */
+  localServer?: () => LocalModelServer | undefined;
 }
 
-export function toView(a: DetectedAgent, harness?: AgentHarnessView): DetectedAgentView {
+export function toView(a: DetectedAgent, harness?: AgentHarnessView, local?: LocalModelServer): DetectedAgentView {
   const view: DetectedAgentView = {
     id: a.id,
     name: a.name,
@@ -38,7 +41,7 @@ export function toView(a: DetectedAgent, harness?: AgentHarnessView): DetectedAg
     providerType: a.providerType,
     applicability: a.applicability,
     selectable: a.selectable,
-    models: a.models.map((m) => ({ id: m.id, label: m.label })),
+    models: withLocalModels(a.id, a.models.map((m) => ({ id: m.id, label: m.label })), local),
   };
   if (a.configured !== undefined) view.configured = a.configured;
   if (a.unavailableReason) view.unavailableReason = a.unavailableReason;
@@ -62,7 +65,7 @@ export function toView(a: DetectedAgent, harness?: AgentHarnessView): DetectedAg
 export function registerCliAdaptersIpc(ctx: FeatureContext, deps: CliAdaptersIpcDeps): void {
   ctx.ipc.handle(IPC.agentsList, async () => {
     const detected = await deps.listAgents.execute();
-    return detected.map((a) => toView(a, deps.describe?.(a.id)));
+    return detected.map((a) => toView(a, deps.describe?.(a.id), deps.localServer?.()));
   });
 
   ctx.ipc.handle(IPC.agentSelect, (_e, agentId: string) => {
@@ -103,7 +106,7 @@ export function registerCliAdaptersIpc(ctx: FeatureContext, deps: CliAdaptersIpc
     // renderer receives authStatus, diagnostic, and resolvedBin rather than
     // the minimal TestAgentResult that previously dropped those fields.
     // If the agent ID is unknown, return a minimal "not available" view.
-    if ('id' in result) return toView(result as DetectedAgent, deps.describe?.(agentId));
+    if ('id' in result) return toView(result as DetectedAgent, deps.describe?.(agentId), deps.localServer?.());
     // Unknown agent: return a minimal DetectedAgentView so the type contract holds.
     const msg = (result as { message?: string }).message;
     const notFound: DetectedAgentView = {

@@ -1,3 +1,4 @@
+import type { LocalModelServer } from './local-model';
 import { DEFAULT_SESSION_RETENTION, type SessionRetentionSettings } from './session-retention';
 import type { StarterKitsConfig } from './starter-kit';
 import type { VerificationConfig } from './verification';
@@ -171,6 +172,9 @@ export interface DeviaConfig {
 
   /** S-104: delete sessions unused for N days at startup. Absent = on, 30 days. */
   sessionRetention?: SessionRetentionSettings;
+
+  /** S-117: the user's local model server. Absent = none. */
+  localModelServer?: LocalModelServer;
 
   /** S-70: suggest a clean cut at the kanban's natural boundaries. On by default. */
   checkpoint?: CheckpointSettings;

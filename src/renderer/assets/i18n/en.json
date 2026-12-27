@@ -877,6 +877,21 @@
       "unsaved": "Unsaved changes",
       "esc_close": "Esc to close",
       "agent_select_failed": "Could not select the agent."
+    },
+    "local_models": {
+      "heading": "Local model server",
+      "hint": "Use models from LM Studio or another compatible server. They will appear in the model list of the agents that support them.",
+      "url": "Server address",
+      "token": "Token (optional)",
+      "context": "Context size (tokens)",
+      "test": "Test connection",
+      "save": "Save server",
+      "remove": "Remove",
+      "models": "Available models:",
+      "error_invalid_url": "The address is not valid. It must start with http:// or https://.",
+      "error_unreachable": "Cannot connect. Check that the server is running.",
+      "error_unauthorized": "The server rejected the token.",
+      "error_bad_response": "The answer is not from a model server."
     }
   },
   "auto_resume": {
@@ -2188,7 +2203,15 @@
       "attachSave": "The attachments could not be saved: {{detail}}",
       "unknownCode": "unknown",
       "planNotEnforced": "Plan mode is not enforced by {{agent}}: it may still modify files.",
-      "mcpUnsupported": "MCP servers are configured but {{agent}} does not support them; ignored for this run."
+      "mcpUnsupported": "MCP servers are configured but {{agent}} does not support them; ignored for this run.",
+      "local": {
+        "noServer": "No local model server is configured. Add one in Settings › Execution or pick another model.",
+        "modelMissing": "The local server {{url}} does not offer the model {{model}}. Load it and test the connection in Settings › Execution.",
+        "agentUnsupported": "{{agent}} does not support local models. Pick another model.",
+        "unreachable": "Cannot connect to the local server {{url}}. Check that it is running.",
+        "unauthorized": "The local server {{url}} rejected the token. Check it in Settings › Execution.",
+        "badResponse": "The local server {{url}} answered something unexpected. Check the address."
+      }
     },
     "detection": {
       "geminiNoCredentials": "Gemini CLI has no credentials. Set GEMINI_API_KEY or run `gemini` and complete the login.",

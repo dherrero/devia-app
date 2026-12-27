@@ -73,6 +73,7 @@ import type {
 } from '../../../shared/ports';
 import type { TechDetector } from '../../workspace/domain/ports';
 import type { DeviaConfig } from '../../../../shared/domain/config';
+import { LOCAL_MODEL_AGENTS, type ProbeResult } from '../../../../shared/domain/local-model';
 import type { AgentAuditLog, AuditEntry } from '../../security/audit-log';
 import type { ToolGuard } from '../../../shared/ports';
 import type { GuardHit } from '../../../../shared/domain/guards';
@@ -364,6 +365,7 @@ interface BuildExtras {
   harnessCatalog?: HarnessCatalog;
   turnContextTracker?: TurnContextTracker;
   consumeMemoryReinjection?: (projectAbs: string) => boolean;
+  probeLocalModels?: (baseUrl: string, token?: string) => Promise<ProbeResult>;
 }
 
 /** The production mapper registry, with test doubles for its side effects. */
@@ -429,6 +431,7 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
     ...(extras.remoteRelayConnected ? { remoteRelayConnected: extras.remoteRelayConnected } : {}),
     ...(extras.isLiveSessionWorktree ? { isLiveSessionWorktree: extras.isLiveSessionWorktree } : {}),
     ...(extras.projectDirExists ? { projectDirExists: extras.projectDirExists } : {}),
+    ...(extras.probeLocalModels ? { probeLocalModels: extras.probeLocalModels } : {}),
     ...(extras.turnContextTracker ? { turnContextTracker: extras.turnContextTracker } : {}),
     ...(extras.consumeMemoryReinjection ? { consumeMemoryReinjection: extras.consumeMemoryReinjection } : {}),
   });
@@ -4653,5 +4656,89 @@ describe('a launch that fails before returning (S-108 Z1-7)', () => {
 
     expect(h.registry.isRunning('proj-a')).toBe(false);
     expect(ends).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ── S-117 — local models ──────────────────────────────────────────────────
+
+describe('RunInstructionUseCase — local models (S-117)', () => {
+  const supported = LOCAL_MODEL_AGENTS as string[];
+  beforeEach(() => { supported.push('fake-agent'); });
+  afterEach(() => { supported.splice(supported.indexOf('fake-agent'), 1); });
+
+  const server = { baseUrl: 'http://h:1', contextWindow: 8192, models: ['qwen'] };
+  function localConfig(model: string, withServer = true): ConfigRepository {
+    const config = new FakeConfig();
+    config.set({
+      agentId: 'fake-agent',
+      agentModels: { 'fake-agent': { model, reasoning: 'high' } },
+      ...(withServer && { localModelServer: server }),
+    });
+    return config;
+  }
+  const up = async (): Promise<ProbeResult> => ({ ok: true, models: ['qwen'] });
+  const endOf = (h: RunInstructionHandlers): { code: number; error: string; userError?: unknown } =>
+    (h.onProcessEnd as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
+  const settle = () => new Promise((r) => setImmediate(r));
+
+  it('launches once the server answers, with the bare model id and no reasoning', async () => {
+    const buildArgs = vi.fn<RuntimeAgentDef['buildArgs']>(() => []);
+    const h = build({ buildArgs }, { config: localConfig('local/qwen'), probeLocalModels: up });
+    h.uc.execute('proj-a', 'hola', [], makeHandlers());
+    expect(h.runner.captured).toHaveLength(0);
+    expect(h.registry.isRunning('proj-a')).toBe(true);
+    await settle();
+    expect(h.runner.captured).toHaveLength(1);
+    expect(buildArgs.mock.calls[0]?.[3]).toEqual({ model: 'qwen', reasoning: null });
+  });
+
+  it('reports the local context window and no cost in usage', async () => {
+    const h = build({}, { config: localConfig('local/qwen'), probeLocalModels: up });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    await settle();
+    h.runner.last().handlers.onOutput(JSON.stringify({ type: 'usage', inputTokens: 10, costUsd: 0.4, contextWindow: 200000 }));
+    const line = (handlers.onClaudeOutput as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0] as string;
+    expect(JSON.parse(line)).toEqual({ type: 'usage', inputTokens: 10, costUsd: 0, contextWindow: 8192 });
+  });
+
+  it.each([
+    ['server down', async (): Promise<ProbeResult> => ({ ok: false, reason: 'unreachable' })],
+    ['model gone', async (): Promise<ProbeResult> => ({ ok: true, models: ['other'] })],
+    ['probe throwing', async (): Promise<ProbeResult> => { throw new Error('boom'); }],
+  ])('never launches with the %s', async (_name, probe) => {
+    const h = build({}, { config: localConfig('local/qwen'), probeLocalModels: probe });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    await settle();
+    expect(h.runner.captured).toHaveLength(0);
+    expect(endOf(handlers).code).toBe(1);
+    expect(endOf(handlers).error).toContain('http://h:1');
+    expect(endOf(handlers).userError).toBeUndefined();
+    expect(h.registry.isRunning('proj-a')).toBe(false);
+  });
+
+  it('stop while checking ends the run and nothing is launched later', async () => {
+    const h = build({}, { config: localConfig('local/qwen'), probeLocalModels: up });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    h.registry.stopProject('proj-a');
+    await settle();
+    expect(h.runner.captured).toHaveLength(0);
+    expect(handlers.onProcessEnd).toHaveBeenCalledOnce();
+    expect(h.registry.isRunning('proj-a')).toBe(false);
+  });
+
+  it.each([
+    ['no server configured', localConfig('local/qwen', false), true],
+    ['an agent without support', localConfig('local/qwen'), false],
+  ])('fails without launching with %s', (_name, config, isSupported) => {
+    if (!isSupported) supported.splice(supported.indexOf('fake-agent'), 1);
+    const h = build({}, { config, probeLocalModels: up });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    expect(h.runner.captured).toHaveLength(0);
+    expect(endOf(handlers).code).toBe(1);
+    if (!isSupported) supported.push('fake-agent');
   });
 });

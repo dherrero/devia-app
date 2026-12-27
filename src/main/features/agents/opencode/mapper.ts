@@ -1,3 +1,4 @@
+import { LOCAL_TOKEN_ENV, localProviderModel } from '../../../../shared/domain/local-model';
 import * as os from 'node:os';
 
 import type { AgentEvent } from '../../../../shared/domain/agent-event';
@@ -16,7 +17,7 @@ import type { MapperDeps } from '../infrastructure/mapper-deps';
 import { buildDefInvocation } from '../shared/def-invocation';
 import { openStreamSession } from '../shared/stream-session';
 import { createOpencodeEventStreamParser } from './decoder';
-import { buildOpencodeRunConfig, retireOpencodeProjectMcp, writeOpencodeRunConfig } from './run-config';
+import { buildOpencodeLocalOverride, buildOpencodeRunConfig, retireOpencodeProjectMcp, writeOpencodeRunConfig } from './run-config';
 
 const UI_SERVER_ID = 'devia-ui';
 
@@ -71,11 +72,14 @@ export class OpencodeMapper implements AgentMapper {
     const delivered = new Set(delivery.mcpServerIds);
     const servers = [...plan.harness.mcp.user, ...plan.harness.mcp.devia].filter((s) => delivered.has(s.id));
     retireOpencodeProjectMcp(plan.cwd, this.home());
+    const local = plan.localModel;
     const config = writeOpencodeRunConfig(buildOpencodeRunConfig(servers, plan.harness.subagents, process.env, plan.harness.readDirs ?? []), plan.deviaDir);
+    if (local && !config) return { ok: false, error: 'Could not write the local model configuration for OpenCode.' };
 
     const flags = this.def.buildExtraArgs?.({ systemPrompt, capabilities: plan.capabilities }) ?? [];
     const resume = plan.resumeSessionId !== undefined ? this.def.buildResumeArgs?.(plan.resumeSessionId) ?? [] : [];
-    const built = buildDefInvocation(this.def, plan, systemPrompt, [...flags, ...resume]);
+    const invoked = local ? { ...plan, model: localProviderModel(local) } : plan;
+    const built = buildDefInvocation(this.def, invoked, systemPrompt, [...flags, ...resume]);
     if (!built.ok) {
       config?.cleanup();
       return built;
@@ -86,7 +90,10 @@ export class OpencodeMapper implements AgentMapper {
         args: built.invocation.args,
         stdin: built.invocation.stdin,
         env: { ...plan.envOverrides },
-        ...(config && { agentEnv: { OPENCODE_CONFIG: config.path } }),
+        ...(config && { agentEnv: { OPENCODE_CONFIG: config.path, ...(local && {
+          OPENCODE_CONFIG_CONTENT: JSON.stringify(buildOpencodeLocalOverride(local, plan.harness.subagents)),
+          [LOCAL_TOKEN_ENV]: local.token,
+        }) } }),
         mcpServerIds: config ? servers.map((s) => s.id) : [],
         notices: [],
         cleanup: () => {

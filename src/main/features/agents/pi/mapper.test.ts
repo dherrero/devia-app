@@ -76,3 +76,32 @@ describe('PiMapper', () => {
     expect(mapper.isolatesExternalMcp).toBe(false);
   });
 });
+
+describe('PiMapper — local model (S-117)', () => {
+  const LOCAL = { baseUrl: 'http://h:1', modelId: 'qwen/q3', token: 'sk-secret-1', contextWindow: 16384 };
+
+  it('registers the server in the per-run extension and selects its model, the token only in env', () => {
+    const run = prepare(planWith({ model: LOCAL.modelId, localModel: LOCAL }));
+    const source = fs.readFileSync(run.args[run.args.indexOf('-e') + 1] ?? '', 'utf8');
+    expect(source).toContain('pi.registerProvider("devia-local"');
+    expect(source).toContain('"baseUrl": "http://h:1/v1"');
+    expect(source).toContain('"apiKey": "$DEVIA_LOCAL_API_KEY"');
+    expect(source).toContain('"contextWindow": 16384');
+    expect(source).not.toContain('sk-secret-1');
+    expect(run.args.slice(run.args.indexOf('--model'), run.args.indexOf('--model') + 2)).toEqual(['--model', 'devia-local/qwen/q3']);
+    expect(run.args).not.toContain('--thinking');
+    expect(run.args.join(' ')).not.toContain('sk-secret-1');
+    expect(run.agentEnv).toEqual({ DEVIA_LOCAL_API_KEY: 'sk-secret-1' });
+    run.cleanup();
+  });
+
+  it('writes the extension even with no MCP server, and fails rather than run without it', () => {
+    const bare = { mcp: { devia: [], user: [] }, skills: [], subagents: [], isolateExternalMcp: false };
+    const plan = planWith({ model: LOCAL.modelId, localModel: LOCAL, harness: bare });
+    expect(prepare(plan).args).toContain('-e');
+    const file = path.join(deviaDir, 'not-a-dir');
+    fs.writeFileSync(file, '');
+    const broken = planWith({ model: LOCAL.modelId, localModel: LOCAL, deviaDir: file });
+    expect(mapper.prepareRun(broken, 'SYS', mapper.resolveDelivery(broken)).ok).toBe(false);
+  });
+});

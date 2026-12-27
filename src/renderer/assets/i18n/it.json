@@ -853,6 +853,21 @@
       "unsaved": "Modifiche non salvate",
       "esc_close": "Esc per chiudere",
       "agent_select_failed": "Impossibile selezionare l'agente."
+    },
+    "local_models": {
+      "heading": "Server di modelli locale",
+      "hint": "Usa modelli di LM Studio o di un altro server compatibile. Compariranno nell'elenco dei modelli degli agenti supportati.",
+      "url": "Indirizzo del server",
+      "token": "Token (facoltativo)",
+      "context": "Dimensione del contesto (token)",
+      "test": "Prova connessione",
+      "save": "Salva server",
+      "remove": "Rimuovi",
+      "models": "Modelli disponibili:",
+      "error_invalid_url": "L'indirizzo non è valido. Deve iniziare con http:// o https://.",
+      "error_unreachable": "Impossibile connettersi. Controlla che il server sia avviato.",
+      "error_unauthorized": "Il server ha rifiutato il token.",
+      "error_bad_response": "La risposta non proviene da un server di modelli."
     }
   },
   "queue": {
@@ -1822,7 +1837,15 @@
       "attachSave": "Impossibile salvare gli allegati: {{detail}}",
       "unknownCode": "sconosciuto",
       "planNotEnforced": "{{agent}} non impone la modalità plan: può comunque modificare i file.",
-      "mcpUnsupported": "Sono configurati server MCP ma {{agent}} non li supporta; ignorati in questa esecuzione."
+      "mcpUnsupported": "Sono configurati server MCP ma {{agent}} non li supporta; ignorati in questa esecuzione.",
+      "local": {
+        "noServer": "Nessun server di modelli locale configurato. Aggiungilo in Impostazioni › Esecuzione o scegli un altro modello.",
+        "modelMissing": "Il server locale {{url}} non offre il modello {{model}}. Caricalo e prova la connessione in Impostazioni › Esecuzione.",
+        "agentUnsupported": "{{agent}} non supporta i modelli locali. Scegli un altro modello.",
+        "unreachable": "Impossibile connettersi al server locale {{url}}. Controlla che sia avviato.",
+        "unauthorized": "Il server locale {{url}} ha rifiutato il token. Controllalo in Impostazioni › Esecuzione.",
+        "badResponse": "Il server locale {{url}} ha risposto in modo inatteso. Controlla l'indirizzo."
+      }
     },
     "attachment": {
       "totalTooBig": "gli allegati sommano {{total}}; il limite per messaggio è {{max}}",

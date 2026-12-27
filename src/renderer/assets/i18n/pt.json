@@ -853,6 +853,21 @@
       "unsaved": "Alterações por guardar",
       "esc_close": "Esc para fechar",
       "agent_select_failed": "Não foi possível selecionar o agente."
+    },
+    "local_models": {
+      "heading": "Servidor de modelos local",
+      "hint": "Use modelos do LM Studio ou de outro servidor compatível. Aparecerão na lista de modelos dos agentes compatíveis.",
+      "url": "Endereço do servidor",
+      "token": "Token (opcional)",
+      "context": "Tamanho do contexto (tokens)",
+      "test": "Testar ligação",
+      "save": "Guardar servidor",
+      "remove": "Remover",
+      "models": "Modelos disponíveis:",
+      "error_invalid_url": "O endereço não é válido. Deve começar por http:// ou https://.",
+      "error_unreachable": "Não é possível ligar. Verifique se o servidor está a funcionar.",
+      "error_unauthorized": "O servidor rejeitou o token.",
+      "error_bad_response": "A resposta não é de um servidor de modelos."
     }
   },
   "queue": {
@@ -1822,7 +1837,15 @@
       "attachSave": "Não foi possível guardar os anexos: {{detail}}",
       "unknownCode": "desconhecido",
       "planNotEnforced": "O {{agent}} não impõe o modo plan: pode mesmo assim modificar ficheiros.",
-      "mcpUnsupported": "Há servidores MCP configurados mas o {{agent}} não os suporta; ignorados nesta execução."
+      "mcpUnsupported": "Há servidores MCP configurados mas o {{agent}} não os suporta; ignorados nesta execução.",
+      "local": {
+        "noServer": "Não há nenhum servidor de modelos local configurado. Adicione-o em Definições › Execução ou escolha outro modelo.",
+        "modelMissing": "O servidor local {{url}} não oferece o modelo {{model}}. Carregue-o e teste a ligação em Definições › Execução.",
+        "agentUnsupported": "{{agent}} não suporta modelos locais. Escolha outro modelo.",
+        "unreachable": "Não é possível ligar ao servidor local {{url}}. Verifique se está a funcionar.",
+        "unauthorized": "O servidor local {{url}} rejeitou o token. Verifique-o em Definições › Execução.",
+        "badResponse": "O servidor local {{url}} respondeu algo inesperado. Verifique o endereço."
+      }
     },
     "attachment": {
       "totalTooBig": "os anexos somam {{total}}; o limite por mensagem é {{max}}",

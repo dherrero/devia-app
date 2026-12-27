@@ -853,6 +853,21 @@
       "unsaved": "未保存的更改",
       "esc_close": "按 Esc 关闭",
       "agent_select_failed": "无法选择该智能体。"
+    },
+    "local_models": {
+      "heading": "本地模型服务器",
+      "hint": "使用 LM Studio 或其他兼容服务器中的模型。它们会出现在受支持代理的模型列表中。",
+      "url": "服务器地址",
+      "token": "令牌（可选）",
+      "context": "上下文大小（token）",
+      "test": "测试连接",
+      "save": "保存服务器",
+      "remove": "移除",
+      "models": "可用模型：",
+      "error_invalid_url": "地址无效。必须以 http:// 或 https:// 开头。",
+      "error_unreachable": "无法连接。请确认服务器已启动。",
+      "error_unauthorized": "服务器拒绝了令牌。",
+      "error_bad_response": "该响应并非来自模型服务器。"
     }
   },
   "queue": {
@@ -1822,7 +1837,15 @@
       "attachSave": "无法保存附件：{{detail}}",
       "unknownCode": "未知",
       "planNotEnforced": "{{agent}} 不会强制执行 plan 模式：它仍可能修改文件。",
-      "mcpUnsupported": "已配置 MCP 服务器，但 {{agent}} 不支持；本次运行将忽略。"
+      "mcpUnsupported": "已配置 MCP 服务器，但 {{agent}} 不支持；本次运行将忽略。",
+      "local": {
+        "noServer": "未配置本地模型服务器。请在“设置 › 执行”中添加，或选择其他模型。",
+        "modelMissing": "本地服务器 {{url}} 未提供模型 {{model}}。请加载该模型，并在“设置 › 执行”中测试连接。",
+        "agentUnsupported": "{{agent}} 不支持本地模型。请选择其他模型。",
+        "unreachable": "无法连接本地服务器 {{url}}。请确认它已启动。",
+        "unauthorized": "本地服务器 {{url}} 拒绝了令牌。请在“设置 › 执行”中检查。",
+        "badResponse": "本地服务器 {{url}} 返回了意外内容。请检查地址。"
+      }
     },
     "attachment": {
       "totalTooBig": "附件合计 {{total}}；每条消息上限为 {{max}}",
