@@ -147,6 +147,7 @@ const bridge: DeviaBridge = {
   setAgentModel:  (input)                 => ipcRenderer.invoke('agent:setModel', input),
   setAgentEnv:    (input)                 => ipcRenderer.invoke('agent:setEnv', input),
   testAgent:      (agentId)               => ipcRenderer.invoke('agent:test', agentId),
+  testLocalModels: (input)                => ipcRenderer.invoke('local-models:test', input),
 
   // Event subscriptions — listeners live for the lifetime of the app; the
   // renderer keeps a singleton wrapper around these, no removal needed.

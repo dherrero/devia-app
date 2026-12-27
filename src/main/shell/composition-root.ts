@@ -72,6 +72,7 @@ import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
 import { buildKeepAwakeFeature } from '../features/keep-awake';
+import { buildLocalModelsFeature } from '../features/local-models';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -795,6 +796,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     // S-86: scheduled and recurring AI runs (built above the array).
     routinesBuilt.feature,
     keepAwakeBuilt.feature,
+    buildLocalModelsFeature(),
     // E-DSK-14: Telegram remote control.
     telegramBuilt.feature,
   ];

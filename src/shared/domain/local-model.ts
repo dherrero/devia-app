@@ -70,3 +70,6 @@ export function normalizeLocalModelServer(value: unknown): LocalModelServer | nu
   const models = Array.isArray(v.models) ? [...new Set(v.models.filter(isSafeModelId))].slice(0, MAX_LOCAL_MODELS) : [];
   return { baseUrl, ...(token && { token }), contextWindow: context, models };
 }
+
+export type ProbeFailure = 'invalid_url' | 'unreachable' | 'unauthorized' | 'bad_response';
+export type ProbeResult = { ok: true; models: string[] } | { ok: false; reason: ProbeFailure };

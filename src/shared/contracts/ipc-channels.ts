@@ -126,6 +126,9 @@ export const IPC = {
   agentEffective:  'agents:effective',
   agentEffectiveChanged: 'agents:effective-changed',
 
+  // Local model server (S-117)
+  localModelsTest: 'local-models:test',
+
   // Cross-agent workers (S-56)
   workerChanged:   'worker:changed',
   workerCancel:    'worker:cancel',

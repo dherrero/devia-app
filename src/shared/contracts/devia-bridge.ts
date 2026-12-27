@@ -42,6 +42,7 @@ import type { GitInfo, DiffResult, GitSyncResult, BranchRef, BranchCheckoutRef, 
 import type { WorktreeView, WorktreeListItem } from '../domain/worktree';
 import type { StatusInfo } from '../domain/status';
 import type { AttachmentPayload } from '../domain/attachment';
+import type { ProbeResult } from '../domain/local-model';
 import type { CloneRequest } from '../domain/clone';
 import type { ComposeAction } from '../domain/compose';
 import type { IdeId, IdeInfo } from '../domain/ide';
@@ -461,6 +462,8 @@ export interface DeviaBridge {
   /** REV-TS-CLI-13-03: returns full DetectedAgentView (incl. authStatus, diagnostic,
    *  resolvedBin) instead of the minimal TestAgentResult. */
   testAgent(agentId: string): Promise<DetectedAgentView>;
+  /** S-117: ask the local server which models it serves. */
+  testLocalModels(input: { baseUrl: string; token?: string }): Promise<ProbeResult>;
 
   // Event subscriptions
   onClaudeOutput(cb: (e: ClaudeOutputEvent) => void): void;
