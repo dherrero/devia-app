@@ -122,11 +122,15 @@ describe('CodeGraphPageComponent', () => {
   it('mounts the memory warning only in the graph view and refreshes it on entering (S-116)', async () => {
     await mount(graphStatus({ state: 'none' }));
     expect((fixture.nativeElement as HTMLElement).querySelector('ds-cg-memory-warning')).toBeNull();
-    expect(instructions.refresh).not.toHaveBeenCalled();
+    instructions.refresh.mockClear();
     api.emitStatus({ project: 'proj-a', status: graphStatus({ state: 'ready' }) });
     await flush();
     expect((fixture.nativeElement as HTMLElement).querySelector('ds-cg-memory-warning')).not.toBeNull();
     expect(instructions.refresh).toHaveBeenCalledTimes(1);
+    // Resetting the graph ends the eligibility: the rail badge has to follow.
+    api.emitStatus({ project: 'proj-a', status: graphStatus({ state: 'none' }) });
+    await flush();
+    expect(instructions.refresh).toHaveBeenCalledTimes(2);
   });
 
   it('opens the selected project on init and re-opens on project change', async () => {

@@ -91,9 +91,10 @@ export default class CodeGraphPageComponent {
       });
     });
     effect(() => this.moveFocusOnTransition(this.view()));
-    // A graph built just now makes the project eligible for the warning (S-116).
+    // Building or resetting the graph changes whether the project gets the warning (S-116).
     effect(() => {
-      if (this.view() === 'graph') untracked(() => void this.instructions.refresh());
+      const view = this.view();
+      if (view === 'graph' || view === 'none') untracked(() => void this.instructions.refresh());
     });
     inject(DestroyRef).onDestroy(() => void this.graph.close());
   }

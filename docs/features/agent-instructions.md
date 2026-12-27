@@ -11,7 +11,7 @@ S-116: an oversized `AGENTS.md` fills the agent's context from the first turn. D
 
 - Rail: a `!` badge on the Graph icon. `/graph`: a banner with the file, its size, the token cost notice and **Optimize**.
 - Optimize asks for confirmation, starts a new session, goes to the chat and sends a prompt in apply mode that splits the content into `docs/` and leaves an index in `AGENTS.md`. It does not commit. Disabled while the agent runs.
-- Re-reads on project switch, run end, window focus and on entering the graph view.
+- Re-reads on project switch, run end, window focus and when the graph view appears or the graph is reset.
 - Measures the root `AGENTS.md` and `CLAUDE.md` of a project that has a code graph, and reports the larger one over 40,000 characters (about 10,000 tokens). A tie reports `AGENTS.md`.
 
 ## Does NOT
