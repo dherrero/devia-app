@@ -26,7 +26,6 @@ import type { ModalNavSection } from '../../../shared/components/modal-shell/mod
 import type { AgentForm, RemoteForm, WorkspaceForm } from './models/settings-forms.model';
 import { SettingsAppearanceSectionComponent } from './components/settings-appearance-section/settings-appearance-section.component';
 import { SettingsExecutionSectionComponent } from './components/settings-execution-section/settings-execution-section.component';
-import { SettingsLocalModelsSectionComponent } from './components/settings-local-models-section/settings-local-models-section.component';
 import { SettingsMemorySectionComponent } from './components/settings-memory-section/settings-memory-section.component';
 import { SettingsVerificationSectionComponent } from './components/settings-verification-section/settings-verification-section.component';
 import { SettingsStarterKitSectionComponent } from './components/settings-starter-kit-section/settings-starter-kit-section.component';
@@ -56,7 +55,7 @@ function settingsThemeKey(dark: boolean, sharp: boolean): Theme {
   selector: 'ds-settings-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SettingsLocalModelsSectionComponent, 
+  imports: [
     AlertComponent,
     ButtonComponent,
     FormsModule,
@@ -336,13 +335,6 @@ export class SettingsModalComponent implements OnInit {
       })
       .catch(() => { /* silent — cached view remains if available */ })
       .finally(() => { if (cached === null) this.loadingAgents.set(false); });
-  }
-
-  /** S-117: the local server changed, so the model lists did too. */
-  async refreshAgents(): Promise<void> {
-    const detected = await this.api.listAgents();
-    this.agents.set(detected);
-    this.state.detectedAgents.set(detected);
   }
 
   private hydrateAgentForm(

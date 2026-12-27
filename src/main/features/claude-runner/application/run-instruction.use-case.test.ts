@@ -4672,7 +4672,7 @@ describe('RunInstructionUseCase — local models (S-117)', () => {
     config.set({
       agentId: 'fake-agent',
       agentModels: { 'fake-agent': { model, reasoning: 'high' } },
-      ...(withServer && { localModelServer: server }),
+      ...(withServer && { agentLocalServers: { 'fake-agent': server, other: { ...server, baseUrl: 'http://other:2' } } }),
     });
     return config;
   }
@@ -4690,6 +4690,24 @@ describe('RunInstructionUseCase — local models (S-117)', () => {
     await settle();
     expect(h.runner.captured).toHaveLength(1);
     expect(buildArgs.mock.calls[0]?.[3]).toEqual({ model: 'qwen', reasoning: null });
+  });
+
+  it('checks the server of the agent that runs, not another one', async () => {
+    const probe = vi.fn(up);
+    const h = build({}, { config: localConfig('local/qwen'), probeLocalModels: probe });
+    h.uc.execute('proj-a', 'hola', [], makeHandlers());
+    await settle();
+    expect(probe).toHaveBeenCalledWith('http://h:1', undefined);
+  });
+
+  it('does not borrow the server of another agent', () => {
+    const config = localConfig('local/qwen');
+    config.set({ agentLocalServers: { other: server } });
+    const h = build({}, { config, probeLocalModels: up });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    expect(h.runner.captured).toHaveLength(0);
+    expect(endOf(handlers).code).toBe(1);
   });
 
   it('reports the local context window and no cost in usage', async () => {

@@ -26,26 +26,43 @@ function withHome(persisted: unknown, body: (repo: FsConfigRepository) => void):
 
 const server = { baseUrl: 'http://localhost:1234/v1', token: 'sk-local-secret', contextWindow: 16384, models: ['a'] };
 
-describe('FsConfigRepository - local model server (S-117)', () => {
-  it('seals the token on disk and opens it on load', () => {
+const opened = { ...server, baseUrl: 'http://localhost:1234' };
+const onDisk = (repo: FsConfigRepository): string => fs.readFileSync(repo.configPath(), 'utf8');
+
+describe('FsConfigRepository - local model server per agent (S-118)', () => {
+  it('seals every token on disk and opens them on load', () => {
     withHome(undefined, (repo) => {
-      repo.set({ localModelServer: server });
-      expect(fs.readFileSync(repo.configPath(), 'utf8')).not.toContain('sk-local-secret');
-      expect(repo.reload().localModelServer).toEqual({ ...server, baseUrl: 'http://localhost:1234' });
+      repo.set({ agentLocalServers: { pi: server, claude: { ...server, token: 'sk-other-secret' } } });
+      expect(onDisk(repo)).not.toMatch(/sk-local-secret|sk-other-secret/);
+      expect(repo.reload().agentLocalServers).toEqual({ pi: opened, claude: { ...opened, token: 'sk-other-secret' } });
     });
   });
 
-  it('null removes the server', () => {
-    withHome(undefined, (repo) => {
-      repo.set({ localModelServer: server });
-      repo.set({ localModelServer: null as never });
-      expect('localModelServer' in repo.reload()).toBe(false);
-    });
-  });
-
-  it('drops a malformed block read from disk', () => {
-    withHome({ localModelServer: { baseUrl: 'file:///x' } }, (repo) => {
+  it('copies the former global server to the four agents and drops it', () => {
+    withHome({ localModelServer: server }, (repo) => {
+      expect(repo.get().agentLocalServers).toEqual({ pi: opened, opencode: opened, claude: opened, codex: opened });
       expect('localModelServer' in repo.get()).toBe(false);
+      repo.set({});
+      expect(onDisk(repo)).not.toContain('localModelServer');
+      expect(onDisk(repo)).not.toContain('sk-local-secret');
+    });
+  });
+
+  it('removing every server does not bring the former global one back', () => {
+    withHome({ localModelServer: server }, (repo) => {
+      repo.set({ agentLocalServers: {} });
+      expect(repo.reload().agentLocalServers ?? {}).toEqual({});
+    });
+  });
+
+  it.each([
+    ['load', true],
+    ['set', false],
+  ])('drops unsupported agents and unusable addresses on %s', (_name, fromDisk) => {
+    const servers = { gemini: server, pi: { baseUrl: 'file:///x' }, codex: server } as never;
+    withHome(fromDisk ? { agentLocalServers: servers } : undefined, (repo) => {
+      if (!fromDisk) repo.set({ agentLocalServers: servers });
+      expect(Object.keys(repo.get().agentLocalServers ?? {})).toEqual(['codex']);
     });
   });
 });
