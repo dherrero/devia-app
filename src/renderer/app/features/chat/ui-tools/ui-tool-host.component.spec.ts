@@ -472,6 +472,14 @@ describe('UiToolHostComponent - fresh session option', () => {
       expectsAnswer: true,
     });
 
+    it('a wait nobody was watching never becomes an orphaned card', () => {
+      const service = TestBed.inject(UiToolsService);
+      emit(waitRequest());
+      expect(service.takeForOrphaning('proj-a')).toEqual([]);
+      emit({ project: 'proj-a', callId: 'c1', tool: 'confirm', input: { action: 'rm x' }, expectsAnswer: true });
+      expect(service.takeForOrphaning('proj-a').map((c) => c.tool)).toEqual(['confirm']);
+    });
+
     it('draws the countdown for a wait', async () => {
       const t = await mount();
       emit(waitRequest());

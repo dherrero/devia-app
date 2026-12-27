@@ -204,6 +204,31 @@ describe('resolveAskUserQuestionAnswers', () => {
     });
   });
 
+  it('resolves lines whose header carries a colon', () => {
+    const questions = [
+      { header: 'Alcance', question: '¿Qué entra en la rama?' },
+      { header: 'T-161: versión mínima', question: '¿Qué mínimo?' },
+      { header: 'T-188: prueba gratuita', question: '¿Cómo se reparten?' },
+    ];
+    const result = 'Alcance: Todo\nT-161: versión mínima: Android 11\nt-188: Prueba Gratuita: 5 por dispositivo';
+    expect(resolveAskUserQuestionAnswers(questions, result)).toEqual({
+      '¿Qué entra en la rama?': 'Todo',
+      '¿Qué mínimo?': 'Android 11',
+      '¿Cómo se reparten?': '5 por dispositivo',
+    });
+  });
+
+  it('prefers the longest label when one header is the start of another', () => {
+    const questions = [
+      { header: 'T-1', question: '¿Uno?' },
+      { header: 'T-1: extra', question: '¿Dos?' },
+    ];
+    expect(resolveAskUserQuestionAnswers(questions, 'T-1: A\nT-1: extra: B')).toEqual({
+      '¿Uno?': 'A',
+      '¿Dos?': 'B',
+    });
+  });
+
   it('falls back to assigning an unlabelled multi-question answer to the first prompt', () => {
     expect(resolveAskUserQuestionAnswers([PET, COLOR], 'Perros')).toEqual({
       '¿Prefieres perros o gatos?': 'Perros',

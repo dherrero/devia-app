@@ -12,7 +12,7 @@ import {
   type TodoItem,
   type UiToolName,
 } from '../../../../../shared/domain/ui-tools';
-import { orphanQuestionText, type OrphanCard } from '../../../../../shared/domain/orphan-card';
+import { canOrphan, orphanQuestionText, type OrphanCard } from '../../../../../shared/domain/orphan-card';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { ElectronApiService } from '../../../core/services/electron-api.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -142,7 +142,7 @@ export class UiToolsService {
   /** The session's unanswered cards, as open orphans. Fire-and-forget cards have nothing to answer. */
   takeForOrphaning(sessionKey: string): OrphanCard[] {
     return this.requestsFor(sessionKey)
-      .filter((r) => r.expectsAnswer)
+      .filter((r) => r.expectsAnswer && canOrphan(r.tool))
       .map((r) => ({
         kind: 'pending_card' as const,
         id: `orphan-${r.callId}`,

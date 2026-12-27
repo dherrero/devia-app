@@ -1559,6 +1559,26 @@ describe('AppStateService — orphaned cards after question_timeout', () => {
       expect(service.chats().get('/ws/other')?.map((m) => m.id)).toEqual(['a']);
     });
 
+    it('discards the waits an older version saved as orphans, and drops them from disk', async () => {
+      const wait = { ...pendingCard('w1', 'open'), tool: 'wait', question: 'wait' };
+      service.loadSessionIntoKey('/ws/other', [
+        { id: 'a', role: 'assistant', text: 'hi' } as ChatMessage,
+        wait as unknown as ChatMessage,
+        pendingCard('p1', 'open') as unknown as ChatMessage,
+      ]);
+      expect(service.openOrphansFor('/ws/other').map((c) => c.callId)).toEqual(['p1']);
+
+      service.loadSessionIntoKey('/ws/only-wait', [
+        { id: 'a', role: 'assistant', text: 'hi' } as ChatMessage,
+        wait as unknown as ChatMessage,
+      ]);
+      expect(service.openOrphansFor('/ws/only-wait')).toEqual([]);
+      expect(service.chats().get('/ws/only-wait')?.map((m) => m.id)).toEqual(['a']);
+      await service.flushSave('/ws/only-wait');
+      const saved = saveChat.mock.calls.at(-1)![1] as { kind?: string }[];
+      expect(saved.some((m) => m.kind === 'pending_card')).toBe(false);
+    });
+
     it('replaces the orphans of a key when another session is loaded into it', () => {
       service.loadSessionIntoKey(PROJECT, [{ id: 'a', role: 'assistant', text: 'hi' } as ChatMessage]);
       expect(service.openOrphansFor(PROJECT)).toHaveLength(0);

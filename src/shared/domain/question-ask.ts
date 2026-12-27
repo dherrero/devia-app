@@ -205,19 +205,21 @@ export function resolveAskUserQuestionAnswers(
   }
 
   const answers: Record<string, string> = {};
-  const questionByLabel = new Map<string, QuestionPrompt>();
-  for (const question of questions) {
-    questionByLabel.set(question.question.toLowerCase(), question);
-    if (question.header) questionByLabel.set(question.header.toLowerCase(), question);
-  }
+  // Headers may carry a colon ("T-161: …"), so lines are matched against the known labels, longest first.
+  const labels = questions
+    .flatMap((question) =>
+      [question.question, question.header].flatMap((label) =>
+        label ? [{ prefix: `${label.toLowerCase()}:`, question }] : [],
+      ),
+    )
+    .sort((a, b) => b.prefix.length - a.prefix.length);
 
   for (const line of result.split(/\r?\n/)) {
-    const idx = line.indexOf(':');
-    if (idx <= 0) continue;
-    const label = line.slice(0, idx).trim().toLowerCase();
-    const value = line.slice(idx + 1).trim();
-    const question = questionByLabel.get(label);
-    if (question && value) answers[question.question] = value;
+    const text = line.trim();
+    const match = labels.find(({ prefix }) => text.toLowerCase().startsWith(prefix));
+    if (!match) continue;
+    const value = text.slice(match.prefix.length).trim();
+    if (value) answers[match.question.question] = value;
   }
 
   if (Object.keys(answers).length === 0) {
