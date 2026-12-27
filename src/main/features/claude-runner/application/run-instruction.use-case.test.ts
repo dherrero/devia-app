@@ -4692,6 +4692,16 @@ describe('RunInstructionUseCase — local models (S-117)', () => {
     expect(buildArgs.mock.calls[0]?.[3]).toEqual({ model: 'qwen', reasoning: null });
   });
 
+  it('reports the local context window and no cost in usage', async () => {
+    const h = build({}, { config: localConfig('local/qwen'), probeLocalModels: up });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    await settle();
+    h.runner.last().handlers.onOutput(JSON.stringify({ type: 'usage', inputTokens: 10, costUsd: 0.4, contextWindow: 200000 }));
+    const line = (handlers.onClaudeOutput as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0] as string;
+    expect(JSON.parse(line)).toEqual({ type: 'usage', inputTokens: 10, costUsd: 0, contextWindow: 8192 });
+  });
+
   it.each([
     ['server down', async (): Promise<ProbeResult> => ({ ok: false, reason: 'unreachable' })],
     ['model gone', async (): Promise<ProbeResult> => ({ ok: true, models: ['other'] })],

@@ -1260,6 +1260,11 @@ export class RunInstructionUseCase {
             const parsed = JSON.parse(line) as AgentEvent;
             seenByCodeMode = parsed;
 
+            // S-117: a CLI prices and sizes a local model from a table that does not have it.
+            if (local.kind === 'local' && parsed.type === 'usage') {
+              outLine = JSON.stringify({ ...parsed, costUsd: 0, contextWindow: local.run.contextWindow });
+            }
+
             if (parsed.type === 'error' && parsed.userError === undefined) {
               const userError = explainRunError(parsed.message);
               if (userError !== null) outLine = JSON.stringify({ ...parsed, userError });

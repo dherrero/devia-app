@@ -877,6 +877,21 @@
       "unsaved": "Cambios sin guardar",
       "esc_close": "Esc para cerrar",
       "agent_select_failed": "No se pudo seleccionar el agente."
+    },
+    "local_models": {
+      "heading": "Servidor de modelos local",
+      "hint": "Usa modelos de LM Studio u otro servidor compatible. Los modelos aparecerán en el desplegable de los agentes compatibles.",
+      "url": "Dirección del servidor",
+      "token": "Token (opcional)",
+      "context": "Tamaño de contexto (tokens)",
+      "test": "Probar conexión",
+      "save": "Guardar servidor",
+      "remove": "Quitar",
+      "models": "Modelos disponibles:",
+      "error_invalid_url": "La dirección no es válida. Debe empezar por http:// o https://.",
+      "error_unreachable": "No se puede conectar. Comprueba que el servidor está arrancado.",
+      "error_unauthorized": "El servidor ha rechazado el token.",
+      "error_bad_response": "La respuesta no es la de un servidor de modelos."
     }
   },
   "auto_resume": {

@@ -853,6 +853,21 @@
       "rule_unpinned_package": "Paket ohne festgelegte Version",
       "rule_env_not_allowed": "Umgebungsvariable nicht in der Erlaubnisliste",
       "rule_remote_transport": "Verbindet sich mit einem entfernten Server"
+    },
+    "local_models": {
+      "heading": "Lokaler Modellserver",
+      "hint": "Nutze Modelle aus LM Studio oder einem anderen kompatiblen Server. Sie erscheinen in der Modellliste der unterstützten Agenten.",
+      "url": "Serveradresse",
+      "token": "Token (optional)",
+      "context": "Kontextgröße (Tokens)",
+      "test": "Verbindung testen",
+      "save": "Server speichern",
+      "remove": "Entfernen",
+      "models": "Verfügbare Modelle:",
+      "error_invalid_url": "Die Adresse ist ungültig. Sie muss mit http:// oder https:// beginnen.",
+      "error_unreachable": "Keine Verbindung. Prüfe, ob der Server läuft.",
+      "error_unauthorized": "Der Server hat das Token abgelehnt.",
+      "error_bad_response": "Die Antwort stammt nicht von einem Modellserver."
     }
   },
   "queue": {

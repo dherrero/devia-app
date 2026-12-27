@@ -1,0 +1,46 @@
+<section>
+  <h4>{{ 'modals.local_models.heading' | translate }}</h4>
+  <p class="hint inline">{{ 'modals.local_models.hint' | translate }}</p>
+
+  <label class="field">
+    <span>{{ 'modals.local_models.url' | translate }}</span>
+    <input class="local-input mono" type="url" spellcheck="false" [placeholder]="exampleUrl"
+           [ngModel]="url()" (ngModelChange)="setUrl($event)" />
+  </label>
+  <label class="field">
+    <span>{{ 'modals.local_models.token' | translate }}</span>
+    <input class="local-input mono" type="password" spellcheck="false" autocomplete="off"
+           [ngModel]="token()" (ngModelChange)="setToken($event)" />
+  </label>
+  <label class="field">
+    <span>{{ 'modals.local_models.context' | translate }}</span>
+    <input class="local-input mono" type="number" [min]="minContext" [max]="maxContext" step="1024"
+           [ngModel]="context()" (ngModelChange)="context.set($event ?? 0)" />
+  </label>
+
+  <div class="actions">
+    <dv-button variant="secondary" size="sm" shape="pill" type="button"
+               [disabled]="testing() || !url().trim()" (clicked)="test()">
+      {{ 'modals.local_models.test' | translate }}
+    </dv-button>
+    <dv-button variant="primary" size="sm" shape="pill" type="button" [disabled]="!canSave()" (clicked)="save()">
+      {{ 'modals.local_models.save' | translate }}
+    </dv-button>
+    @if (saved()) {
+      <dv-button variant="secondary" size="sm" shape="pill" type="button" (clicked)="remove()">
+        {{ 'modals.local_models.remove' | translate }}
+      </dv-button>
+    }
+  </div>
+
+  @if (failure(); as reason) {
+    <p class="hint inline" role="alert">{{ 'modals.local_models.error_' + reason | translate }}</p>
+  } @else if (models().length) {
+    <p class="hint inline">{{ 'modals.local_models.models' | translate }}</p>
+    <ul class="models mono">
+      @for (model of models(); track model) {
+        <li>{{ model }}</li>
+      }
+    </ul>
+  }
+</section>

@@ -853,6 +853,21 @@
       "unsaved": "未保存的更改",
       "esc_close": "按 Esc 关闭",
       "agent_select_failed": "无法选择该智能体。"
+    },
+    "local_models": {
+      "heading": "本地模型服务器",
+      "hint": "使用 LM Studio 或其他兼容服务器中的模型。它们会出现在受支持代理的模型列表中。",
+      "url": "服务器地址",
+      "token": "令牌（可选）",
+      "context": "上下文大小（token）",
+      "test": "测试连接",
+      "save": "保存服务器",
+      "remove": "移除",
+      "models": "可用模型：",
+      "error_invalid_url": "地址无效。必须以 http:// 或 https:// 开头。",
+      "error_unreachable": "无法连接。请确认服务器已启动。",
+      "error_unauthorized": "服务器拒绝了令牌。",
+      "error_bad_response": "该响应并非来自模型服务器。"
     }
   },
   "queue": {

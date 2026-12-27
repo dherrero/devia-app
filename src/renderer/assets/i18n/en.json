@@ -877,6 +877,21 @@
       "unsaved": "Unsaved changes",
       "esc_close": "Esc to close",
       "agent_select_failed": "Could not select the agent."
+    },
+    "local_models": {
+      "heading": "Local model server",
+      "hint": "Use models from LM Studio or another compatible server. They will appear in the model list of the agents that support them.",
+      "url": "Server address",
+      "token": "Token (optional)",
+      "context": "Context size (tokens)",
+      "test": "Test connection",
+      "save": "Save server",
+      "remove": "Remove",
+      "models": "Available models:",
+      "error_invalid_url": "The address is not valid. It must start with http:// or https://.",
+      "error_unreachable": "Cannot connect. Check that the server is running.",
+      "error_unauthorized": "The server rejected the token.",
+      "error_bad_response": "The answer is not from a model server."
     }
   },
   "auto_resume": {

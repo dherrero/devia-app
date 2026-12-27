@@ -853,6 +853,21 @@
       "unsaved": "Canvis sense guardar",
       "esc_close": "Esc per a tancar",
       "agent_select_failed": "No s'ha pogut seleccionar l'agent."
+    },
+    "local_models": {
+      "heading": "Servidor de models local",
+      "hint": "Fes servir models de LM Studio o d'un altre servidor compatible. Apareixeran a la llista de models dels agents compatibles.",
+      "url": "Adreça del servidor",
+      "token": "Token (opcional)",
+      "context": "Mida del context (tokens)",
+      "test": "Prova la connexió",
+      "save": "Desa el servidor",
+      "remove": "Treu",
+      "models": "Models disponibles:",
+      "error_invalid_url": "L'adreça no és vàlida. Ha de començar per http:// o https://.",
+      "error_unreachable": "No es pot connectar. Comprova que el servidor està engegat.",
+      "error_unauthorized": "El servidor ha rebutjat el token.",
+      "error_bad_response": "La resposta no és d'un servidor de models."
     }
   },
   "queue": {
