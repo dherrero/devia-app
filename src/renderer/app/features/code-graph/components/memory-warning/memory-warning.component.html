@@ -1,0 +1,16 @@
+@if (warning(); as w) {
+  <div class="cg-memory" data-testid="cg-memory-warning" role="status">
+    <dv-icon class="cg-memory__icon" [icon]="LucideTriangleAlert" size="sm" />
+    <div class="cg-memory__text">
+      <strong>{{ 'codeGraph.memory_warning.badge' | translate }}</strong>
+      <span>{{ 'codeGraph.memory_warning.detail' | translate: { file: w.file, chars: format(w.chars), tokens: format(w.approxTokens) } }}</span>
+      <span class="cg-memory__cost">{{ 'codeGraph.memory_warning.cost' | translate }}</span>
+    </div>
+    <dv-button size="sm"
+               data-testid="cg-optimize"
+               [disabled]="disabled()"
+               (clicked)="optimize()">
+      {{ 'codeGraph.memory_warning.optimize' | translate }}
+    </dv-button>
+  </div>
+}

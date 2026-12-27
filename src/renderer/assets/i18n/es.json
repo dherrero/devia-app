@@ -1663,7 +1663,18 @@
       "exported": "Exportado"
     },
     "memory_warning": {
-      "badge": "La memoria del agente es demasiado grande"
+      "badge": "La memoria del agente es demasiado grande",
+      "detail": "{{file}} tiene {{chars}} caracteres (unos {{tokens}} tokens) y llena el contexto en cada sesión.",
+      "cost": "Optimizarlo gasta tokens.",
+      "optimize": "Optimizar",
+      "dialog": {
+        "title": "¿Optimizar la memoria del agente?",
+        "message": "Se abre una sesión nueva y el agente reparte las instrucciones en ficheros dentro de docs/. Gasta tokens y modifica ficheros de tu proyecto.",
+        "confirm": "Optimizar",
+        "cancel": "Cancelar"
+      },
+      "request": "Optimiza la memoria del agente ({{file}})",
+      "failed": "No se ha podido iniciar la optimización."
     }
   },
   "claude_login": {

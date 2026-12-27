@@ -50,6 +50,7 @@
     }
     @case ('graph') {
       <ds-cg-toolbar />
+      <ds-cg-memory-warning />
       <div class="cg-graph">
         <ds-graph-canvas [project]="graphProject()" [revision]="revision()" />
         <aside class="cg-side" data-testid="cg-side">

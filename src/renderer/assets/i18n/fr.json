@@ -1577,7 +1577,18 @@
       "exported": "Exporté"
     },
     "memory_warning": {
-      "badge": "La mémoire de l'agent est trop volumineuse"
+      "badge": "La mémoire de l'agent est trop volumineuse",
+      "detail": "{{file}} contient {{chars}} caractères (environ {{tokens}} jetons) et remplit le contexte à chaque session.",
+      "cost": "L'optimiser consomme des jetons.",
+      "optimize": "Optimiser",
+      "dialog": {
+        "title": "Optimiser la mémoire de l'agent ?",
+        "message": "Une nouvelle session démarre et l'agent répartit les instructions dans des fichiers sous docs/. Cela consomme des jetons et modifie des fichiers de votre projet.",
+        "confirm": "Optimiser",
+        "cancel": "Annuler"
+      },
+      "request": "Optimise la mémoire de l'agent ({{file}})",
+      "failed": "Impossible de lancer l'optimisation."
     }
   },
   "file_editor": {

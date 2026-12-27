@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CodeGraphProgressPayload, CodeGraphStatusChangedPayload } from '../../../../shared/contracts/events';
 import type { CodeGraphStatus, GraphOverviewNode, GraphViewPage } from '../../../../shared/domain/code-graph';
+import { AgentInstructionsHealthService } from '../../core/services/agent-instructions-health.service';
 import { AppStateService } from '../../core/services/app-state.service';
 import { ElectronApiService } from '../../core/services/electron-api.service';
 import CodeGraphPageComponent from './code-graph-page.component';
@@ -63,6 +64,7 @@ describe('CodeGraphPageComponent', () => {
   let renderers: FakeGraphRenderer[];
   const selectedProject = signal<string | null>('proj-a');
   const navigateByUrl = vi.fn(() => Promise.resolve(true));
+  const instructions = { warning: signal(null), refresh: vi.fn(() => Promise.resolve()) };
 
   async function settle(): Promise<void> {
     await fixture.whenStable();
@@ -89,12 +91,14 @@ describe('CodeGraphPageComponent', () => {
     api = makeApi();
     selectedProject.set('proj-a');
     navigateByUrl.mockClear();
+    instructions.refresh.mockClear();
     renderers = [];
     await TestBed.configureTestingModule({
       imports: [CodeGraphPageComponent, TranslateModule.forRoot()],
       providers: [
         { provide: AppStateService, useValue: { selectedProject, config: signal({ workspaceRoot: '/ws' }) } },
         { provide: ElectronApiService, useValue: api },
+        { provide: AgentInstructionsHealthService, useValue: instructions },
         { provide: DialogService, useValue: { confirm: vi.fn(() => of(true)) } },
         { provide: Router, useValue: { navigateByUrl } },
         {
@@ -114,6 +118,16 @@ describe('CodeGraphPageComponent', () => {
   const byId = (id: string): HTMLElement | null => host().querySelector(`[data-testid="${id}"]`);
   const button = (id: string): HTMLButtonElement | null =>
     host().querySelector<HTMLButtonElement>(`[data-testid="${id}"] button`);
+
+  it('mounts the memory warning only in the graph view and refreshes it on entering (S-116)', async () => {
+    await mount(graphStatus({ state: 'none' }));
+    expect((fixture.nativeElement as HTMLElement).querySelector('ds-cg-memory-warning')).toBeNull();
+    expect(instructions.refresh).not.toHaveBeenCalled();
+    api.emitStatus({ project: 'proj-a', status: graphStatus({ state: 'ready' }) });
+    await flush();
+    expect((fixture.nativeElement as HTMLElement).querySelector('ds-cg-memory-warning')).not.toBeNull();
+    expect(instructions.refresh).toHaveBeenCalledTimes(1);
+  });
 
   it('opens the selected project on init and re-opens on project change', async () => {
     await mount(graphStatus());

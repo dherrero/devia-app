@@ -95,4 +95,6 @@ Per-project toggles `autoUpdate` and `agentAccess` live in `project.json`, not i
 
 ## Related
 
+[agent-instructions](agent-instructions.md): the `/graph` page also shows its oversized `AGENTS.md` banner.
+
 [mcp.md](mcp.md), [split-view.md](split-view.md), [../reference/mcp-servers.md](../reference/mcp-servers.md)
