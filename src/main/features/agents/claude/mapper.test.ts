@@ -111,3 +111,45 @@ describe('ClaudeMapper turn context', () => {
     expect(content.map((b) => b.text)).toEqual(['CTX', 'hola']);
   });
 });
+
+describe('ClaudeMapper — local model (S-117)', () => {
+  const LOCAL = { baseUrl: 'http://h:1', modelId: 'qwen/q3', token: 'sk-secret-1', contextWindow: 16384 };
+
+  const run = (overrides: object) => {
+    const plan = planWith(overrides);
+    const prepared = mapper().prepareRun(plan, 'SYS', mapper().resolveDelivery(plan));
+    if (!prepared.ok) throw new Error(prepared.error);
+    return prepared.run;
+  };
+
+  it('redirects Claude Code to the server, every model slot included, and blanks the cloud key', () => {
+    const r = run({ model: LOCAL.modelId, localModel: LOCAL, envOverrides: { ANTHROPIC_API_KEY: 'cloud-key' } });
+    expect(r.agentEnv).toMatchObject({
+      ANTHROPIC_BASE_URL: 'http://h:1',
+      ANTHROPIC_AUTH_TOKEN: 'sk-secret-1',
+      ANTHROPIC_API_KEY: '',
+      CLAUDE_CODE_ATTRIBUTION_HEADER: '0',
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+      ANTHROPIC_SMALL_FAST_MODEL: 'qwen/q3',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'qwen/q3',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'qwen/q3',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'qwen/q3',
+      CLAUDE_CODE_SUBAGENT_MODEL: 'qwen/q3',
+      CLAUDE_CODE_USE_BEDROCK: '',
+      CLAUDE_CODE_USE_VERTEX: '',
+    });
+    expect(r.args.slice(r.args.indexOf('--model'), r.args.indexOf('--model') + 2)).toEqual(['--model', 'qwen/q3']);
+    expect(r.args).not.toContain('--effort');
+    const settings = fs.readFileSync(r.args[r.args.indexOf('--settings') + 1] ?? '', 'utf8');
+    expect(JSON.parse(settings).env.ANTHROPIC_BASE_URL).toBe('http://h:1');
+    expect(settings).not.toContain('sk-secret-1');
+    expect(r.args.join(' ')).not.toContain('sk-secret-1');
+    r.cleanup();
+  });
+
+  it('sets none of it for a cloud model', () => {
+    const r = run({});
+    expect(Object.keys(r.agentEnv ?? {})).toEqual(['DEVIA_UI_DIR', 'DEVIA_UI_TOOL_TIMEOUT_MS']);
+    r.cleanup();
+  });
+});
