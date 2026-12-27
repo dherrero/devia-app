@@ -1,3 +1,4 @@
+import type { LocalRunModel } from '../../../../shared/domain/local-model';
 import type { McpServerConfig } from '../../../../shared/domain/mcp';
 import type { RunCapabilities, RunMode } from '../../../../shared/domain/run-capabilities';
 
@@ -30,6 +31,8 @@ export interface AgentRunPlan {
   readonly resumeSessionId?: string;
   readonly model?: string | null;
   readonly reasoning?: string | null;
+  /** S-117: set when the run's model lives on the user's local server; the mapper must point the CLI there. */
+  readonly localModel?: LocalRunModel;
   /** Allowlist-validated env overrides the user set for this agent. */
   readonly envOverrides: Readonly<Record<string, string>>;
   readonly capabilities: RunCapabilities;

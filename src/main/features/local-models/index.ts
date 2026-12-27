@@ -9,3 +9,5 @@ export function buildLocalModelsFeature(): Feature {
     },
   };
 }
+
+export { probeLocalServer } from './infrastructure/probe-server';

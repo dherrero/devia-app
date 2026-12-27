@@ -1808,7 +1808,15 @@
       "attachSave": "No s'han pogut guardar els adjunts: {{detail}}",
       "unknownCode": "desconegut",
       "planNotEnforced": "{{agent}} no imposa el mode plan: encara pot modificar fitxers.",
-      "mcpUnsupported": "Hi ha servidors MCP configurats però {{agent}} no els admet; s'ignoren en esta execució."
+      "mcpUnsupported": "Hi ha servidors MCP configurats però {{agent}} no els admet; s'ignoren en esta execució.",
+      "local": {
+        "noServer": "No hi ha cap servidor de models local configurat. Afegeix-lo a Configuració › Execució o tria un altre model.",
+        "modelMissing": "El servidor local {{url}} no ofereix el model {{model}}. Carrega'l i prova la connexió a Configuració › Execució.",
+        "agentUnsupported": "{{agent}} no admet models locals. Tria un altre model.",
+        "unreachable": "No es pot connectar amb el servidor local {{url}}. Comprova que està engegat.",
+        "unauthorized": "El servidor local {{url}} ha rebutjat el token. Revisa'l a Configuració › Execució.",
+        "badResponse": "El servidor local {{url}} ha respost una cosa inesperada. Comprova l'adreça."
+      }
     },
     "attachment": {
       "totalTooBig": "els adjunts sumen {{total}}; el màxim per missatge és {{max}}",

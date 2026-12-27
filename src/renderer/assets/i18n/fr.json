@@ -1808,7 +1808,15 @@
       "attachSave": "Impossible d'enregistrer les pièces jointes : {{detail}}",
       "unknownCode": "inconnu",
       "planNotEnforced": "{{agent}} n'impose pas le mode plan : il peut tout de même modifier des fichiers.",
-      "mcpUnsupported": "Des serveurs MCP sont configurés mais {{agent}} ne les prend pas en charge ; ignorés pour cette exécution."
+      "mcpUnsupported": "Des serveurs MCP sont configurés mais {{agent}} ne les prend pas en charge ; ignorés pour cette exécution.",
+      "local": {
+        "noServer": "Aucun serveur de modèles local n'est configuré. Ajoutez-le dans Réglages › Exécution ou choisissez un autre modèle.",
+        "modelMissing": "Le serveur local {{url}} ne propose pas le modèle {{model}}. Chargez-le et testez la connexion dans Réglages › Exécution.",
+        "agentUnsupported": "{{agent}} ne prend pas en charge les modèles locaux. Choisissez un autre modèle.",
+        "unreachable": "Connexion impossible au serveur local {{url}}. Vérifiez qu'il est démarré.",
+        "unauthorized": "Le serveur local {{url}} a refusé le jeton. Vérifiez-le dans Réglages › Exécution.",
+        "badResponse": "Le serveur local {{url}} a renvoyé une réponse inattendue. Vérifiez l'adresse."
+      }
     },
     "attachment": {
       "totalTooBig": "les pièces jointes totalisent {{total}} ; la limite par message est de {{max}}",

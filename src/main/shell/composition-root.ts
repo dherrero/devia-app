@@ -72,7 +72,7 @@ import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
 import { buildKeepAwakeFeature } from '../features/keep-awake';
-import { buildLocalModelsFeature } from '../features/local-models';
+import { buildLocalModelsFeature, probeLocalServer } from '../features/local-models';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -641,6 +641,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     queueBuilt.feature,
     buildClaudeRunnerFeature({
       mappers,
+      probeLocalModels: probeLocalServer,
       config,
       translate: translator.t,
       effectiveAgent,

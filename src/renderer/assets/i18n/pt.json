@@ -1808,7 +1808,15 @@
       "attachSave": "Não foi possível guardar os anexos: {{detail}}",
       "unknownCode": "desconhecido",
       "planNotEnforced": "O {{agent}} não impõe o modo plan: pode mesmo assim modificar ficheiros.",
-      "mcpUnsupported": "Há servidores MCP configurados mas o {{agent}} não os suporta; ignorados nesta execução."
+      "mcpUnsupported": "Há servidores MCP configurados mas o {{agent}} não os suporta; ignorados nesta execução.",
+      "local": {
+        "noServer": "Não há nenhum servidor de modelos local configurado. Adicione-o em Definições › Execução ou escolha outro modelo.",
+        "modelMissing": "O servidor local {{url}} não oferece o modelo {{model}}. Carregue-o e teste a ligação em Definições › Execução.",
+        "agentUnsupported": "{{agent}} não suporta modelos locais. Escolha outro modelo.",
+        "unreachable": "Não é possível ligar ao servidor local {{url}}. Verifique se está a funcionar.",
+        "unauthorized": "O servidor local {{url}} rejeitou o token. Verifique-o em Definições › Execução.",
+        "badResponse": "O servidor local {{url}} respondeu algo inesperado. Verifique o endereço."
+      }
     },
     "attachment": {
       "totalTooBig": "os anexos somam {{total}}; o limite por mensagem é {{max}}",

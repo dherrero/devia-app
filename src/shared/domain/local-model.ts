@@ -31,7 +31,7 @@ export interface LocalRunModel {
 }
 
 /** Ids reach argv (through `cmd.exe` shims on Windows), so only an inert alphabet passes. */
-const SAFE_MODEL_ID = /^[A-Za-z0-9_][A-Za-z0-9._:@/+-]{0,199}$/;
+const SAFE_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,199}$/;
 
 export function isSafeModelId(id: unknown): id is string {
   return typeof id === 'string' && SAFE_MODEL_ID.test(id);
@@ -73,3 +73,40 @@ export function normalizeLocalModelServer(value: unknown): LocalModelServer | nu
 
 export type ProbeFailure = 'invalid_url' | 'unreachable' | 'unauthorized' | 'bad_response';
 export type ProbeResult = { ok: true; models: string[] } | { ok: false; reason: ProbeFailure };
+
+export type LocalModelError = 'noServer' | 'modelMissing' | 'agentUnsupported';
+
+export type LocalRunResolution =
+  | { kind: 'cloud' }
+  | { kind: 'local'; run: LocalRunModel }
+  | { kind: 'error'; reason: LocalModelError };
+
+/** A `local/` model never falls back to the cloud: it runs locally or not at all. */
+export function resolveLocalRun(
+  server: LocalModelServer | undefined,
+  agentId: string,
+  model: string | null | undefined,
+): LocalRunResolution {
+  if (!model?.startsWith(LOCAL_MODEL_PREFIX)) return { kind: 'cloud' };
+  if (!LOCAL_MODEL_AGENTS.includes(agentId)) return { kind: 'error', reason: 'agentUnsupported' };
+  if (!server) return { kind: 'error', reason: 'noServer' };
+  const modelId = localModelId(model);
+  if (!modelId || !server.models.includes(modelId)) return { kind: 'error', reason: 'modelMissing' };
+  return {
+    kind: 'local',
+    run: { baseUrl: server.baseUrl, modelId, token: server.token || LOCAL_DUMMY_TOKEN, contextWindow: server.contextWindow },
+  };
+}
+
+/** The agent's model list plus the local server's, when the agent can use them. */
+export function withLocalModels(
+  agentId: string,
+  models: readonly { id: string; label: string }[],
+  server: LocalModelServer | undefined,
+): { id: string; label: string }[] {
+  if (!server || !LOCAL_MODEL_AGENTS.includes(agentId)) return [...models];
+  return [
+    ...models,
+    ...server.models.map((m) => ({ id: `${LOCAL_MODEL_PREFIX}${m}`, label: `${m} (local)` })),
+  ];
+}

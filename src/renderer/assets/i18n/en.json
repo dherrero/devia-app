@@ -2174,7 +2174,15 @@
       "attachSave": "The attachments could not be saved: {{detail}}",
       "unknownCode": "unknown",
       "planNotEnforced": "Plan mode is not enforced by {{agent}}: it may still modify files.",
-      "mcpUnsupported": "MCP servers are configured but {{agent}} does not support them; ignored for this run."
+      "mcpUnsupported": "MCP servers are configured but {{agent}} does not support them; ignored for this run.",
+      "local": {
+        "noServer": "No local model server is configured. Add one in Settings › Execution or pick another model.",
+        "modelMissing": "The local server {{url}} does not offer the model {{model}}. Load it and test the connection in Settings › Execution.",
+        "agentUnsupported": "{{agent}} does not support local models. Pick another model.",
+        "unreachable": "Cannot connect to the local server {{url}}. Check that it is running.",
+        "unauthorized": "The local server {{url}} rejected the token. Check it in Settings › Execution.",
+        "badResponse": "The local server {{url}} answered something unexpected. Check the address."
+      }
     },
     "detection": {
       "geminiNoCredentials": "Gemini CLI has no credentials. Set GEMINI_API_KEY or run `gemini` and complete the login.",

@@ -2174,7 +2174,15 @@
       "attachSave": "No se pudieron guardar los adjuntos: {{detail}}",
       "unknownCode": "desconocido",
       "planNotEnforced": "{{agent}} no impone el modo plan: aún puede modificar archivos.",
-      "mcpUnsupported": "Hay servidores MCP configurados pero {{agent}} no los admite; se ignoran en esta ejecución."
+      "mcpUnsupported": "Hay servidores MCP configurados pero {{agent}} no los admite; se ignoran en esta ejecución.",
+      "local": {
+        "noServer": "No hay un servidor de modelos local configurado. Añádelo en Ajustes › Ejecución o elige otro modelo.",
+        "modelMissing": "El servidor local {{url}} no ofrece el modelo {{model}}. Cárgalo y prueba la conexión en Ajustes › Ejecución.",
+        "agentUnsupported": "{{agent}} no admite modelos locales. Elige otro modelo.",
+        "unreachable": "No se puede conectar con el servidor local {{url}}. Comprueba que está arrancado.",
+        "unauthorized": "El servidor local {{url}} ha rechazado el token. Revísalo en Ajustes › Ejecución.",
+        "badResponse": "El servidor local {{url}} ha respondido algo inesperado. Comprueba la dirección."
+      }
     },
     "detection": {
       "geminiNoCredentials": "Gemini CLI no tiene credenciales. Define GEMINI_API_KEY o ejecuta `gemini` y completa el login.",
