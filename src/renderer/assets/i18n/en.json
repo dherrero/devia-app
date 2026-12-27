@@ -893,6 +893,7 @@
       "error_bad_response": "The answer is not from a model server.",
       "copy_from": "Copy from another agent",
       "error_noModels": "The server lists no models. Load one and test again.",
+      "invalid_context": "The context size of {{agent}}'s local model is not valid: use at least {{min}} (usual value: {{fallback}}).",
       "untested": "Test the local model connection of {{agent}} before saving."
     }
   },

@@ -869,6 +869,7 @@
       "error_bad_response": "La risposta non proviene da un server di modelli.",
       "copy_from": "Copia da un altro agente",
       "error_noModels": "Il server non ha modelli. Caricane uno e riprova.",
+      "invalid_context": "La dimensione del contesto del modello locale di {{agent}} non è valida: usa almeno {{min}} (valore tipico: {{fallback}}).",
       "untested": "Prova la connessione del modello locale di {{agent}} prima di salvare."
     }
   },

@@ -1,3 +1,4 @@
+import { LOCAL_MODEL_AGENTS, LOCAL_MODEL_PREFIX, withLocalModels } from '../../../../../../../shared/domain/local-model';
 import { DEFAULT_AGENT_ID } from '../../../../../../../shared/domain/agent';
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +11,7 @@ import type { AgentForm } from '../../models/settings-forms.model';
 import { DEFAULT_CROSS_AGENT_CONFIG, type CrossAgentConfig } from '../../../../../../../shared/domain/cross-agent-config';
 import { BUILTIN_GUARDS, EDIT_WITHOUT_READ, normalizeGuardSettings, type GuardSettings } from '../../../../../../../shared/domain/guards';
 import { DEFAULT_CHECKPOINT_SETTINGS, type CheckpointSettings } from '../../../../../../../shared/domain/checkpoint';
+import { SettingsAgentLocalModelComponent, type LocalServerDraft, type LocalServerSource } from '../settings-agent-local-model/settings-agent-local-model.component';
 import { SettingsDualReviewSectionComponent } from '../settings-dual-review-section/settings-dual-review-section.component';
 import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCheckpoint, patchCrossAgent, patchGuards, type CheckpointPatch, type CrossAgentPatch, type GuardsPatch } from './settings-execution-section.utils';
 
@@ -17,7 +19,7 @@ import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchChe
   selector: 'ds-settings-execution-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, SettingsDualReviewSectionComponent, AlertComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, ToggleComponent, TooltipDirective, TranslateModule],
+  imports: [FormsModule, SettingsAgentLocalModelComponent, SettingsDualReviewSectionComponent, AlertComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, ToggleComponent, TooltipDirective, TranslateModule],
   templateUrl: './settings-execution-section.component.html',
   styleUrl: './settings-execution-section.component.scss',
 })
@@ -49,6 +51,9 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
   /** S-71: guards on tool calls. Two-way with the modal. */
   readonly guards = model<GuardSettings>(normalizeGuardSettings(undefined));
   readonly guardRuleIds = [...BUILTIN_GUARDS.map((r) => r.id), EDIT_WITHOUT_READ];
+  /** S-118: each agent's local server as edited; `null` = none. Only agents that support one have a key. */
+  readonly localDrafts = model<Record<string, LocalServerDraft | null>>({});
+  readonly localModelAgents = LOCAL_MODEL_AGENTS;
   /** S-20: open the agent session import wizard (shown for agents with an importer). */
   readonly importSessions = output<void>();
 
@@ -138,6 +143,29 @@ export class SettingsExecutionSectionComponent implements OnDestroy {
 
   updateAgentForm<K extends keyof Omit<AgentForm, 'env'>>(key: K, value: AgentForm[K]): void {
     this.agentForm.update((form) => ({ ...form, [key]: value }));
+  }
+
+  /** The agent's own models plus those of its server as edited, before it is saved. */
+  modelOptions(agent: DetectedAgentView): { value: string; label: string }[] {
+    const draft = this.localDrafts()[agent.id];
+    const models = draft === undefined
+      ? agent.models
+      : withLocalModels(agent.id, agent.models.filter((m) => !m.id.startsWith(LOCAL_MODEL_PREFIX)), draft ?? undefined);
+    return models.map((m) => ({ value: m.id, label: m.label }));
+  }
+
+  /** Other agents with a tested server, to copy from. */
+  copySources(agentId: string): LocalServerSource[] {
+    return Object.entries(this.localDrafts()).flatMap(([id, server]) =>
+      id !== agentId && server?.models.length
+        ? [{ id, name: this.agents().find((a) => a.id === id)?.name ?? id, server }]
+        : [],
+    );
+  }
+
+  setLocalDraft(agentId: string, draft: LocalServerDraft | null): void {
+    this.localDrafts.update((all) => ({ ...all, [agentId]: draft }));
+    if (!draft && this.agentForm().model.startsWith(LOCAL_MODEL_PREFIX)) this.updateAgentForm('model', 'default');
   }
 
   setGuards(patch: GuardsPatch): void {

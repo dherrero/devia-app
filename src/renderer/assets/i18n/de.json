@@ -869,6 +869,7 @@
       "error_bad_response": "Die Antwort stammt nicht von einem Modellserver.",
       "copy_from": "Von anderem Agenten übernehmen",
       "error_noModels": "Der Server hat keine Modelle. Lade eines und teste erneut.",
+      "invalid_context": "Die Kontextgröße des lokalen Modells von {{agent}} ist ungültig: mindestens {{min}} (üblich: {{fallback}}).",
       "untested": "Teste vor dem Speichern die Verbindung zum lokalen Modell von {{agent}}."
     }
   },

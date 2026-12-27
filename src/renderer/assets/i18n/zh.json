@@ -869,6 +869,7 @@
       "error_bad_response": "该响应并非来自模型服务器。",
       "copy_from": "从其他代理复制",
       "error_noModels": "服务器上没有模型。请加载一个模型后重新测试。",
+      "invalid_context": "{{agent}} 本地模型的上下文大小无效：至少为 {{min}}（常用值：{{fallback}}）。",
       "untested": "保存前请先测试 {{agent}} 的本地模型连接。"
     }
   },

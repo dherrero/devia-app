@@ -105,7 +105,7 @@ One row per feature: a one-line summary and the page that holds the detail. **`d
 | `code-graph` | S-44: own code graph, `devia-code-graph` server, `/graph` view | [code-graph](docs/features/code-graph.md) |
 | `agent-instructions` | S-116: warns when a project's `AGENTS.md`/`CLAUDE.md` passes 40,000 chars (projects with a graph) | [agent-instructions](docs/features/agent-instructions.md) |
 | `routines` | S-86: scheduled / recurring AI runs (prompt or kanban-spec cycle), `/routines` view | [routines](docs/features/routines.md) |
-| `local-models` | S-117: a local model server (LM Studio) for pi, OpenCode, Claude Code and Codex, injected per run; never falls back to the cloud | [local-models](docs/features/local-models.md) |
+| `local-models` | S-117/S-118: a local model server (LM Studio) per agent for pi, OpenCode, Claude Code and Codex, injected per run; never falls back to the cloud | [local-models](docs/features/local-models.md) |
 | `keep-awake` | S-103: footer switch that holds back idle suspension (Electron blocker plus a Windows/Linux helper); the only owner of a sleep blocker | [keep-awake](docs/features/keep-awake.md) |
 | `code-mode` | S-50: sandboxed scripts over the user's MCP servers | [code-mode](docs/features/code-mode.md) |
 | `claude-login` | S-80: renew an expired Claude Code subscription login from the app or Telegram (`claude auth login`: URL out, pasted code back, one at a time) | [claude-login](docs/features/claude-login.md) |
