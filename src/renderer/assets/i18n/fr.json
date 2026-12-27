@@ -1575,6 +1575,9 @@
       "test": "Test",
       "hub": "Nœud central",
       "exported": "Exporté"
+    },
+    "memory_warning": {
+      "badge": "La mémoire de l'agent est trop volumineuse"
     }
   },
   "file_editor": {

@@ -51,10 +51,17 @@
       <button class="dsr-rail-btn"
               type="button"
               (click)="openGraph()"
-              [dvTooltip]="'codeGraph.title' | translate"
+              [dvTooltip]="instructions.warning()
+                ? (('codeGraph.title' | translate) + ' · ' + ('codeGraph.memory_warning.badge' | translate))
+                : ('codeGraph.title' | translate)"
               dvTooltipPosition="left"
-              [attr.aria-label]="'codeGraph.title' | translate">
+              [attr.aria-label]="instructions.warning()
+                ? (('codeGraph.title' | translate) + ' · ' + ('codeGraph.memory_warning.badge' | translate))
+                : ('codeGraph.title' | translate)">
         <dv-icon [icon]="LucideNetwork" size="sm" />
+        @if (instructions.warning()) {
+          <span class="dsr-count dsr-count--warn" data-testid="graph-warning-badge" aria-hidden="true">!</span>
+        }
       </button>
       <button class="dsr-rail-btn"
               type="button"

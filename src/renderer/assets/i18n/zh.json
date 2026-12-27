@@ -1407,6 +1407,9 @@
       "test": "测试",
       "hub": "中心节点",
       "exported": "已导出"
+    },
+    "memory_warning": {
+      "badge": "智能体记忆过大"
     }
   },
   "file_editor": {

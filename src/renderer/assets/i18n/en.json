@@ -1661,6 +1661,9 @@
       "test": "Test",
       "hub": "Central node",
       "exported": "Exported"
+    },
+    "memory_warning": {
+      "badge": "Agent memory is too large"
     }
   },
   "claude_login": {

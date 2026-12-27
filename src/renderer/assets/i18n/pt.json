@@ -1407,6 +1407,9 @@
       "test": "Teste",
       "hub": "Nó central",
       "exported": "Exportado"
+    },
+    "memory_warning": {
+      "badge": "A memória do agente é grande demais"
     }
   },
   "file_editor": {
