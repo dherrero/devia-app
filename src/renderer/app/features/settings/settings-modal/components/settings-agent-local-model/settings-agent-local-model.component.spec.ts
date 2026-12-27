@@ -43,6 +43,38 @@ describe('SettingsAgentLocalModelComponent (S-118)', () => {
     expect(last()).toEqual({ baseUrl: 'http://other', token: '', contextWindow: 8000, models: [] });
   });
 
+  it.each([
+    ['a failed test', async (comp: SettingsAgentLocalModelComponent) => {
+      testLocalModels.mockResolvedValue({ ok: false, reason: 'unreachable' });
+      await comp.test();
+    }],
+    ['editing the saved token', async (comp: SettingsAgentLocalModelComponent) => { comp.setToken('tok2'); }],
+  ])('never takes a token to a new address after %s', async (_name, before) => {
+    const { comp, last } = mount(saved);
+    await before(comp);
+    comp.setUrl('http://other');
+    expect(last()?.token).toBe('');
+  });
+
+  it('drops a typed token once it has been sent to an address', async () => {
+    const { comp, last } = mount();
+    comp.setToken('tok');
+    comp.setUrl('http://a');
+    testLocalModels.mockResolvedValue({ ok: false, reason: 'unauthorized' });
+    await comp.test();
+    comp.setUrl('http://b');
+    expect(last()?.token).toBe('');
+  });
+
+  it('keeps the models of a saved server that is down for a moment', async () => {
+    testLocalModels.mockResolvedValue({ ok: false, reason: 'unreachable' });
+    const { comp, emitted } = mount(saved);
+    await comp.test();
+    expect(comp.server().models).toEqual(['m']);
+    expect(emitted).toEqual([]);
+    expect(comp.problem()).toBe('unreachable');
+  });
+
   it('keeps a token typed before the address', () => {
     const { comp, last } = mount();
     comp.setToken('tok');

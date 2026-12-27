@@ -119,6 +119,27 @@ describe('SettingsModalComponent — local model per agent (S-118)', () => {
     expect(ref.close).not.toHaveBeenCalled();
   });
 
+  it('a rejected agent still counts the servers already stored', async () => {
+    const { comp, api, saveConfig } = await open();
+    api.selectAgent = async () => ({ accepted: false, agentId: 'claude' });
+    comp.localDrafts.update((d) => ({ ...d, pi: draft }));
+    await comp.save();
+    comp.localDrafts.update((d) => ({ ...d, pi: null }));
+    await comp.save();
+    expect(saveConfig.mock.calls[1]?.[0]?.['agentLocalServers']).toEqual({});
+  });
+
+  it('saves the forms as they were when Save was pressed, whatever is viewed meanwhile', async () => {
+    const { comp, api } = await open();
+    edit(comp, 'opus');
+    api.selectAgent = async () => {
+      await comp.viewAgent('pi');
+      return { accepted: true, agentId: 'claude' };
+    };
+    await comp.save();
+    expect(api.setAgentModel.mock.calls).toEqual([[{ agentId: 'claude', model: 'opus', reasoning: null }]]);
+  });
+
   it('ignores an address typed and erased again', async () => {
     const { comp, ref } = await open();
     comp.localDrafts.update((d) => ({ ...d, pi: { ...draft, baseUrl: '', models: [] } }));

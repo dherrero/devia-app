@@ -437,6 +437,9 @@ export class SettingsModalComponent implements OnInit {
     }
     const servers = this.localServers();
     const serversChanged = stableSettingsSnapshot(servers) !== stableSettingsSnapshot(this.persistedLocalServers);
+    // Taken before any wait: viewing another agent meanwhile must not move a form to the wrong one.
+    const viewedId = this.selectedAgentId();
+    const forms = { ...this.otherForms(), [viewedId]: this.agentForm() };
     this.saving.set(true);
     try {
       // The memory section refreshes engramImported/engramImportedAt when the
@@ -483,6 +486,12 @@ export class SettingsModalComponent implements OnInit {
         },
       });
 
+      // Stored now, whatever happens next. The model pickers outside the dialog list these models too.
+      if (serversChanged) {
+        this.persistedLocalServers = servers;
+        this.state.detectedAgents.set(await this.api.listAgents());
+      }
+
       // Re-read config and (re)start/stop the Telegram controller so the
       // change takes effect immediately without an app restart.
       try {
@@ -500,7 +509,6 @@ export class SettingsModalComponent implements OnInit {
       }
 
       const agentId = this.defaultAgentId();
-      const viewedId = this.selectedAgentId();
       // S-53: Settings sets the GLOBAL default, so the focused pane only changes agent
       // when it follows that default (no project/session agent of its own).
       const effectiveBefore = this.state.effectiveAgent();
@@ -519,7 +527,7 @@ export class SettingsModalComponent implements OnInit {
       if (followsDefault) this.handoff.notify(previousEffectiveId, result.agentId);
 
       // The form belongs to the VIEWED agent, which may not be the default; so do the stashed ones.
-      for (const [agentId, form] of Object.entries({ ...this.otherForms(), [viewedId]: this.agentForm() })) {
+      for (const [agentId, form] of Object.entries(forms)) {
         await this.api.setAgentModel({
           agentId,
           model: form.model === 'default' ? null : form.model,
@@ -528,12 +536,6 @@ export class SettingsModalComponent implements OnInit {
         await this.api.setAgentEnv({ agentId, env: form.env });
       }
       this.otherForms.set({});
-      // The model pickers outside the dialog list the servers' models too.
-      if (serversChanged) {
-        this.persistedLocalServers = servers;
-        this.state.detectedAgents.set(await this.api.listAgents());
-      }
-
       this.persistedSnapshot.set(this.currentSnapshot());
       this.persistedViewSnapshot.set(this.viewSnapshot());
       this.ref?.close(true);

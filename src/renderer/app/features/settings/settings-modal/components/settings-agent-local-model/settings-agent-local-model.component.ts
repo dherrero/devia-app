@@ -18,6 +18,8 @@ export interface LocalServerDraft {
   token: string;
   contextWindow: number;
   models: string[];
+  /** Typed and not yet sent anywhere. Absent: the token belongs to the current address. */
+  tokenTyped?: boolean;
 }
 
 export interface LocalServerSource {
@@ -71,12 +73,13 @@ export class SettingsAgentLocalModelComponent implements OnInit {
   /** A new address is another machine: the token and the models of the former one do not follow. */
   setUrl(baseUrl: string): void {
     const current = this.server();
-    const bound = current.models.length > 0;
-    this.change({ ...current, baseUrl, token: bound ? '' : current.token, models: [] });
+    this.change({ ...current, baseUrl, token: current.tokenTyped ? current.token : '', models: [] });
   }
 
   setToken(token: string): void {
-    this.change({ ...this.server(), token, models: [] });
+    const current = this.server();
+    // Only a token started from an empty field is free to follow an address change.
+    this.change({ ...current, token, models: [], ...(current.token === '' && { tokenTyped: true }) });
   }
 
   setContext(contextWindow: number | null): void {
@@ -85,7 +88,9 @@ export class SettingsAgentLocalModelComponent implements OnInit {
 
   copyFrom(agentId: string): void {
     const source = this.others().find((o) => o.id === agentId);
-    if (source) this.change({ ...source.server, models: [...source.server.models] });
+    if (!source) return;
+    const { baseUrl, token, contextWindow, models } = source.server;
+    this.change({ baseUrl, token, contextWindow, models: [...models] });
   }
 
   remove(): void {
@@ -98,14 +103,20 @@ export class SettingsAgentLocalModelComponent implements OnInit {
     const token = asked.token.trim();
     this.testing.set(true);
     this.problem.set(null);
+    // From here on the token has been sent to this address.
+    if (asked.tokenTyped) this.draftChange.emit({ ...asked, tokenTyped: false });
     try {
       const result = await this.api.testLocalModels({ baseUrl, ...(token && { token }) });
       const now = this.server();
       // Closed, or the fields moved on while waiting: this answer is about something else.
       if (this.destroyed || baseUrl !== now.baseUrl.trim() || token !== now.token.trim()) return;
-      const models = result.ok ? result.models : [];
-      this.draftChange.emit({ ...now, models });
-      this.problem.set(result.ok ? (models.length ? null : 'noModels') : result.reason);
+      if (!result.ok) {
+        // Models still there mean this very address and token worked before: an outage keeps them.
+        this.problem.set(result.reason);
+        return;
+      }
+      this.draftChange.emit({ ...now, models: result.models });
+      this.problem.set(result.models.length ? null : 'noModels');
     } catch (err) {
       console.warn('[settings] local model test failed:', err);
       this.problem.set('unreachable');
