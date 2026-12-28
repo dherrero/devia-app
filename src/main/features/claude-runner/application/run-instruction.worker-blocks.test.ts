@@ -1,6 +1,10 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { claudeAgentDef } from '../../cli-adapters/infrastructure/defs/claude';
 import { piAgentDef } from '../../cli-adapters/infrastructure/defs/pi';
+import { makeSkillResolver } from '../../ui-tools/mcp-server/skill-reader';
 import type { WorkerContextBlocks } from '../../../../shared/domain/worker-context';
 import {
   contextOf,
@@ -69,6 +73,61 @@ describe('per-role context blocks on a worker', () => {
     const run = custom({ skills: 'project' }, { skillsUnderCwd: true });
     expect(run.plan.harness.skills.map((s) => s.name)).toEqual(['project-skill']);
     expect(uiEnv(run)['skillsDirs']).not.toContain('home');
+  });
+
+  it("skills 'project' hides the other skills of a linked skill's cache folder", async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-skill-cache-'));
+    try {
+      const cache = path.join(home, 'cache', 'owner-repo');
+      for (const name of ['linked', 'unlinked']) {
+        fs.mkdirSync(path.join(cache, name), { recursive: true });
+        fs.writeFileSync(path.join(cache, name, 'SKILL.md'), `---\ndescription: ${name} one\n---\nBODY\n`);
+      }
+      const run = custom({ skills: 'project' }, {
+        skills: (cwd) => {
+          const link = path.join(cwd, '.claude', 'skills', 'linked');
+          fs.mkdirSync(path.dirname(link), { recursive: true });
+          fs.symlinkSync(path.join(cache, 'linked'), link, 'junction');
+          return [{ name: 'linked', description: '', dir: link }];
+        },
+      });
+      const env = uiEnv(run);
+      const resolve = makeSkillResolver(
+        (env['skillsDirs'] ?? '').split('|'), null, (env['skillOnly'] ?? '').split('|').filter(Boolean));
+      const listed = (await resolve('skill', { op: 'list' }))?.text;
+      expect(listed).toContain('linked one');
+      expect(listed).not.toContain('unlinked');
+      expect(await resolve('skill', { op: 'load', name: 'unlinked' })).toMatchObject({ isError: true });
+      expect(env['skillOnly']).toContain('kits');
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it("skills 'all' passes no skill allowlist", () => {
+    expect(uiEnv(custom({}))['skillOnly']).toBeUndefined();
+  });
+
+  it('memory off takes a memory entry left by an earlier run out of the CLI config', () => {
+    expect(custom({ memory: false }).plan.removeMcpIds).toEqual(['devia-memory']);
+  });
+
+  it('a limited worker without UI tools takes a stale devia-ui entry out too', () => {
+    expect(custom({}, { noUiServer: true }).plan.removeMcpIds).toEqual(['devia-ui']);
+  });
+
+  it('a full run asks for no removal', () => {
+    expect(runWorkerPlan({ role: 'implementer', agent: pi }).plan.removeMcpIds).toBeUndefined();
+    expect(runChatPlan({ agent: pi }).plan.removeMcpIds).toBeUndefined();
+  });
+
+  it('memory off does not read the handoff summary recorded in memory', () => {
+    const on = custom({}, { handoffFrom: 'other' });
+    expect(on.calls.recentHandoff).toBe(1);
+    expect(prompt(on)).toContain('RICH-MEMORY-SUMMARY');
+    const off = custom({ memory: false }, { handoffFrom: 'other' });
+    expect(off.calls.recentHandoff).toBe(0);
+    expect(prompt(off)).not.toContain('RICH-MEMORY-SUMMARY');
   });
 
   it('subagents off hands over none', () => {

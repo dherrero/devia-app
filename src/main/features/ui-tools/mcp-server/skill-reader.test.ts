@@ -156,6 +156,36 @@ describe('loadSkill — guards', () => {
   });
 });
 
+describe('skill allowlist', () => {
+  let root: string;
+  let kit: string;
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-skill-only-'));
+    kit = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-skill-kit-'));
+    for (const [base, name] of [[root, 'linked'], [root, 'unlinked'], [kit, 'kit-skill']] as const) {
+      fs.mkdirSync(path.join(base, name), { recursive: true });
+      fs.writeFileSync(path.join(base, name, 'SKILL.md'), `---\ndescription: ${name}\n---\nBODY\n`);
+      fs.writeFileSync(path.join(base, name, 'notes.md'), `${name} notes`);
+    }
+  });
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(kit, { recursive: true, force: true });
+  });
+
+  it('drops every other scan result from list, load and resource reads', async () => {
+    const resolve = makeSkillResolver([root, kit], null, [path.join(root, 'linked'), kit]);
+    const listed = (await resolve('skill', { op: 'list' }))?.text ?? '';
+    expect(listed).toContain('- linked:');
+    expect(listed).toContain('- kit-skill:');
+    expect(listed).not.toContain('unlinked');
+    expect(await resolve('skill', { op: 'load', name: 'unlinked' })).toMatchObject({ isError: true });
+    expect(await resolve('skill', { op: 'load', name: 'unlinked/notes.md' })).toMatchObject({ isError: true });
+    expect((await resolve('skill', { op: 'load', name: 'linked/notes.md' }))?.text).toBe('linked notes');
+    expect((await resolve('skill', { op: 'load', name: 'kit-skill' }))?.text).toContain('BODY');
+  });
+});
+
 describe('makeSkillResolver', () => {
   it('ignores every tool but skill, so the rest reach the rendezvous', async () => {
     const resolve = makeSkillResolver([skillsDir]);

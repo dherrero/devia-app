@@ -16,7 +16,7 @@ import { createWorkerRegistry } from '../../cross-agent/application/worker-regis
 import { workerContextLookup } from '../../cross-agent';
 import type { WorkerContextBlocks, WorkerRoleContext } from '../../../../shared/domain/worker-context';
 import type { ChatMessage } from '../../../../shared/domain/chat';
-import type { AgentRunPlan, DeliveryResolution, PrepareResult } from '../../agents/domain';
+import type { AgentRunPlan, DeliveryResolution, PrepareResult, SkillRef } from '../../agents/domain';
 import type { NativeConfigDelivery } from '../../agents/shared/native-config-mcp';
 import type { CliAdapterRegistry } from '../../cli-adapters';
 import type { RuntimeAgentDef } from '../../cli-adapters/domain/runtime-agent-def';
@@ -191,6 +191,10 @@ export interface WorkerPlanOptions extends ContextRunOptions {
   lookup?: 'absent' | ((project: string, runKey: string) => WorkerContextBlocks | null);
   /** Puts the project skill inside the worker's cwd (its worktree). */
   skillsUnderCwd?: boolean;
+  /** Replaces the fake skill catalog. */
+  skills?: (cwd: string) => SkillRef[];
+  /** No `devia-ui` server for this run. */
+  noUiServer?: boolean;
   /** The worker's session was last owned by this agent, so the run hands it off. */
   handoffFrom?: string;
 }
@@ -214,6 +218,7 @@ export interface RunCalls {
   memoryContext: number;
   memoryReinjection: number;
   memoryHandoff: number;
+  recentHandoff: number;
   lookup: Array<[string, string]>;
 }
 
@@ -275,7 +280,7 @@ function capturePlan(opts: ContextRunOptions & Partial<WorkerPlanOptions>, role:
     let worktree: string | undefined;
     const calls: RunCalls = {
       kanban: [], codeMode: [], codeGraph: 0, starterKits: 0,
-      memoryContext: 0, memoryReinjection: 0, memoryHandoff: 0, lookup: [],
+      memoryContext: 0, memoryReinjection: 0, memoryHandoff: 0, recentHandoff: 0, lookup: [],
     };
     const registry = new InMemoryProjectRegistry();
     const workers = createWorkerRegistry({ maxConcurrent: 3, maxPerTurn: 8, onChange: () => undefined });
@@ -328,9 +333,9 @@ function capturePlan(opts: ContextRunOptions & Partial<WorkerPlanOptions>, role:
         return enabledServer('devia-code-graph');
       },
       codeGraphProtocol,
-      uiMcpServer: uiServer,
+      ...(opts.noUiServer !== true && { uiMcpServer: uiServer }),
       harnessCatalog: {
-        skills: (cwd) => [
+        skills: (cwd) => opts.skills?.(cwd) ?? [
           { name: 'project-skill', description: 'from the project', dir: path.join(opts.skillsUnderCwd ? cwd : projectDir, '.agents', 'skills', 'project-skill') },
           { name: 'global-skill', description: 'from the user', dir: path.join(tmp, 'home', 'skills', 'global-skill') },
         ],
@@ -358,6 +363,10 @@ function capturePlan(opts: ContextRunOptions & Partial<WorkerPlanOptions>, role:
         return false;
       },
       saveMemoryHandoff: () => { calls.memoryHandoff++; },
+      recentHandoffSummary: () => {
+        calls.recentHandoff++;
+        return 'RICH-MEMORY-SUMMARY';
+      },
       ensureSessionWorktree: (ref) => {
         worktree = ref.worktreeDir;
         writeRegistry(ref.worktreeDir);

@@ -20,6 +20,8 @@ export const UI_SERVER_ID = 'devia-ui';
 export interface UiServerHarness {
   /** Every directory Devia manages skills in, highest precedence first. */
   readonly skillsDirs?: readonly string[];
+  /** Narrows `skillsDirs` to these skill folders; absent ⇒ every skill found is served. */
+  readonly skillOnly?: readonly string[];
   /** Devia's sub-agent definitions directory. */
   readonly subagentsDir?: string;
   /**
@@ -112,6 +114,7 @@ export class UiMcpInjector {
         '--tools',
         tools.join(','),
         ...(harness.skillsDirs ?? []).flatMap((dir) => ['--skills-dir', dir]),
+        ...(harness.skillOnly ?? []).flatMap((dir) => ['--skill-only', dir]),
         ...(harness.subagentsDir ? ['--subagents-dir', harness.subagentsDir] : []),
         ...this.sendFileArgs(tools, harness),
         ...this.spawnAgentArgs(tools, harness),

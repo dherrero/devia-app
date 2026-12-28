@@ -48,6 +48,11 @@ describe('serverConfig', () => {
     expect(config.args.slice(5)).toEqual(['--skills-dir', '/p/.claude/skills', '--skills-dir', '/h/skills', '--subagents-dir', '/p/.devia/sub-agents']);
   });
 
+  it('passes the skill allowlist as repeated --skill-only, only when given', () => {
+    const config = injector.serverConfig(UI_DIR, TOOLS, { skillsDirs: ['/c'], skillOnly: ['/c/a', '/c/b'] });
+    expect(config.args.slice(5)).toEqual(['--skills-dir', '/c', '--skill-only', '/c/a', '--skill-only', '/c/b']);
+  });
+
   it('emits --send-roots/--cwd/--deny-roots only when send_file is advertised (S-32)', () => {
     const send = { sendRoots: ['/ws', '/ws2'], cwd: '/ws/app', denyRoots: ['/home/u/.devia-app'] };
     expect(injector.serverConfig(UI_DIR, TOOLS, send).args).toEqual(

@@ -643,7 +643,7 @@ export class RunInstructionUseCase {
           // Summary preference (F3.4 > F2.3 > deterministic): a fresh rich
           // summary the previous agent recorded beats the background
           // compression; both fall back to the plain brief on miss.
-          const richSummary = record.activeSessionId
+          const richSummary = record.activeSessionId && blocks?.memory !== false
             ? this.deps.recentHandoffSummary?.(projectCheckout, record.activeSessionId, fromAgentId, HANDOFF_RICH_SUMMARY_MAX_AGE_MS) ?? null
             : null;
           const summaryBody = richSummary
@@ -763,15 +763,23 @@ export class RunInstructionUseCase {
       : this.deps.starterKits?.resolve({ agentId: def.id, projectCheckout, cwd }) ?? null;
     // A skill installed by Devia is a symlink into its cache: `devia_skill` scans
     // the directory that holds the REAL folders (it refuses linked ones on purpose).
-    const realSkillsDir = (dir: string): string => {
+    const realSkill = (dir: string): string => {
       try {
-        return path.dirname(fs.realpathSync(dir));
+        return fs.realpathSync(dir);
       } catch {
-        return path.dirname(dir);
+        return dir;
       }
     };
+    const realSkillsDir = (dir: string): string => path.dirname(realSkill(dir));
     const skillsDirs = [...new Set([...skills.map((s) => realSkillsDir(s.dir)), ...(kit ? [kit.skillsDir] : [])])];
     const subagentsDir = subagents[0] ? path.dirname(subagents[0].file) : undefined;
+    // `skillsDirs` holds whole folders, shared with skills the project never linked.
+    const skillOnly = blocks && blocks.skills !== 'all' && skills.length > 0
+      ? [
+          ...skills.map((s) => realSkill(s.dir)),
+          ...(kit ? [kit.skillsDir] : []),
+        ]
+      : undefined;
 
     // S-32: `devia_send_file` needs a chat to send to (relay connected) that
     // this run talks through (a remote run, or the desktop mirror), and the
@@ -860,6 +868,7 @@ export class RunInstructionUseCase {
       uiCandidate.length > 0
         ? this.deps.uiMcpServer?.(uiDir, uiCandidate, {
             skillsDirs,
+            ...(skillOnly && { skillOnly }),
             ...(subagentsDir !== undefined && { subagentsDir }),
             ...(uiCandidate.includes('send_file') && { sendRoots, cwd, denyRoots: sendDenyRoots }),
             // The MCP side must outlive the worker's own timeout (S-56).
@@ -893,8 +902,14 @@ export class RunInstructionUseCase {
         ? [path.join(this.deps.config.deviaDir(), 'attachments')]
         : [];
     const readDirs = [...(kit ? [kit.dir] : []), ...attachmentDirs];
+    // A limited worker must not inherit what a full run left in the CLI's own config.
+    const removeMcpIds = [
+      ...(blocks?.memory === false ? [MEMORY_SERVER_ID] : []),
+      ...(blocks && !uiServer ? [UI_SERVER_ID] : []),
+    ];
     const buildBasePlan = (): AgentRunPlan => ({
       runId,
+      ...(removeMcpIds.length > 0 && { removeMcpIds }),
       agentId: def.id,
       mode: requestedMode,
       cwd,
