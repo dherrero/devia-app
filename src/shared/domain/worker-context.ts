@@ -74,7 +74,7 @@ function parseBlocks(raw: unknown): WorkerContextBlocks | null {
   if (kanban !== 'read' && kanban !== 'read-comment' && kanban !== 'all') return null;
   const servers = mcpServers === 'all'
     ? 'all'
-    : Array.isArray(mcpServers) && mcpServers.every((id): id is string => typeof id === 'string' && id.length > 0)
+    : Array.isArray(mcpServers) && Array.from(mcpServers).every((id): id is string => typeof id === 'string' && id.length > 0)
       ? [...new Set(mcpServers)]
       : null;
   if (servers === null) return null;

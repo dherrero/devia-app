@@ -23,7 +23,7 @@ function parseContext(raw: unknown): ProjectWorkerContext | null {
     if (!saved) return null;
     const blocks = entry['blocks'];
     const known = saved.blocks;
-    if (known && isRecord(blocks) && Object.keys(blocks).some((key) => !(key in known))) return null;
+    if (known && isRecord(blocks) && Object.keys(blocks).some((key) => !Object.hasOwn(known, key))) return null;
   }
   return clean;
 }

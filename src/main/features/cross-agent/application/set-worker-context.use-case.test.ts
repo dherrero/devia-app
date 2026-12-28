@@ -79,6 +79,7 @@ describe('SetWorkerContextUseCase', () => {
     ['custom without blocks', { reviewer: { level: 'custom' } }],
     ['unknown block value', { reviewer: { level: 'custom', blocks: { ...blocks, kanban: 'write' } } }],
     ['non-boolean flag', { reviewer: { level: 'custom', blocks: { ...blocks, memory: 'yes' } } }],
+    ['inherited block key', { reviewer: { level: 'custom', blocks: { ...blocks, toString: 1 } } }],
     ['unknown block key', { reviewer: { level: 'custom', blocks: { ...blocks, extra: true } } }],
   ])('saves nothing for an %s, even with valid agents', (_name, context) => {
     const { uc, record, save, getOrCreate } = build();

@@ -70,6 +70,7 @@ describe('worker context', () => {
     ['unknown kanban value', { implementer: { level: 'custom', blocks: { ...custom, kanban: 'none' } } }],
     ['non-boolean block', { implementer: { level: 'custom', blocks: { ...custom, memory: 'no' } } }],
     ['non-string server id', { implementer: { level: 'custom', blocks: { ...custom, mcpServers: [1] } } }],
+    ['sparse server list', { implementer: { level: 'custom', blocks: { ...custom, mcpServers: new Array(1) } } }],
     ['missing block', { implementer: { level: 'custom', blocks: { method: true } } }],
   ])('drops an entry with %s', (_name, raw) => {
     expect(sanitizeWorkerContext(raw)).toEqual({});
