@@ -51,6 +51,10 @@ export interface WorkerReport {
 const STATUS_RE = /^\s*STATUS:\s*(DONE_WITH_CONCERNS|DONE|NEEDS_CONTEXT|BLOCKED)\b.*$/im;
 const COMMIT_RE = /\bcommits?[\s:]+([0-9a-f]{7,40})\b/gi;
 
+export function hasStatusLine(finalText: string): boolean {
+  return STATUS_RE.test(finalText);
+}
+
 /**
  * Parse a worker's final text. Never throws: a text without a recognisable
  * `STATUS:` line is reported as BLOCKED so the controller sees the failure

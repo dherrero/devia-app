@@ -17,6 +17,7 @@ import type { RunCompletion } from '../../../shared/ports/run-completion.port';
 import type { RunSubmitOptions } from '../../../shared/run-gateway';
 import { worktreeRefFor, type WorktreeRef } from '../../git/domain/worktree-ref';
 import type { EnsureWorktreeResult } from '../../git/infrastructure/cli-git-worktree-manager';
+import { agentErrorText } from './agent-error-text';
 import { buildDualReviewPrompt } from './worker-prompt';
 import { WorkerLimitError, type WorkerRegistry, type WorkerSlot } from './worker-registry';
 
@@ -301,11 +302,15 @@ export class ReviewDualUseCase {
             ? `The reviewer timed out after ${cfg.defaultTimeoutSec} seconds and was stopped.`
             : result.status === 'cancelled'
               ? 'The reviewer was cancelled before it finished.'
-              : `The ${agentId} reviewer run failed: ${result.error ?? 'unknown error'}.`;
+              : `The ${agentId} reviewer run failed: ${agentErrorText(result.agentError ?? result.error ?? 'unknown error')}.`;
         return failed(why);
       }
       const parsed = parseDualStatus(result.finalText, nonce);
-      const summary = cap(redactSecrets(parsed.summary));
+      // A BLOCKED with an agent error is most likely the error, not a verdict: say which.
+      const summary =
+        parsed.status === 'BLOCKED' && result.agentError !== undefined
+          ? `The agent reported an error: ${agentErrorText(result.agentError)}\n${cap(redactSecrets(parsed.summary))}`
+          : cap(redactSecrets(parsed.summary));
       const report: WorkerReport = { status: parsed.status, summary, commits: [], raw: summary };
       const after = deps.inspect(ref.worktreeDir);
       const trusted = after.head === before.head && !(after.dirty && !before.dirty);
