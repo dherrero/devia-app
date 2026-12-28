@@ -27,6 +27,10 @@ Verified: b08bff62130756f1e2eb66ac2578efbef65c2823
 
 MCP servers cannot call main. `devia-ui` uses an on-disk rendezvous per run (`os.tmpdir()/devia-ui/<runId>`); `devia-kanban`/`devia-memory` write the same JSON files main reads (main invalidates its cache first); code-graph reads its own SQLite file readonly; code-mode writes event JSONL that main relays.
 
+## Spellcheck and context menu
+
+- **Spellcheck + context menu** (`src/main/shell/context-menu.ts`): the window runs with `webPreferences.spellcheck: true` (it was `false`, so nothing was ever underlined). Electron has NO default context menu, so `installContextMenu` builds one (suggestions → `replaceMisspelling`, add to dictionary, cut/copy/paste/select all) — without it the underline is useless. macOS uses the native checker (auto language); on Windows/Linux `pickSpellCheckerLanguages` maps the OS languages to Hunspell dictionaries (downloaded from Google's CDN on first use). Opt a field out with `spellcheck="false"` (paths, secrets, code).
+
 ## Does NOT
 
 - Does NOT expose Node or Electron objects to the renderer; no remote module.
