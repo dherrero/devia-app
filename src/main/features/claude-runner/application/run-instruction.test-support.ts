@@ -12,6 +12,10 @@ import { StaticMapperRegistry } from '../../agents/infrastructure/static-mapper-
 import { McpServerRegistry } from '../../mcp';
 import { codeGraphProtocol } from '../../code-graph';
 import { buildWorkerPrompt } from '../../cross-agent/application/worker-prompt';
+import { createWorkerRegistry } from '../../cross-agent/application/worker-registry';
+import { workerContextLookup } from '../../cross-agent';
+import type { WorkerContextBlocks, WorkerRoleContext } from '../../../../shared/domain/worker-context';
+import type { ChatMessage } from '../../../../shared/domain/chat';
 import type { AgentRunPlan, DeliveryResolution, PrepareResult } from '../../agents/domain';
 import type { NativeConfigDelivery } from '../../agents/shared/native-config-mcp';
 import type { CliAdapterRegistry } from '../../cli-adapters';
@@ -181,8 +185,14 @@ export interface ContextRunOptions {
 
 export interface WorkerPlanOptions extends ContextRunOptions {
   role: WorkerRole;
-  /** The project's context setting for `role`. Not wired into the runner yet, so passing one throws. */
-  setting?: unknown;
+  /** The project's context setting for `role`, stored on the base project like the app does. */
+  setting?: WorkerRoleContext;
+  /** Replaces the real lookup; `'absent'` leaves the dependency out. */
+  lookup?: 'absent' | ((project: string, runKey: string) => WorkerContextBlocks | null);
+  /** Puts the project skill inside the worker's cwd (its worktree). */
+  skillsUnderCwd?: boolean;
+  /** The worker's session was last owned by this agent, so the run hands it off. */
+  handoffFrom?: string;
 }
 
 export interface CapturedPlan {
@@ -192,6 +202,19 @@ export interface CapturedPlan {
   prepared: PrepareResult;
   /** The content of every file the prepared run points at, by normalised path. */
   files: Record<string, unknown>;
+  calls: RunCalls;
+}
+
+/** What the runner asked of its dependencies. */
+export interface RunCalls {
+  kanban: unknown[][];
+  codeMode: string[][];
+  codeGraph: number;
+  starterKits: number;
+  memoryContext: number;
+  memoryReinjection: number;
+  memoryHandoff: number;
+  lookup: Array<[string, string]>;
 }
 
 function parseJson(text: string): unknown {
@@ -219,7 +242,8 @@ function readRunFiles(plan: AgentRunPlan, prepared: PrepareResult): Record<strin
  * user MCP servers, UI and cross-agent tools) and returns what reached
  * `mapper.prepareRun`, with temp paths and run ids replaced by placeholders.
  */
-function capturePlan({ agent }: ContextRunOptions, role: WorkerRole | null): CapturedPlan {
+function capturePlan(opts: ContextRunOptions & Partial<WorkerPlanOptions>, role: WorkerRole | null): CapturedPlan {
+  const { agent } = opts;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-worker-context-'));
   try {
     const project = 'p';
@@ -249,11 +273,37 @@ function capturePlan({ agent }: ContextRunOptions, role: WorkerRole | null): Cap
     const mappers = new StaticMapperRegistry({ nativeMcp: nativeDelivery(true), ensureCodexTrust: () => undefined });
     const runner = new FakeRunner();
     let worktree: string | undefined;
+    const calls: RunCalls = {
+      kanban: [], codeMode: [], codeGraph: 0, starterKits: 0,
+      memoryContext: 0, memoryReinjection: 0, memoryHandoff: 0, lookup: [],
+    };
+    const registry = new InMemoryProjectRegistry();
+    const workers = createWorkerRegistry({ maxConcurrent: 3, maxPerTurn: 8, onChange: () => undefined });
+    const runKey = workerRunKey(project, 'T-9', 1);
+    if (role !== null) {
+      void workers.acquire(project, { taskId: 'T-9', role, agentId: agent.id, turnId: 'turn-1', runKey });
+      if (opts.setting !== undefined) registry.getOrCreate(project).workerContext = { [role]: opts.setting };
+    }
+    if (opts.handoffFrom !== undefined) {
+      const owner = registry.getOrCreate(runKey);
+      owner.activeSessionId = 'sess-worker';
+      owner.agentSessionId = 'native-1';
+      owner.agentSessionAgentId = opts.handoffFrom;
+    }
+    const lookup = opts.lookup === 'absent' ? undefined : opts.lookup ?? workerContextLookup(workers, registry);
     const useCase = new RunInstructionUseCase({
       config,
-      sessions: new FixedSessions(),
+      sessions: opts.handoffFrom === undefined ? new FixedSessions() : Object.assign(new FixedSessions(), {
+        load: () => ({ messages: [{ role: 'user', content: 'EARLIER-TURN' } as unknown as ChatMessage] }),
+      }),
       state: new FakeState(),
-      registry: new InMemoryProjectRegistry(),
+      registry,
+      ...(lookup !== undefined && {
+        workerContextOf: (p: string, k: string) => {
+          calls.lookup.push([p, k]);
+          return lookup(p, k);
+        },
+      }),
       runner,
       agents: new FakeRegistry(def),
       mappers,
@@ -264,14 +314,24 @@ function capturePlan({ agent }: ContextRunOptions, role: WorkerRole | null): Cap
         ConstructorParameters<typeof RunInstructionUseCase>[0]['promptPacks']
       >,
       mcpServers: new McpServerRegistry([enabledServer('user-one'), enabledServer('user-two')]),
-      kanbanMcpServer: () => enabledServer('devia-kanban'),
+      kanbanMcpServer: (...args) => {
+        calls.kanban.push(args.slice(1));
+        return enabledServer('devia-kanban');
+      },
+      codeMode: ({ userServers }) => {
+        calls.codeMode.push(userServers.map((s) => s.id));
+        return null;
+      },
       memoryMcpServer: () => enabledServer('devia-memory'),
-      codeGraphMcpServer: () => enabledServer('devia-code-graph'),
+      codeGraphMcpServer: () => {
+        calls.codeGraph++;
+        return enabledServer('devia-code-graph');
+      },
       codeGraphProtocol,
       uiMcpServer: uiServer,
       harnessCatalog: {
-        skills: () => [
-          { name: 'project-skill', description: 'from the project', dir: path.join(projectDir, '.agents', 'skills', 'project-skill') },
+        skills: (cwd) => [
+          { name: 'project-skill', description: 'from the project', dir: path.join(opts.skillsUnderCwd ? cwd : projectDir, '.agents', 'skills', 'project-skill') },
           { name: 'global-skill', description: 'from the user', dir: path.join(tmp, 'home', 'skills', 'global-skill') },
         ],
         subagents: () => [
@@ -279,14 +339,25 @@ function capturePlan({ agent }: ContextRunOptions, role: WorkerRole | null): Cap
         ],
       },
       starterKits: {
-        resolve: () => ({
-          id: 'devia-method',
-          dir: '/devia/kits/devia-method/v1',
-          skillsDir: '/devia/kits/devia-method/v1/skills',
-          prompt: 'KIT-PROMPT-BODY',
-        }),
+        resolve: () => {
+          calls.starterKits++;
+          return {
+            id: 'devia-method',
+            dir: '/devia/kits/devia-method/v1',
+            skillsDir: '/devia/kits/devia-method/v1/skills',
+            prompt: 'KIT-PROMPT-BODY',
+          };
+        },
       },
-      memoryContext: () => ({ observations: [], summaries: ['Prior decision: chose X'] }),
+      memoryContext: () => {
+        calls.memoryContext++;
+        return { observations: [], summaries: ['Prior decision: chose X'] };
+      },
+      consumeMemoryReinjection: () => {
+        calls.memoryReinjection++;
+        return false;
+      },
+      saveMemoryHandoff: () => { calls.memoryHandoff++; },
       ensureSessionWorktree: (ref) => {
         worktree = ref.worktreeDir;
         writeRegistry(ref.worktreeDir);
@@ -316,7 +387,7 @@ function capturePlan({ agent }: ContextRunOptions, role: WorkerRole | null): Cap
         project,
         buildWorkerPrompt({ role, taskId: 'T-9', ...(role === 'reviewer' ? { baseSha: 'abc1234' } : { round: 1 }) }),
         [], handlers, 'apply', ['pack-one'], 'renderer', true,
-        workerRunKey(project, 'T-9', 1), 'sess-worker', agent.id,
+        runKey, 'sess-worker', agent.id,
       );
     } else {
       useCase.execute(project, 'do the task', [], handlers, 'apply', ['pack-one']);
@@ -361,6 +432,7 @@ function capturePlan({ agent }: ContextRunOptions, role: WorkerRole | null): Cap
       delivery: clean(delivery),
       prepared: clean(prepared),
       files: Object.fromEntries(Object.entries(rawFiles).map(([file, text]) => [normalise(file), clean(parseJson(text))])),
+      calls,
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -368,8 +440,6 @@ function capturePlan({ agent }: ContextRunOptions, role: WorkerRole | null): Cap
 }
 
 export function runWorkerPlan(opts: WorkerPlanOptions): CapturedPlan {
-  // A later task wires the setting; until then a passed one must not be silently ignored.
-  if (opts.setting !== undefined) throw new Error('runWorkerPlan: the context setting is not wired yet');
   return capturePlan(opts, opts.role);
 }
 

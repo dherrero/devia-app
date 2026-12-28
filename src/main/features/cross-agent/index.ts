@@ -13,7 +13,7 @@ import { AssignAgentsUseCase } from './application/assign-agents.use-case';
 import { SetRoleAgentsUseCase } from './application/set-role-agents.use-case';
 import { SetDualReviewUseCase } from './application/set-dual-review.use-case';
 import { SetWorkerContextUseCase } from './application/set-worker-context.use-case';
-import { sanitizeWorkerContext } from '../../../shared/domain/worker-context';
+import { resolveWorkerBlocks, sanitizeWorkerContext, type WorkerContextBlocks } from '../../../shared/domain/worker-context';
 import { DEFAULT_DUAL_REVIEW, sanitizeDualReview, type DualReviewMode } from '../../../shared/domain/dual-review';
 import { treeIdentity as defaultTreeIdentity } from '../../shared/tree-identity';
 import { inspectWorktree } from './application/inspect-worktree';
@@ -28,6 +28,17 @@ import {
 import { SpawnWorkerUseCase, type SpawnWorkerRequest } from './application/spawn-worker.use-case';
 import { createWorkerRegistry, type WorkerRegistry } from './application/worker-registry';
 import type { GitRunner } from './infrastructure/git-runner';
+
+/** The context of a worker run: its role in the registry, the setting on its BASE project. */
+export function workerContextLookup(
+  workers: Pick<WorkerRegistry, 'roleOf'>,
+  projects: Pick<ProjectRegistry, 'find'>,
+): (project: string, runKey: string) => WorkerContextBlocks | null {
+  return (project, runKey) => {
+    const role = workers.roleOf(runKey);
+    return role === null ? null : resolveWorkerBlocks(role, projects.find(project)?.workerContext);
+  };
+}
 
 export interface CrossAgentBuildDeps {
   config: Pick<ConfigRepository, 'get' | 'deviaDir'>;
@@ -65,6 +76,8 @@ export interface CrossAgentBuilt {
   /** Cancels every worker the controller started; returns how many. */
   cancelWorkers: (parentKey: string) => number;
   registry: WorkerRegistry;
+  /** Null when the run is not a worker or its role gets everything. */
+  workerContextOf: (project: string, runKey: string) => WorkerContextBlocks | null;
   /** Registers the renderer surface: `worker:changed` events and the cancel/list channels. */
   feature: Feature;
   /** `devia_assign_agents`: what to ask per project, and what to save. */
@@ -227,6 +240,7 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
     refreshAgents,
     cancelWorkers: (parentKey) => registry.cancelParent(parentKey),
     registry,
+    workerContextOf: workerContextLookup(registry, deps.registry),
     feature,
     assignAgents,
     roleAgentsOf: (project) => deps.registry.find(project)?.roleAgents ?? {},

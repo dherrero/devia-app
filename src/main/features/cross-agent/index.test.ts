@@ -320,3 +320,49 @@ describe('buildCrossAgentFeature — gateway worker events for the relay (S-56 T
     ]);
   });
 });
+
+describe('buildCrossAgentFeature — worker context', () => {
+  const CONTEXT = { implementer: { level: 'minimal' as const }, reviewer: { level: 'minimal' as const } };
+
+  /** Looks the context up at submit time, with exactly what the runner is handed. */
+  function observe(t: ReturnType<typeof setup>): Array<string | undefined> {
+    const seen: Array<string | undefined> = [];
+    t.gateway.bindSubmit((project, text, opts) => {
+      const key = opts?.runKey as string;
+      seen.push(t.built.workerContextOf(project, key)?.kanban);
+      const nonce = /nonce: (\S+)/i.exec(text)?.[1];
+      const delta = nonce ? `STATUS: DONE ${nonce}` : 'STATUS: DONE\ncommit abc1234';
+      queueMicrotask(() => {
+        t.gateway.publish({ type: 'output', project: key, runId: 'r1' as RunId, line: JSON.stringify({ type: 'text_delta', delta }) });
+        t.gateway.publish({ type: 'end', project: key, runId: 'r1' as RunId, code: 0 });
+      });
+      return { queued: false };
+    });
+    return seen;
+  }
+
+  it('finds the implementer setting of the base project for a spawned worker', async () => {
+    const t = setup({ roleAgents: { implementer: 'pi' } });
+    Object.assign(t.record, { workerContext: CONTEXT });
+    const seen = observe(t);
+    await t.built.spawnWorker(CALL);
+    expect(seen).toEqual(['read-comment']);
+  });
+
+  it('resolves both dual-review reviewers as reviewer', async () => {
+    const t = setup({ detected: [agent('claude'), agent('pi'), agent('codex')] });
+    Object.assign(t.record, { workerContext: CONTEXT });
+    const seen = observe(t);
+    await t.built.reviewDual({
+      project: 'proj-a', parentKey: 'proj-a', turnId: 'turn-1', taskId: 'T-1',
+      mode: 'apply', controllerCwd: '/ws/proj-a', controllerAgent: 'claude',
+    });
+    expect(seen).toEqual(['read', 'read']);
+  });
+
+  it('is null for a run that is not a worker', () => {
+    const t = setup();
+    Object.assign(t.record, { workerContext: CONTEXT });
+    expect(t.built.workerContextOf('proj-a', 'proj-a')).toBeNull();
+  });
+});

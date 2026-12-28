@@ -719,6 +719,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         finish: (project, question, text) => crossAgent.assignAgents.finish(project, question, text),
       },
       usableAgentCount: crossAgent.usableAgentCount,
+      workerContextOf: crossAgent.workerContextOf,
       reviewDual: crossAgent.reviewDual,
       // S-96: agents manage routines through the same handlers as the panel.
       routinesTool: (call, ctx) => routinesBuilt.agentRoutines.call(call as AgentRoutinesCall, ctx),

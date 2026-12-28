@@ -24,6 +24,8 @@ import { buildUiFallbackHint, buildUiToolsHint } from '../infrastructure/ui-tool
 import { buildWorktreeProtocolHint } from '../infrastructure/worktree-protocol';
 import { buildPlanProtocolHint } from '../infrastructure/plan-protocol';
 import { buildMemoryContextHint } from '../infrastructure/memory-context-hint';
+import { kanbanToolsFor, skillsFor, subagentsFor, userServersFor } from '../infrastructure/worker-context-filter';
+import type { WorkerContextBlocks } from '../../../../shared/domain/worker-context';
 import { orderedBodies, splitBodies, type PromptBodies } from '../infrastructure/prompt-bodies';
 import { hashTurnContext, renderTurnContext, type TurnFacts } from '../infrastructure/turn-context';
 import { TurnContextTracker } from '../infrastructure/turn-context-tracker';
@@ -321,6 +323,8 @@ export class RunInstructionUseCase {
      * `devia_spawn_agent` is never offered.
      */
     spawnWorker?: (call: SpawnWorkerCall) => Promise<string>;
+    /** What a cross-agent worker of the BASE project gets; null or absent = everything. */
+    workerContextOf?: (project: string, runKey: string) => WorkerContextBlocks | null;
     /** S-69: runs the two independent reviewers; absent ⇒ `devia_review_dual` is never offered. */
     reviewDual?: (call: ReviewDualCall) => Promise<string>;
     /** S-69: the project's dual-review mode (`off | sensitive | always`). Absent ⇒ the tool is never offered. */
@@ -363,6 +367,17 @@ export class RunInstructionUseCase {
     } catch (error) {
       console.warn('[run] memory context skipped:', error instanceof Error ? error.message : String(error));
       return { observations: [], summaries: [] };
+    }
+  }
+
+  /** A broken setting costs the worker its trimming, not the run. */
+  private workerBlocks(project: string, runKey: string): WorkerContextBlocks | null {
+    if (!isWorkerRunKey(runKey)) return null;
+    try {
+      return this.deps.workerContextOf?.(project, runKey) ?? null;
+    } catch (error) {
+      console.warn('[run] worker context skipped:', error instanceof Error ? error.message : String(error));
+      return null;
     }
   }
 
@@ -554,6 +569,8 @@ export class RunInstructionUseCase {
       def = overrideDef;
     }
     const tech = this.deps.tech.detect(projectName);
+    const blocks = this.workerBlocks(projectName, identity);
+    const memoryOn = cfg.memory.enabled && blocks?.memory !== false;
     const modelPrefs = cfg.agentModels[def.id] ?? {};
     const localServer = cfg.agentLocalServers?.[def.id];
     const local = resolveLocalRun(localServer, def.id, modelPrefs.model);
@@ -593,7 +610,7 @@ export class RunInstructionUseCase {
     // #269: append the skill-registry pointer as an extra "pack body" so it
     // shares the same `---` divider treatment as user-configured packs. The
     // helper returns null when the project has no registry yet.
-    const skillRegistryHint = buildSkillRegistryHint(cwd);
+    const skillRegistryHint = blocks?.skillIndex === false ? null : buildSkillRegistryHint(cwd);
     // E-DSK-13 phase A + #313: pre-inject recent project memory so the agent
     // begins already aware of prior sessions. Inject it ONCE per agent session
     // (first turn, or after a reset which clears agentSessionId) — re-sending it
@@ -638,7 +655,7 @@ export class RunInstructionUseCase {
             ...(summaryBody !== null && { summaryBody }),
           });
           handoffHint = brief.rendered;
-          if (cfg.memory.enabled) {
+          if (memoryOn) {
             try {
               this.deps.saveMemoryHandoff?.(
                 projectCheckout,
@@ -686,10 +703,10 @@ export class RunInstructionUseCase {
     // E-DSK-13 Fase D: if the agent compacted its context since the last run,
     // re-inject memory now even on a resumed session — the older turns (and any
     // memory we injected then) were summarised away. consume() is one-shot.
-    const reinjectAfterCompaction = cfg.memory.enabled
+    const reinjectAfterCompaction = memoryOn
       ? (this.deps.consumeMemoryReinjection?.(projectName) ?? false)
       : false;
-    const memoryContextHint = cfg.memory.enabled && (isFirstTurnOfSession || reinjectAfterCompaction)
+    const memoryContextHint = memoryOn && (isFirstTurnOfSession || reinjectAfterCompaction)
       ? buildMemoryContextHint(
           this.readMemoryContext(projectCheckout, rawInstruction),
           // E-DSK-13 #319: size the block to the active model's context window.
@@ -737,11 +754,13 @@ export class RunInstructionUseCase {
     // the checkout the agent works in) and sub-agents (Devia's source of truth
     // lives on the base checkout). `devia_skill` / `devia_subagent` serve them
     // to any agent; each mapper adds its CLI's native channel on top.
-    const skills = this.deps.harnessCatalog?.skills(cwd) ?? [];
-    const subagents = this.deps.harnessCatalog?.subagents(projectCheckout) ?? [];
+    const skills = skillsFor(this.deps.harnessCatalog?.skills(cwd) ?? [], blocks?.skills ?? 'all', cwd);
+    const subagents = subagentsFor(this.deps.harnessCatalog?.subagents(projectCheckout) ?? [], blocks?.subagents !== false);
     // S-39: a starter kit (Devia Method) rides along. Its skills are served last,
     // so a project's or the user's own skill of the same name wins.
-    const kit = this.deps.starterKits?.resolve({ agentId: def.id, projectCheckout, cwd }) ?? null;
+    const kit = blocks?.method === false
+      ? null
+      : this.deps.starterKits?.resolve({ agentId: def.id, projectCheckout, cwd }) ?? null;
     // A skill installed by Devia is a symlink into its cache: `devia_skill` scans
     // the directory that holds the REAL folders (it refuses linked ones on purpose).
     const realSkillsDir = (dir: string): string => {
@@ -799,7 +818,7 @@ export class RunInstructionUseCase {
     // S-96: a routine run never manages routines (the main process refuses its writes anyway).
     const canManageRoutines = this.deps.routinesTool !== undefined && parseRoutineRunKey(identity) === null;
     const canRemoteCards = isRemote && (this.deps.remoteRelayConnected?.() ?? false);
-    const uiCandidate = wiredUiTools(
+    const wiredTools = wiredUiTools(
       resolveAdvertisedUiTools({
         mode: requestedMode,
         isRemote,
@@ -818,6 +837,7 @@ export class RunInstructionUseCase {
       }),
       this.deps.implementedUiTools,
     );
+    const uiCandidate = blocks?.todo === false ? wiredTools.filter((tool) => tool !== 'todo') : wiredTools;
     // S-19 F0.3: for 'replay' agents the prior conversation precedes the
     // current instruction in the same user payload. Native-resume agents
     // (replayBlock === null) send the instruction unchanged — byte-identical.
@@ -826,11 +846,16 @@ export class RunInstructionUseCase {
       : augmented;
 
     // Devia's bundled servers, in delivery order (kanban, memory, code graph, ui).
-    const kanbanServer = this.deps.kanbanMcpServer?.(projectCheckout);
-    const memoryServer = cfg.memory.enabled ? this.deps.memoryMcpServer?.(projectCheckout, def.id) : undefined;
+    const kanbanTools = blocks ? kanbanToolsFor(blocks.kanban) : undefined;
+    const kanbanServer = kanbanTools
+      ? this.deps.kanbanMcpServer?.(projectCheckout, kanbanTools)
+      : this.deps.kanbanMcpServer?.(projectCheckout);
+    const memoryServer = memoryOn ? this.deps.memoryMcpServer?.(projectCheckout, def.id) : undefined;
     // Unlike memory/kanban, the graph describes the files the agent sees, so it
     // is looked up on the effective cwd (the session worktree when isolated).
-    const codeGraphServer = this.deps.codeGraphMcpServer?.(cwd, def.id) ?? undefined;
+    const codeGraphServer = blocks?.codeGraph === false
+      ? undefined
+      : this.deps.codeGraphMcpServer?.(cwd, def.id) ?? undefined;
     const uiServer =
       uiCandidate.length > 0
         ? this.deps.uiMcpServer?.(uiDir, uiCandidate, {
@@ -843,9 +868,14 @@ export class RunInstructionUseCase {
         : undefined;
     // S-50: the user's servers set to code mode leave `harness.mcp.user` and sit
     // behind the gateway, which travels with Devia's own servers.
-    const userServers = this.deps.mcpServers?.enabled(capabilities.allowedMcpServerIds, cwdResult.resolvedPath) ?? [];
-    let codeModePlan: CodeModePlan | null =
-      this.deps.codeMode?.({ userServers, agentId: def.id, mode: requestedMode, runId }) ?? null;
+    const userServers = userServersFor(
+      this.deps.mcpServers?.enabled(capabilities.allowedMcpServerIds, cwdResult.resolvedPath) ?? [],
+      blocks?.mcpServers ?? 'all',
+    );
+    const noServersAllowed = blocks !== null && blocks.mcpServers !== 'all' && userServers.length === 0;
+    let codeModePlan: CodeModePlan | null = noServersAllowed
+      ? null
+      : this.deps.codeMode?.({ userServers, agentId: def.id, mode: requestedMode, runId }) ?? null;
     const deviaServers = (withUi: boolean): McpServerConfig[] => [
       ...(kanbanServer ? [kanbanServer] : []),
       ...(memoryServer ? [memoryServer] : []),
@@ -915,7 +945,7 @@ export class RunInstructionUseCase {
     // delivery, not a per-agent table. Telling an agent without them to "call
     // mem_*" would be a lie; Devia still captures passively and injects
     // read-only context.
-    const memoryHint = buildMemoryProtocolHint(cfg.memory.enabled && delivery.mcpServerIds.includes(MEMORY_SERVER_ID));
+    const memoryHint = buildMemoryProtocolHint(memoryOn && delivery.mcpServerIds.includes(MEMORY_SERVER_ID));
     const uiDelivered = uiServer !== undefined && delivery.mcpServerIds.includes(UI_SERVER_ID);
     // An undelivered `devia-ui` must not be materialised either.
     const plan: AgentRunPlan = uiDelivered
