@@ -714,7 +714,7 @@
       "verification_error": "无法保存。",
       "dual_review_error": "无法保存。",
       "worker_roles_heading": "工作代理角色",
-      "worker_roles_hint": "本项目的每个工作代理由哪个代理运行，以及获得多少上下文。更改立即生效。",
+      "worker_roles_hint": "本项目的每个工作代理由哪个代理运行，以及获得多少上下文。更改在保存后生效。",
       "worker_roles_no_project": "请选择一个项目来配置其工作代理。",
       "worker_roles_error": "无法保存或加载。",
       "worker_roles_role_implementer": "实现者",

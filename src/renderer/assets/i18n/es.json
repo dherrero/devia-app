@@ -817,7 +817,7 @@
       "dual_review_same_agent": "Los dos revisores deben ser agentes distintos.",
       "dual_review_error": "No se pudo guardar.",
       "worker_roles_heading": "Roles de los workers",
-      "worker_roles_hint": "Qué agente ejecuta cada worker de este proyecto y cuánto contexto recibe. Los cambios se aplican al momento.",
+      "worker_roles_hint": "Qué agente ejecuta cada worker de este proyecto y cuánto contexto recibe. Los cambios se aplican al guardar.",
       "worker_roles_no_project": "Selecciona un proyecto para configurar sus workers.",
       "worker_roles_error": "No se pudo guardar o cargar.",
       "worker_roles_role_implementer": "Implementador",

@@ -714,7 +714,7 @@
       "verification_error": "Não foi possível guardar.",
       "dual_review_error": "Não foi possível guardar.",
       "worker_roles_heading": "Funções dos workers",
-      "worker_roles_hint": "Que agente executa cada worker deste projeto e quanto contexto recebe. As alterações aplicam-se de imediato.",
+      "worker_roles_hint": "Que agente executa cada worker deste projeto e quanto contexto recebe. As alterações aplicam-se ao guardar.",
       "worker_roles_no_project": "Selecione um projeto para configurar os seus workers.",
       "worker_roles_error": "Não foi possível guardar ou carregar.",
       "worker_roles_role_implementer": "Implementador",

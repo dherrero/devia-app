@@ -714,7 +714,7 @@
       "verification_error": "No s'ha pogut guardar.",
       "dual_review_error": "No s'ha pogut guardar.",
       "worker_roles_heading": "Rols dels workers",
-      "worker_roles_hint": "Quin agent executa cada worker d'aquest projecte i quant context rep. Els canvis s'apliquen a l'instant.",
+      "worker_roles_hint": "Quin agent executa cada worker d'aquest projecte i quant context rep. Els canvis s'apliquen en desar.",
       "worker_roles_no_project": "Selecciona un projecte per configurar-ne els workers.",
       "worker_roles_error": "No s'ha pogut desar o carregar.",
       "worker_roles_role_implementer": "Implementador",

@@ -1,6 +1,5 @@
 import {
-  ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, input, signal, untracked,
-  type WritableSignal,
+  ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, type WritableSignal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -10,18 +9,15 @@ import {
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 import { MAIN_AGENT, WORKER_ROLES, type WorkerRole } from '../../../../../../../shared/domain/cross-agent';
-import { minimalBlocks, type WorkerContextBlocks, type WorkerRoles } from '../../../../../../../shared/domain/worker-context';
+import { minimalBlocks } from '../../../../../../../shared/domain/worker-context';
 import type { DetectedAgentView, McpServerView } from '../../../../../../types/devia';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
-
-/** Edits one role or field and must be idempotent: it is replayed over whatever is stored now. */
-type Change = (value: WorkerRoles) => WorkerRoles;
+import { ProjectDrafts, withAgent, withBlocks, withLevel, type RolesChange } from '../../project-drafts.service';
 
 interface Session {
   project: string;
-  confirmed: WritableSignal<WorkerRoles | null>;
-  pending: WritableSignal<Change[]>;
+  ready: WritableSignal<boolean>;
   error: WritableSignal<string | null>;
   cliBlockSupport: string[];
   mainAgent: string;
@@ -30,21 +26,9 @@ interface Session {
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-function withBlocks(role: WorkerRole, edit: (blocks: WorkerContextBlocks) => Partial<WorkerContextBlocks>): Change {
-  return (value) => {
-    const blocks = value.context[role]?.blocks ?? minimalBlocks(role);
-    return {
-      ...value,
-      context: { ...value.context, [role]: { level: 'custom', blocks: { ...blocks, ...edit(blocks) } } },
-    };
-  };
-}
-
 /**
- * Settings › Execution › Cross-agent › Worker roles. Per project and applied on
- * the spot. The bridge takes the whole map and others write it too (assign card,
- * Telegram), so each queued save re-reads it and applies only its own change.
- * A failed one only undoes its own.
+ * Settings › Execution › Cross-agent › Worker roles. Per project; edits are a
+ * draft that the dialog's Save button writes.
  */
 @Component({
   selector: 'ds-settings-worker-roles-section',
@@ -64,10 +48,9 @@ export class SettingsWorkerRolesSectionComponent {
   private readonly api = inject(ElectronApiService);
   private readonly translate = inject(TranslateService);
   private readonly i18n = inject(I18nService);
-  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly drafts = inject(ProjectDrafts);
 
   private readonly session = signal<Session | null>(null);
-  private readonly saving = new Map<string, Promise<void>>();
 
   readonly beforeSkills = ['method'] as const;
   readonly afterSkills = ['subagents', 'skillIndex', 'memory', 'codeGraph'] as const;
@@ -77,9 +60,7 @@ export class SettingsWorkerRolesSectionComponent {
 
   private readonly value = computed(() => {
     const session = this.session();
-    const confirmed = session?.confirmed();
-    if (!session || !confirmed) return null;
-    return session.pending().reduce((value, change) => change(value), confirmed);
+    return session?.ready() ? this.drafts.roles(session.project) : null;
   });
 
   readonly skillOptions = computed(() => this.options(['none', 'project', 'all'], 'skills'));
@@ -130,20 +111,11 @@ export class SettingsWorkerRolesSectionComponent {
   }
 
   setAgent(role: WorkerRole, agentId: string): void {
-    this.change((value) => ({ ...value, agents: { ...value.agents, [role]: agentId } }));
+    this.change(withAgent(role, agentId));
   }
 
   setLevel(role: WorkerRole, level: string): void {
-    if (level === 'custom') {
-      this.change(withBlocks(role, () => ({})));
-      return;
-    }
-    this.change((value) => {
-      const context = { ...value.context };
-      if (level === 'minimal') context[role] = { level };
-      else delete context[role];
-      return { ...value, context };
-    });
+    this.change(withLevel(role, level));
   }
 
   setFlag(role: WorkerRole, key: 'method' | 'subagents' | 'skillIndex' | 'memory' | 'codeGraph' | 'todo'
@@ -193,8 +165,7 @@ export class SettingsWorkerRolesSectionComponent {
     }
     const session: Session = {
       project,
-      confirmed: signal(null),
-      pending: signal([]),
+      ready: signal(false),
       error: signal(null),
       cliBlockSupport: [],
       mainAgent: '',
@@ -202,7 +173,6 @@ export class SettingsWorkerRolesSectionComponent {
     };
     this.session.set(session);
     try {
-      await this.saving.get(project);
       const [{ agents, context, cliBlockSupport }, main, servers] = await Promise.all([
         this.api.getWorkerRoles(project),
         this.api.getEffectiveAgent({ projectPath: project }),
@@ -211,34 +181,15 @@ export class SettingsWorkerRolesSectionComponent {
       session.cliBlockSupport = cliBlockSupport;
       session.mainAgent = main.agentId;
       session.servers = [...new Map(servers.filter((s) => s.enabled).map((s) => [s.id, s])).values()];
-      session.confirmed.set({ agents, context });
+      this.drafts.loadRoles(project, { agents, context });
+      session.ready.set(true);
     } catch (error) {
       session.error.set(message(error));
     }
   }
 
-  private change(change: Change): void {
+  private change(change: RolesChange): void {
     const session = this.session();
-    if (!session?.confirmed()) return;
-    session.pending.update((all) => [...all, change]);
-    // Bind the new value now: a rejection can only be painted back over a value the view holds.
-    this.cdr.detectChanges();
-    const previous = this.saving.get(session.project) ?? Promise.resolve();
-    this.saving.set(session.project, previous.then(() => this.save(session, change)));
-  }
-
-  private async save(session: Session, change: Change): Promise<void> {
-    try {
-      const { agents, context } = await this.api.getWorkerRoles(session.project);
-      const stored = { agents, context };
-      session.confirmed.set(stored);
-      const value = change(stored);
-      const result = await this.api.setWorkerRoles(session.project, value);
-      if (result.ok) session.confirmed.set(value);
-      session.error.set(result.ok ? null : result.error ?? '');
-    } catch (error) {
-      session.error.set(message(error));
-    }
-    session.pending.update((all) => all.filter((other) => other !== change));
+    if (session?.ready()) this.drafts.editRoles(session.project, change);
   }
 }

@@ -817,7 +817,7 @@
       "dual_review_same_agent": "The two reviewers must be different agents.",
       "dual_review_error": "Could not save.",
       "worker_roles_heading": "Worker roles",
-      "worker_roles_hint": "Which agent runs each worker of this project and how much context it receives. Changes apply at once.",
+      "worker_roles_hint": "Which agent runs each worker of this project and how much context it receives. Changes apply when you save.",
       "worker_roles_no_project": "Select a project to configure its workers.",
       "worker_roles_error": "Could not save or load.",
       "worker_roles_role_implementer": "Implementer",

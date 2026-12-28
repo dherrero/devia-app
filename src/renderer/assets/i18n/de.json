@@ -719,7 +719,7 @@
       "verification_error": "Speichern nicht möglich.",
       "dual_review_error": "Speichern nicht möglich.",
       "worker_roles_heading": "Worker-Rollen",
-      "worker_roles_hint": "Welcher Agent die einzelnen Worker dieses Projekts ausführt und wie viel Kontext er erhält. Änderungen gelten sofort.",
+      "worker_roles_hint": "Welcher Agent die einzelnen Worker dieses Projekts ausführt und wie viel Kontext er erhält. Änderungen gelten nach dem Speichern.",
       "worker_roles_no_project": "Wähle ein Projekt, um seine Worker zu konfigurieren.",
       "worker_roles_error": "Speichern oder Laden fehlgeschlagen.",
       "worker_roles_role_implementer": "Umsetzer",

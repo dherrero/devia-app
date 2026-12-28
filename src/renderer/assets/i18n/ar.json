@@ -714,7 +714,7 @@
       "verification_error": "تعذّر الحفظ.",
       "dual_review_error": "تعذّر الحفظ.",
       "worker_roles_heading": "أدوار العمّال",
-      "worker_roles_hint": "أيّ وكيل يشغّل كل عامل في هذا المشروع ومقدار السياق الذي يتلقاه. تُطبَّق التغييرات فورًا.",
+      "worker_roles_hint": "أيّ وكيل يشغّل كل عامل في هذا المشروع ومقدار السياق الذي يتلقاه. تُطبَّق التغييرات عند الحفظ.",
       "worker_roles_no_project": "اختر مشروعًا لإعداد عمّاله.",
       "worker_roles_error": "تعذّر الحفظ أو التحميل.",
       "worker_roles_role_implementer": "المنفّذ",

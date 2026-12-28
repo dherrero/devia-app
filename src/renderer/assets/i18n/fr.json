@@ -714,7 +714,7 @@
       "verification_error": "Impossible d'enregistrer.",
       "dual_review_error": "Impossible d'enregistrer.",
       "worker_roles_heading": "Rôles des workers",
-      "worker_roles_hint": "Quel agent exécute chaque worker de ce projet et quel contexte il reçoit. Les changements s'appliquent immédiatement.",
+      "worker_roles_hint": "Quel agent exécute chaque worker de ce projet et quel contexte il reçoit. Les changements s'appliquent à l'enregistrement.",
       "worker_roles_no_project": "Sélectionnez un projet pour configurer ses workers.",
       "worker_roles_error": "Impossible d'enregistrer ou de charger.",
       "worker_roles_role_implementer": "Implémenteur",

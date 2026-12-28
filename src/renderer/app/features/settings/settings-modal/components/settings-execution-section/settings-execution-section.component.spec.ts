@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingsExecutionSectionComponent } from './settings-execution-section.component';
+import { ProjectDrafts } from '../../project-drafts.service';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 import type { DetectedAgentView } from '../../../../../../types/devia';
 
@@ -17,7 +18,7 @@ const agent = (id: string, name: string, selectable = true): DetectedAgentView =
 function mount(over: { selected?: string; def?: string } = {}) {
   TestBed.configureTestingModule({
     imports: [SettingsExecutionSectionComponent, TranslateModule.forRoot()],
-    providers: [{ provide: ElectronApiService, useValue: { testAgent: vi.fn() } }],
+    providers: [ProjectDrafts, { provide: ElectronApiService, useValue: { testAgent: vi.fn() } }],
   });
   const fixture = TestBed.createComponent(SettingsExecutionSectionComponent);
   fixture.componentRef.setInput('agents', [agent('claude', 'Claude Code'), agent('pi', 'Pi'), agent('hermes', 'Hermes', false)]);

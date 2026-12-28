@@ -714,7 +714,7 @@
       "verification_error": "Impossibile salvare.",
       "dual_review_error": "Impossibile salvare.",
       "worker_roles_heading": "Ruoli dei worker",
-      "worker_roles_hint": "Quale agente esegue ogni worker di questo progetto e quanto contesto riceve. Le modifiche si applicano subito.",
+      "worker_roles_hint": "Quale agente esegue ogni worker di questo progetto e quanto contesto riceve. Le modifiche si applicano al salvataggio.",
       "worker_roles_no_project": "Seleziona un progetto per configurarne i worker.",
       "worker_roles_error": "Impossibile salvare o caricare.",
       "worker_roles_role_implementer": "Implementatore",
