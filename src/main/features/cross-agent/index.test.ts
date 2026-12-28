@@ -77,6 +77,7 @@ function setup(over: { detected?: DetectedAgentLike[]; roleAgents?: Record<strin
     projectDir: (project) => `/ws/${project}`,
     reviewReceipts: { record: (project, taskId, receipt) => { receipts.push({ project, taskId, verdict: receipt.verdict }); return true; } },
     treeIdentity: () => 'deadbeef',
+    cliBlockSupport: () => ['claude', 'pi'],
   };
   const built = buildCrossAgentFeature(deps);
   return { built, submitted, stop, gitCalls, gateway, record, stateSave, receipts };
@@ -267,12 +268,12 @@ describe('buildCrossAgentFeature — renderer surface (S-56 T10)', () => {
     const get = (project: unknown) => handles.get(IPC.crossAgentRolesGet)?.({}, project);
     const set = (project: unknown, value: unknown) => handles.get(IPC.crossAgentRolesSet)?.({}, project, value);
     const value = { agents: { implementer: 'pi' }, context: { implementer: { level: 'minimal' } } };
-    expect(get('proj-a')).toEqual({ agents: {}, context: {} });
+    expect(get('proj-a')).toEqual({ agents: {}, context: {}, cliBlockSupport: ['claude', 'pi'] });
     expect(set('proj-a', value)).toEqual({ ok: true });
-    expect(get('proj-a')).toEqual(value);
+    expect(get('proj-a')).toEqual({ ...value, cliBlockSupport: ['claude', 'pi'] });
     expect(set('proj-a', null)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' });
     expect(set(42, value)).toEqual({ ok: false, error: 'INVALID_PROJECT' });
-    expect(get(42)).toEqual({ agents: {}, context: {} });
+    expect(get(42)).toEqual({ agents: {}, context: {}, cliBlockSupport: ['claude', 'pi'] });
     expect(t.stateSave).toHaveBeenCalledTimes(1);
   });
 

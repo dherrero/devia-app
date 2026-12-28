@@ -105,3 +105,21 @@ describe('PiMapper — local model (S-117)', () => {
     expect(mapper.prepareRun(broken, 'SYS', mapper.resolveDelivery(broken)).ok).toBe(false);
   });
 });
+
+describe('PiMapper — blocking what pi loads by itself', () => {
+  it('declares that it can block it', () => {
+    expect(mapper.canBlockCliOwnContext).toBe(true);
+  });
+
+  it('leaves the argv alone without the flag', () => {
+    expect(prepare().args).not.toContain('--no-skills');
+  });
+
+  it('adds only --no-skills: Devia skills, its extension and the context files stay', () => {
+    const plain = prepare().args;
+    const blocked = prepare(planWith({ blockCliOwnContext: true })).args;
+    const stable = (args: readonly string[]) => args.map((a, i) => (args[i - 1] === '-e' || args[i - 1] === '--append-system-prompt' ? '<file>' : a));
+    expect(blocked.filter((a) => a === '--no-skills')).toHaveLength(1);
+    expect(stable(blocked.filter((a) => a !== '--no-skills'))).toEqual(stable(plain));
+  });
+});

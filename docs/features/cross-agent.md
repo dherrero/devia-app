@@ -1,7 +1,7 @@
 # Cross-agent workers
 
 Status: implemented
-Verified: 949abeb71ed73d3809d621d0d68f82f0c4beb956
+Verified: d0fdbfea871e84b7dead40df431cca38034e0c08
 
 ## Purpose
 
@@ -13,7 +13,8 @@ Lets the agent that follows the Devia Method (the controller) hand an implemente
 - Builds the role question (`buildAssignQuestion`: `a` is the main agent, `b…` the rest) and parses the reply `1. b  2. c` in code, not with an LLM (`parseAssignReply`): no partial map, only the invalid roles come back in `retryRoles`.
 - Stores which agent runs each role per project: `ProjectRecord.roleAgents` (`state.json`), set by `SetRoleAgentsUseCase` (validates role and agent, `{}` clears).
 - Stores how much context each role receives per project: `ProjectRecord.workerContext` (`state.json`, omitted when empty, sanitised on load). Channels `cross-agent:roles:get|set` (bridge `workerRoles`) read and save agents and context together through `SetWorkerContextUseCase`: an invalid half saves nothing.
-- Applies that context to a worker run: `workerContextLookup` (`cross-agent/index.ts`) joins `WorkerRegistry.roleOf(runKey)` with the BASE project's `workerContext`; `RunInstructionUseCase` asks once per worker run and filters kit, skills, sub-agents, skill index, memory, code graph, user MCP servers, kanban tools and the `todo` tool (`claude-runner/infrastructure/worker-context-filter.ts`). No setting, `full`, or a failing lookup leaves the run as it was. With skills limited to `project`, `devia_skill` gets the allowed folders as `--skill-only` (the kit stays whole). With memory off (or no UI tools) a native-config agent also has the Devia entry an earlier run wrote removed (`AgentRunPlan.removeMcpIds`). File and shell permissions never change. With `shortPrompt` the baseline is `buildWorkerSystemPrompt` (`claude-runner/infrastructure/system-prompt.ts`: no invitation to wait for the user) on both prompt paths and the plain-text fallback body is left out. A trimmed worker posts one chat notice with its level and what it received (`main.run.workerContext`); a full worker posts none. `cliOwnContext` is stored but not applied.
+- Applies that context to a worker run: `workerContextLookup` (`cross-agent/index.ts`) joins `WorkerRegistry.roleOf(runKey)` with the BASE project's `workerContext`; `RunInstructionUseCase` asks once per worker run and filters kit, skills, sub-agents, skill index, memory, code graph, user MCP servers, kanban tools and the `todo` tool (`claude-runner/infrastructure/worker-context-filter.ts`). No setting, `full`, or a failing lookup leaves the run as it was. With skills limited to `project`, `devia_skill` gets the allowed folders as `--skill-only` (the kit stays whole). With memory off (or no UI tools) a native-config agent also has the Devia entry an earlier run wrote removed (`AgentRunPlan.removeMcpIds`). File and shell permissions never change. With `shortPrompt` the baseline is `buildWorkerSystemPrompt` (`claude-runner/infrastructure/system-prompt.ts`: no invitation to wait for the user) on both prompt paths and the plain-text fallback body is left out. A trimmed worker posts one chat notice with its level and what it received (`main.run.workerContext`); a full worker posts none.
+- `cliOwnContext: false` sets `AgentRunPlan.blockCliOwnContext`; a mapper with `canBlockCliOwnContext` (claude, pi) then skips part of what its CLI loads by itself, and `cross-agent:roles:get` also returns those ids as `cliBlockSupport`. Claude Code (checked with 2.1.358): `--strict-mcp-config` (only Devia's `--mcp-config` servers; hooks and permission rules still apply) plus `--disable-slash-commands` (no user, project, plugin or bundled skills or commands) ONLY when there is no kit and Devia delivers the allowed skills through `devia_skill` or none are allowed (`claude/mapper.ts:skipsNativeSkills`). pi (checked with 1.12.0): `--no-skills`, which keeps Devia's explicit `--skill` paths.
 - `resolveWorkerAgent` picks the agent: the project role mapping, else the effective agent of S-53. If that agent is not installed, not authenticated, unknown or not a CLI, it returns a failure with a message; it NEVER substitutes another agent. `listAvailableAgents` lists installed, authenticated CLI agents (an unknown auth state counts as usable).
 - `createRunCompletion(gateway)` (`src/main/shared/run-completion.ts`) resolves `{status, finalText, error?}` when a run key ends (`done`, `failed`, `cancelled`, `timeout`; `onTimeout` lets the caller kill the run), ignoring events of other run ids, and releases its listener on every exit.
 - `createWorkerRegistry` (`worker-registry.ts`): global semaphore (`maxConcurrent`, not per parent), per-turn cap, depth 1 (`isWorkerRunKey`), cascade `cancelParent`, per-worker `cancel`, and a circuit breaker (3 consecutive failures of a task). A cancelled worker keeps its slot until its caller calls `release()`.
@@ -36,7 +37,11 @@ Lets the agent that follows the Devia Method (the controller) hand an implemente
 
 ## Does NOT
 
-- Does NOT restrict, through the per-role MCP server choice, the servers or skill folders a CLI loads by itself.
+- Does NOT block anything a CLI loads by itself for agents other than claude and pi.
+- Does NOT block, for pi, the MCP servers of its own `mcp.json` (`--no-mcp` would drop Devia's too), nor its extensions, prompt templates or context files.
+- Does NOT block, for Claude Code, native skills while the method kit is on (`--disable-slash-commands` removes the kit's skills too), nor plugins and their hooks; under an enterprise MCP policy foreign MCP servers stay.
+- Does NOT stop either CLI from reading `AGENTS.md`/`CLAUDE.md`, nor touch settings sources, permission rules or credentials.
+- Does NOT filter, through the per-role MCP server choice, the servers a CLI loads by itself: with `cliOwnContext` off they are all skipped (Claude) or all kept (pi).
 - Does NOT filter the user's own MCP servers for native-config agents: they read them from their own files.
 - Does NOT keep the trimming after an app restart: a resumed worker gets full context.
 - Does NOT scope a grok worker's kanban allowlist: it is written to grok's shared global config (`~/.grok/user-settings.json`).
@@ -98,6 +103,7 @@ MCP tools `devia_spawn_agent` and `devia_assign_agents` of the `devia-ui` server
 
 - UNVERIFIED: dual review (S-69) has only been exercised with fakes: no real run with two agents of different vendors, no Telegram run, and the cleanup of the two worktrees after a real cancel has not been checked by hand.
 - UNVERIFIED: a real worker end to end with real CLIs (for example Claude controller → pi implementer → opencode reviewer). Everything above is covered by unit tests with doubles and by a real git repository for the integration, but no run with real agents has been done.
+- UNVERIFIED: `cliOwnContext` blocking in a real model run. It was checked without model calls: Claude's `init` event against an unreachable API endpoint and pi's RPC `get_commands` and `/mcp`, both with a throwaway config directory.
 - UNVERIFIED: that a worker obeys `buildWorkerPrompt` when the Devia Method kit is on (the kit bootstrap tells agents to brainstorm first; the worker brief forbids it).
 - UNVERIFIED: fix rounds on `replay` agents (gemini, opencode): a worker run has no saved session, so the follow-up prompt only points at the task's latest comments.
 - UNVERIFIED: the Telegram flow on a real device and the desktop card on screen.

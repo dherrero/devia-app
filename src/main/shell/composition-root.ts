@@ -510,6 +510,9 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     config,
     registry,
     agents: { get: (id) => cliAdapters.exports.registry.get(id) },
+    cliBlockSupport: () => cliAdapters.exports.registry.all()
+      .filter((def) => mappers.forDef(def).canBlockCliOwnContext)
+      .map((def) => def.id),
     state: stateStore,
     effective: effectiveAgent,
     detector: cliAdapters.exports.detector,

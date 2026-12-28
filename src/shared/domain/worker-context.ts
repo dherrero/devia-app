@@ -34,6 +34,11 @@ export interface WorkerRoles {
   context: ProjectWorkerContext;
 }
 
+export interface WorkerRolesView extends WorkerRoles {
+  /** Agent ids that can honour `cliOwnContext: false`, at least in part. */
+  cliBlockSupport: string[];
+}
+
 const FLAGS = [
   'method', 'subagents', 'skillIndex', 'memory', 'codeGraph', 'todo', 'cliOwnContext', 'shortPrompt',
 ] as const;

@@ -240,3 +240,11 @@ describe('when there is nothing to apply the run is the full one', () => {
     expect(runChatPlan({ agent: pi }).calls.lookup).toEqual([]);
   });
 });
+
+describe('worker blocks — what the CLI loads by itself', () => {
+  it('asks the mapper to block it only when cliOwnContext is off', () => {
+    expect(custom({ cliOwnContext: false }).plan.blockCliOwnContext).toBe(true);
+    expect(custom({ cliOwnContext: true }).plan).not.toHaveProperty('blockCliOwnContext');
+    expect(runChatPlan({ agent: pi }).plan).not.toHaveProperty('blockCliOwnContext');
+  });
+});

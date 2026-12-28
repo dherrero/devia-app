@@ -49,6 +49,8 @@ export interface CrossAgentBuildDeps {
   /** The agent catalog: a role may only be mapped to a known CLI agent. */
   agents: { get(id: string): { providerType?: string | undefined } | null | undefined };
   state: StateStore;
+  /** Agent ids whose CLI can skip what it loads by itself. */
+  cliBlockSupport: () => string[];
   effective: Pick<EffectiveAgentResolver, 'forRun'>;
   detector: WorkerAgentDeps['detector'];
   /** The run gateway: workers are started and observed through it. */
@@ -220,7 +222,11 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
       });
       ctx.ipc.handle(IPC.crossAgentRolesGet, (_e, project: unknown) => {
         const record = typeof project === 'string' && project.length > 0 ? deps.registry.find(project) : undefined;
-        return { agents: record?.roleAgents ?? {}, context: sanitizeWorkerContext(record?.workerContext) };
+        return {
+          agents: record?.roleAgents ?? {},
+          context: sanitizeWorkerContext(record?.workerContext),
+          cliBlockSupport: deps.cliBlockSupport(),
+        };
       });
       ctx.ipc.handle(IPC.crossAgentRolesSet, (_e, project: unknown, value: unknown) => {
         const res = new SetWorkerContextUseCase({ agents: deps.agents, projects: deps.registry, state: deps.state }).execute(

@@ -910,6 +910,7 @@ export class RunInstructionUseCase {
     const buildBasePlan = (): AgentRunPlan => ({
       runId,
       ...(removeMcpIds.length > 0 && { removeMcpIds }),
+      ...(blocks?.cliOwnContext === false && { blockCliOwnContext: true as const }),
       agentId: def.id,
       mode: requestedMode,
       cwd,
