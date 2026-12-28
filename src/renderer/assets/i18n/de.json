@@ -1953,6 +1953,7 @@
       "cancelledGuard": "Von einem Wächter gestoppt: Der Aufruf war bereits abgesetzt und wurde möglicherweise ausgeführt.",
       "folderGone": "Der Projektordner existiert nicht mehr: {{path}}. Entferne das Projekt oder stelle den Ordner wieder her.",
       "worktreeUnavailable": "Worktree-Isolation nicht verfügbar (kein git-Repository oder keine Commits); Ausführung im Projektordner.",
+      "workerContext": "Begrenzter Worker-Kontext ({{level}}). Erhalten: {{received}}",
       "agentUnavailable": "Der Agent „{{agent}}“ ist für diesen Lauf nicht verfügbar.",
       "externalMemory": "Externer Speicher ({{servers}}) neben Devias Speicher erkannt. Um Überschneidungen zu vermeiden, wähle „Devia“ als Speicheranbieter unter Einstellungen → Speicher.",
       "spawnFailed": "{{bin}} konnte nicht gestartet werden: {{detail}}",

@@ -17,7 +17,7 @@ import type { CliAdapterRegistry } from '../../cli-adapters';
 import type { AgentRunner } from '../infrastructure/cli-runner-adapter';
 import { resolveAgentDefById, resolveCurrentAgent } from '../infrastructure/cli-runner-adapter';
 import type { EffectiveAgentResolver } from '../../../shared/effective-agent-resolver';
-import { buildSystemPrompt } from '../infrastructure/system-prompt';
+import { buildSystemPrompt, buildWorkerSystemPrompt } from '../infrastructure/system-prompt';
 import { buildMemoryProtocolHint } from '../infrastructure/memory-protocol';
 import { buildRemoteProtocolHint } from '../infrastructure/remote-protocol';
 import { buildUiFallbackHint, buildUiToolsHint } from '../infrastructure/ui-tools-protocol';
@@ -25,7 +25,7 @@ import { buildWorktreeProtocolHint } from '../infrastructure/worktree-protocol';
 import { buildPlanProtocolHint } from '../infrastructure/plan-protocol';
 import { buildMemoryContextHint } from '../infrastructure/memory-context-hint';
 import { kanbanToolsFor, skillsFor, subagentsFor, userServersFor } from '../infrastructure/worker-context-filter';
-import type { WorkerContextBlocks } from '../../../../shared/domain/worker-context';
+import type { AppliedWorkerBlocks } from '../../../../shared/domain/worker-context';
 import { orderedBodies, splitBodies, type PromptBodies } from '../infrastructure/prompt-bodies';
 import { hashTurnContext, renderTurnContext, type TurnFacts } from '../infrastructure/turn-context';
 import { TurnContextTracker } from '../infrastructure/turn-context-tracker';
@@ -324,7 +324,7 @@ export class RunInstructionUseCase {
      */
     spawnWorker?: (call: SpawnWorkerCall) => Promise<string>;
     /** What a cross-agent worker of the BASE project gets; null or absent = everything. */
-    workerContextOf?: (project: string, runKey: string) => WorkerContextBlocks | null;
+    workerContextOf?: (project: string, runKey: string) => AppliedWorkerBlocks | null;
     /** S-69: runs the two independent reviewers; absent ⇒ `devia_review_dual` is never offered. */
     reviewDual?: (call: ReviewDualCall) => Promise<string>;
     /** S-69: the project's dual-review mode (`off | sensitive | always`). Absent ⇒ the tool is never offered. */
@@ -371,7 +371,7 @@ export class RunInstructionUseCase {
   }
 
   /** A broken setting costs the worker its trimming, not the run. */
-  private workerBlocks(project: string, runKey: string): WorkerContextBlocks | null {
+  private workerBlocks(project: string, runKey: string): AppliedWorkerBlocks | null {
     if (!isWorkerRunKey(runKey)) return null;
     try {
       return this.deps.workerContextOf?.(project, runKey) ?? null;
@@ -1016,7 +1016,7 @@ export class RunInstructionUseCase {
       handoff: handoffHint || null,
       worktree: worktreeHint || null,
       remote: remoteHint || null,
-      uiFallback: uiFallbackHint || null,
+      uiFallback: blocks?.shortPrompt ? null : uiFallbackHint || null,
       codeGraph: codeGraphHint || null,
       codeMode: codeModeHint || null,
       plan: planHint || null,
@@ -1024,7 +1024,11 @@ export class RunInstructionUseCase {
     const allBodies = orderedBodies(promptBodies);
     // Built here (not earlier) because the baseline only offers the tools this
     // run actually got.
-    const baseline = buildSystemPrompt(tech, { advertised: uiAdvertised, remote: isRemote });
+    const baselineFor = (advertised: readonly UiToolName[]): string =>
+      blocks?.shortPrompt
+        ? buildWorkerSystemPrompt(tech, { advertised })
+        : buildSystemPrompt(tech, { advertised, remote: isRemote });
+    const baseline = baselineFor(uiAdvertised);
     const systemPrompt = composeSystemPrompt(baseline, allBodies);
     if (def.systemPromptStrategy === 'unsupported') {
       console.warn(
@@ -1042,7 +1046,7 @@ export class RunInstructionUseCase {
     let turnContextDelivery: { hash: string } | null = null;
     if (mapper.freezesSystemPrompt) {
       const { stable, turn } = splitBodies(promptBodies, { firstTurn: isFirstTurnOfSession });
-      promptForMapper = composeSystemPrompt(buildSystemPrompt(tech, { advertised: [] }), stable);
+      promptForMapper = composeSystemPrompt(baselineFor([]), stable);
       const uiToolsLine = buildUiToolsHint(uiAdvertised, { remote: isRemote });
       const facts: TurnFacts = {
         channel: isRemote ? 'telegram' : 'desktop',
@@ -1080,6 +1084,25 @@ export class RunInstructionUseCase {
       uiAdvertised = [];
     }
     const runNotices = [...delivery.notices, ...(prepared?.notices ?? [])];
+    if (blocks !== null && prepared !== null) {
+      const delivered = new Set(prepared.mcpServerIds);
+      const servers = [
+        ...plan.harness.mcp.user.map((s) => s.id).filter((id) => delivered.has(id)),
+        ...(codeModePlan?.serverIds ?? []),
+      ];
+      const received = [
+        ...(kit ? ['method'] : []),
+        ...(skills.length > 0 ? [`skills: ${skills.length}`] : []),
+        ...(subagents.length > 0 ? [`sub-agents: ${subagents.length}`] : []),
+        ...(skillRegistryHint ? ['skill index'] : []),
+        ...(memoryServer && delivered.has(MEMORY_SERVER_ID) ? ['memory'] : []),
+        ...(codeGraphServer && delivered.has(CODE_GRAPH_SERVER_ID) ? ['code graph'] : []),
+        ...(servers.length > 0 ? [`MCP: ${servers.join(', ')}`] : []),
+        ...(kanbanServer && delivered.has(kanbanServer.id) ? [`kanban: ${blocks.kanban}`] : []),
+        ...(uiAdvertised.includes('todo') ? ['todo'] : []),
+      ];
+      runNotices.push(mainText('main.run.workerContext', { level: blocks.level, received: received.join(', ') || '-' }));
+    }
 
     handlers.onProcessStart({ runId, agentId: def.id });
 

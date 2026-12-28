@@ -1827,6 +1827,7 @@
       "cancelledGuard": "Fermato da una guardia: la chiamata era già stata emessa e può essere stata eseguita.",
       "folderGone": "La cartella del progetto non esiste più: {{path}}. Rimuovi il progetto o ripristina la cartella.",
       "worktreeUnavailable": "Isolamento tramite worktree non disponibile (nessun repository git o nessun commit); esecuzione nella cartella del progetto.",
+      "workerContext": "Contesto limitato del worker ({{level}}). Ricevuto: {{received}}",
       "agentUnavailable": "L'agente \"{{agent}}\" non è disponibile per questa esecuzione.",
       "externalMemory": "Rilevata memoria esterna ({{servers}}) insieme alla memoria di Devia. Per evitare sovrapposizioni, scegli \"Devia\" come provider di memoria in Impostazioni → Memoria.",
       "spawnFailed": "Impossibile avviare {{bin}}: {{detail}}",

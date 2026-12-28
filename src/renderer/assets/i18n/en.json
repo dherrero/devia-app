@@ -2192,6 +2192,7 @@
     "run": {
       "folderGone": "The project folder no longer exists: {{path}}. Remove the project or restore the folder.",
       "worktreeUnavailable": "Worktree isolation is not available (no git repository or no commits); running in the project folder.",
+      "workerContext": "Limited worker context ({{level}}). Received: {{received}}",
       "agentUnavailable": "Agent \"{{agent}}\" is not available for this run.",
       "externalMemory": "External memory detected ({{servers}}) alongside Devia's memory. To avoid overlaps, choose \"Devia\" as the memory provider in Settings → Memory.",
       "spawnFailed": "Could not start {{bin}}: {{detail}}",

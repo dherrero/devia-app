@@ -19,6 +19,9 @@ export interface WorkerContextBlocks {
   shortPrompt: boolean;
 }
 
+/** The blocks a run is trimmed to, with the level the user chose for them. */
+export type AppliedWorkerBlocks = WorkerContextBlocks & { level: Exclude<WorkerContextLevel, 'full'> };
+
 export interface WorkerRoleContext {
   level: WorkerContextLevel;
   blocks?: WorkerContextBlocks;

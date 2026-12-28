@@ -1827,6 +1827,7 @@
       "cancelledGuard": "被防护停止：该调用已发出，可能已经执行。",
       "folderGone": "项目文件夹已不存在：{{path}}。请移除项目或恢复文件夹。",
       "worktreeUnavailable": "无法使用 worktree 隔离（没有 git 仓库或提交）；在项目文件夹中运行。",
+      "workerContext": "受限的工作代理上下文（{{level}}）。已提供：{{received}}",
       "agentUnavailable": "智能体“{{agent}}”本次运行不可用。",
       "externalMemory": "检测到外部记忆 ({{servers}}) 与 Devia 记忆并存。为避免重叠，请在 设置 → 记忆 中选择“Devia”作为记忆提供方。",
       "spawnFailed": "无法启动 {{bin}}：{{detail}}",

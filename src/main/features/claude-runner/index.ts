@@ -186,7 +186,7 @@ export interface ClaudeRunnerDeps {
   /** S-56: how many agents can take a worker right now (cached snapshot). */
   usableAgentCount?: () => number;
   /** What a cross-agent worker of the BASE project gets; null or absent = everything. */
-  workerContextOf?: (project: string, runKey: string) => import('../../../shared/domain/worker-context').WorkerContextBlocks | null;
+  workerContextOf?: (project: string, runKey: string) => import('../../../shared/domain/worker-context').AppliedWorkerBlocks | null;
   /** S-69: the two independent reviewers of `devia_review_dual`; absent ⇒ the tool is never offered. */
   reviewDual?: (call: import('./application/run-instruction.use-case').ReviewDualCall) => Promise<string>;
   /** S-69: the project's dual-review mode. */

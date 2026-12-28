@@ -14,7 +14,7 @@ import { codeGraphProtocol } from '../../code-graph';
 import { buildWorkerPrompt } from '../../cross-agent/application/worker-prompt';
 import { createWorkerRegistry } from '../../cross-agent/application/worker-registry';
 import { workerContextLookup } from '../../cross-agent';
-import type { WorkerContextBlocks, WorkerRoleContext } from '../../../../shared/domain/worker-context';
+import type { AppliedWorkerBlocks, WorkerRoleContext } from '../../../../shared/domain/worker-context';
 import type { ChatMessage } from '../../../../shared/domain/chat';
 import type { AgentRunPlan, DeliveryResolution, PrepareResult, SkillRef } from '../../agents/domain';
 import type { NativeConfigDelivery } from '../../agents/shared/native-config-mcp';
@@ -188,7 +188,7 @@ export interface WorkerPlanOptions extends ContextRunOptions {
   /** The project's context setting for `role`, stored on the base project like the app does. */
   setting?: WorkerRoleContext;
   /** Replaces the real lookup; `'absent'` leaves the dependency out. */
-  lookup?: 'absent' | ((project: string, runKey: string) => WorkerContextBlocks | null);
+  lookup?: 'absent' | ((project: string, runKey: string) => AppliedWorkerBlocks | null);
   /** Puts the project skill inside the worker's cwd (its worktree). */
   skillsUnderCwd?: boolean;
   /** Replaces the fake skill catalog. */
@@ -207,6 +207,8 @@ export interface CapturedPlan {
   /** The content of every file the prepared run points at, by normalised path. */
   files: Record<string, unknown>;
   calls: RunCalls;
+  /** The status notices the run put in the chat. */
+  notices: Array<{ type: string; notice: boolean; label: string }>;
 }
 
 /** What the runner asked of its dependencies. */
@@ -442,6 +444,9 @@ function capturePlan(opts: ContextRunOptions & Partial<WorkerPlanOptions>, role:
       prepared: clean(prepared),
       files: Object.fromEntries(Object.entries(rawFiles).map(([file, text]) => [normalise(file), clean(parseJson(text))])),
       calls,
+      notices: handlers.onClaudeOutput.mock.calls
+        .map(([line]) => parseJson(line as string) as CapturedPlan['notices'][number])
+        .filter((event) => event.type === 'status' && event.notice),
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

@@ -13,7 +13,7 @@ import { AssignAgentsUseCase } from './application/assign-agents.use-case';
 import { SetRoleAgentsUseCase } from './application/set-role-agents.use-case';
 import { SetDualReviewUseCase } from './application/set-dual-review.use-case';
 import { SetWorkerContextUseCase } from './application/set-worker-context.use-case';
-import { resolveWorkerBlocks, sanitizeWorkerContext, type WorkerContextBlocks } from '../../../shared/domain/worker-context';
+import { resolveWorkerBlocks, sanitizeWorkerContext, type AppliedWorkerBlocks } from '../../../shared/domain/worker-context';
 import { DEFAULT_DUAL_REVIEW, sanitizeDualReview, type DualReviewMode } from '../../../shared/domain/dual-review';
 import { treeIdentity as defaultTreeIdentity } from '../../shared/tree-identity';
 import { inspectWorktree } from './application/inspect-worktree';
@@ -33,10 +33,13 @@ import type { GitRunner } from './infrastructure/git-runner';
 export function workerContextLookup(
   workers: Pick<WorkerRegistry, 'roleOf'>,
   projects: Pick<ProjectRegistry, 'find'>,
-): (project: string, runKey: string) => WorkerContextBlocks | null {
+): (project: string, runKey: string) => AppliedWorkerBlocks | null {
   return (project, runKey) => {
     const role = workers.roleOf(runKey);
-    return role === null ? null : resolveWorkerBlocks(role, projects.find(project)?.workerContext);
+    if (role === null) return null;
+    const config = projects.find(project)?.workerContext;
+    const blocks = resolveWorkerBlocks(role, config);
+    return blocks && { ...blocks, level: config?.[role]?.level === 'minimal' ? 'minimal' : 'custom' };
   };
 }
 
@@ -77,7 +80,7 @@ export interface CrossAgentBuilt {
   cancelWorkers: (parentKey: string) => number;
   registry: WorkerRegistry;
   /** Null when the run is not a worker or its role gets everything. */
-  workerContextOf: (project: string, runKey: string) => WorkerContextBlocks | null;
+  workerContextOf: (project: string, runKey: string) => AppliedWorkerBlocks | null;
   /** Registers the renderer surface: `worker:changed` events and the cancel/list channels. */
   feature: Feature;
   /** `devia_assign_agents`: what to ask per project, and what to save. */

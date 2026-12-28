@@ -2192,6 +2192,7 @@
     "run": {
       "folderGone": "La carpeta del proyecto ya no existe: {{path}}. Quita el proyecto o restaura la carpeta.",
       "worktreeUnavailable": "Aislamiento por worktree no disponible (repo sin git o sin commits); ejecutando en el directorio del proyecto.",
+      "workerContext": "Contexto de trabajador limitado ({{level}}). Ha recibido: {{received}}",
       "agentUnavailable": "El agente \"{{agent}}\" no está disponible para este run.",
       "externalMemory": "Memoria externa detectada ({{servers}}) junto a la memoria de Devia. Para evitar solapamientos, elige \"Devia\" como proveedor de memoria en Ajustes → Memoria.",
       "spawnFailed": "No se pudo lanzar {{bin}}: {{detail}}",
