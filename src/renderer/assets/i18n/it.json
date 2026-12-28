@@ -870,6 +870,7 @@
       "error_unauthorized": "Il server ha rifiutato il token.",
       "error_bad_response": "La risposta non proviene da un server di modelli.",
       "copy_from": "Copia da un altro agente",
+      "context_smaller": "{{model}} è caricato con {{loaded}} token di contesto, meno dei {{configured}} configurati. Ricaricalo con più contesto o riduci questo valore.",
       "error_noModels": "Il server non ha modelli. Caricane uno e riprova.",
       "invalid_context": "La dimensione del contesto del modello locale di {{agent}} non è valida: usa almeno {{min}} (valore tipico: {{fallback}}).",
       "untested": "Prova la connessione del modello locale di {{agent}} prima di salvare."
@@ -1850,6 +1851,7 @@
         "agentUnsupported": "{{agent}} non supporta i modelli locali. Scegli un altro modello.",
         "unreachable": "Impossibile connettersi al server locale {{url}}. Controlla che sia avviato.",
         "unauthorized": "Il server locale {{url}} ha rifiutato il token. Controllalo in Impostazioni › Esecuzione.",
+        "contextSmaller": "Il modello {{model}} è caricato con {{loaded}} token di contesto, meno dei {{configured}} configurati. Ricaricalo con più contesto o riduci la dimensione del contesto in Impostazioni › Esecuzione.",
         "badResponse": "Il server locale {{url}} ha risposto in modo inatteso. Controlla l'indirizzo."
       }
     },

@@ -870,6 +870,7 @@
       "error_unauthorized": "Le serveur a refusé le jeton.",
       "error_bad_response": "La réponse ne vient pas d'un serveur de modèles.",
       "copy_from": "Copier d'un autre agent",
+      "context_smaller": "{{model}} est chargé avec {{loaded}} tokens de contexte, moins que les {{configured}} configurés. Rechargez-le avec plus de contexte ou réduisez cette valeur.",
       "error_noModels": "Le serveur ne propose aucun modèle. Chargez-en un et testez à nouveau.",
       "invalid_context": "La taille de contexte du modèle local de {{agent}} n'est pas valide : au moins {{min}} (valeur habituelle : {{fallback}}).",
       "untested": "Testez la connexion du modèle local de {{agent}} avant d'enregistrer."
@@ -1850,6 +1851,7 @@
         "agentUnsupported": "{{agent}} ne prend pas en charge les modèles locaux. Choisissez un autre modèle.",
         "unreachable": "Connexion impossible au serveur local {{url}}. Vérifiez qu'il est démarré.",
         "unauthorized": "Le serveur local {{url}} a refusé le jeton. Vérifiez-le dans Réglages › Exécution.",
+        "contextSmaller": "Le modèle {{model}} est chargé avec {{loaded}} tokens de contexte, moins que les {{configured}} configurés. Rechargez-le avec plus de contexte ou réduisez la taille du contexte dans Réglages › Exécution.",
         "badResponse": "Le serveur local {{url}} a renvoyé une réponse inattendue. Vérifiez l'adresse."
       }
     },

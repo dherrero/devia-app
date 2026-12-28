@@ -351,6 +351,8 @@ export class RunInstructionUseCase {
     projectDirExists?: (absPath: string) => boolean;
   /** S-117: asks the local model server what it serves, before a run that needs it. */
   probeLocalModels?: (baseUrl: string, token?: string) => Promise<ProbeResult>;
+    /** Context the server loaded the model with, to warn when it is below the configured one. */
+    probeLoadedContext?: (baseUrl: string, modelId: string, token?: string) => Promise<number | null>;
     /**
      * S-40: which per-turn context block each native session already has, so an
      * unchanged one is not repeated. Defaults to a fresh in-memory tracker.
@@ -1594,11 +1596,26 @@ export class RunInstructionUseCase {
       },
       runId,
     );
+    // Alongside the server check, so both share its timeout.
+    const contextProbe = this.deps.probeLoadedContext;
+    const loadedContext = contextProbe
+      ? (async () => contextProbe(local.run.baseUrl, local.run.modelId, localServer?.token))().catch(() => null)
+      : Promise.resolve(null);
     void probe(local.run.baseUrl, localServer?.token)
       .catch((): ProbeResult => ({ ok: false, reason: 'unreachable' }))
-      .then((found) => {
+      .then(async (found) => {
         if (cancelled) return;
         if (found.ok && found.models.includes(local.run.modelId)) {
+          const loaded = await loadedContext;
+          if (cancelled) return;
+          if (loaded !== null && loaded < local.run.contextWindow) {
+            const label = mainText('main.run.local.contextSmaller', {
+              model: local.run.modelId,
+              loaded,
+              configured: local.run.contextWindow,
+            });
+            handlers.onClaudeOutput(JSON.stringify({ type: 'status', notice: true, label }), runId);
+          }
           launch();
           return;
         }

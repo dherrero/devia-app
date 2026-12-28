@@ -255,6 +255,7 @@ interface BuildExtras {
   turnContextTracker?: TurnContextTracker;
   consumeMemoryReinjection?: (projectAbs: string) => boolean;
   probeLocalModels?: (baseUrl: string, token?: string) => Promise<ProbeResult>;
+  probeLoadedContext?: (baseUrl: string, modelId: string, token?: string) => Promise<number | null>;
 }
 
 /** The production mapper registry, with test doubles for its side effects. */
@@ -321,6 +322,7 @@ function build(defOverrides: Partial<RuntimeAgentDef> = {}, extras: BuildExtras 
     ...(extras.isLiveSessionWorktree ? { isLiveSessionWorktree: extras.isLiveSessionWorktree } : {}),
     ...(extras.projectDirExists ? { projectDirExists: extras.projectDirExists } : {}),
     ...(extras.probeLocalModels ? { probeLocalModels: extras.probeLocalModels } : {}),
+    ...(extras.probeLoadedContext ? { probeLoadedContext: extras.probeLoadedContext } : {}),
     ...(extras.turnContextTracker ? { turnContextTracker: extras.turnContextTracker } : {}),
     ...(extras.consumeMemoryReinjection ? { consumeMemoryReinjection: extras.consumeMemoryReinjection } : {}),
   });
@@ -4619,6 +4621,86 @@ describe('RunInstructionUseCase — local models (S-117)', () => {
     expect(endOf(handlers).error).toContain('http://h:1');
     expect(endOf(handlers).userError).toBeUndefined();
     expect(h.registry.isRunning('proj-a')).toBe(false);
+  });
+
+  const notices = (h: RunInstructionHandlers): { type: string; notice?: boolean; label: string }[] =>
+    (h.onClaudeOutput as ReturnType<typeof vi.fn>).mock.calls
+      .map((c) => JSON.parse(c[0] as string))
+      .filter((l) => /tokens de contexto|tokens of context|contextSmaller/.test(l.label ?? ''));
+
+  async function runWithLoaded(loaded: () => Promise<number | null>) {
+    const probeLoadedContext = vi.fn(loaded);
+    const h = build({}, { config: localConfig('local/qwen'), probeLocalModels: up, probeLoadedContext });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    await settle();
+    return { h, handlers, probeLoadedContext };
+  }
+
+  it('warns once, and still runs, when the model is loaded with less context than configured', async () => {
+    const { h, handlers, probeLoadedContext } = await runWithLoaded(async () => 4096);
+    expect(probeLoadedContext).toHaveBeenCalledWith('http://h:1', 'qwen', undefined);
+    expect(h.runner.captured).toHaveLength(1);
+    expect(notices(handlers)).toEqual([{ type: 'status', notice: true, label: expect.any(String) }]);
+    expect(notices(handlers)[0]?.label).toContain('4096');
+    expect(notices(handlers)[0]?.label).toContain('8192');
+  });
+
+  it.each([
+    ['as much as configured', async () => 8192],
+    ['more than configured', async () => 16384],
+    ['an unknown context', async () => null],
+    ['a failing check', async (): Promise<number | null> => { throw new Error('boom'); }],
+  ])('says nothing with %s', async (_name, loaded) => {
+    const { h, handlers } = await runWithLoaded(loaded);
+    expect(h.runner.captured).toHaveLength(1);
+    expect(notices(handlers)).toEqual([]);
+  });
+
+  it('never checks the context of a cloud run', async () => {
+    const probeLoadedContext = vi.fn(async () => 1);
+    const h = build({}, { config: localConfig('some-cloud-model'), probeLocalModels: up, probeLoadedContext });
+    h.uc.execute('proj-a', 'hola', [], makeHandlers());
+    await settle();
+    expect(h.runner.captured).toHaveLength(1);
+    expect(probeLoadedContext).not.toHaveBeenCalled();
+  });
+
+  it('checks the context alongside the server, not after it', () => {
+    const probeLoadedContext = vi.fn(async () => null);
+    const never = () => new Promise<ProbeResult>(() => undefined);
+    const h = build({}, { config: localConfig('local/qwen'), probeLocalModels: never, probeLoadedContext });
+    h.uc.execute('proj-a', 'hola', [], makeHandlers());
+    expect(probeLoadedContext).toHaveBeenCalledOnce();
+  });
+
+  it('reports a server failure without waiting for the context check', async () => {
+    const h = build({}, {
+      config: localConfig('local/qwen'),
+      probeLocalModels: async () => ({ ok: false, reason: 'unreachable' }),
+      probeLoadedContext: () => new Promise<number | null>(() => undefined),
+    });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    await settle();
+    expect(endOf(handlers).code).toBe(1);
+  });
+
+  it('stop while the context check is pending launches nothing', async () => {
+    let answer!: (n: number) => void;
+    const h = build({}, {
+      config: localConfig('local/qwen'),
+      probeLocalModels: up,
+      probeLoadedContext: () => new Promise<number>((r) => { answer = r; }),
+    });
+    const handlers = makeHandlers();
+    h.uc.execute('proj-a', 'hola', [], handlers);
+    await settle();
+    h.registry.stopProject('proj-a');
+    answer(1);
+    await settle();
+    expect(h.runner.captured).toHaveLength(0);
+    expect(notices(handlers)).toEqual([]);
   });
 
   it('stop while checking ends the run and nothing is launched later', async () => {

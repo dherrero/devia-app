@@ -894,6 +894,7 @@
       "error_unauthorized": "The server rejected the token.",
       "error_bad_response": "The answer is not from a model server.",
       "copy_from": "Copy from another agent",
+      "context_smaller": "{{model}} is loaded with {{loaded}} tokens of context, less than the {{configured}} configured. Reload it with more context or lower this value.",
       "error_noModels": "The server lists no models. Load one and test again.",
       "invalid_context": "The context size of {{agent}}'s local model is not valid: use at least {{min}} (usual value: {{fallback}}).",
       "untested": "Test the local model connection of {{agent}} before saving."
@@ -2216,6 +2217,7 @@
         "agentUnsupported": "{{agent}} does not support local models. Pick another model.",
         "unreachable": "Cannot connect to the local server {{url}}. Check that it is running.",
         "unauthorized": "The local server {{url}} rejected the token. Check it in Settings › Execution.",
+        "contextSmaller": "The model {{model}} is loaded with {{loaded}} tokens of context, less than the {{configured}} configured. Reload it with more context or lower the context size in Settings › Execution.",
         "badResponse": "The local server {{url}} answered something unexpected. Check the address."
       }
     },

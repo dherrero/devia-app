@@ -27,7 +27,7 @@ One row per capability: does Devia do it? Status: `implemented`, `partial`, `not
 | Instruction queue (per project/session, reorder, pause) | implemented | [queue](features/queue.md) | |
 | Scheduled / recurring AI runs (daily, weekly, every N hours, cron; prompt or kanban-spec cycle) | implemented | [routines](features/routines.md) | only while the app is open |
 | Event-triggered automations (webhooks, PR events) | not implemented | [routines](features/routines.md) | searched `src` for webhook and PR-event triggers: none |
-| Use a local model server (LM Studio) from Settings | partial | [local-models](features/local-models.md) | one server per agent, set in its Settings panel; injected per run |
+| Use a local model server (LM Studio) from Settings | partial | [local-models](features/local-models.md) | one server per agent, set in its Settings panel; injected per run; warns when LM Studio loaded less context than configured |
 | Keep the computer awake (footer switch) | implemented | [keep-awake](features/keep-awake.md) | idle sleep only: not manual suspend, shutdown or lid close; Windows and Linux helpers unverified on real machines |
 
 ## Sessions and workspace

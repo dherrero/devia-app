@@ -870,6 +870,7 @@
       "error_unauthorized": "El servidor ha rebutjat el token.",
       "error_bad_response": "La resposta no és d'un servidor de models.",
       "copy_from": "Copia d'un altre agent",
+      "context_smaller": "{{model}} està carregat amb {{loaded}} tokens de context, menys dels {{configured}} configurats. Torna'l a carregar amb més context o redueix aquest valor.",
       "error_noModels": "El servidor no té cap model. Carrega'n un i torna a provar.",
       "invalid_context": "La mida de context del model local de {{agent}} no és vàlida: fes servir com a mínim {{min}} (l'habitual: {{fallback}}).",
       "untested": "Prova la connexió del model local de {{agent}} abans de desar."
@@ -1850,6 +1851,7 @@
         "agentUnsupported": "{{agent}} no admet models locals. Tria un altre model.",
         "unreachable": "No es pot connectar amb el servidor local {{url}}. Comprova que està engegat.",
         "unauthorized": "El servidor local {{url}} ha rebutjat el token. Revisa'l a Configuració › Execució.",
+        "contextSmaller": "El model {{model}} està carregat amb {{loaded}} tokens de context, menys dels {{configured}} configurats. Torna'l a carregar amb més context o redueix la mida de context a Configuració › Execució.",
         "badResponse": "El servidor local {{url}} ha respost una cosa inesperada. Comprova l'adreça."
       }
     },

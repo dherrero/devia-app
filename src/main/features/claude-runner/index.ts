@@ -204,6 +204,7 @@ export interface ClaudeRunnerDeps {
   projectDirExists?: (absPath: string) => boolean;
   /** S-117 */
   probeLocalModels?: (baseUrl: string, token?: string) => Promise<ProbeResult>;
+  probeLoadedContext?: (baseUrl: string, modelId: string, token?: string) => Promise<number | null>;
 }
 
 export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
@@ -226,6 +227,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     auditLog,
     ...(deps.toolGuard !== undefined && { toolGuard: deps.toolGuard }),
     ...(deps.probeLocalModels !== undefined && { probeLocalModels: deps.probeLocalModels }),
+    ...(deps.probeLoadedContext !== undefined && { probeLoadedContext: deps.probeLoadedContext }),
     ...(deps.promptPacks !== undefined && { promptPacks: deps.promptPacks }),
     ...(deps.mcpServers !== undefined && { mcpServers: deps.mcpServers }),
     ...(deps.kanbanMcpServer !== undefined && { kanbanMcpServer: deps.kanbanMcpServer }),

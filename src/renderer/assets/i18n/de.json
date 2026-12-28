@@ -870,6 +870,7 @@
       "error_unauthorized": "Der Server hat das Token abgelehnt.",
       "error_bad_response": "Die Antwort stammt nicht von einem Modellserver.",
       "copy_from": "Von anderem Agenten übernehmen",
+      "context_smaller": "{{model}} ist mit {{loaded}} Kontext-Tokens geladen, weniger als die eingestellten {{configured}}. Laden Sie es mit mehr Kontext neu oder verringern Sie diesen Wert.",
       "error_noModels": "Der Server hat keine Modelle. Lade eines und teste erneut.",
       "invalid_context": "Die Kontextgröße des lokalen Modells von {{agent}} ist ungültig: mindestens {{min}} (üblich: {{fallback}}).",
       "untested": "Teste vor dem Speichern die Verbindung zum lokalen Modell von {{agent}}."
@@ -1976,6 +1977,7 @@
         "agentUnsupported": "{{agent}} unterstützt keine lokalen Modelle. Wähle ein anderes Modell.",
         "unreachable": "Keine Verbindung zum lokalen Server {{url}}. Prüfe, ob er läuft.",
         "unauthorized": "Der lokale Server {{url}} hat das Token abgelehnt. Prüfe es unter Einstellungen › Ausführung.",
+        "contextSmaller": "Das Modell {{model}} ist mit {{loaded}} Kontext-Tokens geladen, weniger als die eingestellten {{configured}}. Laden Sie es mit mehr Kontext neu oder verringern Sie die Kontextgröße unter Einstellungen › Ausführung.",
         "badResponse": "Der lokale Server {{url}} hat unerwartet geantwortet. Prüfe die Adresse."
       }
     },
