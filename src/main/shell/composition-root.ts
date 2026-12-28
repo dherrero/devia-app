@@ -558,6 +558,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // (through the run gateway) and the kanban (through the sdd board access). Built
   // before the array so the workspace can tell it about moved/trashed projects.
   const routineGit = createCliRoutineGit({
+    coauthor: () => config.get().commitCoauthor !== false,
     removeWorktree: (project, sessionId, branch) => {
       gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
     },
