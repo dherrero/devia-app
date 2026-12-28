@@ -185,7 +185,7 @@ export class RunInstructionUseCase {
      * SDD planner's `kanban_*` tools load without the project `.mcp.json`
      * trust prompt (which can't be answered in Devia's headless runtime).
      */
-    kanbanMcpServer?: (projectAbs: string) => McpServerConfig;
+    kanbanMcpServer?: (projectAbs: string, allowedTools?: readonly string[]) => McpServerConfig;
     /**
      * Optional provider for Devia's bundled `devia-memory` MCP server config
      * (S-1). Delivered to Claude via `--mcp-config` exactly like the kanban

@@ -83,7 +83,7 @@ export interface ClaudeRunnerDeps {
    * present, the Claude runner appends it to `--mcp-config` so the SDD
    * planner's `kanban_*` tools load without a project `.mcp.json` trust prompt.
    */
-  kanbanMcpServer?: (projectAbs: string) => import('../../../shared/domain/mcp').McpServerConfig;
+  kanbanMcpServer?: (projectAbs: string, allowedTools?: readonly string[]) => import('../../../shared/domain/mcp').McpServerConfig;
   /**
    * Provider for Devia's bundled `devia-memory` MCP server config (S-1).
    * Appended to Claude's `--mcp-config` like the kanban server when memory is
