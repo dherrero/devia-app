@@ -313,7 +313,7 @@ export function buildCliAdaptersFeature(deps: CliAdaptersDeps): CliAdaptersBuilt
     register(ctx: FeatureContext) {
       registerCliAdaptersIpc(ctx, {
         listAgents, selectAgent, setAgentModel, setAgentEnv, testAgent, describe,
-        localServer: () => deps.config.get().localModelServer,
+        localServer: (agentId) => deps.config.get().agentLocalServers?.[agentId],
         ...(setContextAgent && { setContextAgent }),
         ...(getEffectiveAgent && { getEffectiveAgent }),
         onAgentSelected: () => detector.invalidateCache(),
@@ -343,7 +343,7 @@ export function buildCliAdaptersFeature(deps: CliAdaptersDeps): CliAdaptersBuilt
       // so the splash screen can release without a separate agents:list IPC call.
       try {
         const detected = await detector.detectAll();
-        ctx.send('agents:detected', { agents: detected.map((a) => toView(a, describe(a.id), deps.config.get().localModelServer)) });
+        ctx.send('agents:detected', { agents: detected.map((a) => toView(a, describe(a.id), deps.config.get().agentLocalServers?.[a.id])) });
       } catch {
         ctx.send('agents:detected', { agents: [] });
       }

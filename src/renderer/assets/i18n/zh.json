@@ -855,19 +855,22 @@
       "agent_select_failed": "无法选择该智能体。"
     },
     "local_models": {
-      "heading": "本地模型服务器",
-      "hint": "使用 LM Studio 或其他兼容服务器中的模型。它们会出现在受支持代理的模型列表中。",
+      "heading": "本地模型",
+      "hint": "使用 LM Studio 或其他兼容服务器上的模型运行此代理。测试连接后，其模型会出现在“模型”列表中。",
       "url": "服务器地址",
       "token": "令牌（可选）",
       "context": "上下文大小（token）",
       "test": "测试连接",
-      "save": "保存服务器",
       "remove": "移除",
       "models": "可用模型：",
       "error_invalid_url": "地址无效。必须以 http:// 或 https:// 开头。",
       "error_unreachable": "无法连接。请确认服务器已启动。",
       "error_unauthorized": "服务器拒绝了令牌。",
-      "error_bad_response": "该响应并非来自模型服务器。"
+      "error_bad_response": "该响应并非来自模型服务器。",
+      "copy_from": "从其他代理复制",
+      "error_noModels": "服务器上没有模型。请加载一个模型后重新测试。",
+      "invalid_context": "{{agent}} 本地模型的上下文大小无效：至少为 {{min}}（常用值：{{fallback}}）。",
+      "untested": "保存前请先测试 {{agent}} 的本地模型连接。"
     }
   },
   "queue": {

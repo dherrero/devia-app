@@ -17,7 +17,7 @@ import {
 import { normalizeCrossAgentConfig } from '../../../../shared/domain/cross-agent-config';
 import { normalizeCheckpointSettings } from '../../../../shared/domain/checkpoint';
 import { normalizeGuardSettings } from '../../../../shared/domain/guards';
-import { normalizeLocalModelServer } from '../../../../shared/domain/local-model';
+import { normalizeAgentLocalServers } from '../../../../shared/domain/local-model';
 import { deviaDirName } from '../../../shared/devia-dir';
 
 const CONFIG_FILENAME = 'devia-app.config.json';
@@ -70,9 +70,15 @@ export class FsConfigRepository implements ConfigRepository {
       if (this.sealer) {
         merged.remoteControl.telegram.botToken = this.sealer.open(merged.remoteControl.telegram.botToken);
       }
-      applyLocalModelServer(merged, partial.localModelServer);
-      const local = merged.localModelServer;
-      if (this.sealer && local?.token) local.token = this.sealer.open(local.token);
+      // S-118: older versions stored one server for every agent; it is not written back.
+      const legacy = (partial as { localModelServer?: unknown }).localModelServer;
+      delete (merged as { localModelServer?: unknown }).localModelServer;
+      applyAgentLocalServers(merged, partial.agentLocalServers, legacy);
+      if (this.sealer) {
+        for (const server of Object.values(merged.agentLocalServers ?? {})) {
+          if (server.token) server.token = this.sealer.open(server.token);
+        }
+      }
       return merged;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -138,7 +144,7 @@ export class FsConfigRepository implements ConfigRepository {
       ...(mergedCheckpoint !== undefined && { checkpoint: mergedCheckpoint }),
       ...(mergedGuards !== undefined && { guards: mergedGuards }),
     };
-    if ('localModelServer' in partial) applyLocalModelServer(this.cache, partial.localModelServer);
+    if ('agentLocalServers' in partial) applyAgentLocalServers(this.cache, partial.agentLocalServers);
     // 0600: the config holds the Telegram token; chmod also fixes files created before.
     writeFileAtomic(this.configPath(), JSON.stringify(this.toDisk(this.cache), null, 2), { secret: true });
     return this.cache;
@@ -155,10 +161,15 @@ export class FsConfigRepository implements ConfigRepository {
    */
   private toDisk(config: DeviaConfig): DeviaConfig {
     if (!this.sealer) return config;
-    const local = config.localModelServer;
+    const sealer = this.sealer;
+    const servers = config.agentLocalServers;
     return {
       ...config,
-      ...(local?.token && { localModelServer: { ...local, token: this.sealer.seal(local.token) } }),
+      ...(servers && {
+        agentLocalServers: Object.fromEntries(
+          Object.entries(servers).map(([id, s]) => [id, s.token ? { ...s, token: sealer.seal(s.token) } : s]),
+        ),
+      }),
       remoteControl: {
         ...config.remoteControl,
         telegram: {
@@ -175,10 +186,10 @@ export class FsConfigRepository implements ConfigRepository {
   }
 }
 
-function applyLocalModelServer(config: DeviaConfig, value: unknown): void {
-  const server = normalizeLocalModelServer(value);
-  if (server) config.localModelServer = server;
-  else delete config.localModelServer;
+function applyAgentLocalServers(config: DeviaConfig, value: unknown, legacy?: unknown): void {
+  const servers = normalizeAgentLocalServers(value, legacy);
+  if (Object.keys(servers).length > 0) config.agentLocalServers = servers;
+  else delete config.agentLocalServers;
 }
 
 /**

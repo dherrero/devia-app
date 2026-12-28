@@ -173,8 +173,8 @@ export interface DeviaConfig {
   /** S-104: delete sessions unused for N days at startup. Absent = on, 30 days. */
   sessionRetention?: SessionRetentionSettings;
 
-  /** S-117: the user's local model server. Absent = none. */
-  localModelServer?: LocalModelServer;
+  /** S-118: the local model server of each agent that uses one, by agent id. */
+  agentLocalServers?: Record<string, LocalModelServer>;
 
   /** S-70: suggest a clean cut at the kanban's natural boundaries. On by default. */
   checkpoint?: CheckpointSettings;

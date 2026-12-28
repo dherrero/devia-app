@@ -555,10 +555,11 @@ export class RunInstructionUseCase {
     }
     const tech = this.deps.tech.detect(projectName);
     const modelPrefs = cfg.agentModels[def.id] ?? {};
-    const local = resolveLocalRun(cfg.localModelServer, def.id, modelPrefs.model);
+    const localServer = cfg.agentLocalServers?.[def.id];
+    const local = resolveLocalRun(localServer, def.id, modelPrefs.model);
     const localFailureText = (reason: LocalModelError | 'unreachable' | 'unauthorized' | 'badResponse'): string =>
       mainText(`main.run.local.${reason}`, {
-        url: cfg.localModelServer?.baseUrl ?? '',
+        url: localServer?.baseUrl ?? '',
         model: modelPrefs.model ?? '',
         agent: def.name,
       });
@@ -1524,7 +1525,7 @@ export class RunInstructionUseCase {
       },
       runId,
     );
-    void probe(local.run.baseUrl, cfg.localModelServer?.token)
+    void probe(local.run.baseUrl, localServer?.token)
       .catch((): ProbeResult => ({ ok: false, reason: 'unreachable' }))
       .then((found) => {
         if (cancelled) return;

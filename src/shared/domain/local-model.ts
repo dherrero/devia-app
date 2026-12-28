@@ -72,6 +72,21 @@ export function normalizeLocalModelServer(value: unknown): LocalModelServer | nu
   return { baseUrl, ...(token && { token }), contextWindow: context, models };
 }
 
+/**
+ * One server per agent (S-118). `legacy` is the single server older versions
+ * stored: it fills the agents that have none of their own.
+ */
+export function normalizeAgentLocalServers(value: unknown, legacy?: unknown): Record<string, LocalModelServer> {
+  const map = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const fallback = normalizeLocalModelServer(legacy);
+  const servers: Record<string, LocalModelServer> = {};
+  for (const agentId of LOCAL_MODEL_AGENTS) {
+    const server = normalizeLocalModelServer(map[agentId]) ?? fallback;
+    if (server) servers[agentId] = { ...server };
+  }
+  return servers;
+}
+
 export type ProbeFailure = 'invalid_url' | 'unreachable' | 'unauthorized' | 'bad_response';
 export type ProbeResult = { ok: true; models: string[] } | { ok: false; reason: ProbeFailure };
 

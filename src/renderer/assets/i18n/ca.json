@@ -855,19 +855,22 @@
       "agent_select_failed": "No s'ha pogut seleccionar l'agent."
     },
     "local_models": {
-      "heading": "Servidor de models local",
-      "hint": "Fes servir models de LM Studio o d'un altre servidor compatible. Apareixeran a la llista de models dels agents compatibles.",
+      "heading": "Model local",
+      "hint": "Executa aquest agent amb un model de LM Studio o un altre servidor compatible. En provar la connexió, els seus models apareixen al desplegable Model.",
       "url": "Adreça del servidor",
       "token": "Token (opcional)",
       "context": "Mida del context (tokens)",
       "test": "Prova la connexió",
-      "save": "Desa el servidor",
       "remove": "Treu",
       "models": "Models disponibles:",
       "error_invalid_url": "L'adreça no és vàlida. Ha de començar per http:// o https://.",
       "error_unreachable": "No es pot connectar. Comprova que el servidor està engegat.",
       "error_unauthorized": "El servidor ha rebutjat el token.",
-      "error_bad_response": "La resposta no és d'un servidor de models."
+      "error_bad_response": "La resposta no és d'un servidor de models.",
+      "copy_from": "Copia d'un altre agent",
+      "error_noModels": "El servidor no té cap model. Carrega'n un i torna a provar.",
+      "invalid_context": "La mida de context del model local de {{agent}} no és vàlida: fes servir com a mínim {{min}} (l'habitual: {{fallback}}).",
+      "untested": "Prova la connexió del model local de {{agent}} abans de desar."
     }
   },
   "queue": {

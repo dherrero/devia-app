@@ -9,10 +9,11 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 
 ## Does
 
-- Stores ONE server (`DeviaConfig.localModelServer`): base URL, optional token, context window, model ids.
+- Stores one server PER AGENT (`DeviaConfig.agentLocalServers`): base URL, optional token, context window, model ids. The single server of earlier versions is copied to the four agents on load.
 - Probes `GET <base>/v1/models` (`probeLocalServer`): 3 s timeout, no redirects, 1 MB cap, embedding models and unsafe ids dropped.
-- Adds `local/<id>` models to the pickers of the agents in `LOCAL_MODEL_AGENTS` (`withLocalModels`).
-- Settings › Execution › Local model server (`SettingsLocalModelsSectionComponent`): address, optional token, context size, test, save, remove.
+- Adds `local/<id>` models to the agent's picker (`withLocalModels`).
+- Settings › Execution › an agent's panel › Local model (`SettingsAgentLocalModelComponent`, only for `LOCAL_MODEL_AGENTS`): address, optional token, context size, test, remove, and copy from another agent (an independent copy). Saved by the dialog's Save, which keeps the edits of every agent touched.
+- A new address drops the token of the tested server. Removing a server puts a local model back to default. Save stores nothing while a server is untested or its context out of range.
 - Injects the server only into the run that uses it:
   - pi: `pi.registerProvider` in the per-run `-e` extension, `--model devia-local/<id>`.
   - OpenCode: `OPENCODE_CONFIG_CONTENT` with `provider.devia-local`, `model`, `small_model` and the model of the built-in and Devia agents. It loads after the project's `opencode.json`, so a repository cannot redirect the provider.
@@ -30,7 +31,7 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 - Guarantee a small model uses tools well. Codex warns that it has no metadata for a local model.
 - Offer reasoning effort for local models (ignored).
 - UNVERIFIED: Windows (including the Claude key helper used when the server has a token), and resuming on a local model a session started on a cloud one. Verified on macOS with pi 1.6.1, OpenCode 1.19.3, Codex 0.166.0 and Claude Code 2.1.356 against LM Studio serving `qwen/qwen4-35b-a3b` (one file-reading turn in plan mode each, through the app).
-- Support more than one server.
+- Share one server between agents (copying is one-off), or set one per project.
 - Edit any CLI configuration file: the settings are injected per run, so the CLIs in a terminal do not see them.
 
 ## Entry points
@@ -46,11 +47,11 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 
 ## Persistence
 
-`localModelServer` in `~/.devia-app/devia-app.config.json`; the token is sealed (`SecretSealer`).
+`agentLocalServers` in `~/.devia-app/devia-app.config.json`; each token is sealed (`SecretSealer`).
 
 ## Config
 
-`DeviaConfig.localModelServer`. Env set for the CLI: `DEVIA_LOCAL_API_KEY`.
+`DeviaConfig.agentLocalServers`. Env set for the CLI: `DEVIA_LOCAL_API_KEY`.
 
 ## Gotchas
 
@@ -61,7 +62,7 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 
 ## Tests
 
-`src/shared/domain/local-model.test.ts`, `src/main/features/local-models/infrastructure/probe-server.test.ts`, the `S-117` block of `run-instruction.use-case.test.ts`, `fs-config-repository.local-model.test.ts`, the `S-117` blocks of the four mapper tests, `settings-local-models-section.component.spec.ts`.
+`src/shared/domain/local-model.test.ts`, `src/main/features/local-models/infrastructure/probe-server.test.ts`, the `S-117` block of `run-instruction.use-case.test.ts`, `fs-config-repository.local-model.test.ts`, the `S-117` blocks of the four mapper tests, `settings-agent-local-model.component.spec.ts`, `settings-modal.local-model.spec.ts`, `settings-execution-section.local-model.spec.ts`.
 
 ## Related
 

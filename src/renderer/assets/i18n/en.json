@@ -879,19 +879,22 @@
       "agent_select_failed": "Could not select the agent."
     },
     "local_models": {
-      "heading": "Local model server",
-      "hint": "Use models from LM Studio or another compatible server. They will appear in the model list of the agents that support them.",
+      "heading": "Local model",
+      "hint": "Run this agent on a model from LM Studio or another compatible server. Once tested, its models appear in the Model list above.",
       "url": "Server address",
       "token": "Token (optional)",
       "context": "Context size (tokens)",
       "test": "Test connection",
-      "save": "Save server",
       "remove": "Remove",
       "models": "Available models:",
       "error_invalid_url": "The address is not valid. It must start with http:// or https://.",
       "error_unreachable": "Cannot connect. Check that the server is running.",
       "error_unauthorized": "The server rejected the token.",
-      "error_bad_response": "The answer is not from a model server."
+      "error_bad_response": "The answer is not from a model server.",
+      "copy_from": "Copy from another agent",
+      "error_noModels": "The server lists no models. Load one and test again.",
+      "invalid_context": "The context size of {{agent}}'s local model is not valid: use at least {{min}} (usual value: {{fallback}}).",
+      "untested": "Test the local model connection of {{agent}} before saving."
     }
   },
   "auto_resume": {

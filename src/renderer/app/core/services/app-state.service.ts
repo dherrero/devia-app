@@ -573,8 +573,9 @@ export class AppStateService implements OnDestroy {
     // different flags (e.g. Claude Opus 4.7: 200k default / 1M extended).
     const project = this.focusedKey();
     // S-117: no table knows a local model, and the CLI may report a made-up window.
-    const local = this.config()?.localModelServer;
-    if (local && this.config()?.agentModels[this.effectiveAgentId()]?.model?.startsWith(LOCAL_MODEL_PREFIX)) {
+    const localAgentId = this.effectiveAgentId();
+    const local = this.config()?.agentLocalServers?.[localAgentId];
+    if (local && this.config()?.agentModels[localAgentId]?.model?.startsWith(LOCAL_MODEL_PREFIX)) {
       return local.contextWindow;
     }
     if (project) {

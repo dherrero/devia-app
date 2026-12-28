@@ -110,7 +110,7 @@
                     size="sm"
                     [ngModel]="agentForm().model"
                     (ngModelChange)="updateAgentForm('model', $event)"
-                    [options]="a.models.map(m => ({value: m.id, label: m.label}))">
+                    [options]="modelOptions(a)">
                   </dv-select>
                 </div>
 
@@ -162,6 +162,14 @@
                     </div>
                   }
                 </div>
+              }
+
+              @if (localModelAgents.includes(a.id)) {
+                <ds-settings-agent-local-model
+                  [draft]="localDrafts()[a.id] ?? null"
+                  [others]="copySources(a.id)"
+                  (draftChange)="setLocalDraft(a.id, $event)"
+                />
               }
 
               <div class="row agent-test-row">

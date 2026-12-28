@@ -25,7 +25,7 @@ export interface CliAdaptersIpcDeps {
   /** The agent's harness capabilities (from its mapper), when known. */
   describe?: (agentId: string) => AgentHarnessView | undefined;
   /** S-117: the local model server, whose models join the picker. */
-  localServer?: () => LocalModelServer | undefined;
+  localServer?: (agentId: string) => LocalModelServer | undefined;
 }
 
 export function toView(a: DetectedAgent, harness?: AgentHarnessView, local?: LocalModelServer): DetectedAgentView {
@@ -65,7 +65,7 @@ export function toView(a: DetectedAgent, harness?: AgentHarnessView, local?: Loc
 export function registerCliAdaptersIpc(ctx: FeatureContext, deps: CliAdaptersIpcDeps): void {
   ctx.ipc.handle(IPC.agentsList, async () => {
     const detected = await deps.listAgents.execute();
-    return detected.map((a) => toView(a, deps.describe?.(a.id), deps.localServer?.()));
+    return detected.map((a) => toView(a, deps.describe?.(a.id), deps.localServer?.(a.id)));
   });
 
   ctx.ipc.handle(IPC.agentSelect, (_e, agentId: string) => {
@@ -106,7 +106,7 @@ export function registerCliAdaptersIpc(ctx: FeatureContext, deps: CliAdaptersIpc
     // renderer receives authStatus, diagnostic, and resolvedBin rather than
     // the minimal TestAgentResult that previously dropped those fields.
     // If the agent ID is unknown, return a minimal "not available" view.
-    if ('id' in result) return toView(result as DetectedAgent, deps.describe?.(agentId), deps.localServer?.());
+    if ('id' in result) return toView(result as DetectedAgent, deps.describe?.(agentId), deps.localServer?.(agentId));
     // Unknown agent: return a minimal DetectedAgentView so the type contract holds.
     const msg = (result as { message?: string }).message;
     const notFound: DetectedAgentView = {
