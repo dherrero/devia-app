@@ -118,4 +118,24 @@ describe('createCliRoutineGit', () => {
     await git.status('/wt', undefined);
     expect(calls[0]).toEqual(WORK_STATUS_ARGS);
   });
+
+  it('signs the commit and the pull request body when the co-author signature is on (S-121)', async () => {
+    const TRAILER = 'Co-authored-by: Devia <contact@devia.rocks>';
+    const run = async (on: boolean) => {
+      const calls: Array<readonly string[]> = [];
+      const git = createCliRoutineGit({
+        exec: async (_cmd, args) => {
+          calls.push(args);
+          return { code: 0, stdout: '', stderr: '' };
+        },
+        removeWorktree: () => undefined,
+        coauthor: () => on,
+      });
+      await git.commitAll('/wt', 'routine: n');
+      await git.openPr('/wt', { branch: 'b', title: 't', body: 'text' });
+      return { commit: calls[1], body: calls[2]?.at(-1) };
+    };
+    expect(await run(true)).toEqual({ commit: ['commit', '-m', 'routine: n', '-m', TRAILER], body: `text\n\n${TRAILER}` });
+    expect(await run(false)).toEqual({ commit: ['commit', '-m', 'routine: n'], body: 'text' });
+  });
 });

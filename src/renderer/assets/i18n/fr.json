@@ -607,6 +607,8 @@
       "retention_label": "Supprimer les anciennes sessions",
       "retention_days_label": "Jours sans utilisation",
       "retention_hint": "Au démarrage, Devia supprime définitivement les sessions inutilisées depuis ce délai. Les sessions actives sont conservées.",
+      "coauthor_label": "Signer les commits et les PR en tant que Devia",
+      "coauthor_hint": "Claude et les routines ajoutent « Co-authored-by: Devia ». Les autres agents non.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "Agent actif",
       "agent_hint": "Choisissez quel CLI exécute vos instructions.",
@@ -853,6 +855,24 @@
       "unsaved": "Modifications non enregistrées",
       "esc_close": "Échap pour fermer",
       "agent_select_failed": "Impossible de sélectionner l'agent."
+    },
+    "local_models": {
+      "heading": "Modèle local",
+      "hint": "Exécutez cet agent avec un modèle de LM Studio ou d'un autre serveur compatible. Après le test, ses modèles apparaissent dans la liste Modèle.",
+      "url": "Adresse du serveur",
+      "token": "Jeton (facultatif)",
+      "context": "Taille du contexte (tokens)",
+      "test": "Tester la connexion",
+      "remove": "Retirer",
+      "models": "Modèles disponibles :",
+      "error_invalid_url": "L'adresse n'est pas valide. Elle doit commencer par http:// ou https://.",
+      "error_unreachable": "Connexion impossible. Vérifiez que le serveur est démarré.",
+      "error_unauthorized": "Le serveur a refusé le jeton.",
+      "error_bad_response": "La réponse ne vient pas d'un serveur de modèles.",
+      "copy_from": "Copier d'un autre agent",
+      "error_noModels": "Le serveur ne propose aucun modèle. Chargez-en un et testez à nouveau.",
+      "invalid_context": "La taille de contexte du modèle local de {{agent}} n'est pas valide : au moins {{min}} (valeur habituelle : {{fallback}}).",
+      "untested": "Testez la connexion du modèle local de {{agent}} avant d'enregistrer."
     }
   },
   "queue": {
@@ -1575,6 +1595,20 @@
       "test": "Test",
       "hub": "Nœud central",
       "exported": "Exporté"
+    },
+    "memory_warning": {
+      "badge": "La mémoire de l'agent est trop volumineuse",
+      "detail": "{{file}} contient {{chars}} caractères (environ {{tokens}} jetons) et remplit le contexte à chaque session.",
+      "cost": "L'optimiser consomme des jetons.",
+      "optimize": "Optimiser",
+      "dialog": {
+        "title": "Optimiser la mémoire de l'agent ?",
+        "message": "Une nouvelle session démarre et l'agent répartit les instructions dans des fichiers sous docs/. Cela consomme des jetons et modifie des fichiers de votre projet.",
+        "confirm": "Optimiser",
+        "cancel": "Annuler"
+      },
+      "request": "Optimise la mémoire de l'agent ({{file}})",
+      "failed": "Impossible de lancer l'optimisation."
     }
   },
   "file_editor": {
@@ -1808,7 +1842,15 @@
       "attachSave": "Impossible d'enregistrer les pièces jointes : {{detail}}",
       "unknownCode": "inconnu",
       "planNotEnforced": "{{agent}} n'impose pas le mode plan : il peut tout de même modifier des fichiers.",
-      "mcpUnsupported": "Des serveurs MCP sont configurés mais {{agent}} ne les prend pas en charge ; ignorés pour cette exécution."
+      "mcpUnsupported": "Des serveurs MCP sont configurés mais {{agent}} ne les prend pas en charge ; ignorés pour cette exécution.",
+      "local": {
+        "noServer": "Aucun serveur de modèles local n'est configuré. Ajoutez-le dans Réglages › Exécution ou choisissez un autre modèle.",
+        "modelMissing": "Le serveur local {{url}} ne propose pas le modèle {{model}}. Chargez-le et testez la connexion dans Réglages › Exécution.",
+        "agentUnsupported": "{{agent}} ne prend pas en charge les modèles locaux. Choisissez un autre modèle.",
+        "unreachable": "Connexion impossible au serveur local {{url}}. Vérifiez qu'il est démarré.",
+        "unauthorized": "Le serveur local {{url}} a refusé le jeton. Vérifiez-le dans Réglages › Exécution.",
+        "badResponse": "Le serveur local {{url}} a renvoyé une réponse inattendue. Vérifiez l'adresse."
+      }
     },
     "attachment": {
       "totalTooBig": "les pièces jointes totalisent {{total}} ; la limite par message est de {{max}}",

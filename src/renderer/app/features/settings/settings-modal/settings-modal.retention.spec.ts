@@ -65,3 +65,19 @@ describe('SettingsModalComponent — a rejected agent (UC-FIX-001)', () => {
     expect(comp.defaultAgentId()).toBe('claude');
   });
 });
+
+describe('SettingsModalComponent — Devia co-author signature (S-121)', () => {
+  it('is on when the config has nothing', async () => {
+    const { comp } = await open({});
+    expect(comp.commitCoauthor()).toBe(true);
+    expect(comp.hasChanges()).toBe(false);
+  });
+
+  it('marks the form as changed and saves it off', async () => {
+    const { comp, saveConfig } = await open({});
+    comp.commitCoauthor.set(false);
+    expect(comp.hasChanges()).toBe(true);
+    await comp.save();
+    expect(saveConfig.mock.calls[0]?.[0]).toMatchObject({ commitCoauthor: false });
+  });
+});

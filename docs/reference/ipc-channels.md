@@ -8,6 +8,7 @@ Generated from `src/shared/contracts/ipc-channels.ts` (`IPC` const, 196 channels
 | Prefix | Channels (constant → name) |
 | --- | --- |
 | `agent` | `agent:select`, `agent:setModel`, `agent:setEnv`, `agent:test`, `agent:changed` |
+| `local-models` | `local-models:test` |
 | `agents` | `agents:list`, `agents:set-context-agent`, `agents:effective`, `agents:effective-changed` |
 | `app` | `app:version` |
 | `audit` | `audit:read` |
@@ -18,6 +19,7 @@ Generated from `src/shared/contracts/ipc-channels.ts` (`IPC` const, 196 channels
 | `claude-login` | `claude-login:start`, `claude-login:submit`, `claude-login:cancel` |
 | `clone` | `clone:run`, `clone:start`, `clone:output`, `clone:end` |
 | `code-graph` | `code-graph:status`, `code-graph:index`, `code-graph:cancel`, `code-graph:reset`, `code-graph:set-agent-access`, `code-graph:set-auto-update`, `code-graph:update`, `code-graph:watch`, `code-graph:unwatch`, `code-graph:progress`, `code-graph:status-changed`, `code-graph:overview`, `code-graph:expand`, `code-graph:node-detail`, `code-graph:search`, `code-graph:usage` |
+| `agent-instructions` | `agent-instructions:health` |
 | `compose` | `compose:run`, `compose:start`, `compose:output`, `compose:end`, `compose:detect`, `compose:search` |
 | `config` | `config:get`, `config:set`, `config:changed` |
 | `dialog` | `dialog:pickFolder`, `dialog:pickFile` |

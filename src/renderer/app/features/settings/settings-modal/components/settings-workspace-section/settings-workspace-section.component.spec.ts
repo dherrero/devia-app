@@ -71,3 +71,18 @@ describe('SettingsWorkspaceSectionComponent — session retention (S-104)', () =
     expect(comp.retention().days).toBe(30);
   });
 });
+
+describe('SettingsWorkspaceSectionComponent — Devia co-author signature (S-121)', () => {
+  it('shows the switch with what it covers', () => {
+    TestBed.configureTestingModule({
+      imports: [SettingsWorkspaceSectionComponent, TranslateModule.forRoot()],
+      providers: [
+        { provide: ElectronApiService, useValue: {} },
+        { provide: I18nService, useValue: {} },
+      ],
+    });
+    const { el } = mount();
+    expect(el.querySelector('.coauthor-toggle dv-toggle')).not.toBeNull();
+    expect(el.textContent).toContain('modals.settings.coauthor_hint');
+  });
+});

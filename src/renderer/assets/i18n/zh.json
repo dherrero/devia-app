@@ -607,6 +607,8 @@
       "retention_label": "删除旧会话",
       "retention_days_label": "未使用天数",
       "retention_hint": "启动时，Devia 会永久删除超过此期限未使用的会话。活动会话会保留。",
+      "coauthor_label": "以 Devia 身份署名提交和 PR",
+      "coauthor_hint": "Claude 和例行任务会添加“Co-authored-by: Devia”。其他代理不会添加。",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "活跃代理",
       "agent_hint": "选择执行你指令的 CLI。",
@@ -853,6 +855,24 @@
       "unsaved": "未保存的更改",
       "esc_close": "按 Esc 关闭",
       "agent_select_failed": "无法选择该智能体。"
+    },
+    "local_models": {
+      "heading": "本地模型",
+      "hint": "使用 LM Studio 或其他兼容服务器上的模型运行此代理。测试连接后，其模型会出现在“模型”列表中。",
+      "url": "服务器地址",
+      "token": "令牌（可选）",
+      "context": "上下文大小（token）",
+      "test": "测试连接",
+      "remove": "移除",
+      "models": "可用模型：",
+      "error_invalid_url": "地址无效。必须以 http:// 或 https:// 开头。",
+      "error_unreachable": "无法连接。请确认服务器已启动。",
+      "error_unauthorized": "服务器拒绝了令牌。",
+      "error_bad_response": "该响应并非来自模型服务器。",
+      "copy_from": "从其他代理复制",
+      "error_noModels": "服务器上没有模型。请加载一个模型后重新测试。",
+      "invalid_context": "{{agent}} 本地模型的上下文大小无效：至少为 {{min}}（常用值：{{fallback}}）。",
+      "untested": "保存前请先测试 {{agent}} 的本地模型连接。"
     }
   },
   "queue": {
@@ -1407,6 +1427,20 @@
       "test": "测试",
       "hub": "中心节点",
       "exported": "已导出"
+    },
+    "memory_warning": {
+      "badge": "智能体记忆过大",
+      "detail": "{{file}} 有 {{chars}} 个字符（约 {{tokens}} 个令牌），每次会话都会占满上下文。",
+      "cost": "优化会消耗令牌。",
+      "optimize": "优化",
+      "dialog": {
+        "title": "优化智能体记忆？",
+        "message": "将开启新会话，智能体会把指令拆分到 docs/ 下的文件中。这会消耗令牌并修改你项目中的文件。",
+        "confirm": "优化",
+        "cancel": "取消"
+      },
+      "request": "优化智能体记忆（{{file}}）",
+      "failed": "无法启动优化。"
     }
   },
   "file_editor": {
@@ -1808,7 +1842,15 @@
       "attachSave": "无法保存附件：{{detail}}",
       "unknownCode": "未知",
       "planNotEnforced": "{{agent}} 不会强制执行 plan 模式：它仍可能修改文件。",
-      "mcpUnsupported": "已配置 MCP 服务器，但 {{agent}} 不支持；本次运行将忽略。"
+      "mcpUnsupported": "已配置 MCP 服务器，但 {{agent}} 不支持；本次运行将忽略。",
+      "local": {
+        "noServer": "未配置本地模型服务器。请在“设置 › 执行”中添加，或选择其他模型。",
+        "modelMissing": "本地服务器 {{url}} 未提供模型 {{model}}。请加载该模型，并在“设置 › 执行”中测试连接。",
+        "agentUnsupported": "{{agent}} 不支持本地模型。请选择其他模型。",
+        "unreachable": "无法连接本地服务器 {{url}}。请确认它已启动。",
+        "unauthorized": "本地服务器 {{url}} 拒绝了令牌。请在“设置 › 执行”中检查。",
+        "badResponse": "本地服务器 {{url}} 返回了意外内容。请检查地址。"
+      }
     },
     "attachment": {
       "totalTooBig": "附件合计 {{total}}；每条消息上限为 {{max}}",

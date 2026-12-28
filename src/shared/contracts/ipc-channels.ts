@@ -126,6 +126,9 @@ export const IPC = {
   agentEffective:  'agents:effective',
   agentEffectiveChanged: 'agents:effective-changed',
 
+  // Local model server (S-117)
+  localModelsTest: 'local-models:test',
+
   // Cross-agent workers (S-56)
   workerChanged:   'worker:changed',
   workerCancel:    'worker:cancel',
@@ -322,6 +325,9 @@ export const IPC = {
   codeGraphNodeDetail:      'code-graph:node-detail',
   codeGraphSearch:          'code-graph:search',
   codeGraphUsage:           'code-graph:usage',
+
+  // Oversized agent instructions (S-116).
+  agentInstructionsHealth:  'agent-instructions:health',
 
   // Remote control (E-DSK-14) — Telegram controller embedded in the main
   // process. `status` is the event main→renderer; the rest are renderer→main.

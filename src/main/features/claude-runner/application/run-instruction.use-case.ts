@@ -71,6 +71,7 @@ import type { ChatMessage } from '../../../../shared/domain/chat';
 import type { DeviaConfig } from '../../../../shared/domain/config';
 import { RunFileGate, rebindArchivedRunFile, type RunFileAdmission } from '../../../shared/outbound-file-gate';
 import { mainText } from '../../../shared/i18n/main-text';
+import { resolveLocalRun, type LocalModelError, type ProbeResult } from '../../../../shared/domain/local-model';
 
 
 /**
@@ -344,6 +345,8 @@ export class RunInstructionUseCase {
      * cwd). Absent = no check.
      */
     projectDirExists?: (absPath: string) => boolean;
+  /** S-117: asks the local model server what it serves, before a run that needs it. */
+  probeLocalModels?: (baseUrl: string, token?: string) => Promise<ProbeResult>;
     /**
      * S-40: which per-turn context block each native session already has, so an
      * unchanged one is not repeated. Defaults to a fresh in-memory tracker.
@@ -552,6 +555,15 @@ export class RunInstructionUseCase {
     }
     const tech = this.deps.tech.detect(projectName);
     const modelPrefs = cfg.agentModels[def.id] ?? {};
+    const localServer = cfg.agentLocalServers?.[def.id];
+    const local = resolveLocalRun(localServer, def.id, modelPrefs.model);
+    const localFailureText = (reason: LocalModelError | 'unreachable' | 'unauthorized' | 'badResponse'): string =>
+      mainText(`main.run.local.${reason}`, {
+        url: localServer?.baseUrl ?? '',
+        model: modelPrefs.model ?? '',
+        agent: def.name,
+      });
+    let localFailed = false;
 
     // REV-AGENT-CORE-005/006/007: mint a per-run capability descriptor with
     // the user-selected mode. Adapter defaults + user policy extend the
@@ -866,8 +878,9 @@ export class RunInstructionUseCase {
         ? [...(cfg.workspaceRoot ? [cfg.workspaceRoot] : []), ...(kit ? [kit.dir] : []), ...attachmentDirs]
         : [],
       ...(resumeSessionId !== undefined && { resumeSessionId }),
-      model: modelPrefs.model ?? null,
-      reasoning: modelPrefs.reasoning ?? null,
+      model: local.kind === 'local' ? local.run.modelId : (modelPrefs.model ?? null),
+      reasoning: local.kind === 'cloud' ? (modelPrefs.reasoning ?? null) : null,
+      ...(local.kind === 'local' && { localModel: local.run }),
       envOverrides: cfg.agentCliEnv[def.id] ?? {},
       capabilities,
       isRemote,
@@ -1005,6 +1018,10 @@ export class RunInstructionUseCase {
     // The agent's mapper turns the plan into argv / stdin / env / temp files —
     // MCP delivery, the system-prompt channel, resume flags, permission flags.
     const prepareResult = ((): ReturnType<typeof mapper.prepareRun> => {
+      if (local.kind === 'error') {
+        localFailed = true;
+        return { ok: false, error: localFailureText(local.reason) };
+      }
       try {
         return mapper.prepareRun(planForPrepare, promptForMapper, delivery);
       } catch (err: unknown) {
@@ -1244,6 +1261,11 @@ export class RunInstructionUseCase {
             const parsed = JSON.parse(line) as AgentEvent;
             seenByCodeMode = parsed;
 
+            // S-117: a CLI prices and sizes a local model from a table that does not have it.
+            if (local.kind === 'local' && parsed.type === 'usage') {
+              outLine = JSON.stringify({ ...parsed, costUsd: 0, contextWindow: local.run.contextWindow });
+            }
+
             if (parsed.type === 'error' && parsed.userError === undefined) {
               const userError = explainRunError(parsed.message);
               if (userError !== null) outLine = JSON.stringify({ ...parsed, userError });
@@ -1430,7 +1452,7 @@ export class RunInstructionUseCase {
           }
           reportRateLimit();
           const outboxFiles = flushOutbox();
-          const userError = cancelReason === undefined ? explainRunError(msg, classifiedError) : null;
+          const userError = cancelReason === undefined && !localFailed ? explainRunError(msg, classifiedError) : null;
           handlers.onProcessEnd({
             runId,
             code: 1,
@@ -1457,32 +1479,65 @@ export class RunInstructionUseCase {
     }
 
     let handle: ReturnType<typeof this.deps.runner.run>;
-    try {
-      handle = this.deps.runner.run(
-      {
-        def,
-        cwd,
-        prepared,
-        openSession: (io) => mapper.openSession(io, plan),
-        mode: requestedMode,
-        runId: runId as string,
-      },
-      runHandlers,
-      );
-    } catch (err: unknown) {
-      runHandlers.onError(err instanceof Error ? err.message : String(err));
+    const launch = (): void => {
+      try {
+        handle = this.deps.runner.run(
+        {
+          def,
+          cwd,
+          prepared,
+          openSession: (io) => mapper.openSession(io, plan),
+          mode: requestedMode,
+          runId: runId as string,
+        },
+        runHandlers,
+        );
+      } catch (err: unknown) {
+        runHandlers.onError(err instanceof Error ? err.message : String(err));
+        return;
+      }
+      // Already over (the spawn itself failed): attaching would leave the project busy for ever.
+      if (ended) return;
+      interaction.attach(handle);
+      const trackedHandle: ProcessHandle = {
+        kill: (reason?: CancelReason) => handle.kill(reason),
+        // The renderer's answer to ANY card arrives here as a string.
+        writeToolResult: (toolUseId: string, content: string, source?: AnswerSource): void =>
+          interaction.answer(toolUseId, content, source),
+      };
+      this.deps.registry.attachProcess(identity, trackedHandle, runId);
+    };
+
+    const probe = this.deps.probeLocalModels;
+    if (local.kind !== 'local' || probe === undefined) {
+      launch();
       return;
     }
-    // Already over (the spawn itself failed): attaching would leave the project busy for ever.
-    if (ended) return;
-    interaction.attach(handle);
-    const trackedHandle: ProcessHandle = {
-      kill: (reason?: CancelReason) => handle.kill(reason),
-      // The renderer's answer to ANY card arrives here as a string.
-      writeToolResult: (toolUseId: string, content: string, source?: AnswerSource): void =>
-        interaction.answer(toolUseId, content, source),
-    };
-    this.deps.registry.attachProcess(identity, trackedHandle, runId);
+    // Occupies the project while the server is checked, so a second message queues and stop works.
+    let cancelled = false;
+    this.deps.registry.attachProcess(
+      identity,
+      {
+        kill: (reason?: CancelReason) => {
+          cancelled = true;
+          runHandlers.onError('cancelled', undefined, undefined, reason ?? 'user');
+        },
+      },
+      runId,
+    );
+    void probe(local.run.baseUrl, localServer?.token)
+      .catch((): ProbeResult => ({ ok: false, reason: 'unreachable' }))
+      .then((found) => {
+        if (cancelled) return;
+        if (found.ok && found.models.includes(local.run.modelId)) {
+          launch();
+          return;
+        }
+        localFailed = true;
+        const reason = found.ok ? 'modelMissing' : found.reason === 'unauthorized' ? 'unauthorized' : found.reason === 'unreachable' ? 'unreachable' : 'badResponse';
+        runHandlers.onError(localFailureText(reason));
+      })
+      .catch((err: unknown) => runHandlers.onError(err instanceof Error ? err.message : String(err)));
   }
 
 }

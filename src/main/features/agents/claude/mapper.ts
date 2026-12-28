@@ -1,3 +1,4 @@
+import { claudeLocalEnv } from './local';
 import type { RunMode } from '../../../../shared/domain/run-capabilities';
 import type { RuntimeAgentDef } from '../../cli-adapters/domain/runtime-agent-def';
 import type {
@@ -14,6 +15,7 @@ import { buildDefInvocation } from '../shared/def-invocation';
 import { openStreamSession } from '../shared/stream-session';
 import { createClaudeStreamParser } from './decoder';
 import { enterpriseNotice, prepareClaudeMcp } from './mcp';
+import { writeClaudeRunSettings } from './settings';
 import { buildClaudeAgents, writeClaudeAgentsFile } from './subagents';
 
 const UI_SERVER_ID = 'devia-ui';
@@ -70,10 +72,19 @@ export class ClaudeMapper implements AgentMapper {
     const servers = [...plan.harness.mcp.user, ...plan.harness.mcp.devia].filter((s) => delivered.has(s.id));
     const mcp = prepareClaudeMcp(plan, servers, this.enterprise());
     const agents = writeClaudeAgentsFile(buildClaudeAgents(plan.harness.subagents, plan.cwd), plan.deviaDir);
+    const local = plan.localModel;
+    const coauthor = this.deps.commitCoauthor?.() ?? false;
+    // Without a local model a failed write only loses the signature; with one the run would go to the cloud.
+    const settings = local || coauthor ? writeClaudeRunSettings({ ...(local && { local }), coauthor }, plan.deviaDir) : null;
     const cleanup = (): void => {
       mcp.cleanup();
       agents?.cleanup();
+      settings?.cleanup();
     };
+    if (local && !settings) {
+      cleanup();
+      return { ok: false, error: 'Could not write the local model configuration for Claude Code.' };
+    }
 
     const flags = this.def.buildExtraArgs?.({
       systemPrompt,
@@ -89,6 +100,7 @@ export class ClaudeMapper implements AgentMapper {
       // The kit is a Claude Code plugin loaded for this session only, for the native Skill tool and its
       // descriptions. It ships no hook: the bootstrap reaches every agent, Claude included, through Devia's prompt.
       ...(plan.harness.kit ? ['--plugin-dir', plan.harness.kit.dir] : []),
+      ...(settings ? ['--settings', settings.path] : []),
     ]);
     if (!built.ok) {
       cleanup();
@@ -105,6 +117,7 @@ export class ClaudeMapper implements AgentMapper {
         agentEnv: {
           DEVIA_UI_DIR: plan.ui.rendezvousDir,
           DEVIA_UI_TOOL_TIMEOUT_MS: String(plan.ui.toolTimeoutMs),
+          ...(local && claudeLocalEnv(local)),
         },
         mcpServerIds: mcp.mcpServerIds,
         notices: [],

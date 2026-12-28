@@ -607,6 +607,8 @@
       "retention_label": "Apagar sessões antigas",
       "retention_days_label": "Dias sem uso",
       "retention_hint": "Ao iniciar, o Devia apaga definitivamente as sessões que não são usadas há este tempo. As ativas são mantidas.",
+      "coauthor_label": "Assinar commits e PRs como Devia",
+      "coauthor_hint": "O Claude e as rotinas adicionam «Co-authored-by: Devia». Os outros agentes não.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "Agente ativo",
       "agent_hint": "Escolhe qual CLI executa as tuas instruções.",
@@ -853,6 +855,24 @@
       "unsaved": "Alterações por guardar",
       "esc_close": "Esc para fechar",
       "agent_select_failed": "Não foi possível selecionar o agente."
+    },
+    "local_models": {
+      "heading": "Modelo local",
+      "hint": "Execute este agente com um modelo do LM Studio ou de outro servidor compatível. Depois do teste, os modelos aparecem na lista Modelo.",
+      "url": "Endereço do servidor",
+      "token": "Token (opcional)",
+      "context": "Tamanho do contexto (tokens)",
+      "test": "Testar ligação",
+      "remove": "Remover",
+      "models": "Modelos disponíveis:",
+      "error_invalid_url": "O endereço não é válido. Deve começar por http:// ou https://.",
+      "error_unreachable": "Não é possível ligar. Verifique se o servidor está a funcionar.",
+      "error_unauthorized": "O servidor rejeitou o token.",
+      "error_bad_response": "A resposta não é de um servidor de modelos.",
+      "copy_from": "Copiar de outro agente",
+      "error_noModels": "O servidor não tem modelos. Carregue um e teste novamente.",
+      "invalid_context": "O tamanho do contexto do modelo local de {{agent}} não é válido: use pelo menos {{min}} (habitual: {{fallback}}).",
+      "untested": "Teste a ligação do modelo local de {{agent}} antes de guardar."
     }
   },
   "queue": {
@@ -1407,6 +1427,20 @@
       "test": "Teste",
       "hub": "Nó central",
       "exported": "Exportado"
+    },
+    "memory_warning": {
+      "badge": "A memória do agente é grande demais",
+      "detail": "{{file}} tem {{chars}} caracteres (cerca de {{tokens}} tokens) e enche o contexto em cada sessão.",
+      "cost": "Otimizá-lo gasta tokens.",
+      "optimize": "Otimizar",
+      "dialog": {
+        "title": "Otimizar a memória do agente?",
+        "message": "Abre-se uma nova sessão e o agente divide as instruções em ficheiros dentro de docs/. Gasta tokens e modifica ficheiros do seu projeto.",
+        "confirm": "Otimizar",
+        "cancel": "Cancelar"
+      },
+      "request": "Otimiza a memória do agente ({{file}})",
+      "failed": "Não foi possível iniciar a otimização."
     }
   },
   "file_editor": {
@@ -1808,7 +1842,15 @@
       "attachSave": "Não foi possível guardar os anexos: {{detail}}",
       "unknownCode": "desconhecido",
       "planNotEnforced": "O {{agent}} não impõe o modo plan: pode mesmo assim modificar ficheiros.",
-      "mcpUnsupported": "Há servidores MCP configurados mas o {{agent}} não os suporta; ignorados nesta execução."
+      "mcpUnsupported": "Há servidores MCP configurados mas o {{agent}} não os suporta; ignorados nesta execução.",
+      "local": {
+        "noServer": "Não há nenhum servidor de modelos local configurado. Adicione-o em Definições › Execução ou escolha outro modelo.",
+        "modelMissing": "O servidor local {{url}} não oferece o modelo {{model}}. Carregue-o e teste a ligação em Definições › Execução.",
+        "agentUnsupported": "{{agent}} não suporta modelos locais. Escolha outro modelo.",
+        "unreachable": "Não é possível ligar ao servidor local {{url}}. Verifique se está a funcionar.",
+        "unauthorized": "O servidor local {{url}} rejeitou o token. Verifique-o em Definições › Execução.",
+        "badResponse": "O servidor local {{url}} respondeu algo inesperado. Verifique o endereço."
+      }
     },
     "attachment": {
       "totalTooBig": "os anexos somam {{total}}; o limite por mensagem é {{max}}",

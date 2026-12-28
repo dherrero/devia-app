@@ -147,6 +147,7 @@ const bridge: DeviaBridge = {
   setAgentModel:  (input)                 => ipcRenderer.invoke('agent:setModel', input),
   setAgentEnv:    (input)                 => ipcRenderer.invoke('agent:setEnv', input),
   testAgent:      (agentId)               => ipcRenderer.invoke('agent:test', agentId),
+  testLocalModels: (input)                => ipcRenderer.invoke('local-models:test', input),
 
   // Event subscriptions — listeners live for the lifetime of the app; the
   // renderer keeps a singleton wrapper around these, no removal needed.
@@ -348,6 +349,7 @@ const bridge: DeviaBridge = {
   codeGraphNodeDetail:     (project, nodeId)  => ipcRenderer.invoke('code-graph:node-detail', project, nodeId),
   codeGraphSearch:         (project, q)       => ipcRenderer.invoke('code-graph:search', project, q),
   codeGraphUsage:          (project)          => ipcRenderer.invoke('code-graph:usage', project),
+  agentInstructionsHealth: (project)          => ipcRenderer.invoke('agent-instructions:health', project),
   onCodeGraphProgress:     (cb)               => {
     const handler = (_e: unknown, d: Parameters<typeof cb>[0]) => cb(d);
     ipcRenderer.on('code-graph:progress', handler);

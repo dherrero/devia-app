@@ -11,6 +11,7 @@ import { FileAgentAuditLog } from '../features/security/audit-log';
 import {
   HandoffSummariser,
   UnavailableAuxiliaryLLMClient,
+  type AuxiliaryLLMClient,
   selectAuxiliaryClient,
 } from '../features/context-compression';
 
@@ -72,6 +73,8 @@ import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
 import { buildKeepAwakeFeature } from '../features/keep-awake';
+import { buildLocalModelsFeature, probeLocalServer } from '../features/local-models';
+import { buildAgentInstructionsFeature } from '../features/agent-instructions';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
 import { buildCodeModeFeature } from '../features/code-mode';
@@ -257,10 +260,13 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // The runner's execute() is synchronous, so the summary is precomputed the
   // moment a handoff becomes foreseeable (agent switch / foreign-session
   // switch/adopt) and consumed from this cache with zero added run latency.
+  const auxiliaryClientFor = (identity: string): AuxiliaryLLMClient => {
+    const agentId = agentIdForIdentity(identity);
+    return selectAuxiliaryClient(agentId, process.env, config.get().agentModels[agentId]?.model);
+  };
   const handoffSummariser = new HandoffSummariser({
-    client: (identity) => selectAuxiliaryClient(agentIdForIdentity(identity)),
-    clientAvailable: (identity) =>
-      !(selectAuxiliaryClient(agentIdForIdentity(identity)) instanceof UnavailableAuxiliaryLLMClient),
+    client: auxiliaryClientFor,
+    clientAvailable: (identity) => !(auxiliaryClientFor(identity) instanceof UnavailableAuxiliaryLLMClient),
   });
   const prepareHandoffIfForeign = (
     identity: string,
@@ -278,6 +284,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     nativeMcp: new NativeConfigMcpDelivery(),
     ensureCodexTrust,
     enterpriseMcpConfigPresent: () => enterpriseMcpConfigPresent(),
+    commitCoauthor: () => config.get().commitCoauthor !== false,
   });
   const cliAdapters = buildCliAdaptersFeature({
     effectiveAgent,
@@ -551,6 +558,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
   // (through the run gateway) and the kanban (through the sdd board access). Built
   // before the array so the workspace can tell it about moved/trashed projects.
   const routineGit = createCliRoutineGit({
+    coauthor: () => config.get().commitCoauthor !== false,
     removeWorktree: (project, sessionId, branch) => {
       gitBuilt.exports.cleanupSessionWorktree(project, sessionId, branch);
     },
@@ -640,6 +648,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     queueBuilt.feature,
     buildClaudeRunnerFeature({
       mappers,
+      probeLocalModels: probeLocalServer,
       config,
       translate: translator.t,
       effectiveAgent,
@@ -781,6 +790,8 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     memoryBuilt.feature,
     // S-44: Code Graph.
     codeGraphBuilt.feature,
+    // S-116: oversized agent instructions warning (graph panel).
+    buildAgentInstructionsFeature({ config, hasGraph: codeGraphBuilt.hasGraph }),
     // S-39: bundled starter kits (Devia Method).
     starterKitsBuilt.feature,
 
@@ -795,6 +806,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     // S-86: scheduled and recurring AI runs (built above the array).
     routinesBuilt.feature,
     keepAwakeBuilt.feature,
+    buildLocalModelsFeature(),
     // E-DSK-14: Telegram remote control.
     telegramBuilt.feature,
   ];

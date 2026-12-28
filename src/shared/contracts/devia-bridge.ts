@@ -1,5 +1,6 @@
 import type { AuditFinding } from '../domain/install-audit';
 import type { KeepAwakeStatus } from '../domain/keep-awake';
+import type { AgentInstructionsHealth } from '../domain/agent-instructions';
 import type { CheckpointPlanDecision, CheckpointSuggestion } from '../domain/checkpoint';
 import type { GuardTriggeredEvent } from '../domain/guards';
 import type { ProjectVerification } from '../domain/verification';
@@ -42,6 +43,7 @@ import type { GitInfo, DiffResult, GitSyncResult, BranchRef, BranchCheckoutRef, 
 import type { WorktreeView, WorktreeListItem } from '../domain/worktree';
 import type { StatusInfo } from '../domain/status';
 import type { AttachmentPayload } from '../domain/attachment';
+import type { ProbeResult } from '../domain/local-model';
 import type { CloneRequest } from '../domain/clone';
 import type { ComposeAction } from '../domain/compose';
 import type { IdeId, IdeInfo } from '../domain/ide';
@@ -461,6 +463,8 @@ export interface DeviaBridge {
   /** REV-TS-CLI-13-03: returns full DetectedAgentView (incl. authStatus, diagnostic,
    *  resolvedBin) instead of the minimal TestAgentResult. */
   testAgent(agentId: string): Promise<DetectedAgentView>;
+  /** S-117: ask the local server which models it serves. */
+  testLocalModels(input: { baseUrl: string; token?: string }): Promise<ProbeResult>;
 
   // Event subscriptions
   onClaudeOutput(cb: (e: ClaudeOutputEvent) => void): void;
@@ -869,6 +873,9 @@ export interface DeviaBridge {
   codeGraphSearch(project: string, q: string): Promise<GraphSearchResult[]>;
   /** How much the agents have called the graph tools in this project (S-48). */
   codeGraphUsage(project: string): Promise<ToolUsageSummary>;
+
+  /** S-116: the oversized instructions file of a project with a code graph, or null. */
+  agentInstructionsHealth(project: string): Promise<AgentInstructionsHealth | null>;
   onCodeGraphProgress(cb: (e: CodeGraphProgressPayload) => void): () => void;
   onCodeGraphStatusChanged(cb: (e: CodeGraphStatusChangedPayload) => void): () => void;
 

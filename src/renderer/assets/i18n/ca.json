@@ -607,6 +607,8 @@
       "retention_label": "Esborrar sessions antigues",
       "retention_days_label": "Dies sense ús",
       "retention_hint": "En arrencar, Devia esborra definitivament les sessions que no s'han fet servir en aquest temps. Les actives es conserven.",
+      "coauthor_label": "Signa els commits i les PR com a Devia",
+      "coauthor_hint": "Claude i les rutines afegeixen «Co-authored-by: Devia». Els altres agents no.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "Agent actiu",
       "agent_hint": "Tria quina CLI executa les teues instruccions.",
@@ -853,6 +855,24 @@
       "unsaved": "Canvis sense guardar",
       "esc_close": "Esc per a tancar",
       "agent_select_failed": "No s'ha pogut seleccionar l'agent."
+    },
+    "local_models": {
+      "heading": "Model local",
+      "hint": "Executa aquest agent amb un model de LM Studio o un altre servidor compatible. En provar la connexió, els seus models apareixen al desplegable Model.",
+      "url": "Adreça del servidor",
+      "token": "Token (opcional)",
+      "context": "Mida del context (tokens)",
+      "test": "Prova la connexió",
+      "remove": "Treu",
+      "models": "Models disponibles:",
+      "error_invalid_url": "L'adreça no és vàlida. Ha de començar per http:// o https://.",
+      "error_unreachable": "No es pot connectar. Comprova que el servidor està engegat.",
+      "error_unauthorized": "El servidor ha rebutjat el token.",
+      "error_bad_response": "La resposta no és d'un servidor de models.",
+      "copy_from": "Copia d'un altre agent",
+      "error_noModels": "El servidor no té cap model. Carrega'n un i torna a provar.",
+      "invalid_context": "La mida de context del model local de {{agent}} no és vàlida: fes servir com a mínim {{min}} (l'habitual: {{fallback}}).",
+      "untested": "Prova la connexió del model local de {{agent}} abans de desar."
     }
   },
   "queue": {
@@ -1575,6 +1595,20 @@
       "test": "Test",
       "hub": "Node central",
       "exported": "Exportat"
+    },
+    "memory_warning": {
+      "badge": "La memòria de l'agent és massa gran",
+      "detail": "{{file}} té {{chars}} caràcters (uns {{tokens}} tokens) i omple el context a cada sessió.",
+      "cost": "Optimitzar-lo gasta tokens.",
+      "optimize": "Optimitza",
+      "dialog": {
+        "title": "Vols optimitzar la memòria de l'agent?",
+        "message": "S'obre una sessió nova i l'agent reparteix les instruccions en fitxers dins de docs/. Gasta tokens i modifica fitxers del teu projecte.",
+        "confirm": "Optimitza",
+        "cancel": "Cancel·la"
+      },
+      "request": "Optimitza la memòria de l'agent ({{file}})",
+      "failed": "No s'ha pogut iniciar l'optimització."
     }
   },
   "file_editor": {
@@ -1808,7 +1842,15 @@
       "attachSave": "No s'han pogut guardar els adjunts: {{detail}}",
       "unknownCode": "desconegut",
       "planNotEnforced": "{{agent}} no imposa el mode plan: encara pot modificar fitxers.",
-      "mcpUnsupported": "Hi ha servidors MCP configurats però {{agent}} no els admet; s'ignoren en esta execució."
+      "mcpUnsupported": "Hi ha servidors MCP configurats però {{agent}} no els admet; s'ignoren en esta execució.",
+      "local": {
+        "noServer": "No hi ha cap servidor de models local configurat. Afegeix-lo a Configuració › Execució o tria un altre model.",
+        "modelMissing": "El servidor local {{url}} no ofereix el model {{model}}. Carrega'l i prova la connexió a Configuració › Execució.",
+        "agentUnsupported": "{{agent}} no admet models locals. Tria un altre model.",
+        "unreachable": "No es pot connectar amb el servidor local {{url}}. Comprova que està engegat.",
+        "unauthorized": "El servidor local {{url}} ha rebutjat el token. Revisa'l a Configuració › Execució.",
+        "badResponse": "El servidor local {{url}} ha respost una cosa inesperada. Comprova l'adreça."
+      }
     },
     "attachment": {
       "totalTooBig": "els adjunts sumen {{total}}; el màxim per missatge és {{max}}",

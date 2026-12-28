@@ -18,6 +18,7 @@ File: `~/.devia-app/devia-app.config.json`, type `DeviaConfig` in `src/shared/do
 | `lastProjectPath` | `string?` | workspace-relative path reopened at launch |
 | `memory` | `{enabled, blockExternalMemory, engramImported, engramImportedAt?}`; defaults `true`, `true`, `false` | memory feature; `blockExternalMemory` renamed from `blockEngram` (migrated) |
 | `sessionRetention` | `{enabled, days}`; default `true`, `30` | delete sessions unused for `days` (1–3650) at startup; a malformed value deletes nothing ([../features/sessions.md](../features/sessions.md)) |
+| `commitCoauthor` | `boolean`, `true` | adds `Co-authored-by: Devia <contact@devia.rocks>` to Claude's commits and PRs (`--settings` `attribution`, replacing Claude's own), routine commits and PRs, and the first commit of a new project; other agents' commits are not signed |
 | `starterKits` | `StarterKitsConfig?` | per-kit `{enabled, projects[], introSeen}`; absent = no decision yet |
 | `remoteControl` | `{allowShell:false, mirrorDesktop:false, allowFileSend:true, telegram:{enabled:false, botToken:'', chatId:''}}` | Telegram remote control ([../features/telegram-controller.md](../features/telegram-controller.md)) |
 | `uiTools` | `{enabled: Partial<Record<UiToolName, boolean>>}?` | can only NARROW the advertised `devia-ui` tools |

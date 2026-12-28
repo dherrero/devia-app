@@ -45,6 +45,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/queue.md](features/queue.md) | Per-project instruction queue |
 | [features/pinned-projects.md](features/pinned-projects.md) | Sidebar pinning |
 | [features/routines.md](features/routines.md) | Scheduled and recurring AI runs, kanban cycle |
+| [features/local-models.md](features/local-models.md) | Models served by LM Studio and compatible servers |
 | [features/keep-awake.md](features/keep-awake.md) | Footer switch that keeps the computer from suspending |
 | [features/clone.md](features/clone.md) | Clone a repo into the workspace |
 | [features/project-tree.md](features/project-tree.md) | File tree in the right rail |
@@ -73,6 +74,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/install-audit.md](features/install-audit.md) | Scan skills and MCP servers before installing; serious findings need acknowledgement (S-72) |
 | [features/guards.md](features/guards.md) | Detect risky tool calls of any agent and warn or stop the run (S-71) |
 | [features/code-graph.md](features/code-graph.md) | Own code graph, `devia-code-graph` server, `/graph` view |
+| [features/agent-instructions.md](features/agent-instructions.md) | Warning and one-click split for an oversized `AGENTS.md` |
 | [features/code-mode.md](features/code-mode.md) | Sandboxed TypeScript scripts over the user's MCP servers |
 
 ### Remote, git and infrastructure
@@ -98,6 +100,10 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [architecture/persistence-layout.md](architecture/persistence-layout.md) | Everything under `~/.devia-app/` |
 | [architecture/security-guards.md](architecture/security-guards.md) | Security guards that must not be reverted |
 | [architecture/build-and-distribution.md](architecture/build-and-distribution.md) | Build, packaging, signing, CI, release, updates |
+| [architecture/renderer.md](architecture/renderer.md) | Renderer services and components |
+| [architecture/shared-domain.md](architecture/shared-domain.md) | Key types in `src/shared/domain/` |
+| [architecture/subsystems.md](architecture/subsystems.md) | Subsystem summaries and split-view binding rules |
+| [reference/feature-index.md](reference/feature-index.md) | One row per main-process feature |
 | [reference/config.md](reference/config.md) | `DeviaConfig` fields |
 | [reference/agents-matrix.md](reference/agents-matrix.md) | Every agent: format, prompt strategy, continuity, MCP delivery |
 | [reference/mcp-servers.md](reference/mcp-servers.md) | Devia's bundled MCP servers and their tools |

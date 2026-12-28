@@ -1,3 +1,4 @@
+import { LOCAL_MODEL_PREFIX } from '../../../../shared/domain/local-model';
 import type { ChatMessageForBudget } from '../../../../shared/domain/context-budget';
 
 /**
@@ -191,8 +192,10 @@ function buildSummariserUserPrompt(
 export function selectAuxiliaryClient(
   primaryCliId: string,
   env: NodeJS.ProcessEnv = process.env,
+  model?: string,
 ): AuxiliaryLLMClient {
-  if (primaryCliId === 'claude') {
+  // S-117: a conversation bound for a local model never goes to a cloud summariser.
+  if (primaryCliId === 'claude' && !model?.startsWith(LOCAL_MODEL_PREFIX)) {
     const apiKey = env['ANTHROPIC_API_KEY'] ?? '';
     if (apiKey) return new AnthropicAuxiliaryLLMClient({ apiKey });
   }

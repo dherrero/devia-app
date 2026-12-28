@@ -167,6 +167,7 @@ export class ElectronApiService {
   setAgentModel(input: Parameters<DeviaBridge['setAgentModel']>[0]) { return this.api.setAgentModel(input); }
   setAgentEnv(input: Parameters<DeviaBridge['setAgentEnv']>[0]) { return this.api.setAgentEnv(input); }
   testAgent(agentId: string) { return this.api.testAgent(agentId); }
+  testLocalModels(input: Parameters<DeviaBridge['testLocalModels']>[0]) { return this.api.testLocalModels(input); }
 
   // Event subscriptions — these all return void; cleanup happens via
   // ipcRenderer.removeListener in main.process if ever needed. For our
@@ -520,6 +521,7 @@ export class ElectronApiService {
   codeGraphNodeDetail(project: string, nodeId: string) { return this.api.codeGraphNodeDetail(project, nodeId); }
   codeGraphSearch(project: string, q: string) { return this.api.codeGraphSearch(project, q); }
   codeGraphUsage(project: string) { return this.api.codeGraphUsage(project); }
+  agentInstructionsHealth(project: string) { return this.api.agentInstructionsHealth(project); }
   onCodeGraphProgress(cb: Parameters<DeviaBridge['onCodeGraphProgress']>[0]): () => void {
     return this.api.onCodeGraphProgress(cb);
   }

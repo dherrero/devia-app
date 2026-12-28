@@ -1,3 +1,4 @@
+import type { ProbeResult } from '../../../shared/domain/local-model';
 import type { Feature, FeatureContext } from '../../shared/feature';
 import type {
   AttachmentEnricher,
@@ -199,6 +200,8 @@ export interface ClaudeRunnerDeps {
   /** S-32: validates a live session worktree (an extra send root when it is the run cwd). */
   isLiveSessionWorktree?: (workdir: string) => boolean;
   projectDirExists?: (absPath: string) => boolean;
+  /** S-117 */
+  probeLocalModels?: (baseUrl: string, token?: string) => Promise<ProbeResult>;
 }
 
 export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
@@ -220,6 +223,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     tech: deps.tech,
     auditLog,
     ...(deps.toolGuard !== undefined && { toolGuard: deps.toolGuard }),
+    ...(deps.probeLocalModels !== undefined && { probeLocalModels: deps.probeLocalModels }),
     ...(deps.promptPacks !== undefined && { promptPacks: deps.promptPacks }),
     ...(deps.mcpServers !== undefined && { mcpServers: deps.mcpServers }),
     ...(deps.kanbanMcpServer !== undefined && { kanbanMcpServer: deps.kanbanMcpServer }),

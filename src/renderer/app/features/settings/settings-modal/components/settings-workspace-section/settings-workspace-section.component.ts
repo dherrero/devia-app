@@ -26,6 +26,8 @@ export class SettingsWorkspaceSectionComponent {
   readonly configPath = input('');
   /** S-104: startup cleanup of old sessions. */
   readonly retention = model.required<SessionRetentionSettings>();
+  /** S-121: sign commits and pull requests as co-authored by Devia. */
+  readonly commitCoauthor = model(true);
   private daysBeforeEdit: number | null = null;
   /** What is being typed; `null` shows the value actually kept. */
   readonly daysDraft = signal<string | null>(null);

@@ -1,3 +1,4 @@
+import { LOCAL_MODEL_PREFIX } from '../../../../shared/domain/local-model';
 import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { savedPaneSessionIds } from '../../features/chat/panes/panes-layout.store';
@@ -571,6 +572,12 @@ export class AppStateService implements OnDestroy {
     // table can be off when a model ships with multiple windows under
     // different flags (e.g. Claude Opus 4.7: 200k default / 1M extended).
     const project = this.focusedKey();
+    // S-117: no table knows a local model, and the CLI may report a made-up window.
+    const localAgentId = this.effectiveAgentId();
+    const local = this.config()?.agentLocalServers?.[localAgentId];
+    if (local && this.config()?.agentModels[localAgentId]?.model?.startsWith(LOCAL_MODEL_PREFIX)) {
+      return local.contextWindow;
+    }
     if (project) {
       const stream = this.assistantStreams().get(project);
       if (stream?.usage?.contextWindow !== undefined && stream.usage.contextWindow > 0) {

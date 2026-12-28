@@ -1,4 +1,12 @@
 import { DEFAULT_AGENT_ID } from '../../../../../shared/domain/agent';
+import {
+  DEFAULT_LOCAL_CONTEXT,
+  LOCAL_MODEL_AGENTS,
+  MAX_LOCAL_CONTEXT,
+  MIN_LOCAL_CONTEXT,
+  type LocalModelServer,
+} from '../../../../../shared/domain/local-model';
+import type { LocalServerDraft } from './components/settings-agent-local-model/settings-agent-local-model.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Dialog } from '@angular/cdk/dialog';
 import { SessionImportModalComponent } from '../../session-import/session-import-modal.component';
@@ -165,6 +173,11 @@ export class SettingsModalComponent implements OnInit {
   });
   readonly agentForm = signal<AgentForm>({ model: 'default', reasoning: 'default', env: {} });
   readonly configPath = signal('');
+  /** S-118: every agent's local server as edited, and as it was when the dialog opened. */
+  readonly localDrafts = signal<Record<string, LocalServerDraft | null>>({});
+  private persistedLocalServers: Record<string, LocalModelServer> = {};
+  /** Unsaved forms of the agents no longer on screen. */
+  private readonly otherForms = signal<Record<string, AgentForm>>({});
   readonly saving = signal(false);
   private readonly persistedSnapshot = signal('');
   /** Baseline of the agent being VIEWED (id + its form); re-based on every view switch so merely looking at another agent never reads as an unsaved change. */
@@ -194,6 +207,8 @@ export class SettingsModalComponent implements OnInit {
     checkpoint: this.checkpoint(),
     guards: this.guards(),
     retention: this.retention(),
+    commitCoauthor: this.commitCoauthor(),
+    localServers: this.localDrafts(),
     remote: this.remoteForm(),
     // Appearance is applied live (localStorage) but reverts on close-without-save.
     // Tracking it here marks the form dirty so Save enables and commits it.
@@ -207,7 +222,7 @@ export class SettingsModalComponent implements OnInit {
   readonly hasChanges = computed(() => {
     const persisted = this.persistedSnapshot();
     return persisted !== '' && (
-      this.currentSnapshot() !== persisted || this.viewSnapshot() !== this.persistedViewSnapshot()
+      this.currentSnapshot() !== persisted || this.viewSnapshot() !== this.persistedViewSnapshot() || Object.keys(this.otherForms()).length > 0
     );
   });
 
@@ -229,6 +244,9 @@ export class SettingsModalComponent implements OnInit {
 
   /** S-104: startup cleanup of old sessions. */
   readonly retention = signal<SessionRetentionSettings>({ ...DEFAULT_SESSION_RETENTION });
+
+  /** S-121: sign commits and pull requests as co-authored by Devia. */
+  readonly commitCoauthor = signal(true);
 
   /** Per-agent switch: resume a session cut short by the account's usage limit. */
   readonly autoContinueSessions = signal<Record<string, boolean>>({});
@@ -265,6 +283,12 @@ export class SettingsModalComponent implements OnInit {
     this.defaultAgentId.set(this.persistedAgentId);
     this.hydrateAgentForm(cfg.agentId ?? DEFAULT_AGENT_ID, cfg.agentModels ?? {}, cfg.agentCliEnv ?? {});
 
+    this.persistedLocalServers = cfg.agentLocalServers ?? {};
+    this.localDrafts.set(Object.fromEntries(LOCAL_MODEL_AGENTS.map((id) => {
+      const s = this.persistedLocalServers[id];
+      return [id, s ? { baseUrl: s.baseUrl, token: s.token ?? '', contextWindow: s.contextWindow, models: s.models } : null];
+    })));
+
     // S-3 F1.2: ref the session worktrees branch from.
     this.worktreeBaseRef.set(cfg.worktreeBaseRef ?? 'default-branch');
 
@@ -282,6 +306,7 @@ export class SettingsModalComponent implements OnInit {
     this.checkpoint.set(normalizeCheckpointSettings(cfg.checkpoint));
     this.guards.set(normalizeGuardSettings(cfg.guards));
     this.retention.set(normalizeSessionRetention(cfg.sessionRetention));
+    this.commitCoauthor.set(cfg.commitCoauthor !== false);
 
     // E-DSK-14: hydrate the remote-control form (the remote section loads the
     // current connection status itself when mounted).
@@ -360,12 +385,19 @@ export class SettingsModalComponent implements OnInit {
     // process also rejects them via SelectAgentUseCase, but blocking here keeps the UI in sync.
     const target = this.agents().find((a) => a.id === agentId);
     if (target && !target.selectable) return;
-    this.selectedAgentId.set(agentId);
     this.errorBanner.set(null);
+    // Read first, then switch in one go: a second click meanwhile must not stash a half-loaded form.
     const cfg = await this.api.getConfig();
+    const previous = this.selectedAgentId();
+    if (agentId === previous) return;
+    const edited = this.viewSnapshot() !== this.persistedViewSnapshot();
+    const { [previous]: _stale, [agentId]: unsaved, ...others } = this.otherForms();
+    this.otherForms.set(edited ? { ...others, [previous]: this.agentForm() } : others);
+    this.selectedAgentId.set(agentId);
     this.hydrateAgentForm(agentId, cfg.agentModels ?? {}, cfg.agentCliEnv ?? {});
     // Hydrating the form for another agent is not an edit: re-base the view baseline.
     this.persistedViewSnapshot.set(this.viewSnapshot());
+    if (unsaved) this.agentForm.set(unsaved);
   }
 
   /** Radio: this agent becomes the global default on Save (and its configuration is shown). */
@@ -377,9 +409,43 @@ export class SettingsModalComponent implements OnInit {
     await this.viewAgent(agentId);
   }
 
+  /** The servers to store: every draft that has an address. */
+  private localServers(): Record<string, LocalModelServer> {
+    const servers: Record<string, LocalModelServer> = {};
+    for (const [id, draft] of Object.entries(this.localDrafts())) {
+      if (!draft || !draft.baseUrl.trim()) continue;
+      const token = draft.token.trim();
+      servers[id] = { baseUrl: draft.baseUrl.trim(), ...(token && { token }), contextWindow: draft.contextWindow, models: draft.models };
+    }
+    return servers;
+  }
+
+  /** Why the drafts cannot be saved, naming the agent; null when they can. */
+  private invalidLocalServer(): string | null {
+    for (const [id, server] of Object.entries(this.localServers())) {
+      const agent = this.agents().find((a) => a.id === id)?.name ?? id;
+      if (server.models.length === 0) return this.translate.instant('modals.local_models.untested', { agent });
+      const context = server.contextWindow;
+      if (!Number.isInteger(context) || context < MIN_LOCAL_CONTEXT || context > MAX_LOCAL_CONTEXT) {
+        return this.translate.instant('modals.local_models.invalid_context', { agent, min: MIN_LOCAL_CONTEXT, fallback: DEFAULT_LOCAL_CONTEXT });
+      }
+    }
+    return null;
+  }
+
   async save() {
-    this.saving.set(true);
     this.errorBanner.set(null);
+    const invalid = this.invalidLocalServer();
+    if (invalid) {
+      this.errorBanner.set(invalid);
+      return;
+    }
+    const servers = this.localServers();
+    const serversChanged = stableSettingsSnapshot(servers) !== stableSettingsSnapshot(this.persistedLocalServers);
+    // Taken before any wait: viewing another agent meanwhile must not move a form to the wrong one.
+    const viewedId = this.selectedAgentId();
+    const forms = { ...this.otherForms(), [viewedId]: this.agentForm() };
+    this.saving.set(true);
     try {
       // The memory section refreshes engramImported/engramImportedAt when the
       // user imports engram; re-read the persisted block so saving the toggles
@@ -394,6 +460,7 @@ export class SettingsModalComponent implements OnInit {
 
       const w = this.workspaceForm();
       await this.state.saveConfig({
+        ...(serversChanged && { agentLocalServers: servers }),
         workspaceRoot: w.workspaceRoot.trim(),
         ignoreFolders: w.ignoreFolders.split(',').map((s) => s.trim()).filter(Boolean),
         // S-3 F1.2: worktree branching ref.
@@ -405,6 +472,7 @@ export class SettingsModalComponent implements OnInit {
         checkpoint: this.checkpoint(),
         guards: this.guards(),
         sessionRetention: this.retention(),
+        commitCoauthor: this.commitCoauthor(),
         // S-1: persist the memory toggles, preserving engramImported/at.
         memory: {
           ...persistedMemory,
@@ -424,6 +492,12 @@ export class SettingsModalComponent implements OnInit {
         },
       });
 
+      // Stored now, whatever happens next. The model pickers outside the dialog list these models too.
+      if (serversChanged) {
+        this.persistedLocalServers = servers;
+        this.state.detectedAgents.set(await this.api.listAgents());
+      }
+
       // Re-read config and (re)start/stop the Telegram controller so the
       // change takes effect immediately without an app restart.
       try {
@@ -441,7 +515,6 @@ export class SettingsModalComponent implements OnInit {
       }
 
       const agentId = this.defaultAgentId();
-      const viewedId = this.selectedAgentId();
       // S-53: Settings sets the GLOBAL default, so the focused pane only changes agent
       // when it follows that default (no project/session agent of its own).
       const effectiveBefore = this.state.effectiveAgent();
@@ -459,15 +532,16 @@ export class SettingsModalComponent implements OnInit {
       this.persistedAgentId = result.agentId;
       if (followsDefault) this.handoff.notify(previousEffectiveId, result.agentId);
 
-      const af = this.agentForm();
-      // The form belongs to the VIEWED agent, which may not be the default.
-      await this.api.setAgentModel({
-        agentId: viewedId,
-        model: af.model === 'default' ? null : af.model,
-        reasoning: af.reasoning === 'default' ? null : af.reasoning,
-      });
-      await this.api.setAgentEnv({ agentId: viewedId, env: af.env });
-
+      // The form belongs to the VIEWED agent, which may not be the default; so do the stashed ones.
+      for (const [agentId, form] of Object.entries(forms)) {
+        await this.api.setAgentModel({
+          agentId,
+          model: form.model === 'default' ? null : form.model,
+          reasoning: form.reasoning === 'default' ? null : form.reasoning,
+        });
+        await this.api.setAgentEnv({ agentId, env: form.env });
+      }
+      this.otherForms.set({});
       this.persistedSnapshot.set(this.currentSnapshot());
       this.persistedViewSnapshot.set(this.viewSnapshot());
       this.ref?.close(true);

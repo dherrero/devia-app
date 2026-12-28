@@ -607,6 +607,8 @@
       "retention_label": "Alte Sitzungen löschen",
       "retention_days_label": "Tage ohne Nutzung",
       "retention_hint": "Beim Start löscht Devia endgültig die Sitzungen, die so lange nicht verwendet wurden. Aktive Sitzungen bleiben erhalten.",
+      "coauthor_label": "Commits und PRs als Devia signieren",
+      "coauthor_hint": "Claude und Routinen fügen „Co-authored-by: Devia“ hinzu. Andere Agenten nicht.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "Aktiver Agent",
       "agent_hint": "Wähle, welcher CLI deine Anweisungen ausführt.",
@@ -853,6 +855,24 @@
       "rule_unpinned_package": "Paket ohne festgelegte Version",
       "rule_env_not_allowed": "Umgebungsvariable nicht in der Erlaubnisliste",
       "rule_remote_transport": "Verbindet sich mit einem entfernten Server"
+    },
+    "local_models": {
+      "heading": "Lokales Modell",
+      "hint": "Diesen Agenten mit einem Modell aus LM Studio oder einem anderen kompatiblen Server ausführen. Nach dem Test erscheinen dessen Modelle in der Modellliste.",
+      "url": "Serveradresse",
+      "token": "Token (optional)",
+      "context": "Kontextgröße (Tokens)",
+      "test": "Verbindung testen",
+      "remove": "Entfernen",
+      "models": "Verfügbare Modelle:",
+      "error_invalid_url": "Die Adresse ist ungültig. Sie muss mit http:// oder https:// beginnen.",
+      "error_unreachable": "Keine Verbindung. Prüfe, ob der Server läuft.",
+      "error_unauthorized": "Der Server hat das Token abgelehnt.",
+      "error_bad_response": "Die Antwort stammt nicht von einem Modellserver.",
+      "copy_from": "Von anderem Agenten übernehmen",
+      "error_noModels": "Der Server hat keine Modelle. Lade eines und teste erneut.",
+      "invalid_context": "Die Kontextgröße des lokalen Modells von {{agent}} ist ungültig: mindestens {{min}} (üblich: {{fallback}}).",
+      "untested": "Teste vor dem Speichern die Verbindung zum lokalen Modell von {{agent}}."
     }
   },
   "queue": {
@@ -1575,6 +1595,20 @@
       "test": "Test",
       "hub": "Zentraler Knoten",
       "exported": "Exportiert"
+    },
+    "memory_warning": {
+      "badge": "Der Agent-Speicher ist zu groß",
+      "detail": "{{file}} hat {{chars}} Zeichen (etwa {{tokens}} Tokens) und füllt den Kontext in jeder Sitzung.",
+      "cost": "Die Optimierung verbraucht Tokens.",
+      "optimize": "Optimieren",
+      "dialog": {
+        "title": "Agent-Speicher optimieren?",
+        "message": "Eine neue Sitzung startet und der Agent verteilt die Anweisungen auf Dateien unter docs/. Das verbraucht Tokens und ändert Dateien in deinem Projekt.",
+        "confirm": "Optimieren",
+        "cancel": "Abbrechen"
+      },
+      "request": "Optimiere den Agent-Speicher ({{file}})",
+      "failed": "Die Optimierung konnte nicht gestartet werden."
     }
   },
   "file_editor": {
@@ -1934,7 +1968,15 @@
       "attachSave": "Die Anhänge konnten nicht gespeichert werden: {{detail}}",
       "unknownCode": "unbekannt",
       "planNotEnforced": "{{agent}} erzwingt den Plan-Modus nicht: Dateien können trotzdem geändert werden.",
-      "mcpUnsupported": "Es sind MCP-Server konfiguriert, aber {{agent}} unterstützt sie nicht; in diesem Lauf ignoriert."
+      "mcpUnsupported": "Es sind MCP-Server konfiguriert, aber {{agent}} unterstützt sie nicht; in diesem Lauf ignoriert.",
+      "local": {
+        "noServer": "Kein lokaler Modellserver konfiguriert. Füge ihn unter Einstellungen › Ausführung hinzu oder wähle ein anderes Modell.",
+        "modelMissing": "Der lokale Server {{url}} bietet das Modell {{model}} nicht an. Lade es und teste die Verbindung unter Einstellungen › Ausführung.",
+        "agentUnsupported": "{{agent}} unterstützt keine lokalen Modelle. Wähle ein anderes Modell.",
+        "unreachable": "Keine Verbindung zum lokalen Server {{url}}. Prüfe, ob er läuft.",
+        "unauthorized": "Der lokale Server {{url}} hat das Token abgelehnt. Prüfe es unter Einstellungen › Ausführung.",
+        "badResponse": "Der lokale Server {{url}} hat unerwartet geantwortet. Prüfe die Adresse."
+      }
     },
     "attachment": {
       "totalTooBig": "die Anhänge ergeben {{total}}; das Limit pro Nachricht ist {{max}}",
