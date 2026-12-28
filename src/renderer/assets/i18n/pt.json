@@ -607,6 +607,8 @@
       "retention_label": "Apagar sessões antigas",
       "retention_days_label": "Dias sem uso",
       "retention_hint": "Ao iniciar, o Devia apaga definitivamente as sessões que não são usadas há este tempo. As ativas são mantidas.",
+      "coauthor_label": "Assinar commits e PRs como Devia",
+      "coauthor_hint": "O Claude e as rotinas adicionam «Co-authored-by: Devia». Os outros agentes não.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "Agente ativo",
       "agent_hint": "Escolhe qual CLI executa as tuas instruções.",

@@ -741,6 +741,8 @@
       "retention_label": "Borrar sesiones antiguas",
       "retention_days_label": "Días sin usar",
       "retention_hint": "Al arrancar, Devia borra definitivamente las sesiones que no se han usado en este tiempo. Las activas se conservan.",
+      "coauthor_label": "Firmar commits y PRs como Devia",
+      "coauthor_hint": "Claude y las rutinas añaden «Co-authored-by: Devia». Los demás agentes no.",
       "ignore_placeholder": "node_modules, dist",
       "snapshot_label": "Historial de cambios de configuración",
       "snapshot_hint": "(snapshots automáticos previos a cada cambio destructivo)",

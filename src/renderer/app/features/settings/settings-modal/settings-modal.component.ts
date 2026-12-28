@@ -207,6 +207,7 @@ export class SettingsModalComponent implements OnInit {
     checkpoint: this.checkpoint(),
     guards: this.guards(),
     retention: this.retention(),
+    commitCoauthor: this.commitCoauthor(),
     localServers: this.localDrafts(),
     remote: this.remoteForm(),
     // Appearance is applied live (localStorage) but reverts on close-without-save.
@@ -243,6 +244,9 @@ export class SettingsModalComponent implements OnInit {
 
   /** S-104: startup cleanup of old sessions. */
   readonly retention = signal<SessionRetentionSettings>({ ...DEFAULT_SESSION_RETENTION });
+
+  /** S-121: sign commits and pull requests as co-authored by Devia. */
+  readonly commitCoauthor = signal(true);
 
   /** Per-agent switch: resume a session cut short by the account's usage limit. */
   readonly autoContinueSessions = signal<Record<string, boolean>>({});
@@ -302,6 +306,7 @@ export class SettingsModalComponent implements OnInit {
     this.checkpoint.set(normalizeCheckpointSettings(cfg.checkpoint));
     this.guards.set(normalizeGuardSettings(cfg.guards));
     this.retention.set(normalizeSessionRetention(cfg.sessionRetention));
+    this.commitCoauthor.set(cfg.commitCoauthor !== false);
 
     // E-DSK-14: hydrate the remote-control form (the remote section loads the
     // current connection status itself when mounted).
@@ -467,6 +472,7 @@ export class SettingsModalComponent implements OnInit {
         checkpoint: this.checkpoint(),
         guards: this.guards(),
         sessionRetention: this.retention(),
+        commitCoauthor: this.commitCoauthor(),
         // S-1: persist the memory toggles, preserving engramImported/at.
         memory: {
           ...persistedMemory,
