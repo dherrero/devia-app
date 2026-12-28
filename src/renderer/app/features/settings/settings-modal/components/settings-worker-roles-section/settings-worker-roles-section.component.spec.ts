@@ -29,6 +29,13 @@ const api = {
   mcpList: vi.fn<(p?: string) => Promise<McpServerView[]>>(),
 };
 
+let stored: WorkerRolesView;
+
+const persist = (value: WorkerRoles, result: SetResult): SetResult => {
+  if (result.ok) stored = { ...stored, ...value };
+  return result;
+};
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((r) => { resolve = r; });
@@ -61,8 +68,9 @@ const block = (el: HTMLElement, key: string) => el.querySelector<HTMLInputElemen
 describe('SettingsWorkerRolesSectionComponent', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    api.getWorkerRoles.mockResolvedValue(view());
-    api.setWorkerRoles.mockResolvedValue({ ok: true });
+    stored = view();
+    api.getWorkerRoles.mockImplementation(async () => stored);
+    api.setWorkerRoles.mockImplementation(async (_p, value) => persist(value, { ok: true }));
     api.getEffectiveAgent.mockResolvedValue({ agentId: 'claude', source: 'global' });
     api.mcpList.mockResolvedValue([server('github'), server('jira'), server('off', false)]);
     TestBed.configureTestingModule({
@@ -84,14 +92,14 @@ describe('SettingsWorkerRolesSectionComponent', () => {
   });
 
   it('keeps a saved agent that is no longer selectable visible', async () => {
-    api.getWorkerRoles.mockResolvedValue(view({ agents: { reviewer: 'ghost' } }));
+    stored = view({ agents: { reviewer: 'ghost' } });
     const m = await mount();
     expect(rowOf(m, 1).agent).toBe('ghost');
     expect(rowOf(m, 1).agentOptions.map((o) => o.value)).toContain('ghost');
   });
 
   it('saves an agent choice at once, keeping the rest', async () => {
-    api.getWorkerRoles.mockResolvedValue(view({ agents: { reviewer: 'pi' }, context: { reviewer: { level: 'minimal' } } }));
+    stored = view({ agents: { reviewer: 'pi' }, context: { reviewer: { level: 'minimal' } } });
     const m = await mount();
     m.comp.setAgent('implementer', 'codex');
     await m.settle();
@@ -163,7 +171,7 @@ describe('SettingsWorkerRolesSectionComponent', () => {
   });
 
   it('offers a partial CLI block for claude and pi, saying what each one blocks', async () => {
-    api.getWorkerRoles.mockResolvedValue(view({ agents: { reviewer: 'pi' } }));
+    stored = view({ agents: { reviewer: 'pi' } });
     const m = await mount();
     m.comp.setLevel('implementer', 'custom');
     m.comp.setLevel('reviewer', 'custom');
@@ -214,7 +222,9 @@ describe('SettingsWorkerRolesSectionComponent', () => {
 
   it('does not lose rapid successive changes, even when one of them fails', async () => {
     const first = deferred<SetResult>();
-    api.setWorkerRoles.mockReturnValueOnce(first.promise).mockResolvedValueOnce({ ok: false });
+    api.setWorkerRoles
+      .mockImplementationOnce((_p, value) => first.promise.then((r) => persist(value, r)))
+      .mockResolvedValueOnce({ ok: false });
     const m = await mount();
     m.comp.setAgent('implementer', 'pi');
     m.comp.setLevel('implementer', 'minimal');
@@ -226,6 +236,45 @@ describe('SettingsWorkerRolesSectionComponent', () => {
     await m.settle();
     expect(lastSaved()).toEqual({ agents: { implementer: 'pi', reviewer: 'codex' }, context: {} });
     expect(rowOf(m, 0).level).toBe('full');
+  });
+
+  it('keeps assignments saved elsewhere since the section loaded', async () => {
+    const m = await mount();
+    stored = view({ agents: { reviewer: 'codex' }, context: { reviewer: { level: 'minimal' } } });
+    m.comp.setAgent('implementer', 'pi');
+    await m.settle();
+    expect(lastSaved()).toEqual({
+      agents: { reviewer: 'codex', implementer: 'pi' },
+      context: { reviewer: { level: 'minimal' } },
+    });
+    expect(rowOf(m, 1).agent).toBe('codex');
+    expect(rowOf(m, 1).level).toBe('minimal');
+  });
+
+  it('applies only the changed field over blocks saved elsewhere', async () => {
+    const blocks = minimalBlocks('implementer');
+    stored = view({ context: { implementer: { level: 'custom', blocks } } });
+    const m = await mount();
+    stored = view({ context: { implementer: { level: 'custom', blocks: { ...blocks, kanban: 'all' } } } });
+    m.comp.setFlag('implementer', 'memory', true);
+    await m.settle();
+    expect(lastSaved().context.implementer!.blocks).toEqual({ ...blocks, kanban: 'all', memory: true });
+  });
+
+  it('saves nothing, restores the value and shows the error when the re-read fails', async () => {
+    const m = await mount();
+    api.getWorkerRoles.mockRejectedValueOnce(new Error('unreadable'));
+    m.comp.setAgent('implementer', 'pi');
+    await m.settle();
+    expect(api.setWorkerRoles).not.toHaveBeenCalled();
+    expect(rowOf(m, 0).agent).toBe('main');
+    expect(m.comp.error()).toBe('unreadable');
+    expect(m.el.querySelector('dv-alert')).not.toBeNull();
+
+    m.comp.setAgent('reviewer', 'codex');
+    await m.settle();
+    expect(lastSaved().agents).toEqual({ reviewer: 'codex' });
+    expect(m.comp.error()).toBeNull();
   });
 
   it('explains the empty state without a project', async () => {

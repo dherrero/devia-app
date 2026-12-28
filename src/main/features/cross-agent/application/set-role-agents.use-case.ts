@@ -9,7 +9,11 @@ export interface AgentCatalog {
   get(id: string): { providerType?: string | undefined } | null | undefined;
 }
 
-export function validateRoleAgents(map: unknown, agents: AgentCatalog): SetRoleAgentsResult {
+/**
+ * An id equal to the stored one is kept unchecked: an agent removed later must
+ * not make every save fail. Dispatch still refuses it, without substitution.
+ */
+export function validateRoleAgents(map: unknown, agents: AgentCatalog, stored: RoleAgentMap = {}): SetRoleAgentsResult {
   if (map === null || typeof map !== 'object' || Array.isArray(map)) {
     return { accepted: false, reason: 'INVALID_MAP' };
   }
@@ -21,8 +25,8 @@ export function validateRoleAgents(map: unknown, agents: AgentCatalog): SetRoleA
     if (typeof agentId !== 'string' || agentId.length === 0) {
       return { accepted: false, reason: `Invalid agent for role "${role}".` };
     }
-    if (agentId === MAIN_AGENT) {
-      clean[role as keyof RoleAgentMap] = MAIN_AGENT;
+    if (agentId === MAIN_AGENT || agentId === stored[role as keyof RoleAgentMap]) {
+      clean[role as keyof RoleAgentMap] = agentId;
       continue;
     }
     const def = agents.get(agentId);
@@ -43,7 +47,7 @@ export function validateRoleAgents(map: unknown, agents: AgentCatalog): SetRoleA
 export class SetRoleAgentsUseCase {
   constructor(private readonly deps: {
     agents: AgentCatalog;
-    projects: Pick<ProjectRegistry, 'getOrCreate'>;
+    projects: Pick<ProjectRegistry, 'find' | 'getOrCreate'>;
     state: StateStore;
   }) {}
 
@@ -51,7 +55,8 @@ export class SetRoleAgentsUseCase {
     if (typeof projectPath !== 'string' || projectPath.length === 0) {
       return { accepted: false, reason: 'INVALID_PROJECT' };
     }
-    const result = validateRoleAgents(map, this.deps.agents);
+    const stored = this.deps.projects.find(projectPath)?.roleAgents;
+    const result = validateRoleAgents(map, this.deps.agents, stored);
     if (!result.accepted) return result;
     this.deps.projects.getOrCreate(projectPath).roleAgents = result.map;
     this.deps.state.save();

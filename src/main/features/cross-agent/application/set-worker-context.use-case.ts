@@ -35,7 +35,7 @@ function parseContext(raw: unknown): ProjectWorkerContext | null {
 export class SetWorkerContextUseCase {
   constructor(private readonly deps: {
     agents: AgentCatalog;
-    projects: Pick<ProjectRegistry, 'getOrCreate'>;
+    projects: Pick<ProjectRegistry, 'find' | 'getOrCreate'>;
     state: StateStore;
   }) {}
 
@@ -44,7 +44,8 @@ export class SetWorkerContextUseCase {
       return { accepted: false, reason: 'INVALID_PROJECT' };
     }
     if (!isRecord(payload)) return { accepted: false, reason: 'INVALID_PAYLOAD' };
-    const agents = validateRoleAgents(payload['agents'], this.deps.agents);
+    const stored = this.deps.projects.find(projectPath)?.roleAgents;
+    const agents = validateRoleAgents(payload['agents'], this.deps.agents, stored);
     if (!agents.accepted) return agents;
     const context = parseContext(payload['context']);
     if (!context) return { accepted: false, reason: 'INVALID_CONTEXT' };

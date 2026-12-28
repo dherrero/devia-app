@@ -10,7 +10,7 @@ function build(known: Record<string, string> = { pi: 'cli', codex: 'cli', apiage
   const save = vi.fn();
   const uc = new SetWorkerContextUseCase({
     agents: { get: (id: string) => (id in known ? { providerType: known[id] } : null) },
-    projects: { getOrCreate },
+    projects: { getOrCreate, find: () => record as never },
     state: { save } as never,
   });
   return { uc, record, save, getOrCreate };
@@ -37,6 +37,29 @@ describe('SetWorkerContextUseCase', () => {
     expect(uc.execute('proj', { agents: {}, context: { implementer: { level: 'full' } } })).toMatchObject({ accepted: true });
     expect(record.roleAgents).toEqual({});
     expect(record.workerContext).toEqual({});
+  });
+
+  it('keeps a stored agent that no longer exists, so other roles and fields still save', () => {
+    const { uc, record, save } = build();
+    record.roleAgents = { implementer: 'removed', reviewer: 'apiagent' };
+    const value = {
+      agents: { implementer: 'removed', reviewer: 'apiagent' },
+      context: { reviewer: { level: 'minimal' } },
+    };
+    expect(uc.execute('proj', value)).toEqual({ accepted: true, value });
+    expect(record.roleAgents).toEqual(value.agents);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ['changed to another unknown id', { implementer: 'ghost' }],
+    ['moved to another role', { implementer: 'removed', reviewer: 'removed' }],
+  ])('saves nothing when a removed agent is %s', (_name, agents) => {
+    const { uc, record, save } = build();
+    record.roleAgents = { implementer: 'removed' };
+    expect(uc.execute('proj', { agents, context: {} })).toMatchObject({ accepted: false });
+    expect(record).toEqual({ roleAgents: { implementer: 'removed' } });
+    expect(save).not.toHaveBeenCalled();
   });
 
   it.each(['', 42, null, undefined, {}])('rejects the project %j', (project) => {

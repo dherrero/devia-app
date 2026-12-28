@@ -15,7 +15,7 @@ import type { DetectedAgentView, McpServerView } from '../../../../../../types/d
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
 
-/** A change must be idempotent: it is replayed over the last confirmed value. */
+/** Edits one role or field and must be idempotent: it is replayed over whatever is stored now. */
 type Change = (value: WorkerRoles) => WorkerRoles;
 
 interface Session {
@@ -42,8 +42,9 @@ function withBlocks(role: WorkerRole, edit: (blocks: WorkerContextBlocks) => Par
 
 /**
  * Settings › Execution › Cross-agent › Worker roles. Per project and applied on
- * the spot. Saves are queued, so each one carries the changes before it, and a
- * rejected one only undoes its own.
+ * the spot. The bridge takes the whole map and others write it too (assign card,
+ * Telegram), so each queued save re-reads it and applies only its own change.
+ * A failed one only undoes its own.
  */
 @Component({
   selector: 'ds-settings-worker-roles-section',
@@ -227,10 +228,11 @@ export class SettingsWorkerRolesSectionComponent {
   }
 
   private async save(session: Session, change: Change): Promise<void> {
-    const confirmed = session.confirmed();
-    if (!confirmed) return;
-    const value = change(confirmed);
     try {
+      const { agents, context } = await this.api.getWorkerRoles(session.project);
+      const stored = { agents, context };
+      session.confirmed.set(stored);
+      const value = change(stored);
       const result = await this.api.setWorkerRoles(session.project, value);
       if (result.ok) session.confirmed.set(value);
       session.error.set(result.ok ? null : result.error ?? '');
