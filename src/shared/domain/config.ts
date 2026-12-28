@@ -173,6 +173,9 @@ export interface DeviaConfig {
   /** S-104: delete sessions unused for N days at startup. Absent = on, 30 days. */
   sessionRetention?: SessionRetentionSettings;
 
+  /** S-121: sign commits and pull requests as co-authored by Devia. Absent = on. */
+  commitCoauthor?: boolean;
+
   /** S-118: the local model server of each agent that uses one, by agent id. */
   agentLocalServers?: Record<string, LocalModelServer>;
 
@@ -230,6 +233,7 @@ export const DEFAULT_CONFIG: Readonly<DeviaConfig> = Object.freeze({
   checkpoint: DEFAULT_CHECKPOINT_SETTINGS,
   guards: DEFAULT_GUARD_SETTINGS,
   sessionRetention: DEFAULT_SESSION_RETENTION,
+  commitCoauthor: true,
   worktreePerSession: false,
   worktreeBaseRef: 'default-branch',
 });

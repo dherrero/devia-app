@@ -284,6 +284,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     nativeMcp: new NativeConfigMcpDelivery(),
     ensureCodexTrust,
     enterpriseMcpConfigPresent: () => enterpriseMcpConfigPresent(),
+    commitCoauthor: () => config.get().commitCoauthor !== false,
   });
   const cliAdapters = buildCliAdaptersFeature({
     effectiveAgent,
