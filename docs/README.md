@@ -100,6 +100,10 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [architecture/persistence-layout.md](architecture/persistence-layout.md) | Everything under `~/.devia-app/` |
 | [architecture/security-guards.md](architecture/security-guards.md) | Security guards that must not be reverted |
 | [architecture/build-and-distribution.md](architecture/build-and-distribution.md) | Build, packaging, signing, CI, release, updates |
+| [architecture/renderer.md](architecture/renderer.md) | Renderer services and components |
+| [architecture/shared-domain.md](architecture/shared-domain.md) | Key types in `src/shared/domain/` |
+| [architecture/subsystems.md](architecture/subsystems.md) | Subsystem summaries and split-view binding rules |
+| [reference/feature-index.md](reference/feature-index.md) | One row per main-process feature |
 | [reference/config.md](reference/config.md) | `DeviaConfig` fields |
 | [reference/agents-matrix.md](reference/agents-matrix.md) | Every agent: format, prompt strategy, continuity, MCP delivery |
 | [reference/mcp-servers.md](reference/mcp-servers.md) | Devia's bundled MCP servers and their tools |
