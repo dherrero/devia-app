@@ -82,47 +82,23 @@ import type { ChatMessage } from '../../../../shared/domain/chat';
 import type { PersistedSession } from '../../../../shared/domain/session';
 import type { AttachmentPayload, SavedAttachment } from '../../../../shared/domain/attachment';
 
+import {
+  FakeAttachments,
+  FakeConfig,
+  FakeOutbox,
+  FakeRegistry,
+  FakeRunner,
+  FakeSessions,
+  FakeState,
+  FakeTech,
+  enabledServer,
+  makeDef,
+  nativeDelivery,
+  uiServer,
+  type CapturedLaunch,
+} from './run-instruction.test-support';
+
 // ── Fakes ──────────────────────────────────────────────────────────────────
-
-class FakeConfig implements ConfigRepository {
-  private cfg: DeviaConfig = {
-    workspaceRoot: process.platform === 'win32' ? 'C:\\ws' : '/ws',
-    ignoreFolders: [],
-    agentId: 'fake-agent',
-    agentModels: {},
-    agentCliEnv: {},
-    agentToolPolicy: {},
-    memory: { enabled: true, blockExternalMemory: true, engramImported: false },
-    remoteControl: { allowShell: false, mirrorDesktop: false, allowFileSend: true, telegram: { enabled: false, botToken: '', chatId: '' } },
-    worktreePerSession: false,
-  };
-  constructor(private readonly deviaDirPath = '/tmp/.devia-app') {}
-  get(): DeviaConfig { return this.cfg; }
-  set(partial: Partial<DeviaConfig>): DeviaConfig { this.cfg = { ...this.cfg, ...partial }; return this.cfg; }
-  reload(): DeviaConfig { return this.cfg; }
-  hasWorkspace(): boolean { return this.cfg.workspaceRoot.length > 0; }
-  configPath(): string { return '/tmp/devia.json'; }
-  deviaDir(): string { return this.deviaDirPath; }
-}
-
-class FakeState implements StateStore {
-  saves = 0;
-  load(): void { /* no-op */ }
-  save(): void { this.saves++; }
-}
-
-class FakeSessions implements SessionStore {
-  newSessionId(): string { return 'sess-' + Math.random().toString(36).slice(2, 8); }
-  isValidSessionId(id: string | null | undefined): id is string {
-    return typeof id === 'string' && id.length > 0;
-  }
-  save(): void { /* no-op */ }
-  load(): null { return null; }
-  list(): [] { return []; }
-  deleteOne(): void { /* no-op */ }
-  deleteProjectSessions(): void { /* no-op */ }
-  collectAllStats(): [] { return []; }
-}
 
 /** SessionStore stub that returns a fixed transcript on load (S-19 F0.3). */
 class SessionsWithHistory implements SessionStore {
@@ -143,59 +119,10 @@ class SessionsWithHistory implements SessionStore {
   collectAllStats(): [] { return []; }
 }
 
-class FakeAttachments implements AttachmentEnricher {
-  save(): SavedAttachment { throw new Error('not used'); }
-  saveAll(payloads: readonly AttachmentPayload[] = []): SavedAttachment[] {
-    return payloads.map((p) => ({ path: `/tmp/.devia-app/attachments/${p.name}`, name: p.name, mime: p.mime, size: p.buffer.byteLength }));
-  }
-  augmentInstruction(instruction: string, saved: readonly SavedAttachment[]): string {
-    void saved;
-    return instruction;
-  }
-}
-
-class FakeOutbox implements OutboxFlusher {
-  flush(): [] { return []; }
-}
-
-class FakeTech implements TechDetector {
-  detect(): 'git' { return 'git'; }
-}
-
 class RecordingAuditLog implements AgentAuditLog {
   entries: AuditEntry[] = [];
   append(entry: AuditEntry): void { this.entries.push(entry); }
   readLast(n: number): AuditEntry[] { return this.entries.slice(-n); }
-}
-
-/**
- * Captures the launch request and exposes the captured handlers so tests can
- * drive the lifecycle event-by-event.
- */
-interface CapturedLaunch {
-  req: AgentRunRequest;
-  handlers: AgentRunHandlers;
-  handle: AgentProcessHandle;
-  killSpy: ReturnType<typeof vi.fn>;
-  /** The agent's native answer channel (Claude stdin, pi, ACP). */
-  answerSpy: ReturnType<typeof vi.fn>;
-}
-
-class FakeRunner implements AgentRunner {
-  captured: CapturedLaunch[] = [];
-  run(req: AgentRunRequest, handlers: AgentRunHandlers): AgentProcessHandle {
-    const killSpy = vi.fn();
-    const answerSpy = vi.fn(() => true);
-    const handle: AgentProcessHandle = { kill: killSpy, answer: answerSpy };
-    this.captured.push({ req, handlers, handle, killSpy, answerSpy });
-    return handle;
-  }
-  /** Convenience accessor for the most recent capture. */
-  last(): CapturedLaunch {
-    const last = this.captured[this.captured.length - 1];
-    if (!last) throw new Error('FakeRunner.last(): nothing captured yet');
-    return last;
-  }
 }
 
 /** The agent's stream, as its mapper's session would emit it. */
@@ -247,49 +174,11 @@ function modelFacingPrompt(h: Harness, n = 0): string {
   return block ? `${stable}\n\n${block}` : stable;
 }
 
-/** A native-config delivery double: every server lands, or none does. */
-function nativeDelivery(delivers: boolean) {
-  return {
-    deliver: vi.fn((_agentId: string, _cwd: string, servers: readonly McpServerConfig[]): NativeConfigDelivery =>
-      delivers ? { file: '/some/file', deliveredServerIds: servers.map((s) => s.id) } : { file: null, deliveredServerIds: [] }),
-  };
-}
-/** The bundled `devia-ui` server with the advertised tools on its argv, like production. */
-function uiServer(dir: string, tools: readonly UiToolName[]): McpServerConfig {
-  return { id: 'devia-ui', name: 'devia-ui', command: 'node', args: ['server.js', '--ui-dir', dir, '--tools', tools.join(',')], enabled: true };
-}
 /** Extras for a native-config agent whose MCP write succeeds / fails. */
 const nativeUi = (delivers: boolean): Pick<BuildExtras, 'nativeMcp' | 'uiMcpServer'> => ({
   nativeMcp: nativeDelivery(delivers),
   uiMcpServer: uiServer,
 });
-
-function makeDef(overrides: Partial<RuntimeAgentDef> = {}): RuntimeAgentDef {
-  const extraArgsSpy = vi.fn(() => ['--extra']);
-  return {
-    id: 'fake-agent',
-    name: 'Fake Agent',
-    bin: 'fake',
-    versionArgs: ['--version'],
-    fallbackModels: [],
-    streamFormat: 'plain',
-    buildArgs: () => [],
-    promptViaStdin: true,
-    systemPromptStrategy: 'argv',
-    defaultDisallowedTools: ['WebSearch'],
-    buildExtraArgs: extraArgsSpy,
-    ...overrides,
-  };
-}
-
-class FakeRegistry implements CliAdapterRegistry {
-  private readonly defs: RuntimeAgentDef[];
-  constructor(def: RuntimeAgentDef, others: RuntimeAgentDef[] = []) { this.defs = [def, ...others]; }
-  all(): readonly RuntimeAgentDef[] { return this.defs; }
-  get(id: string): RuntimeAgentDef | null { return this.defs.find((d) => d.id === id) ?? null; }
-  registerAdditional(): void { /* no-op */ }
-  installMetaForAgent(): { installUrl?: string; docsUrl?: string } { return {}; }
-}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -1002,10 +891,6 @@ import type { McpServerConfig } from '../../../../shared/domain/mcp';
 
 function makeMcpRegistry(servers: McpServerConfig[]): McpServerRegistry {
   return new McpServerRegistry(servers);
-}
-
-function enabledServer(id: string): McpServerConfig {
-  return { id, name: id, command: 'npx', args: [id], enabled: true };
 }
 
 describe('RunInstructionUseCase — MCP scope warning (UC-FIX-005)', () => {

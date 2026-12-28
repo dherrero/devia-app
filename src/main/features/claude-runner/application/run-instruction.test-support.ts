@@ -1,0 +1,336 @@
+/**
+ * In-memory fakes for the ports of `RunInstructionUseCase`, shared by its tests,
+ * and the two helpers that capture everything a worker / chat run is handed.
+ */
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { vi } from 'vitest';
+import { RunInstructionUseCase } from './run-instruction.use-case';
+import { InMemoryProjectRegistry } from '../infrastructure/in-memory-project-registry';
+import { StaticMapperRegistry } from '../../agents/infrastructure/static-mapper-registry';
+import { McpServerRegistry } from '../../mcp';
+import { codeGraphProtocol } from '../../code-graph';
+import type { AgentRunPlan } from '../../agents/domain';
+import type { NativeConfigDelivery } from '../../agents/shared/native-config-mcp';
+import type { CliAdapterRegistry } from '../../cli-adapters';
+import type { RuntimeAgentDef } from '../../cli-adapters/domain/runtime-agent-def';
+import type { AgentRunner, AgentRunRequest } from '../infrastructure/cli-runner-adapter';
+import type { AgentProcessHandle, AgentRunHandlers } from '../domain/ports';
+import type {
+  AttachmentEnricher,
+  ConfigRepository,
+  OutboxFlusher,
+  SessionStore,
+  StateStore,
+} from '../../../shared/ports';
+import type { TechDetector } from '../../workspace/domain/ports';
+import type { DeviaConfig } from '../../../../shared/domain/config';
+import type { McpServerConfig } from '../../../../shared/domain/mcp';
+import type { UiToolName } from '../../../../shared/domain/ui-tools';
+import { DEFAULT_CROSS_AGENT_CONFIG } from '../../../../shared/domain/cross-agent-config';
+import { workerRunKey, type WorkerRole } from '../../../../shared/domain/cross-agent';
+import type { AttachmentPayload, SavedAttachment } from '../../../../shared/domain/attachment';
+
+export class FakeConfig implements ConfigRepository {
+  private cfg: DeviaConfig = {
+    workspaceRoot: process.platform === 'win32' ? 'C:\\ws' : '/ws',
+    ignoreFolders: [],
+    agentId: 'fake-agent',
+    agentModels: {},
+    agentCliEnv: {},
+    agentToolPolicy: {},
+    memory: { enabled: true, blockExternalMemory: true, engramImported: false },
+    remoteControl: { allowShell: false, mirrorDesktop: false, allowFileSend: true, telegram: { enabled: false, botToken: '', chatId: '' } },
+    worktreePerSession: false,
+  };
+  constructor(private readonly deviaDirPath = '/tmp/.devia-app') {}
+  get(): DeviaConfig { return this.cfg; }
+  set(partial: Partial<DeviaConfig>): DeviaConfig { this.cfg = { ...this.cfg, ...partial }; return this.cfg; }
+  reload(): DeviaConfig { return this.cfg; }
+  hasWorkspace(): boolean { return this.cfg.workspaceRoot.length > 0; }
+  configPath(): string { return '/tmp/devia.json'; }
+  deviaDir(): string { return this.deviaDirPath; }
+}
+
+export class FakeState implements StateStore {
+  saves = 0;
+  load(): void { /* no-op */ }
+  save(): void { this.saves++; }
+}
+
+export class FakeSessions implements SessionStore {
+  newSessionId(): string { return 'sess-' + Math.random().toString(36).slice(2, 8); }
+  isValidSessionId(id: string | null | undefined): id is string {
+    return typeof id === 'string' && id.length > 0;
+  }
+  save(): void { /* no-op */ }
+  load(): null { return null; }
+  list(): [] { return []; }
+  deleteOne(): void { /* no-op */ }
+  deleteProjectSessions(): void { /* no-op */ }
+  collectAllStats(): [] { return []; }
+}
+
+export class FakeAttachments implements AttachmentEnricher {
+  save(): SavedAttachment { throw new Error('not used'); }
+  saveAll(payloads: readonly AttachmentPayload[] = []): SavedAttachment[] {
+    return payloads.map((p) => ({ path: `/tmp/.devia-app/attachments/${p.name}`, name: p.name, mime: p.mime, size: p.buffer.byteLength }));
+  }
+  augmentInstruction(instruction: string, saved: readonly SavedAttachment[]): string {
+    void saved;
+    return instruction;
+  }
+}
+
+export class FakeOutbox implements OutboxFlusher {
+  flush(): [] { return []; }
+}
+
+export class FakeTech implements TechDetector {
+  detect(): 'git' { return 'git'; }
+}
+
+/**
+ * Captures the launch request and exposes the captured handlers so tests can
+ * drive the lifecycle event-by-event.
+ */
+export interface CapturedLaunch {
+  req: AgentRunRequest;
+  handlers: AgentRunHandlers;
+  handle: AgentProcessHandle;
+  killSpy: ReturnType<typeof vi.fn>;
+  /** The agent's native answer channel (Claude stdin, pi, ACP). */
+  answerSpy: ReturnType<typeof vi.fn>;
+}
+
+export class FakeRunner implements AgentRunner {
+  captured: CapturedLaunch[] = [];
+  run(req: AgentRunRequest, handlers: AgentRunHandlers): AgentProcessHandle {
+    const killSpy = vi.fn();
+    const answerSpy = vi.fn(() => true);
+    const handle: AgentProcessHandle = { kill: killSpy, answer: answerSpy };
+    this.captured.push({ req, handlers, handle, killSpy, answerSpy });
+    return handle;
+  }
+  /** Convenience accessor for the most recent capture. */
+  last(): CapturedLaunch {
+    const last = this.captured[this.captured.length - 1];
+    if (!last) throw new Error('FakeRunner.last(): nothing captured yet');
+    return last;
+  }
+}
+
+/** A native-config delivery double: every server lands, or none does. */
+export function nativeDelivery(delivers: boolean) {
+  return {
+    deliver: vi.fn((_agentId: string, _cwd: string, servers: readonly McpServerConfig[]): NativeConfigDelivery =>
+      delivers ? { file: '/some/file', deliveredServerIds: servers.map((s) => s.id) } : { file: null, deliveredServerIds: [] }),
+  };
+}
+
+/** The bundled `devia-ui` server with the advertised tools on its argv, like production. */
+export function uiServer(dir: string, tools: readonly UiToolName[]): McpServerConfig {
+  return { id: 'devia-ui', name: 'devia-ui', command: 'node', args: ['server.js', '--ui-dir', dir, '--tools', tools.join(',')], enabled: true };
+}
+
+export function makeDef(overrides: Partial<RuntimeAgentDef> = {}): RuntimeAgentDef {
+  const extraArgsSpy = vi.fn(() => ['--extra']);
+  return {
+    id: 'fake-agent',
+    name: 'Fake Agent',
+    bin: 'fake',
+    versionArgs: ['--version'],
+    fallbackModels: [],
+    streamFormat: 'plain',
+    buildArgs: () => [],
+    promptViaStdin: true,
+    systemPromptStrategy: 'argv',
+    defaultDisallowedTools: ['WebSearch'],
+    buildExtraArgs: extraArgsSpy,
+    ...overrides,
+  };
+}
+
+export class FakeRegistry implements CliAdapterRegistry {
+  private readonly defs: RuntimeAgentDef[];
+  constructor(def: RuntimeAgentDef, others: RuntimeAgentDef[] = []) { this.defs = [def, ...others]; }
+  all(): readonly RuntimeAgentDef[] { return this.defs; }
+  get(id: string): RuntimeAgentDef | null { return this.defs.find((d) => d.id === id) ?? null; }
+  registerAdditional(): void { /* no-op */ }
+  installMetaForAgent(): { installUrl?: string; docsUrl?: string } { return {}; }
+}
+
+export function enabledServer(id: string): McpServerConfig {
+  return { id, name: id, command: 'npx', args: [id], enabled: true };
+}
+
+export interface ContextRunOptions {
+  agent: Partial<RuntimeAgentDef> & { id: string };
+}
+
+export interface WorkerPlanOptions extends ContextRunOptions {
+  role: WorkerRole;
+  /** The project's context setting for `role`; the runner has none yet. */
+  setting?: unknown;
+}
+
+export interface CapturedPlan {
+  plan: AgentRunPlan;
+  systemPrompt: string;
+}
+
+/**
+ * Runs one turn with every source of context available (kit, project and global
+ * skills, a sub-agent, a prompt pack, the skill registry, memory, code graph, two
+ * user MCP servers, UI and cross-agent tools) and returns what reached
+ * `mapper.prepareRun`, with temp paths and run ids replaced by placeholders.
+ */
+function capturePlan({ agent }: ContextRunOptions, worker: boolean): CapturedPlan {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-worker-context-'));
+  try {
+    const project = 'p';
+    const projectDir = path.join(tmp, project);
+    const deviaDir = path.join(tmp, '.devia-app');
+    const writeRegistry = (checkout: string): void => {
+      fs.mkdirSync(path.join(checkout, '.devia'), { recursive: true });
+      fs.writeFileSync(path.join(checkout, '.devia', 'skill-registry.md'), '| skill |');
+    };
+    writeRegistry(projectDir);
+
+    const config = new FakeConfig(deviaDir);
+    config.set({
+      workspaceRoot: tmp,
+      agentId: agent.id,
+      crossAgent: { ...DEFAULT_CROSS_AGENT_CONFIG, enabled: true },
+    });
+    class FixedSessions extends FakeSessions {
+      override newSessionId(): string { return 'sess-fixed'; }
+    }
+    const def = makeDef(agent);
+    const mappers = new StaticMapperRegistry({ nativeMcp: nativeDelivery(true), ensureCodexTrust: () => undefined });
+    const runner = new FakeRunner();
+    let worktree: string | undefined;
+    const useCase = new RunInstructionUseCase({
+      config,
+      sessions: new FixedSessions(),
+      state: new FakeState(),
+      registry: new InMemoryProjectRegistry(),
+      runner,
+      agents: new FakeRegistry(def),
+      mappers,
+      attachments: new FakeAttachments(),
+      outbox: new FakeOutbox(),
+      tech: new FakeTech(),
+      promptPacks: { getBodies: (ids) => ids.map((id) => `PACK-BODY ${id}`) } as NonNullable<
+        ConstructorParameters<typeof RunInstructionUseCase>[0]['promptPacks']
+      >,
+      mcpServers: new McpServerRegistry([enabledServer('user-one'), enabledServer('user-two')]),
+      kanbanMcpServer: () => enabledServer('devia-kanban'),
+      memoryMcpServer: () => enabledServer('devia-memory'),
+      codeGraphMcpServer: () => enabledServer('devia-code-graph'),
+      codeGraphProtocol,
+      uiMcpServer: uiServer,
+      harnessCatalog: {
+        skills: () => [
+          { name: 'project-skill', description: 'from the project', dir: path.join(projectDir, '.agents', 'skills', 'project-skill') },
+          { name: 'global-skill', description: 'from the user', dir: path.join(tmp, 'home', 'skills', 'global-skill') },
+        ],
+        subagents: () => [
+          { name: 'helper', description: 'a sub-agent', file: path.join(projectDir, '.devia', 'sub-agents', 'helper.md') },
+        ],
+      },
+      starterKits: {
+        resolve: () => ({
+          id: 'devia-method',
+          dir: '/devia/kits/devia-method/v1',
+          skillsDir: '/devia/kits/devia-method/v1/skills',
+          prompt: 'KIT-PROMPT-BODY',
+        }),
+      },
+      memoryContext: () => ({ observations: [], summaries: ['Prior decision: chose X'] }),
+      ensureSessionWorktree: (ref) => {
+        worktree = ref.worktreeDir;
+        writeRegistry(ref.worktreeDir);
+        return { ok: true, created: true };
+      },
+      spawnWorker: async () => '',
+      reviewDual: async () => '',
+      dualReviewMode: () => 'always',
+      assignAgents: { ask: async () => null } as unknown as NonNullable<
+        ConstructorParameters<typeof RunInstructionUseCase>[0]['assignAgents']
+      >,
+      routinesTool: () => ({ text: '' }),
+      usableAgentCount: () => 2,
+    });
+
+    const mapper = mappers.forDef(def);
+    const prepare = vi.spyOn(mapper, 'prepareRun');
+    const handlers = {
+      onProcessStart: vi.fn(),
+      onClaudeOutput: vi.fn(),
+      onProcessEnd: vi.fn(),
+      onOutboxFile: vi.fn(),
+    };
+    if (worker) {
+      // The arguments the spawn-worker use case submits.
+      useCase.execute(
+        project, 'do the task', [], handlers, 'apply', ['pack-one'], 'renderer', true,
+        workerRunKey(project, 'T-9', 1), 'sess-worker', agent.id,
+      );
+    } else {
+      useCase.execute(project, 'do the task', [], handlers, 'apply', ['pack-one']);
+    }
+
+    const call = prepare.mock.calls[0];
+    prepare.mockRestore();
+    if (!call) throw new Error('mapper.prepareRun was never called');
+    const [plan, systemPrompt] = call;
+    runner.last().handlers.onDone(0);
+
+    const roots: Array<[string, string]> = [
+      ...(worktree !== undefined ? [[worktree, '<worktree>'] as [string, string]] : []),
+      [plan.ui.rendezvousDir, '<ui-dir>'],
+      [tmp, '<tmp>'],
+    ];
+    const normalise = (value: string): string => {
+      let out = value;
+      for (const [root, placeholder] of roots) out = out.split(root).join(placeholder);
+      return out
+        .split(plan.runId).join('<run>')
+        .replace(/<(tmp|worktree|ui-dir)>[\\/\w.-]*/g, (found) => found.replace(/\\/g, '/'));
+    };
+    return {
+      plan: JSON.parse(JSON.stringify(plan), (_key, value: unknown) =>
+        typeof value === 'string' ? normalise(value) : value) as AgentRunPlan,
+      systemPrompt: normalise(systemPrompt),
+    };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+export function runWorkerPlan(opts: WorkerPlanOptions): CapturedPlan {
+  return capturePlan(opts, true);
+}
+
+export function runChatPlan(opts: ContextRunOptions): CapturedPlan {
+  return capturePlan(opts, false);
+}
+
+/** The parts of a captured run that make up the agent's context. */
+export function contextOf({ plan, systemPrompt }: CapturedPlan) {
+  return {
+    mcpServerIds: {
+      devia: plan.harness.mcp.devia.map((s) => s.id),
+      user: plan.harness.mcp.user.map((s) => s.id),
+    },
+    uiTools: plan.harness.mcp.devia.find((s) => s.id === 'devia-ui')?.args?.at(-1) ?? null,
+    skills: plan.harness.skills.map((s) => `${s.name} ${s.dir}`),
+    subagents: plan.harness.subagents.map((s) => `${s.name} ${s.file}`),
+    kit: plan.harness.kit ?? null,
+    readDirs: plan.harness.readDirs ?? [],
+    systemPrompt: systemPrompt.split('\n'),
+    turnContext: plan.turnContext?.split('\n') ?? null,
+  };
+}
