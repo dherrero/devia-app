@@ -1,7 +1,7 @@
 # Settings and shell chrome
 
 Status: implemented
-Verified: f85f108ac991fd9cf7fea855961fff672d1b6ac2
+Verified: 68e6d44
 
 ## Purpose
 
