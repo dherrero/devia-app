@@ -12,6 +12,8 @@ import type { EnsureWorktreeResult } from '../git/infrastructure/cli-git-worktre
 import { AssignAgentsUseCase } from './application/assign-agents.use-case';
 import { SetRoleAgentsUseCase } from './application/set-role-agents.use-case';
 import { SetDualReviewUseCase } from './application/set-dual-review.use-case';
+import { SetWorkerContextUseCase } from './application/set-worker-context.use-case';
+import { sanitizeWorkerContext } from '../../../shared/domain/worker-context';
 import { DEFAULT_DUAL_REVIEW, sanitizeDualReview, type DualReviewMode } from '../../../shared/domain/dual-review';
 import { treeIdentity as defaultTreeIdentity } from '../../shared/tree-identity';
 import { inspectWorktree } from './application/inspect-worktree';
@@ -197,6 +199,17 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
         const res = new SetDualReviewUseCase({ agents: deps.agents, projects: deps.registry, state: deps.state }).execute(
           typeof project === 'string' ? project : '',
           value as never,
+        );
+        return res.accepted ? { ok: true } : { ok: false, error: res.reason };
+      });
+      ctx.ipc.handle(IPC.crossAgentRolesGet, (_e, project: unknown) => {
+        const record = typeof project === 'string' && project.length > 0 ? deps.registry.find(project) : undefined;
+        return { agents: record?.roleAgents ?? {}, context: sanitizeWorkerContext(record?.workerContext) };
+      });
+      ctx.ipc.handle(IPC.crossAgentRolesSet, (_e, project: unknown, value: unknown) => {
+        const res = new SetWorkerContextUseCase({ agents: deps.agents, projects: deps.registry, state: deps.state }).execute(
+          project,
+          value,
         );
         return res.accepted ? { ok: true } : { ok: false, error: res.reason };
       });

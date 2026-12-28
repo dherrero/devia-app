@@ -10,6 +10,7 @@ import type {
 } from '../ports';
 import { sanitizeRoleAgents } from '../../../shared/domain/cross-agent';
 import { sanitizeDualReview, type ProjectDualReview } from '../../../shared/domain/dual-review';
+import { sanitizeWorkerContext, type ProjectWorkerContext } from '../../../shared/domain/worker-context';
 
 interface PersistedProject {
   newSession: boolean;
@@ -22,6 +23,8 @@ interface PersistedProject {
   roleAgents?: Record<string, string>;
   /** S-69: dual review setting. Absent = the default (sensitive, automatic reviewers). */
   dualReview?: ProjectDualReview;
+  /** Context level per worker role. Absent = every role gets everything. */
+  workerContext?: ProjectWorkerContext;
 }
 
 interface PersistedState {
@@ -91,6 +94,7 @@ export class FsStateStore implements StateStore {
         ...(record.preferredAgentId ? { preferredAgentId: record.preferredAgentId } : {}),
         ...(record.roleAgents && Object.keys(record.roleAgents).length > 0 ? { roleAgents: record.roleAgents } : {}),
         ...(record.dualReview && !isDefaultDualReview(record.dualReview) ? { dualReview: record.dualReview } : {}),
+        ...(record.workerContext && Object.keys(record.workerContext).length > 0 ? { workerContext: record.workerContext } : {}),
       };
     }
     return { pinnedProjects: this.deps.pinned.list(), projects };
@@ -150,6 +154,7 @@ export class FsStateStore implements StateStore {
         : null;
       record.roleAgents = sanitizeRoleAgents(info?.roleAgents);
       record.dualReview = sanitizeDualReview(info?.dualReview);
+      record.workerContext = sanitizeWorkerContext(info?.workerContext);
     }
   }
 }

@@ -322,6 +322,12 @@ const bridge: DeviaBridge = {
     set: (projectPath, value) => ipcRenderer.invoke('cross-agent:dual-review:set', projectPath, value),
   },
 
+  // Agent and context per worker role and project.
+  workerRoles: {
+    get: (projectPath) => ipcRenderer.invoke('cross-agent:roles:get', projectPath),
+    set: (projectPath, value) => ipcRenderer.invoke('cross-agent:roles:set', projectPath, value),
+  },
+
   // Verification commands per project (S-68).
   verification: {
     get: (projectPath) => ipcRenderer.invoke('verification:get', projectPath),

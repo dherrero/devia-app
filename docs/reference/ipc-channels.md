@@ -3,7 +3,7 @@
 Status: implemented
 Verified: b08bff62130756f1e2eb66ac2578efbef65c2823
 
-Generated from `src/shared/contracts/ipc-channels.ts` (`IPC` const, 196 channels). The contract file is the source of truth; main → renderer events are typed separately in `src/shared/contracts/events.ts`. Direction is not encoded here: see each feature page.
+Generated from `src/shared/contracts/ipc-channels.ts` (`IPC` const, 198 channels). The contract file is the source of truth; main → renderer events are typed separately in `src/shared/contracts/events.ts`. Direction is not encoded here: see each feature page.
 
 | Prefix | Channels (constant → name) |
 | --- | --- |
@@ -22,6 +22,7 @@ Generated from `src/shared/contracts/ipc-channels.ts` (`IPC` const, 196 channels
 | `agent-instructions` | `agent-instructions:health` |
 | `compose` | `compose:run`, `compose:start`, `compose:output`, `compose:end`, `compose:detect`, `compose:search` |
 | `config` | `config:get`, `config:set`, `config:changed` |
+| `cross-agent` | `cross-agent:dual-review:get`, `cross-agent:dual-review:set`, `cross-agent:roles:get`, `cross-agent:roles:set` |
 | `dialog` | `dialog:pickFolder`, `dialog:pickFile` |
 | `docker` | `docker:detect` |
 | `folder` | `folder:new`, `folder:rename` |

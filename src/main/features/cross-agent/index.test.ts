@@ -261,6 +261,21 @@ describe('buildCrossAgentFeature — renderer surface (S-56 T10)', () => {
     await pending;
   });
 
+  it('reads and saves the worker roles of a project over IPC', () => {
+    const t = setup();
+    const { handles } = register(t);
+    const get = (project: unknown) => handles.get(IPC.crossAgentRolesGet)?.({}, project);
+    const set = (project: unknown, value: unknown) => handles.get(IPC.crossAgentRolesSet)?.({}, project, value);
+    const value = { agents: { implementer: 'pi' }, context: { implementer: { level: 'minimal' } } };
+    expect(get('proj-a')).toEqual({ agents: {}, context: {} });
+    expect(set('proj-a', value)).toEqual({ ok: true });
+    expect(get('proj-a')).toEqual(value);
+    expect(set('proj-a', null)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' });
+    expect(set(42, value)).toEqual({ ok: false, error: 'INVALID_PROJECT' });
+    expect(get(42)).toEqual({ agents: {}, context: {} });
+    expect(t.stateSave).toHaveBeenCalledTimes(1);
+  });
+
   it('reads and saves the dual-review setting of a project over IPC', () => {
     const t = setup();
     const { handles } = register(t);

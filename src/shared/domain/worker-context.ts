@@ -1,4 +1,4 @@
-import { WORKER_ROLES, type WorkerRole } from './cross-agent';
+import { WORKER_ROLES, type RoleAgentMap, type WorkerRole } from './cross-agent';
 
 export type WorkerContextLevel = 'full' | 'minimal' | 'custom';
 
@@ -25,6 +25,11 @@ export interface WorkerRoleContext {
 }
 
 export type ProjectWorkerContext = Partial<Record<WorkerRole, WorkerRoleContext>>;
+
+export interface WorkerRoles {
+  agents: RoleAgentMap;
+  context: ProjectWorkerContext;
+}
 
 const FLAGS = [
   'method', 'subagents', 'skillIndex', 'memory', 'codeGraph', 'todo', 'cliOwnContext', 'shortPrompt',

@@ -343,6 +343,8 @@ export class ElectronApiService {
 
   getDualReview(projectPath: string) { return this.api.dualReview.get(projectPath); }
   setDualReview(projectPath: string, value: Parameters<typeof this.api.dualReview.set>[1]) { return this.api.dualReview.set(projectPath, value); }
+  getWorkerRoles(projectPath: string) { return this.api.workerRoles.get(projectPath); }
+  setWorkerRoles(projectPath: string, value: Parameters<typeof this.api.workerRoles.set>[1]) { return this.api.workerRoles.set(projectPath, value); }
   getVerification(projectPath: string) { return this.api.verification.get(projectPath); }
   setVerification(projectPath: string, value: Parameters<typeof this.api.verification.set>[1]) { return this.api.verification.set(projectPath, value); }
   starterKitStatus(projectPath?: string) { return this.api.starterKits.status(projectPath); }

@@ -1,5 +1,6 @@
 import type { RoleAgentMap } from '../../../shared/domain/cross-agent';
 import type { ProjectDualReview } from '../../../shared/domain/dual-review';
+import type { ProjectWorkerContext } from '../../../shared/domain/worker-context';
 
 /**
  * Per-project process bookkeeping. Owned by the `claude-runner` feature
@@ -39,6 +40,8 @@ export interface ProjectRecord {
   roleAgents?: RoleAgentMap;
   /** S-69: dual review mode and the reviewers the user fixed. Absent = the default (sensitive, automatic). */
   dualReview?: ProjectDualReview;
+  /** How much context each worker role receives. A role absent here gets everything. */
+  workerContext?: ProjectWorkerContext;
 }
 
 export interface ProjectRegistry {
