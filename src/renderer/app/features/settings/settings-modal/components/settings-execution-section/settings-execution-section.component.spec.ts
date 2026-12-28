@@ -88,3 +88,14 @@ describe('SettingsExecutionSectionComponent — secrets (UC-FIX-017)', () => {
     expect(fixture.componentInstance.agentForm().env['ANTHROPIC_API_KEY']).toBe('');
   });
 });
+
+describe('SettingsExecutionSectionComponent — worker roles', () => {
+  it('mounts them with the dual review, only when cross-agent is on', () => {
+    TestBed.resetTestingModule();
+    const { fixture, el } = mount();
+    expect(el.querySelector('ds-settings-worker-roles-section')).toBeNull();
+    fixture.componentRef.setInput('crossAgent', { ...fixture.componentInstance.crossAgent(), enabled: true });
+    fixture.detectChanges();
+    expect(el.querySelector('ds-settings-worker-roles-section')).not.toBeNull();
+  });
+});

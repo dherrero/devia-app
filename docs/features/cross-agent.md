@@ -1,7 +1,7 @@
 # Cross-agent workers
 
 Status: implemented
-Verified: d0fdbfea871e84b7dead40df431cca38034e0c08
+Verified: f85f108ac991fd9cf7fea855961fff672d1b6ac2
 
 ## Purpose
 
@@ -34,6 +34,7 @@ Lets the agent that follows the Devia Method (the controller) hand an implemente
 - Telegram (see [telegram-controller.md](telegram-controller.md)): a remote plan run gets `devia_assign_agents` too. `RunInteraction` asks through `handlers.onRemoteAssign` (no card, NO kill timer: a phone user may take long; a late reply still saves the choice while the run lives), `claude.ipc` publishes a gateway `ask` event, the router renders `renderAssignQuestionText` and answers back with `RunGateway.answerTool` → `registry.writeToolResult`. The router also turns gateway `worker` events into one end-of-worker line, and offers `/subagents` and `/killsub <id|all>`; `/stop` and `/clean` cancel the project's workers. The `powerSaveBlocker` is held while the bot is connected, so a worker batch is already covered.
 - Dual review (S-69): `devia_review_dual({ taskId, baseSha? })` (UI tool `review_dual`, blocking, served by the main process like `spawn_agent`; offered in apply/apply-yolo and on remote runs, never to workers, only when `crossAgent.enabled`, the project's `dualReview.mode` is not `off` and two or more agents are usable: `shouldOfferDualReview` in `src/shared/domain/dual-review.ts`). `ReviewDualUseCase` (`application/review-dual.use-case.ts`) reviews the CONTROLLER's own commits (`base..HEAD`, base = `baseSha` or the merge-base with `origin/HEAD`/`dev`/`develop`/`main`/`master`, `application/review-base.ts`), refuses uncommitted changes (`treeIdentity` must be a clean HEAD), picks two DIFFERENT agents with `pickReviewers` (fixed reviewers, then the `reviewer` role, then agents other than the controller, the controller's own last; fewer than two distinct usable agents is `incomplete`, never an approval), takes two worker slots (it refuses up front when `maxConcurrent < 2`; the first slot is released when the second is refused), cuts ONE worktree per reviewer from the controller HEAD, runs both in parallel with the same brief (`buildDualReviewPrompt`: the range and everything in it is declared untrusted data; no mention of the other reviewer) and removes both worktrees and branches afterwards. The status of each reviewer is read by `parseDualStatus` ONLY from the LAST line of its report and only when that line ends with the nonce Devia put in THAT reviewer's prompt (a `STATUS:` line quoted from the reviewed work neither comes last nor knows the nonce; anything else is `BLOCKED`). The explicit `baseSha` may widen the range but never narrow it (it must be an ancestor of HEAD and of the default merge-base), an empty range is refused, and the receipt records `base` and `commitCount`; the default base prefers `origin/*` refs over local branches the author could move. Both reviewers are untrusted when the controller checkout or any ref other than `devia/session-*` changed while they ran (`guard`). Reviewer summaries are redacted (`src/main/shared/redact-secrets.ts`) and capped at 2000 characters before they are stored or returned; a reviewer worktree that already existed is neither used nor removed; the second slot is awaited at most 60 s, then both are released (no hold-and-wait between concurrent reviews). The verdict is `combineVerdicts` over those statuses: `approved` only if both `DONE` and trusted; `concerns` if one is `DONE_WITH_CONCERNS`; everything else (`NEEDS_CONTEXT`, `BLOCKED`, a failed/timed-out run, or a reviewer that changed its worktree) is `incomplete`. A receipt (`DualReviewReceipt`: the reviewed identity, each reviewer's agent/status/trust, the verdict) is written on the kanban task through `ReviewReceiptSink` and shown in the task detail.
 - Per project: `ProjectRecord.dualReview` (`{ mode: 'off' | 'sensitive' | 'always', reviewers?: string[] }`, default `sensitive`, persisted in `state.json` only when it differs from the default), channels `cross-agent:dual-review:get|set`, bridge `dualReview`, a control in Settings › Execution › Cross-agent (`ds-settings-dual-review-section`), applied immediately.
+- Settings › Execution › Cross-agent › Worker roles (`ds-settings-worker-roles-section`, shown while cross-agent is on): one row per role with the agent (first option = main agent, the project's effective agent) and the context level `full` (default) / `minimal` / `custom`. `custom` starts from `minimalBlocks(role)` and has one control per block; MCP servers are the project's enabled ones, one by one or all; kanban reading cannot be turned off. The "block the CLI's own context" control is disabled when the role's effective agent is not in `cliBlockSupport`, and otherwise says the block is partial (claude, pi). Changes are saved at once through a queue; a rejected save undoes only its own change and shows the error.
 - Config `DeviaConfig.crossAgent` (`enabled` false, `maxConcurrent` 3 up to 8, `maxPerTurn` 8, `defaultTimeoutSec` 1800) with a block in Settings › Execution.
 
 ## Does NOT
@@ -45,6 +46,7 @@ Lets the agent that follows the Devia Method (the controller) hand an implemente
 - Does NOT filter, through the per-role MCP server choice, the servers a CLI loads by itself: with `cliOwnContext` off they are all skipped (Claude) or all kept (pi).
 - Does NOT filter the user's own MCP servers for native-config agents: they read them from their own files.
 - Does NOT keep the trimming after an app restart: a resumed worker gets full context.
+- Does NOT keep the custom blocks of a role once its level is changed to `full` or `minimal`: choosing `custom` again starts from the minimal blocks.
 - Does NOT scope a grok worker's kanban allowlist: it is written to grok's shared global config (`~/.grok/user-settings.json`).
 - Does NOT approve with a single review: fewer than two different usable agents is `incomplete`, and so is any reviewer that fails, times out, is blocked or changed its worktree (S-69).
 
@@ -67,6 +69,7 @@ Lets the agent that follows the Devia Method (the controller) hand an implemente
 - `src/shared/domain/cross-agent.ts` (roles, report, assignment question/reply)
 - `src/shared/domain/cross-agent-config.ts:normalizeCrossAgentConfig`
 - `src/renderer/app/features/settings/settings-modal/components/settings-execution-section/` (cross-agent block)
+- `src/renderer/app/features/settings/settings-modal/components/settings-worker-roles-section/` (worker roles)
 
 ## IPC / MCP surface
 
@@ -77,6 +80,7 @@ MCP tools `devia_spawn_agent` and `devia_assign_agents` of the `devia-ui` server
 ## Persistence
 
 - `~/.devia-app/state.json` → `projects[<project>].roleAgents` (`{ implementer?: agentId, reviewer?: agentId }`; omitted when empty; unknown roles and non-string values are dropped on load).
+- `~/.devia-app/state.json` → `projects[<project>].workerContext` (per role `{ level, blocks? }`; `blocks` only for `custom`; `full` is the absence of an entry).
 - `~/.devia-app/devia-app.config.json` → `crossAgent`.
 
 ## Config
@@ -113,7 +117,7 @@ MCP tools `devia_spawn_agent` and `devia_assign_agents` of the `devia-ui` server
 
 ## Tests
 
-`src/shared/domain/cross-agent.test.ts`, `command-router.test.ts` (assignment and workers), `claude.ipc.test.ts`, `app-state.workers.spec.ts`, `worker-bubble.spec.ts`, `assign-agents.use-case.test.ts`, `ui-assign-card.component.spec.ts`, `cross-agent-config.test.ts`, `src/main/shared/run-completion.test.ts`, `src/main/features/cross-agent/application/*.test.ts`, `src/main/features/workspace/infrastructure/fs-config-repository.cross-agent.test.ts`, `src/main/shared/persistence/fs-state-store.test.ts`. `worker-registry.test.ts`, `spawn-worker.use-case.test.ts`, `integrate-worker.test.ts` (real git repo), `worker-prompt.test.ts`. Not covered yet: a real worker run end to end (T13), the tools and the UI.
+`src/shared/domain/cross-agent.test.ts`, `command-router.test.ts` (assignment and workers), `claude.ipc.test.ts`, `app-state.workers.spec.ts`, `worker-bubble.spec.ts`, `assign-agents.use-case.test.ts`, `ui-assign-card.component.spec.ts`, `cross-agent-config.test.ts`, `src/main/shared/run-completion.test.ts`, `src/main/features/cross-agent/application/*.test.ts`, `src/main/features/workspace/infrastructure/fs-config-repository.cross-agent.test.ts`, `src/main/shared/persistence/fs-state-store.test.ts`. `worker-registry.test.ts`, `spawn-worker.use-case.test.ts`, `integrate-worker.test.ts` (real git repo), `worker-prompt.test.ts`. `settings-worker-roles-section.component.spec.ts` (Settings screen, with doubles). Not covered yet: a real worker run end to end (T13) and the tools.
 
 ## Related
 
