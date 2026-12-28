@@ -11,7 +11,8 @@ import { InMemoryProjectRegistry } from '../infrastructure/in-memory-project-reg
 import { StaticMapperRegistry } from '../../agents/infrastructure/static-mapper-registry';
 import { McpServerRegistry } from '../../mcp';
 import { codeGraphProtocol } from '../../code-graph';
-import type { AgentRunPlan } from '../../agents/domain';
+import { buildWorkerPrompt } from '../../cross-agent/application/worker-prompt';
+import type { AgentRunPlan, DeliveryResolution, PrepareResult } from '../../agents/domain';
 import type { NativeConfigDelivery } from '../../agents/shared/native-config-mcp';
 import type { CliAdapterRegistry } from '../../cli-adapters';
 import type { RuntimeAgentDef } from '../../cli-adapters/domain/runtime-agent-def';
@@ -129,9 +130,18 @@ export function nativeDelivery(delivers: boolean) {
   };
 }
 
-/** The bundled `devia-ui` server with the advertised tools on its argv, like production. */
-export function uiServer(dir: string, tools: readonly UiToolName[]): McpServerConfig {
-  return { id: 'devia-ui', name: 'devia-ui', command: 'node', args: ['server.js', '--ui-dir', dir, '--tools', tools.join(',')], enabled: true };
+/**
+ * The bundled `devia-ui` server with the advertised tools on its argv, like production.
+ * The other launch options go in its env (lists joined by `|`) so snapshots see them.
+ */
+export function uiServer(dir: string, tools: readonly UiToolName[], options: object = {}): McpServerConfig {
+  const env = Object.fromEntries(
+    Object.entries(options).map(([key, value]) => [key, Array.isArray(value) ? value.join('|') : String(value)]),
+  );
+  return {
+    id: 'devia-ui', name: 'devia-ui', command: 'node', args: ['server.js', '--ui-dir', dir, '--tools', tools.join(',')], enabled: true,
+    ...(Object.keys(env).length > 0 && { env }),
+  };
 }
 
 export function makeDef(overrides: Partial<RuntimeAgentDef> = {}): RuntimeAgentDef {
@@ -171,13 +181,36 @@ export interface ContextRunOptions {
 
 export interface WorkerPlanOptions extends ContextRunOptions {
   role: WorkerRole;
-  /** The project's context setting for `role`; the runner has none yet. */
+  /** The project's context setting for `role`. Not wired into the runner yet, so passing one throws. */
   setting?: unknown;
 }
 
 export interface CapturedPlan {
   plan: AgentRunPlan;
   systemPrompt: string;
+  delivery: DeliveryResolution;
+  prepared: PrepareResult;
+  /** The content of every file the prepared run points at, by normalised path. */
+  files: Record<string, unknown>;
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+/** Every file the argv names, plus the permissions written into the checkout. */
+function readRunFiles(plan: AgentRunPlan, prepared: PrepareResult): Record<string, string> {
+  const named = prepared.ok ? prepared.run.args.filter((arg) => path.isAbsolute(arg)) : [];
+  const candidates = [...named, path.join(plan.cwd, '.claude', 'settings.local.json')];
+  return Object.fromEntries(
+    candidates
+      .filter((file) => fs.existsSync(file) && fs.statSync(file).isFile())
+      .map((file) => [file, fs.readFileSync(file, 'utf8')]),
+  );
 }
 
 /**
@@ -186,7 +219,7 @@ export interface CapturedPlan {
  * user MCP servers, UI and cross-agent tools) and returns what reached
  * `mapper.prepareRun`, with temp paths and run ids replaced by placeholders.
  */
-function capturePlan({ agent }: ContextRunOptions, worker: boolean): CapturedPlan {
+function capturePlan({ agent }: ContextRunOptions, role: WorkerRole | null): CapturedPlan {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-worker-context-'));
   try {
     const project = 'p';
@@ -197,11 +230,16 @@ function capturePlan({ agent }: ContextRunOptions, worker: boolean): CapturedPla
       fs.writeFileSync(path.join(checkout, '.devia', 'skill-registry.md'), '| skill |');
     };
     writeRegistry(projectDir);
+    const subagentFile = path.join(projectDir, '.devia', 'sub-agents', 'helper.md');
+    fs.mkdirSync(path.dirname(subagentFile), { recursive: true });
+    fs.writeFileSync(subagentFile, '---\nname: helper\ndescription: a sub-agent\n---\nHELPER-BODY\n');
 
     const config = new FakeConfig(deviaDir);
     config.set({
       workspaceRoot: tmp,
       agentId: agent.id,
+      agentModels: { [agent.id]: { model: 'test-model', reasoning: 'high' } },
+      agentCliEnv: { [agent.id]: { CLAUDE_CONFIG_DIR: '/devia/cli-config' } },
       crossAgent: { ...DEFAULT_CROSS_AGENT_CONFIG, enabled: true },
     });
     class FixedSessions extends FakeSessions {
@@ -237,7 +275,7 @@ function capturePlan({ agent }: ContextRunOptions, worker: boolean): CapturedPla
           { name: 'global-skill', description: 'from the user', dir: path.join(tmp, 'home', 'skills', 'global-skill') },
         ],
         subagents: () => [
-          { name: 'helper', description: 'a sub-agent', file: path.join(projectDir, '.devia', 'sub-agents', 'helper.md') },
+          { name: 'helper', description: 'a sub-agent', file: subagentFile },
         ],
       },
       starterKits: {
@@ -272,10 +310,12 @@ function capturePlan({ agent }: ContextRunOptions, worker: boolean): CapturedPla
       onProcessEnd: vi.fn(),
       onOutboxFile: vi.fn(),
     };
-    if (worker) {
+    if (role !== null) {
       // The arguments the spawn-worker use case submits.
       useCase.execute(
-        project, 'do the task', [], handlers, 'apply', ['pack-one'], 'renderer', true,
+        project,
+        buildWorkerPrompt({ role, taskId: 'T-9', ...(role === 'reviewer' ? { baseSha: 'abc1234' } : { round: 1 }) }),
+        [], handlers, 'apply', ['pack-one'], 'renderer', true,
         workerRunKey(project, 'T-9', 1), 'sess-worker', agent.id,
       );
     } else {
@@ -283,27 +323,44 @@ function capturePlan({ agent }: ContextRunOptions, worker: boolean): CapturedPla
     }
 
     const call = prepare.mock.calls[0];
+    const result = prepare.mock.results[0];
     prepare.mockRestore();
-    if (!call) throw new Error('mapper.prepareRun was never called');
-    const [plan, systemPrompt] = call;
+    if (!call || result?.type !== 'return') throw new Error('mapper.prepareRun did not return');
+    const [plan, systemPrompt, delivery] = call;
+    const prepared = result.value as PrepareResult;
+    // Read before `onDone`, which removes the run's temp files.
+    const rawFiles = readRunFiles(plan, prepared);
     runner.last().handlers.onDone(0);
 
     const roots: Array<[string, string]> = [
       ...(worktree !== undefined ? [[worktree, '<worktree>'] as [string, string]] : []),
       [plan.ui.rendezvousDir, '<ui-dir>'],
       [tmp, '<tmp>'],
+      // The prefix only: a bare `/tmp` would also match `<tmp>/.devia-app/tmp` on Linux.
+      [path.join(os.tmpdir(), 'devia-system-prompt-'), '<os-tmp>/devia-system-prompt-'],
     ];
     const normalise = (value: string): string => {
       let out = value;
-      for (const [root, placeholder] of roots) out = out.split(root).join(placeholder);
+      for (const [root, placeholder] of roots) {
+        // As is, and as it reads inside JSON source (escaped backslashes).
+        out = out.split(root).join(placeholder).split(JSON.stringify(root).slice(1, -1)).join(placeholder);
+      }
       return out
         .split(plan.runId).join('<run>')
-        .replace(/<(tmp|worktree|ui-dir)>[\\/\w.-]*/g, (found) => found.replace(/\\/g, '/'));
+        .replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, '<uuid>')
+        .replace(/<(tmp|worktree|ui-dir|os-tmp)>[\\/\w.-]*/g, (found) => found.replace(/\\+/g, '/'));
     };
+    const clean = <T>(input: T): T =>
+      JSON.parse(JSON.stringify(input), (key, value: unknown) => {
+        if (key === 'expiresAt') return '<expiresAt>';
+        return typeof value === 'string' ? normalise(value) : value;
+      }) as T;
     return {
-      plan: JSON.parse(JSON.stringify(plan), (_key, value: unknown) =>
-        typeof value === 'string' ? normalise(value) : value) as AgentRunPlan,
+      plan: clean(plan),
       systemPrompt: normalise(systemPrompt),
+      delivery: clean(delivery),
+      prepared: clean(prepared),
+      files: Object.fromEntries(Object.entries(rawFiles).map(([file, text]) => [normalise(file), clean(parseJson(text))])),
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -311,11 +368,24 @@ function capturePlan({ agent }: ContextRunOptions, worker: boolean): CapturedPla
 }
 
 export function runWorkerPlan(opts: WorkerPlanOptions): CapturedPlan {
-  return capturePlan(opts, true);
+  // A later task wires the setting; until then a passed one must not be silently ignored.
+  if (opts.setting !== undefined) throw new Error('runWorkerPlan: the context setting is not wired yet');
+  return capturePlan(opts, opts.role);
 }
 
 export function runChatPlan(opts: ContextRunOptions): CapturedPlan {
-  return capturePlan(opts, false);
+  return capturePlan(opts, null);
+}
+
+/** Everything a run is handed, with multi-line strings split so a diff points at the line. */
+export function everythingOf({ plan, delivery, prepared, files }: CapturedPlan): unknown {
+  let readable: unknown = prepared;
+  if (prepared.ok && 'payload' in prepared.run.stdin) {
+    const stdin = { ...prepared.run.stdin, payload: parseJson(prepared.run.stdin.payload) };
+    readable = { ...prepared, run: { ...prepared.run, stdin } };
+  }
+  return JSON.parse(JSON.stringify({ plan, delivery, prepared: readable, files }), (_key, value: unknown) =>
+    typeof value === 'string' && value.includes('\n') ? value.split('\n') : value) as unknown;
 }
 
 /** The parts of a captured run that make up the agent's context. */

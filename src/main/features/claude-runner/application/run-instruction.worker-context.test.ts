@@ -4,7 +4,9 @@
  * so a diff here is a change of behaviour, never a snapshot to refresh blindly.
  */
 import { describe, it, expect } from 'vitest';
-import { contextOf, runChatPlan, runWorkerPlan } from './run-instruction.test-support';
+import { claudeAgentDef } from '../../cli-adapters/infrastructure/defs/claude';
+import { piAgentDef } from '../../cli-adapters/infrastructure/defs/pi';
+import { contextOf, everythingOf, runChatPlan, runWorkerPlan } from './run-instruction.test-support';
 
 /** A CLI that freezes its first system prompt, and one that gets the full prompt every turn. */
 const claude = {
@@ -435,5 +437,17 @@ describe('the context a chat run receives (main agent)', () => {
         "uiTools": "ask_user,todo,request_review,confirm,pick,notify,skill,spawn_agent,review_dual,routines,wait",
       }
     `);
+  });
+});
+
+/** The whole plan, delivery and prepared run, on the real CLI definitions. */
+describe('everything a full-context worker run is handed', () => {
+  it.each([
+    ['claude', 'implementer', claudeAgentDef],
+    ['claude', 'reviewer', claudeAgentDef],
+    ['pi', 'implementer', piAgentDef],
+    ['pi', 'reviewer', piAgentDef],
+  ] as const)('%s %s', (_id, role, agent) => {
+    expect(everythingOf(runWorkerPlan({ role, agent }))).toMatchSnapshot();
   });
 });
