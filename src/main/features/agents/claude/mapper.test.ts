@@ -185,3 +185,69 @@ describe('ClaudeMapper — local model (S-117)', () => {
     r.cleanup();
   });
 });
+
+describe('ClaudeMapper — Devia co-author (S-121)', () => {
+  const TRAILER = 'Co-authored-by: Devia <contact@devia.rocks>';
+  const LOCAL = { baseUrl: 'http://h:1', modelId: 'qwen/q3', token: 'sk-secret-1', contextWindow: 16384 };
+
+  const signing = (coauthor: () => boolean): ClaudeMapper =>
+    new ClaudeMapper(claudeAgentDef, { nativeMcp: { deliver: () => ({ file: null, deliveredServerIds: [] }) }, commitCoauthor: coauthor });
+  const run = (m: ClaudeMapper, overrides: object = {}) => {
+    const plan = planWith(overrides);
+    const prepared = m.prepareRun(plan, 'SYS', m.resolveDelivery(plan));
+    if (!prepared.ok) throw new Error(prepared.error);
+    return prepared.run;
+  };
+  const settingsFile = (a: readonly string[]): string => a[a.indexOf('--settings') + 1] ?? '';
+  const read = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+  const noMcp = { harness: { mcp: { devia: [], user: [] }, skills: [], subagents: [], isolateExternalMcp: false } };
+
+  it('signs commits and PRs as co-authored by Devia through --settings', () => {
+    const r = run(signing(() => true));
+    const file = settingsFile(r.args);
+    expect(read(file)).toEqual({ attribution: { commit: TRAILER, pr: TRAILER } });
+    r.cleanup();
+    expect(fs.existsSync(file)).toBe(false);
+  });
+
+  it('keeps one --settings file for a local model and the signature', () => {
+    const r = run(signing(() => true), { model: LOCAL.modelId, localModel: LOCAL });
+    expect(r.args.filter((a) => a === '--settings')).toHaveLength(1);
+    const settings = read(settingsFile(r.args));
+    expect(Object.keys(settings).sort()).toEqual(['apiKeyHelper', 'attribution', 'env']);
+    r.cleanup();
+  });
+
+  it('passes no --settings when the signature is off and the model is in the cloud', () => {
+    const r = run(signing(() => false));
+    expect(r.args).not.toContain('--settings');
+    r.cleanup();
+  });
+
+  it('reads the preference on every run', () => {
+    let on = false;
+    const m = signing(() => on);
+    const off = run(m);
+    on = true;
+    const signed = run(m);
+    expect(off.args).not.toContain('--settings');
+    expect(signed.args).toContain('--settings');
+    off.cleanup();
+    signed.cleanup();
+  });
+
+  it('runs unsigned when the file cannot be written, but never with a local model', () => {
+    const blocked = path.join(deviaDir, 'not-a-dir');
+    fs.writeFileSync(blocked, '');
+    const r = run(signing(() => true), { ...noMcp, deviaDir: blocked });
+    expect(r.args).not.toContain('--settings');
+    r.cleanup();
+
+    const plan = planWith({ ...noMcp, deviaDir: blocked, model: LOCAL.modelId, localModel: LOCAL });
+    const m = signing(() => true);
+    expect(m.prepareRun(plan, 'SYS', m.resolveDelivery(plan))).toEqual({
+      ok: false,
+      error: 'Could not write the local model configuration for Claude Code.',
+    });
+  });
+});

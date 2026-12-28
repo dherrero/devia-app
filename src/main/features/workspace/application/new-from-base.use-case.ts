@@ -1,3 +1,4 @@
+import { DEVIA_COAUTHOR_TRAILER } from '../../../../shared/domain/coauthor';
 import type { BasesStore, ProjectFileSystem } from '../domain/ports';
 import type { ConfigRepository } from '../../../shared/ports';
 import { resolveInsideWorkspace, validateLeafName } from '../../../shared/workspace-paths';
@@ -22,7 +23,7 @@ export class NewFromBaseUseCase {
   }) {}
 
   execute(baseName: string, name: string, parentPath: string): NewFromBaseResult {
-    const { workspaceRoot } = this.deps.config.get();
+    const { workspaceRoot, commitCoauthor } = this.deps.config.get();
     if (!workspaceRoot) {
       throw new Error(mainText('main.workspace.notConfigured'));
     }
@@ -59,7 +60,8 @@ export class NewFromBaseUseCase {
     // For empty bases this is the first commit, matching the previous
     // "init from base" behaviour.
     try {
-      this.deps.fileSystem.gitInitAndFirstCommit(dst, 'init from base');
+      const message = 'init from base';
+      this.deps.fileSystem.gitInitAndFirstCommit(dst, commitCoauthor === false ? message : `${message}\n\n${DEVIA_COAUTHOR_TRAILER}`);
     } catch {
       // Swallow: repo-based bases may have nothing to commit if the overlays
       // didn't change tracked files. Project creation still succeeded.

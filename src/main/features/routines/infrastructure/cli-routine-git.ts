@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { resolveOnPath } from '../../cli-adapters/infrastructure/detection/path-resolver';
+import { DEVIA_COAUTHOR_TRAILER } from '../../../../shared/domain/coauthor';
 import { WORK_STATUS_ARGS } from '../../../shared/worktree-work';
 import type { GitFailReason, GitStep, RoutineGit } from '../domain/git-ports';
 
@@ -85,8 +86,11 @@ const PR_URL_RE = /https?:\/\/\S+\/pull\/\d+/;
 export function createCliRoutineGit(deps: {
   exec?: ExecFn;
   removeWorktree: (project: string, sessionId: string, branch: string) => void;
+  /** S-121: sign the commit and the pull request as co-authored by Devia. */
+  coauthor?: () => boolean;
 }): RoutineGit {
   const exec = deps.exec ?? defaultExec;
+  const trailer = (): string | null => (deps.coauthor?.() ? DEVIA_COAUTHOR_TRAILER : null);
 
   const step = async (
     stage: 'commit' | 'push' | 'pr',
@@ -126,7 +130,10 @@ export function createCliRoutineGit(deps: {
       const add = await step('commit', 'git', ['add', '-A'], worktree, QUICK_TIMEOUT_MS);
       if (!add.ok) return { ok: false, output: add.output, reason: add.reason };
       // No `--no-verify`: a hook that rejects the commit is a failure to repair, not to skip.
-      const commit = await step('commit', 'git', ['commit', '-m', message], worktree, COMMIT_TIMEOUT_MS);
+      const sign = trailer();
+      // A second `-m` is its own paragraph, which is what git reads as a trailer.
+      const args = ['commit', '-m', message, ...(sign ? ['-m', sign] : [])];
+      const commit = await step('commit', 'git', args, worktree, COMMIT_TIMEOUT_MS);
       return commit.ok ? { ok: true, output: commit.output } : { ok: false, output: commit.output, reason: commit.reason };
     },
 
@@ -136,10 +143,12 @@ export function createCliRoutineGit(deps: {
     },
 
     async openPr(worktree, o) {
+      const sign = trailer();
+      const body = sign ? `${o.body}\n\n${sign}` : o.body;
       const r = await step(
         'pr',
         'gh',
-        ['pr', 'create', '--head', o.branch, '--title', o.title, '--body', o.body],
+        ['pr', 'create', '--head', o.branch, '--title', o.title, '--body', body],
         worktree,
         GH_TIMEOUT_MS,
       );

@@ -607,6 +607,8 @@
       "retention_label": "Удалять старые сессии",
       "retention_days_label": "Дней без использования",
       "retention_hint": "При запуске Devia безвозвратно удаляет сессии, не использовавшиеся в течение этого срока. Активные сессии сохраняются.",
+      "coauthor_label": "Подписывать коммиты и PR от имени Devia",
+      "coauthor_hint": "Claude и регулярные задачи добавляют «Co-authored-by: Devia». Другие агенты — нет.",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "Активный агент",
       "agent_hint": "Выберите, какой CLI выполняет ваши инструкции.",

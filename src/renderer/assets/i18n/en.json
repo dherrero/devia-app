@@ -741,6 +741,8 @@
       "retention_label": "Delete old sessions",
       "retention_days_label": "Days unused",
       "retention_hint": "On startup, Devia permanently deletes the sessions that have not been used for this long. Active ones are kept.",
+      "coauthor_label": "Sign commits and PRs as Devia",
+      "coauthor_hint": "Claude and routines add “Co-authored-by: Devia”. Other agents do not.",
       "ignore_placeholder": "node_modules, dist",
       "snapshot_label": "Config change history",
       "snapshot_hint": "(automatic snapshots before every destructive change)",

@@ -15,6 +15,16 @@
     (ngModelChange)="updateWorkspaceForm('ignoreFolders', $event)"
     [placeholder]="'modals.settings.ignore_placeholder' | translate"
   />
+
+  <div class="coauthor-toggle">
+    <dv-toggle
+      [ngModel]="commitCoauthor()"
+      (ngModelChange)="commitCoauthor.set($event)"
+      [ariaLabel]="'modals.settings.coauthor_label' | translate"
+    />
+    <span>{{ 'modals.settings.coauthor_label' | translate }}</span>
+  </div>
+  <p class="hint">{{ 'modals.settings.coauthor_hint' | translate }}</p>
 </section>
 
 <div class="hr"></div>

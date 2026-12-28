@@ -607,6 +607,8 @@
       "retention_label": "删除旧会话",
       "retention_days_label": "未使用天数",
       "retention_hint": "启动时，Devia 会永久删除超过此期限未使用的会话。活动会话会保留。",
+      "coauthor_label": "以 Devia 身份署名提交和 PR",
+      "coauthor_hint": "Claude 和例行任务会添加“Co-authored-by: Devia”。其他代理不会添加。",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "活跃代理",
       "agent_hint": "选择执行你指令的 CLI。",

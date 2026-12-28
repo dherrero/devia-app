@@ -1,7 +1,3 @@
-import * as crypto from 'node:crypto';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-
 import { LOCAL_DUMMY_TOKEN, LOCAL_TOKEN_ENV, type LocalRunModel } from '../../../../shared/domain/local-model';
 
 /** Each of these sends Claude Code to a cloud provider instead of `ANTHROPIC_BASE_URL`. */
@@ -54,19 +50,7 @@ function keyHelper(local: LocalRunModel): string {
  * settings overrides the process environment, so every credential and provider
  * switch is set here too. A real token is not in it — the helper hands it over.
  */
-function claudeLocalSettings(local: LocalRunModel): object {
+export function claudeLocalSettings(local: LocalRunModel): object {
   const authToken = local.token === LOCAL_DUMMY_TOKEN ? LOCAL_DUMMY_TOKEN : '';
   return { apiKeyHelper: keyHelper(local), env: { ...claudeLocalTarget(local), ANTHROPIC_AUTH_TOKEN: authToken } };
-}
-
-export function writeClaudeLocalSettings(local: LocalRunModel, deviaDir: string): { path: string; cleanup(): void } | null {
-  const file = path.join(deviaDir, 'tmp', `claude-local-${crypto.randomUUID()}.json`);
-  try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(claudeLocalSettings(local)), { encoding: 'utf8', mode: 0o600 });
-  } catch (err) {
-    console.warn('[agents:claude] could not write the local model settings:', err instanceof Error ? err.message : String(err));
-    return null;
-  }
-  return { path: file, cleanup: () => { try { fs.unlinkSync(file); } catch { /* already gone */ } } };
 }

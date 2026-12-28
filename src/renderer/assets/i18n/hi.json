@@ -607,6 +607,8 @@
       "retention_label": "पुराने सत्र हटाएँ",
       "retention_days_label": "उपयोग के बिना दिन",
       "retention_hint": "शुरू होते समय, Devia उन सत्रों को स्थायी रूप से हटा देता है जिनका इतने समय से उपयोग नहीं हुआ। सक्रिय सत्र रखे जाते हैं।",
+      "coauthor_label": "commit और PR पर Devia के हस्ताक्षर करें",
+      "coauthor_hint": "Claude और रूटीन “Co-authored-by: Devia” जोड़ते हैं। अन्य एजेंट नहीं जोड़ते।",
       "ignore_placeholder": "node_modules, dist",
       "agent_heading": "सक्रिय एजेंट",
       "agent_hint": "चुनें कौन सा CLI आपके निर्देशों को निष्पादित करता है।",
