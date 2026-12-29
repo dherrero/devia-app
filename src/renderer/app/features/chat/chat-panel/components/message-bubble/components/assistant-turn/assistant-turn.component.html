@@ -1,11 +1,11 @@
 <dv-ai-bubble class="msg-asst"
               [class.msg-worker]="worker()"
-              [avatarLabel]="worker() ? 'A' : 'D'"
-              [avatarImageSrc]="worker() ? null : avatarOpenSrc"
+              avatarLabel="D"
+              [avatarImageSrc]="worker() ? avatarWorkerSrc : avatarOpenSrc"
               [avatarBlinkSrc]="worker() ? null : avatarBlinkSrc"
               [avatarSpeakFrames]="worker() ? null : avatarSpeakFrames"
-              [avatarState]="worker() ? 'idle' : avatarState()"
-              [avatarActive]="worker() ? false : isLatest()">
+              [avatarState]="avatarState()"
+              [avatarActive]="avatarActive()">
   <div class="body-col" [class.worker-collapsed]="worker() && !workerOpen()">
     @if (worker(); as w) {
       <div class="worker-head">

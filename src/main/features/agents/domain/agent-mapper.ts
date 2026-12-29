@@ -52,6 +52,8 @@ export interface AgentMapper {
    * external-memory isolation — Claude's `--strict-mcp-config`).
    */
   readonly isolatesExternalMcp: boolean;
+  /** Whether the CLI can skip at least part of what it loads by itself, without losing anything Devia delivers. */
+  readonly canBlockCliOwnContext: boolean;
   /**
    * True when the CLI keeps the system prompt of a session's first turn and
    * ignores a new one on resume (Claude Code >= 2.1.310, verified in S-40). The

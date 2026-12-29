@@ -251,3 +251,52 @@ describe('ClaudeMapper — Devia co-author (S-121)', () => {
     });
   });
 });
+
+describe('ClaudeMapper — blocking what Claude loads by itself', () => {
+  const devia = [server('devia-kanban'), server('devia-ui')];
+  const skill = { name: 's', description: '', dir: '/skills/s' };
+  const blockedPlan = (harness: Record<string, unknown> = {}, over: Record<string, unknown> = {}) => planWith({
+    blockCliOwnContext: true,
+    harness: { mcp: { devia, user: [] }, skills: [], subagents: [], isolateExternalMcp: false, ...harness },
+    ...over,
+  });
+
+  it('declares that it can block it', () => {
+    expect(mapper().canBlockCliOwnContext).toBe(true);
+  });
+
+  it('leaves the argv alone without the flag', () => {
+    const a = args(mapper(), planWith({ harness: { mcp: { devia, user: [] }, skills: [], subagents: [], isolateExternalMcp: false } }));
+    expect(a).not.toContain('--strict-mcp-config');
+    expect(a).not.toContain('--disable-slash-commands');
+  });
+
+  it('skips foreign MCP servers and native skills, and touches no settings source', () => {
+    const a = args(mapper(), blockedPlan());
+    expect(a.filter((x) => x === '--strict-mcp-config')).toHaveLength(1);
+    expect(a).toContain('--disable-slash-commands');
+    expect(a).toContain('--mcp-config');
+    for (const flag of ['--setting-sources', '--bare', '--safe-mode', '--restricted']) expect(a).not.toContain(flag);
+  });
+
+  it('does not repeat --strict-mcp-config when external MCP is already isolated', () => {
+    const a = args(mapper(), blockedPlan({ isolateExternalMcp: true }));
+    expect(a.filter((x) => x === '--strict-mcp-config')).toHaveLength(1);
+  });
+
+  it('keeps skills loading when the kit is on: the flag would remove its skills too', () => {
+    const a = args(mapper(), blockedPlan({ kit: { id: 'devia-method', dir: '/kit' } }));
+    expect(a).not.toContain('--disable-slash-commands');
+    expect(a).toContain('--strict-mcp-config');
+  });
+
+  it('blocks native skills when Devia serves the allowed ones through devia_skill', () => {
+    expect(args(mapper(), blockedPlan({ skills: [skill] }))).toContain('--disable-slash-commands');
+  });
+
+  it('keeps native skills when Devia cannot deliver the allowed ones', () => {
+    const a = args(mapper(true), blockedPlan({ skills: [skill] }));
+    expect(a).not.toContain('--disable-slash-commands');
+    expect(a).not.toContain('--strict-mcp-config');
+  });
+});

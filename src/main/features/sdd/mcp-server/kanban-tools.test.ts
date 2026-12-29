@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { KanbanStore } from '../kanban/infrastructure/kanban-store';
 import { KanbanUseCase } from '../kanban/application/kanban.use-case';
-import { KANBAN_TOOLS, advertisedKanbanTools, callKanbanTool, callKanbanToolAsync } from './kanban-tools';
+import { KANBAN_TOOLS, advertisedKanbanTools, callKanbanTool, callKanbanToolAsync, parseToolAllowlist } from './kanban-tools';
 import type { VerificationPorts } from '../verification/verification-ports';
 
 describe('kanban MCP tools (T5)', () => {
@@ -304,5 +304,57 @@ describe('kanban verification tools (S-68)', () => {
     const none = depsWith(ports({ load: () => undefined }));
     expect(callKanbanTool(none, 'kanban_close_task', { taskId: id2 })).toBe(`Closed ${id2}.`);
     expect(store.taskView(project, id2)?.verificationStatus).toBeUndefined();
+  });
+});
+
+describe('kanban tool allowlist', () => {
+  let dir: string;
+  let store: KanbanStore;
+  let useCase: KanbanUseCase;
+  const project = '/tmp/mcp-allow';
+  const allowedTools = ['kanban_get_task', 'kanban_comment'];
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-mcp-'));
+    store = new KanbanStore(() => dir);
+    useCase = new KanbanUseCase(store);
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('advertises exactly the allowed tools, on an empty board too', () => {
+    for (const empty of [true, false]) {
+      expect(advertisedKanbanTools(empty, allowedTools).map((t) => t.name).sort()).toEqual(['kanban_comment', 'kanban_get_task']);
+    }
+  });
+
+  it('ignores unknown names and allows nothing for an empty list', () => {
+    expect(advertisedKanbanTools(false, ['kanban_comment', 'nope']).map((t) => t.name)).toEqual(['kanban_comment']);
+    expect(advertisedKanbanTools(false, [])).toEqual([]);
+    expect(advertisedKanbanTools(true, [])).toEqual([]);
+  });
+
+  it('refuses a call outside the allowlist without touching the board', async () => {
+    const deps = { useCase, store, projectPath: project };
+    const spec = useCase.createSpec(project, 'Auth', '');
+    const task = useCase.createTask(project, spec.id, 'Login', '', [], { column: 'todo' });
+    const before = JSON.stringify(store.load(project));
+    for (const list of [allowedTools, []]) {
+      await expect(
+        callKanbanToolAsync({ ...deps, allowedTools: list }, 'kanban_close_task', { taskId: task.id }),
+      ).rejects.toThrow(/not available/);
+    }
+    await expect(callKanbanToolAsync({ ...deps, allowedTools }, 'kanban_verify_task', { taskId: task.id })).rejects.toThrow(/not available/);
+    store.invalidate(project);
+    expect(JSON.stringify(store.load(project))).toBe(before);
+    await expect(callKanbanToolAsync({ ...deps, allowedTools }, 'kanban_get_task', { taskId: task.id })).resolves.toContain('Login');
+  });
+
+  it('parses the --tools value', () => {
+    expect(parseToolAllowlist('kanban_get_task,kanban_comment')).toEqual(allowedTools);
+    expect(parseToolAllowlist('')).toEqual([]);
+    expect(parseToolAllowlist(undefined)).toEqual([]);
   });
 });

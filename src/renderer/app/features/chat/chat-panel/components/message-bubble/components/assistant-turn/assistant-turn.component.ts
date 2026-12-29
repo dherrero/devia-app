@@ -21,7 +21,7 @@ import type { ChatBubbleMessage } from '../../../../models/chat-bubble-contract.
 import { MarkdownRendererService } from '../../../../services/markdown-renderer.service';
 import { TypewriterDirective } from '../../../../directives/typewriter/typewriter.directive';
 import { toolArg } from '../../utils/message-bubble.utils';
-import { AVATAR_BLINK, AVATAR_OPEN, AVATAR_SPEAK_FRAMES, speechDeadline } from '../../utils/devia-avatar';
+import { AVATAR_BLINK, AVATAR_OPEN, AVATAR_SPEAK_FRAMES, AVATAR_WORKER, speechDeadline } from '../../utils/devia-avatar';
 
 /** Pre-processed content block used by the template — computed once per CD. */
 type RenderedBlock =
@@ -543,9 +543,16 @@ export class AssistantTurnComponent {
   readonly avatarOpenSrc = AVATAR_OPEN;
   readonly avatarBlinkSrc = AVATAR_BLINK;
   readonly avatarSpeakFrames = AVATAR_SPEAK_FRAMES;
+  readonly avatarWorkerSrc = AVATAR_WORKER;
+
+  /** Workers run in parallel, so their ring does not depend on being the latest message. */
+  readonly avatarActive = computed(() => (this.worker() ? this.workerActive() : this.isLatest()));
 
   readonly avatarState = computed<DvChatAvatarState>(() => {
-    if (!this.isLatest()) return 'idle';
+    const workerState = this.worker()?.state;
+    if (workerState === 'queued') return 'listening';
+    if (workerState === 'running') return 'thinking';
+    if (workerState || !this.isLatest()) return 'idle';
 
     const m = this.msg();
     const lastTool = m.toolCalls?.at(-1) ?? null;

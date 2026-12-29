@@ -1,7 +1,7 @@
 import type { RunId } from '../../shared/domain/agent';
 import type { RunGateway } from './run-gateway';
 import type { RunCompletion, RunOutcome } from './ports/run-completion.port';
-import { foldAssistantText } from './stream-text';
+import { createRunReportFold } from './stream-text';
 
 /**
  * {@link RunCompletion} over the run gateway. One subscription per `await`,
@@ -16,7 +16,7 @@ export function createRunCompletion(gateway: RunGateway): RunCompletion {
     await(runKey, opts) {
       return new Promise<RunOutcome>((resolve) => {
         let runId: RunId | undefined;
-        let text = '';
+        const report = createRunReportFold();
         let settled = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -25,7 +25,8 @@ export function createRunCompletion(gateway: RunGateway): RunCompletion {
           settled = true;
           if (timer !== undefined) clearTimeout(timer);
           unsubscribe();
-          resolve(outcome);
+          const { agentError } = report;
+          resolve({ ...outcome, ...(agentError !== undefined && { agentError }) });
         };
 
         const unsubscribe = gateway.subscribe((event) => {
@@ -36,24 +37,24 @@ export function createRunCompletion(gateway: RunGateway): RunCompletion {
           }
           if (runId !== undefined && event.runId !== undefined && event.runId !== runId) return;
           if (event.type === 'output') {
-            if (runId !== undefined) text = foldAssistantText(event.line, text);
+            if (runId !== undefined) report.push(event.line);
             return;
           }
           if (event.type !== 'end') return;
           if (event.cancelReason !== undefined) {
-            finish({ status: 'cancelled', finalText: text });
+            finish({ status: 'cancelled', finalText: report.text });
           } else if (event.code === 0 && event.error === undefined) {
-            finish({ status: 'done', finalText: text });
+            finish({ status: 'done', finalText: report.text });
           } else {
             const error = event.error ?? (event.code !== null ? `exit code ${event.code}` : undefined);
-            finish({ status: 'failed', finalText: text, ...(error !== undefined && { error }) });
+            finish({ status: 'failed', finalText: report.text, ...(error !== undefined && { error }) });
           }
         });
 
         if (opts?.timeoutMs !== undefined) {
           timer = setTimeout(() => {
             opts.onTimeout?.();
-            finish({ status: 'timeout', finalText: text });
+            finish({ status: 'timeout', finalText: report.text });
           }, opts.timeoutMs);
         }
       });

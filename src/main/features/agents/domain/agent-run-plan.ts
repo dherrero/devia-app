@@ -39,6 +39,10 @@ export interface AgentRunPlan {
   /** Telegram / remote origin: no interactive UI beyond the remote-safe tools. */
   readonly isRemote: boolean;
   readonly harness: HarnessPlan;
+  /** Devia-managed server ids an earlier run may have left in a persistent CLI config. */
+  readonly removeMcpIds?: readonly string[];
+  /** Skip the skills and MCP servers the CLI loads by itself; only mappers with `canBlockCliOwnContext` act on it. */
+  readonly blockCliOwnContext?: true;
   /**
    * Per-turn context block the mapper must deliver inside the user turn (S-40).
    * Present only for mappers with `freezesSystemPrompt`, and only when it must

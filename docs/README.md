@@ -45,7 +45,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/queue.md](features/queue.md) | Per-project instruction queue |
 | [features/pinned-projects.md](features/pinned-projects.md) | Sidebar pinning |
 | [features/routines.md](features/routines.md) | Scheduled and recurring AI runs, kanban cycle |
-| [features/local-models.md](features/local-models.md) | Models served by LM Studio and compatible servers |
+| [features/local-models.md](features/local-models.md) | Models served by LM Studio and compatible servers, loaded context window warning |
 | [features/keep-awake.md](features/keep-awake.md) | Footer switch that keeps the computer from suspending |
 | [features/clone.md](features/clone.md) | Clone a repo into the workspace |
 | [features/project-tree.md](features/project-tree.md) | File tree in the right rail |
@@ -69,7 +69,7 @@ Status values: `implemented`, `partial`, `deprecated`. Group = the area it belon
 | [features/sub-agents.md](features/sub-agents.md) | Reusable sub-agent definitions synced to each CLI |
 | [features/prompt-packs.md](features/prompt-packs.md) | Per-project system-prompt packs |
 | [features/starter-kits.md](features/starter-kits.md) | The Devia Method kit and its delivery |
-| [features/cross-agent.md](features/cross-agent.md) | Workers of other agents for the method loop (S-56) |
+| [features/cross-agent.md](features/cross-agent.md) | Workers of other agents for the method loop (S-56), context level per role, the worker agent's real error |
 | [features/checkpoint.md](features/checkpoint.md) | Clean-cut suggestions at the kanban's natural boundaries (S-70) |
 | [features/install-audit.md](features/install-audit.md) | Scan skills and MCP servers before installing; serious findings need acknowledgement (S-72) |
 | [features/guards.md](features/guards.md) | Detect risky tool calls of any agent and warn or stop the run (S-71) |

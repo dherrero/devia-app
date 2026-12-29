@@ -91,3 +91,11 @@ describe('StaticMapperRegistry — user ACP defs', () => {
     expect(prepared.ok && prepared.run.args).toEqual(['acp']);
   });
 });
+
+describe('StaticMapperRegistry — blocking CLI-own context', () => {
+  it('only claude and pi can', () => {
+    const r = registry();
+    const able = AGENT_DEFS.filter((d) => r.forDef(d).canBlockCliOwnContext).map((d) => d.id);
+    expect(able.sort()).toEqual(['claude', 'pi']);
+  });
+});

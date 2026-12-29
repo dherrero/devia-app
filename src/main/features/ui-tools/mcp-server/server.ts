@@ -19,7 +19,7 @@ import type { UiLocalResolution } from './ui-tools-call';
  *
  * Invocation (baked into the per-run MCP config):
  *   node <...>/server.js --ui-dir <rendezvous dir for this run> --tools a,b,c
- *     [--skills-dir <dir>]... [--subagents-dir <dir>]
+ *     [--skills-dir <dir>]... [--skill-only <dir>]... [--subagents-dir <dir>]
  *     [--send-roots <json array of abs paths> --cwd <abs>
  *      --deny-roots <json array of abs paths>]               (only with send_file)
  *
@@ -32,6 +32,8 @@ interface Args {
   tools: UiToolName[];
   /** Repeatable: every directory Devia manages skills in (S-30 T-356). */
   skillsDirs: string[];
+  /** Repeatable: when present, only these skill folders are served. */
+  skillOnly: string[];
   /** Devia's sub-agent definitions (`.devia/sub-agents`), when any. */
   subagentsDir: string | null;
   /** `devia_send_file` (S-32): folders a file may be sent from. */
@@ -56,6 +58,7 @@ function parseRoots(raw: string | undefined): string[] {
 function parseArgs(argv: string[]): Args {
   let uiDir = '';
   const skillsDirs: string[] = [];
+  const skillOnly: string[] = [];
   let subagentsDir: string | null = null;
   let sendRoots: string[] = [];
   let denyRoots: string[] = [];
@@ -72,6 +75,9 @@ function parseArgs(argv: string[]): Args {
     else if (argv[i] === '--skills-dir') {
       const dir = argv[++i];
       if (dir) skillsDirs.push(dir);
+    } else if (argv[i] === '--skill-only') {
+      const dir = argv[++i];
+      if (dir) skillOnly.push(dir);
     } else if (argv[i] === '--subagents-dir') subagentsDir = argv[++i] ?? null;
     else if (argv[i] === '--send-roots') sendRoots = parseRoots(argv[++i]);
     else if (argv[i] === '--deny-roots') denyRoots = parseRoots(argv[++i]);
@@ -81,7 +87,7 @@ function parseArgs(argv: string[]): Args {
       workerTimeoutMs = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
     }
   }
-  return { uiDir, tools, skillsDirs, subagentsDir, sendRoots, denyRoots, cwd, workerTimeoutMs };
+  return { uiDir, tools, skillsDirs, skillOnly, subagentsDir, sendRoots, denyRoots, cwd, workerTimeoutMs };
 }
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
@@ -91,7 +97,7 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
 }
 
 function main(): void {
-  const { uiDir, tools, skillsDirs, subagentsDir, sendRoots, denyRoots, cwd, workerTimeoutMs } = parseArgs(process.argv.slice(2));
+  const { uiDir, tools, skillsDirs, skillOnly, subagentsDir, sendRoots, denyRoots, cwd, workerTimeoutMs } = parseArgs(process.argv.slice(2));
 
   if (!uiDir) {
     process.stderr.write('[devia-ui] missing --ui-dir\n');
@@ -105,7 +111,7 @@ function main(): void {
   );
 
   const resolvers = [
-    makeSkillResolver(skillsDirs, subagentsDir),
+    makeSkillResolver(skillsDirs, subagentsDir, skillOnly),
     makeSendFileResolver({ cwd, roots: sendRoots, denyRoots }),
     makeWaitResolver(),
   ];

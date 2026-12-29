@@ -30,6 +30,8 @@ const UI_SERVER_ID = 'devia-ui';
  * - System prompt `--append-system-prompt <file>`, plan mode
  *   `--tools read,grep,find,ls,mcp__*`, resume `--session-id` — the def's flags.
  * - Session: the RPC driver (`rpc-driver.ts`, contract in `wire.ts`).
+ * - `--no-skills` skips discovered skills and keeps the explicit `--skill` paths
+ *   (verified against pi 1.12.0); context files and extensions are left alone.
  * - pi cannot load "only Devia's" MCP: `--no-mcp` would drop the extension's
  *   servers too, so external-memory isolation is not offered.
  */
@@ -37,6 +39,7 @@ export class PiMapper implements AgentMapper {
   readonly id = 'pi';
   readonly harnessSupport: HarnessSupport = { mcp: 'native', skills: 'native', subagents: 'devia' };
   readonly isolatesExternalMcp = false;
+  readonly canBlockCliOwnContext = true;
   readonly freezesSystemPrompt = false;
 
   constructor(readonly def: RuntimeAgentDef, _deps: MapperDeps) {}
@@ -72,6 +75,7 @@ export class PiMapper implements AgentMapper {
       ...flags,
       ...resume,
       ...(extension ? ['-e', extension.path] : []),
+      ...(plan.blockCliOwnContext ? ['--no-skills'] : []),
       ...plan.harness.skills.flatMap((s) => ['--skill', s.dir]),
     ]);
     if (!built.ok) {

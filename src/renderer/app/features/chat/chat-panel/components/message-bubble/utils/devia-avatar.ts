@@ -5,6 +5,8 @@ const AVATAR_IMG = 'assets/images/avatar';
 
 export const AVATAR_OPEN = `${AVATAR_IMG}/Devia.PNG`;
 export const AVATAR_BLINK = `${AVATAR_IMG}/Devia_blink.png`;
+/** Cross-agent workers: a single pose, so no blink or speech frames. */
+export const AVATAR_WORKER = `${AVATAR_IMG}/Devia-agent.png`;
 
 /** Mouth poses (open + closed-eye twin) cycled while the agent streams text. */
 export const AVATAR_SPEAK_FRAMES: DvChatAvatarSpeakFrames = {

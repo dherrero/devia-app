@@ -1,4 +1,5 @@
 import {
+  hasStatusLine,
   parseWorkerReport,
   renderWorkerReport,
   type WorkerReport,
@@ -12,6 +13,7 @@ import type { RunSubmitOptions } from '../../../shared/run-gateway';
 import { worktreeRefFor, type WorktreeRef } from '../../git/domain/worktree-ref';
 import type { EnsureWorktreeResult } from '../../git/infrastructure/cli-git-worktree-manager';
 import type { IntegrateWorkerInput, IntegrationResult } from './integrate-worker';
+import { agentErrorText } from './agent-error-text';
 import { buildWorkerPrompt } from './worker-prompt';
 import type { WorkerAgentResolution } from './resolve-worker-agent';
 import { WorkerLimitError, type WorkerRegistry, type WorkerRun } from './worker-registry';
@@ -284,6 +286,12 @@ export class SpawnWorkerUseCase {
 
     switch (outcome.status) {
       case 'done': {
+        if (outcome.agentError !== undefined && !hasStatusLine(outcome.finalText)) {
+          const partial = outcome.finalText.trim();
+          return failed(
+            `The ${agentId} worker reported an error and gave no STATUS report: ${agentErrorText(outcome.agentError)}${partial && `\n\n${partial}`}`,
+          );
+        }
         const report = parseWorkerReport(outcome.finalText);
         if (report.status === 'DONE' || report.status === 'DONE_WITH_CONCERNS') registry.recordSuccess(req.taskId);
         return report;
@@ -293,7 +301,9 @@ export class SpawnWorkerUseCase {
       case 'timeout':
         return failed(`The worker timed out after ${cfg.defaultTimeoutSec} seconds and was stopped.`);
       case 'failed':
-        return failed(`The ${agentId} worker run failed: ${outcome.error ?? 'unknown error'}.`);
+        return failed(
+          `The ${agentId} worker run failed: ${agentErrorText(outcome.agentError ?? outcome.error ?? 'unknown error')}.`,
+        );
     }
   }
 }

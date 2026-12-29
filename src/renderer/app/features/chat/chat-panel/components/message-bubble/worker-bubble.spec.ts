@@ -1,7 +1,8 @@
 /**
  * S-56 T11 — a cross-agent worker talks in the chat: same side as the main
- * agent, avatar "A", a header with who/role/task/state, a cancel button while
- * it runs, and a collapsed body once it has finished.
+ * agent, the sunglasses Devia avatar (ringed while it works), a header with
+ * who/role/task/state, a cancel button while it runs, and a collapsed body once
+ * it has finished.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
@@ -56,16 +57,38 @@ describe('worker bubble (S-56 T11)', () => {
     fixture = TestBed.createComponent(MessageBubbleComponent);
   });
 
-  it('draws the plain "A" avatar for a worker and keeps the Devia face for the main agent', () => {
+  it('draws the sunglasses Devia for a worker and keeps the Devia face for the main agent', () => {
     render(workerMessage(run()));
-    expect(el().querySelector('.dv-chat-avatar__label')?.textContent?.trim()).toBe('A');
-    expect(el().querySelector('.dv-chat-avatar__img')).toBeNull();
+    const images = el().querySelectorAll('.dv-chat-avatar__img');
+    expect(images).toHaveLength(1);
+    expect(images[0]?.getAttribute('src')).toBe('assets/images/avatar/Devia-agent.png');
+    expect(el().querySelector('.dv-chat-avatar__label')).toBeNull();
 
     fixture = TestBed.createComponent(MessageBubbleComponent);
-    fixture.componentRef.setInput('msg', { id: 'm2', role: 'assistant', text: 'hi' } as ChatMessage);
-    fixture.detectChanges();
-    expect(el().querySelector('.dv-chat-avatar__label')).toBeNull();
-    expect(el().querySelector('.dv-chat-avatar__img')).not.toBeNull();
+    render({ id: 'm2', role: 'assistant', text: 'hi' } as ChatMessage);
+    expect(el().querySelector('.dv-chat-avatar__img')?.getAttribute('src')).toBe('assets/images/avatar/Devia.PNG');
+  });
+
+  it('rings the avatar only while the worker is queued or running', () => {
+    fixture.componentRef.setInput('isLatest', false);
+    const ring = (): [string | null, string | null] => {
+      const avatar = el().querySelector('.dv-chat-avatar');
+      return [avatar?.getAttribute('data-state') ?? null, avatar?.getAttribute('data-active') ?? null];
+    };
+
+    render(workerMessage(run({ state: 'queued' })));
+    expect(ring()).toEqual(['listening', 'true']);
+
+    render(workerMessage(run({ state: 'running' })));
+    expect(ring()).toEqual(['thinking', 'true']);
+
+    render(workerMessage(run({ state: 'done', status: 'BLOCKED' }), { streaming: false }));
+    expect(ring()).toEqual(['idle', 'false']);
+
+    for (const state of ['failed', 'cancelled', 'timeout'] as const) {
+      render(workerMessage(run({ state }), { streaming: false }));
+      expect(ring()).toEqual(['idle', 'false']);
+    }
   });
 
   it('shows who works on what: agent, role and task', () => {

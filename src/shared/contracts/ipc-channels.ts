@@ -136,6 +136,8 @@ export const IPC = {
   workerList:      'worker:list',
   crossAgentDualReviewGet: 'cross-agent:dual-review:get',
   crossAgentDualReviewSet: 'cross-agent:dual-review:set',
+  crossAgentRolesGet: 'cross-agent:roles:get',
+  crossAgentRolesSet: 'cross-agent:roles:set',
 
   // Integrated terminal (one PTY per project)
   terminalStart:   'terminal:start',

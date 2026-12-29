@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { RunGateway } from './run-gateway';
 import { createRunCompletion } from './run-completion';
+import { parseWorkerReport } from '../../shared/domain/cross-agent';
 import type { RunId } from '../../shared/domain/agent';
 
 const RUN_A = 'run-a' as RunId;
@@ -36,7 +37,7 @@ describe('createRunCompletion', () => {
     gateway.publish({ type: 'output', project: 'w1', runId: RUN_A, line: JSON.stringify({ type: 'tool_use', name: 'Read' }) });
     gateway.publish({ type: 'output', project: 'w1', runId: RUN_A, line: delta('lo') });
     gateway.publish({ type: 'end', project: 'w1', runId: RUN_A, code: 0 });
-    await expect(pending).resolves.toEqual({ status: 'done', finalText: 'Hello' });
+    await expect(pending).resolves.toEqual({ status: 'done', finalText: 'Hel\nlo' });
   });
 
   it('resolves failed and carries the error when the run exits with an error', async () => {
@@ -86,6 +87,66 @@ describe('createRunCompletion', () => {
     gateway.publish({ type: 'output', project: 'w1', runId: RUN_A, line: delta('mine') });
     gateway.publish({ type: 'end', project: 'w1', runId: RUN_A, code: 0 });
     await expect(pending).resolves.toEqual({ status: 'done', finalText: 'mine' });
+  });
+
+  const run = async (events: object[]) => {
+    const { gateway } = trackedGateway();
+    const pending = createRunCompletion(gateway).await('w1');
+    gateway.publish({ type: 'start', project: 'w1', runId: RUN_A });
+    for (const event of events) gateway.publish({ type: 'output', project: 'w1', runId: RUN_A, line: JSON.stringify(event) });
+    gateway.publish({ type: 'end', project: 'w1', runId: RUN_A, code: 0 });
+    return pending;
+  };
+  const text = (value: string) => ({ type: 'text_delta', delta: value });
+
+  it('keeps the last error line of this run, even when the run ends with code 0', async () => {
+    const outcome = await run([
+      { type: 'error', message: 'first' },
+      { type: 'error', message: 'context window exceeded' },
+    ]);
+    expect(outcome).toEqual({ status: 'done', finalText: '', agentError: 'context window exceeded' });
+  });
+
+  it('ignores the error line of another run id', async () => {
+    const { gateway } = trackedGateway();
+    const pending = createRunCompletion(gateway).await('w1');
+    gateway.publish({ type: 'start', project: 'w1', runId: RUN_A });
+    gateway.publish({ type: 'output', project: 'w1', runId: RUN_B, line: JSON.stringify({ type: 'error', message: 'foreign' }) });
+    gateway.publish({ type: 'end', project: 'w1', runId: RUN_A, code: 0 });
+    await expect(pending).resolves.toEqual({ status: 'done', finalText: '' });
+  });
+
+  it.each([
+    ['turn_end', { type: 'turn_end', stopReason: 'end_turn' }],
+    ['tool_use', { type: 'tool_use', id: 't1', name: 'Bash', input: {} }],
+    ['tool_result', { type: 'tool_result', toolUseId: 't1', content: '', isError: false }],
+    ['thinking_start', { type: 'thinking_start' }],
+    ['thinking_delta', { type: 'thinking_delta', delta: 'hm' }],
+  ])('starts a new line for the text after a %s, so a final STATUS is not glued', async (_name, boundary) => {
+    const outcome = await run([text('Sigue en segundo plano.'), boundary, boundary, text('STATUS: DONE_'), text('WITH_CONCERNS\nx')]);
+    expect(outcome.finalText).toBe('Sigue en segundo plano.\nSTATUS: DONE_WITH_CONCERNS\nx');
+    expect(parseWorkerReport(outcome.finalText).status).toBe('DONE_WITH_CONCERNS');
+  });
+
+  it('does not split the deltas of one message, so a STATUS quoted in prose still does not count', async () => {
+    const outcome = await run([text('The line "'), { type: 'usage', outputTokens: 1 }, text('STATUS: DONE" is missing')]);
+    expect(outcome.finalText).toBe('The line "STATUS: DONE" is missing');
+    expect(parseWorkerReport(outcome.finalText).status).toBe('BLOCKED');
+  });
+
+  it.each(['max_tokens', 'pause_turn'])('does not split a sentence cut by %s', async (stopReason) => {
+    const outcome = await run([text('The line "'), { type: 'turn_end', stopReason }, text('STATUS: DONE" is missing')]);
+    expect(outcome.finalText).toBe('The line "STATUS: DONE" is missing');
+  });
+
+  it('does not split the text on what a background sub-agent does meanwhile', async () => {
+    const outcome = await run([
+      text('The line "'),
+      { type: 'tool_use', id: 'sub', name: 'Read', input: {}, parentToolUseId: 'p' },
+      { type: 'tool_result', toolUseId: 'sub', content: '', isError: false },
+      text('STATUS: DONE" is missing'),
+    ]);
+    expect(outcome.finalText).toBe('The line "STATUS: DONE" is missing');
   });
 
   it('releases its listener on done, failed, cancelled and timeout', async () => {

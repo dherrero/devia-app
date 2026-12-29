@@ -20,4 +20,12 @@ describe('KanbanMcpInjector.serverConfig', () => {
   it('carries the codex TOML tuning and pi exposure hints', () => {
     expect(injector.serverConfig('/ws/proj')).toMatchObject({ startupTimeoutSec: 30, defaultToolsApprovalMode: 'auto', exposure: 'direct' });
   });
+
+  it('appends --tools only when an allowlist is given', () => {
+    const base = injector.serverConfig('/ws/proj').args;
+    expect(base).not.toContain('--tools');
+    expect(injector.serverConfig('/ws/proj', undefined).args).toEqual(base);
+    expect(injector.serverConfig('/ws/proj', ['kanban_get_task', 'kanban_comment']).args).toEqual([...base, '--tools', 'kanban_get_task,kanban_comment']);
+    expect(injector.serverConfig('/ws/proj', []).args).toEqual([...base, '--tools', '']);
+  });
 });

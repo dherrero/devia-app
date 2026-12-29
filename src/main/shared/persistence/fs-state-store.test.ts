@@ -186,3 +186,54 @@ describe('FsStateStore — dualReview (S-69)', () => {
     expect(registry.getOrCreate('proj-a').dualReview).toEqual({ mode: 'sensitive' });
   });
 });
+
+describe('FsStateStore — workerContext', () => {
+  let dir: string;
+
+  const build = (registry: InMemoryProjectRegistry) =>
+    new FsStateStore({
+      config: { deviaDir: () => dir, get: () => ({ workspaceRoot: dir }) } as never,
+      registry,
+      pinned: { list: () => [], set: () => undefined } as never,
+      sessions: { isValidSessionId: () => false } as never,
+    });
+  const stateFile = () => path.join(dir, 'state.json');
+  const persisted = () => JSON.parse(fs.readFileSync(stateFile(), 'utf8')).projects;
+  const seed = (extra: Record<string, unknown>) =>
+    fs.writeFileSync(
+      stateFile(),
+      JSON.stringify({ pinnedProjects: [], projects: { 'proj-a': { newSession: false, activeSessionId: null, ...extra } } }),
+    );
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devia-state-wc-'));
+    fs.mkdirSync(path.join(dir, 'proj-a'));
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('writes the setting and restores it after a reload', () => {
+    const context = { reviewer: { level: 'minimal' as const } };
+    const first = new InMemoryProjectRegistry();
+    first.getOrCreate('proj-a').workerContext = context;
+    build(first).save();
+    expect(persisted()['proj-a'].workerContext).toEqual(context);
+    const second = new InMemoryProjectRegistry();
+    build(second).load();
+    expect(second.getOrCreate('proj-a').workerContext).toEqual(context);
+  });
+
+  it('keeps an absent key absent across a load and a save', () => {
+    seed({});
+    const registry = new InMemoryProjectRegistry();
+    build(registry).load();
+    build(registry).save();
+    expect('workerContext' in persisted()['proj-a']).toBe(false);
+  });
+
+  it('loads a hand-edited garbage value as {}', () => {
+    seed({ workerContext: { reviewer: { level: 'tiny' }, architect: 7 } });
+    const registry = new InMemoryProjectRegistry();
+    build(registry).load();
+    expect(registry.getOrCreate('proj-a').workerContext).toEqual({});
+  });
+});

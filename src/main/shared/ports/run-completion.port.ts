@@ -9,6 +9,8 @@ export interface RunOutcome {
   /** Assistant prose only: tool calls and thinking are not part of the report. */
   finalText: string;
   error?: string;
+  /** Last `error` line the agent itself emitted, which can come with a `done` run. Untrusted text. */
+  agentError?: string;
 }
 
 export interface RunCompletionOptions {
