@@ -27,9 +27,8 @@
       </div>
     }
 
-    @switch (status()) {
-      @case ('same_agent') { <p class="hint inline">{{ 'modals.settings.dual_review_same_agent' | translate }}</p> }
-      @case ('error') { <p class="hint inline">{{ 'modals.settings.dual_review_error' | translate }}</p> }
+    @if (status() === 'same_agent') {
+      <p class="hint inline">{{ 'modals.settings.dual_review_same_agent' | translate }}</p>
     }
   }
 </div>

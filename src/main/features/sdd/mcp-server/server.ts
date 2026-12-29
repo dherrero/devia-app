@@ -4,7 +4,7 @@ import { killTrackedProcesses } from '../../../shared/process/process-tree';
 import { KanbanUseCase } from '../kanban/application/kanban.use-case';
 import { KanbanStore } from '../kanban/infrastructure/kanban-store';
 import { createVerificationPorts } from '../verification/verification-ports';
-import { advertisedKanbanTools, callKanbanToolAsync } from './kanban-tools';
+import { advertisedKanbanTools, callKanbanToolAsync, parseToolAllowlist } from './kanban-tools';
 
 /**
  * devia-kanban — standalone MCP server (E-DSK-12 T5).
@@ -16,7 +16,7 @@ import { advertisedKanbanTools, callKanbanToolAsync } from './kanban-tools';
  * mutation back into the UI.
  *
  * Invocation (baked into the injected MCP config, per project):
- *   node <...>/server.js --devia-dir <~/.devia-app> --project <absProjectPath>
+ *   node <...>/server.js --devia-dir <~/.devia-app> --project <absProjectPath> [--tools a,b]
  *
  * Cross-process consistency: the in-memory cache is invalidated before
  * every tool call so the server always reads the latest on-disk board.
@@ -33,18 +33,20 @@ interface JsonRpcMessage {
   params?: Record<string, unknown>;
 }
 
-function parseArgs(argv: string[]): { deviaDir: string; project: string } {
+function parseArgs(argv: string[]): { deviaDir: string; project: string; allowedTools?: string[] } {
   let deviaDir = '';
   let project = '';
+  let allowedTools: string[] | undefined;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--devia-dir') deviaDir = argv[++i] ?? '';
     else if (argv[i] === '--project') project = argv[++i] ?? '';
+    else if (argv[i] === '--tools') allowedTools = parseToolAllowlist(argv[++i]);
   }
-  return { deviaDir, project };
+  return { deviaDir, project, ...(allowedTools && { allowedTools }) };
 }
 
 function main(): void {
-  const { deviaDir, project } = parseArgs(process.argv.slice(2));
+  const { deviaDir, project, allowedTools } = parseArgs(process.argv.slice(2));
   if (!deviaDir || !project) {
     process.stderr.write('[devia-kanban] missing --devia-dir or --project\n');
     process.exit(2);
@@ -100,7 +102,7 @@ function main(): void {
         store.invalidate(project);
         const board = store.load(project);
         const empty = board.specs.length === 0 && board.tasks.length === 0;
-        respond(id, { tools: advertisedKanbanTools(empty) });
+        respond(id, { tools: advertisedKanbanTools(empty, allowedTools) });
         return;
       }
 
@@ -109,7 +111,8 @@ function main(): void {
         const args = params?.['arguments'];
         store.invalidate(project); // always operate on the freshest board
         // Async because kanban_verify_task waits for the project's commands.
-        callKanbanToolAsync({ useCase, store, projectPath: project, verification }, name, args).then(
+        const deps = { useCase, store, projectPath: project, verification, ...(allowedTools && { allowedTools }) };
+        callKanbanToolAsync(deps, name, args).then(
           (text) => respond(id, { content: [{ type: 'text', text }] }),
           (err: unknown) =>
             respond(id, {

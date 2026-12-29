@@ -162,3 +162,32 @@ describe('NativeConfigMcpDelivery — stale devia-code-graph entries', () => {
     expect(Object.keys(readMcp())).toEqual([CG]);
   });
 });
+
+describe('NativeConfigMcpDelivery — removal list of a limited worker', () => {
+  const MEM = 'devia-memory';
+  const contents = (file: string): string => fs.readFileSync(file, 'utf8');
+
+  it.each(['codex', 'gemini', 'qwen', 'cursor-agent', 'grok'])(
+    '%s: removes the entry a full run wrote, and the next full run writes it back',
+    (agent) => {
+      const full = [server('devia-kanban'), server(MEM), server('devia-ui')];
+      const file = delivery().deliver(agent, project, full).file as string;
+      expect(contents(file)).toContain(`${MEM}.js`);
+      delivery().deliver(agent, project, [server('devia-kanban')], [MEM, 'devia-ui']);
+      expect(contents(file)).not.toContain(`${MEM}.js`);
+      expect(contents(file)).not.toContain('devia-ui.js');
+      expect(contents(file)).toContain('devia-kanban.js');
+      delivery().deliver(agent, project, full);
+      expect(contents(file)).toContain(`${MEM}.js`);
+      expect(contents(file)).toContain('devia-ui.js');
+    },
+  );
+
+  it('leaves entries the user wrote by hand', () => {
+    const file = path.join(project, '.cursor', 'mcp.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ mcpServers: { [MEM]: { command: 'mine' }, github: { command: 'gh-mcp' } } }));
+    delivery().deliver('cursor-agent', project, [server('devia-kanban')], [MEM]);
+    expect(Object.keys(JSON.parse(contents(file)).mcpServers).sort()).toEqual(['devia-kanban', MEM, 'github']);
+  });
+});

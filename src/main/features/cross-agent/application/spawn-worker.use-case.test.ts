@@ -166,6 +166,38 @@ describe('SpawnWorkerUseCase', () => {
     expect(r.report.summary).toContain('I did stuff.');
   });
 
+  it('reports the agent error when there is no STATUS, and counts it toward the circuit breaker', async () => {
+    const t = setup({ outcome: { status: 'done', finalText: 'Reading files.', agentError: 'context window exceeded' } });
+    const r = await t.uc.execute(t.req);
+    expect(r.report.status).toBe('BLOCKED');
+    expect(r.report.summary).toContain('context window exceeded');
+    expect(r.report.summary).toContain('Reading files.');
+    await t.uc.execute({ ...t.req, turnId: 'turn-2' });
+    expect((await t.uc.execute({ ...t.req, turnId: 'turn-3' })).rendered).toMatch(/circuit/i);
+    expect(t.integrate).not.toHaveBeenCalled();
+  });
+
+  it('lets a valid STATUS: DONE win over an earlier recovered error', async () => {
+    const t = setup({ outcome: { status: 'done', finalText: 'STATUS: DONE\nok', agentError: 'overloaded, retried' } });
+    const r = await t.uc.execute(t.req);
+    expect(r.report.status).toBe('DONE');
+    expect(r.rendered).not.toContain('overloaded');
+  });
+
+  it.each(['done', 'failed'] as const)('redacts and caps the agent error of a %s run', async (status) => {
+    const agentError = `Bearer sk-abc123def456ghi789jkl012 ${'x'.repeat(5000)}`;
+    const t = setup({ outcome: { status, finalText: '', agentError } });
+    const r = await t.uc.execute(t.req);
+    expect(r.rendered).toContain('Bearer [redacted]');
+    expect(r.rendered).not.toContain('sk-abc123');
+    expect(r.rendered.length).toBeLessThan(2300);
+  });
+
+  it('redacts the run error of a failed run', async () => {
+    const t = setup({ outcome: { status: 'failed', finalText: '', error: 'Bearer sk-abc123def456ghi789jkl012' } });
+    expect((await t.uc.execute(t.req)).rendered).not.toContain('sk-abc123');
+  });
+
   it('frees the slot on every outcome (a later worker is not queued behind a dead one)', async () => {
     const t = setup({ outcome: { status: 'failed', finalText: '', error: 'x' } });
     await t.uc.execute(t.req);

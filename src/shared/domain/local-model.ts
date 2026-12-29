@@ -88,7 +88,10 @@ export function normalizeAgentLocalServers(value: unknown, legacy?: unknown): Re
 }
 
 export type ProbeFailure = 'invalid_url' | 'unreachable' | 'unauthorized' | 'bad_response';
-export type ProbeResult = { ok: true; models: string[] } | { ok: false; reason: ProbeFailure };
+export type ProbeResult =
+  /** `loadedContext`: context each loaded model was loaded with, when the server says (LM Studio). */
+  | { ok: true; models: string[]; loadedContext?: Record<string, number> }
+  | { ok: false; reason: ProbeFailure };
 
 export type LocalModelError = 'noServer' | 'modelMissing' | 'agentUnsupported';
 

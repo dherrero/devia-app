@@ -53,7 +53,7 @@ export interface SddFeatureBuilt {
   readonly bindBoardTransitionSink: (sink: BoardTransitionSink) => void;
   /** Builds the bundled devia-kanban MCP server config for a project, so
    *  the Claude runner can deliver it via `--mcp-config` (T5). */
-  readonly kanbanMcpServer: (projectAbs: string) => McpServerConfig;
+  readonly kanbanMcpServer: (projectAbs: string, allowedTools?: readonly string[]) => McpServerConfig;
   /** S-86: board reads/moves for routines, by workspace-relative project, always fresh from disk. */
   readonly boardAccess: SddBoardAccess;
 }
@@ -165,7 +165,8 @@ export function buildSddFeature(deps: SddDeps): SddFeatureBuilt {
         return useCase.recordDualReview(projectAbs, taskId, receipt) !== null;
       },
     },
-    kanbanMcpServer: (projectAbs: string): McpServerConfig => injector.serverConfig(projectAbs),
+    kanbanMcpServer: (projectAbs: string, allowedTools?: readonly string[]): McpServerConfig =>
+      injector.serverConfig(projectAbs, allowedTools),
     boardAccess,
   };
 }

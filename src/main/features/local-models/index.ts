@@ -10,4 +10,4 @@ export function buildLocalModelsFeature(): Feature {
   };
 }
 
-export { probeLocalServer } from './infrastructure/probe-server';
+export { probeLoadedContext, probeLocalServer } from './infrastructure/probe-server';

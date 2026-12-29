@@ -218,3 +218,21 @@ describe('live limits (config can change at runtime)', () => {
     expect(registry.list('p').filter((r) => r.state === 'running')).toHaveLength(2);
   });
 });
+
+describe('roleOf', () => {
+  it('names the role of a worker run key, queued, running or finished', async () => {
+    const { registry } = build({ maxConcurrent: 1 });
+    const first = await registry.acquire('proj', spec('T-1'));
+    void registry.acquire('proj', { ...spec('T-2'), role: 'reviewer', runKey: 'devia-worker:proj:T-2:9' });
+    expect(registry.roleOf(first.run.runKey)).toBe('implementer');
+    expect(registry.roleOf('devia-worker:proj:T-2:9')).toBe('reviewer');
+    first.release('done');
+    expect(registry.roleOf(first.run.runKey)).toBe('implementer');
+  });
+
+  it('is null for a key it does not know', () => {
+    const { registry } = build();
+    expect(registry.roleOf('proj')).toBeNull();
+    expect(registry.roleOf('devia-worker:proj:T-1:1')).toBeNull();
+  });
+});

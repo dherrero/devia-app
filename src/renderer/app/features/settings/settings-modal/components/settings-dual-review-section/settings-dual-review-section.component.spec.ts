@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectDualReview } from '../../../../../../../shared/domain/dual-review';
 import { ElectronApiService } from '../../../../../core/services/electron-api.service';
+import { ProjectDrafts } from '../../project-drafts.service';
 import type { DetectedAgentView } from '../../../../../../types/devia';
 import { SettingsDualReviewSectionComponent } from './settings-dual-review-section.component';
 
@@ -36,7 +37,7 @@ describe('SettingsDualReviewSectionComponent (S-69)', () => {
     setDualReview.mockResolvedValue({ ok: true });
     TestBed.configureTestingModule({
       imports: [SettingsDualReviewSectionComponent, TranslateModule.forRoot()],
-      providers: [{ provide: ElectronApiService, useValue: { getDualReview, setDualReview } }],
+      providers: [ProjectDrafts, { provide: ElectronApiService, useValue: { getDualReview, setDualReview } }],
     });
   });
 
@@ -53,50 +54,47 @@ describe('SettingsDualReviewSectionComponent (S-69)', () => {
     expect(comp.options().map((a) => a.id)).toEqual(['claude', 'codex', 'gemini']);
   });
 
-  it('saves a mode change at once', async () => {
+  it('keeps a mode change as a draft, written only by the dialog', async () => {
     const { comp } = await mount();
-    await comp.setMode('always');
-    expect(setDualReview).toHaveBeenCalledWith('proj-a', { mode: 'always' });
-  });
-
-  it('saves the chosen reviewers; "automatic" clears one', async () => {
-    const { comp } = await mount();
-    await comp.setReviewer(0, 'codex');
-    expect(setDualReview).toHaveBeenLastCalledWith('proj-a', { mode: 'sensitive', reviewers: ['codex'] });
-    await comp.setReviewer(1, 'gemini');
-    expect(setDualReview).toHaveBeenLastCalledWith('proj-a', { mode: 'sensitive', reviewers: ['codex', 'gemini'] });
-    await comp.setReviewer(0, '');
-    expect(setDualReview).toHaveBeenLastCalledWith('proj-a', { mode: 'sensitive', reviewers: ['gemini'] });
-  });
-
-  it('refuses the same agent twice and does not call the bridge', async () => {
-    const { comp } = await mount();
-    await comp.setReviewer(0, 'codex');
-    setDualReview.mockClear();
-    await comp.setReviewer(1, 'codex');
+    comp.setMode('always');
+    expect(comp.mode()).toBe('always');
+    expect(TestBed.inject(ProjectDrafts).dirty()).toBe(true);
     expect(setDualReview).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft when the section is shown again', async () => {
+    const first = await mount();
+    first.comp.setReviewer(1, 'codex');
+    first.fixture.destroy();
+    const { comp } = await mount();
+    expect([comp.slot(0), comp.slot(1)]).toEqual(['', 'codex']);
+  });
+
+  it('drafts the chosen reviewers; "automatic" clears one', async () => {
+    const { comp } = await mount();
+    comp.setReviewer(0, 'codex');
+    comp.setReviewer(1, 'gemini');
+    expect(comp.reviewers()).toEqual(['codex', 'gemini']);
+    comp.setReviewer(0, '');
+    expect(comp.reviewers()).toEqual(['gemini']);
+  });
+
+  it('refuses the same agent twice', async () => {
+    const { comp } = await mount();
+    comp.setReviewer(0, 'codex');
+    comp.setReviewer(1, 'codex');
+    expect(comp.slot(1)).toBe('');
     expect(comp.status()).toBe('same_agent');
   });
 
   it('offers each selector without the agent the other one holds', async () => {
     const { comp } = await mount();
-    await comp.setReviewer(0, 'codex');
+    comp.setReviewer(0, 'codex');
     expect(comp.optionsFor(1).map((a) => a.id)).toEqual(['claude', 'gemini']);
     expect(comp.optionsFor(0).map((a) => a.id)).toEqual(['claude', 'codex', 'gemini']);
   });
 
-  it('shows the rejection from the bridge and does nothing without a project', async () => {
-    setDualReview.mockResolvedValueOnce({ ok: false });
-    const { comp } = await mount();
-    await comp.setMode('off');
-    expect(comp.status()).toBe('error');
-
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      imports: [SettingsDualReviewSectionComponent, TranslateModule.forRoot()],
-      providers: [{ provide: ElectronApiService, useValue: { getDualReview, setDualReview } }],
-    });
-    getDualReview.mockClear();
+  it('does nothing without a project', async () => {
     const none = await mount('');
     expect(getDualReview).not.toHaveBeenCalled();
     expect(none.fixture.nativeElement.querySelector('select')).toBeNull();

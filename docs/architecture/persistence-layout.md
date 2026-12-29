@@ -10,7 +10,7 @@ A `--dev` build uses `~/.devia-app-dev/` (`deviaDirName`, `src/main/shared/devia
 | Path | Content | Owner |
 | --- | --- | --- |
 | `devia-app.config.json` | `DeviaConfig` (secrets such as the Telegram token sealed) | [workspace](../features/workspace.md) |
-| `state.json` | runtime flags (`newSession` per project, pinned projects, toggles, per-project `preferredAgentId`) | workspace / [pinned-projects](../features/pinned-projects.md) |
+| `state.json` | runtime flags (`newSession` per project, pinned projects, toggles, per-project `preferredAgentId`, `projects[].workerContext`: context level per worker role, see [cross-agent](../features/cross-agent.md)) | workspace / [pinned-projects](../features/pinned-projects.md) |
 | `window-state.json` | last window bounds + maximized flag (`src/main/shell/window-state.ts`) | shell |
 | `bases.json` | "new from base" templates | [workspace](../features/workspace.md) |
 | `agent-defs.json` | user-defined agents (incl. ACP) | [cli-adapters](../features/cli-adapters.md) |

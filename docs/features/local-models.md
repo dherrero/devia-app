@@ -1,7 +1,7 @@
 # Local models
 
 Status: partial
-Verified: ff99f53
+Verified: 68e6d44
 
 ## Purpose
 
@@ -20,12 +20,14 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
   - Claude Code: `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN`, every model slot set to the local model, plus a `--settings` file that outranks the user's and project's `env`: blanks `ANTHROPIC_API_KEY`, `ANTHROPIC_CUSTOM_HEADERS` and every cloud provider switch, and replaces `apiKeyHelper` with one that prints `DEVIA_LOCAL_API_KEY`. The file never holds a real token. Needs the server's Anthropic API (`/v1/messages`).
   - Codex: `-c model_providers.devia-local.*` with `wire_api="responses"`. Needs `/v1/responses`.
 - `usage` events of a local run carry the configured context window and cost 0.
+- LM Studio only: reads the context each model was loaded with (`GET <base>/api/v1/models`, `probeLoadedContext`; smallest of several instances; same timeout, redirect and size limits). When it is below the configured one, the run adds a status notice and still runs, and Settings shows a warning after a test (`local-models:test` returns `loadedContext`). The run check goes alongside the server check.
 - Before a run with a `local/` model, checks the server and the model; the CLI is not launched when the check fails (`resolveLocalRun`, `RunInstructionUseCase`).
 
 ## Does NOT
 
 - Fall back to a cloud model: a `local/` run runs locally or fails. Nor does the handoff summariser call a cloud API when the target model is local.
 - Override a `model` set on agents the user defined in OpenCode (only built-in and Devia agents), or enterprise managed settings of Claude Code.
+- Know the loaded context of servers other than LM Studio, or of a model not loaded yet (including one LM Studio loads on the first request), or show the Settings warning before a test.
 - Download, load or unload models. Load the model with at least 32k of context.
 - Support MiMo (not verified), Qwen or any agent outside pi, OpenCode, Claude Code and Codex.
 - Guarantee a small model uses tools well. Codex warns that it has no metadata for a local model.
@@ -55,7 +57,7 @@ S-117: run an agent against a model served on the user's own machine or LAN (LM 
 
 ## Gotchas
 
-- The configured context must match what the server loaded the model with (LM Studio may load far less than the model's maximum). With 16k, OpenCode compacted mid-task and took 5 minutes for one file read; use 32k or more.
+- The configured context must match what the server loaded the model with (LM Studio may load far less than the model's maximum). Devia only warns; it does not lower the configured value. With 16k, OpenCode compacted mid-task and took 5 minutes for one file read; use 32k or more.
 - Model ids reach argv (through `cmd.exe` shims on Windows), so `isSafeModelId` is a security boundary.
 - The agent's own shell commands inherit `DEVIA_LOCAL_API_KEY`.
 - While the server is checked the project already counts as running, so messages queue and stop works.

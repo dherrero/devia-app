@@ -64,8 +64,8 @@ export function prepareClaudeMcp(
       console.warn('[devia:run] could not persist MCP permission to .claude/settings.local.json:', err instanceof Error ? err.message : String(err));
     }
   }
+  if (plan.harness.isolateExternalMcp || plan.blockCliOwnContext) args.push('--strict-mcp-config');
   if (plan.harness.isolateExternalMcp) {
-    args.push('--strict-mcp-config');
     console.log('[memory] external MCP isolated via --strict-mcp-config (engram hook residue expected)');
   }
   return {

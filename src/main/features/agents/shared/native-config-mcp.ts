@@ -39,7 +39,8 @@ export interface NativeConfigDelivery {
  * construction. Entries the user added by hand are preserved by the
  * marker-merge writer; Devia entries no longer requested stay untouched
  * (`prune: false`) so a server delivered by another path is never deleted —
- * except `devia-code-graph`, removed when the run does not carry it (below).
+ * except `devia-code-graph`, removed when the run does not carry it (below),
+ * and the ids a run asks to remove (`removeIds`).
  *
  * The file lands in `cwd` — the CLI reads its project config from where it
  * runs, which for an isolated pane is the session worktree.
@@ -50,7 +51,12 @@ export class NativeConfigMcpDelivery {
     private readonly home: () => string = os.homedir,
   ) {}
 
-  deliver(agentId: string, cwd: string, servers: readonly McpServerConfig[]): NativeConfigDelivery {
+  deliver(
+    agentId: string,
+    cwd: string,
+    servers: readonly McpServerConfig[],
+    removeIds: readonly string[] = [],
+  ): NativeConfigDelivery {
     const agent = agentId as McpAgentId;
     const target = resolveAgentTarget(agent, 'project', { home: this.home(), project: cwd });
     if (!target) return { file: null, deliveredServerIds: [] };
@@ -61,6 +67,7 @@ export class NativeConfigMcpDelivery {
         managed: servers,
         removedIds: [
           ...RETIRED_SERVER_IDS,
+          ...removeIds.filter((id) => !servers.some((s) => s.id === id)),
           ...(servers.some((s) => s.id === CODE_GRAPH_SERVER_ID) ? [] : [CODE_GRAPH_SERVER_ID]),
         ],
         parentEnv: process.env,

@@ -5,6 +5,7 @@ import type { CheckpointPlanDecision, CheckpointSuggestion } from '../domain/che
 import type { GuardTriggeredEvent } from '../domain/guards';
 import type { ProjectVerification } from '../domain/verification';
 import type { ProjectDualReview } from '../domain/dual-review';
+import type { WorkerRoles, WorkerRolesView } from '../domain/worker-context';
 import type { EffectiveAgent, EffectiveAgentChangedEvent, SetContextAgentInput, SetContextAgentResult } from '../domain/effective-agent';
 import type { StarterKitSetRequest, StarterKitView } from '../domain/starter-kit';
 import type { DeviaConfig, DeviaConfigView } from '../domain/config';
@@ -828,6 +829,11 @@ export interface DeviaBridge {
   readonly dualReview: {
     get(projectPath: string): Promise<ProjectDualReview>;
     set(projectPath: string, value: ProjectDualReview | null): Promise<{ ok: boolean; error?: string }>;
+  };
+  /** Agent and context level of each cross-agent worker role, per project. */
+  readonly workerRoles: {
+    get(projectPath: string): Promise<WorkerRolesView>;
+    set(projectPath: string, value: WorkerRoles): Promise<{ ok: boolean; error?: string }>;
   };
   /** Verification commands for `kanban_verify_task` (S-68), keyed by workspace-relative project. */
   readonly verification: {

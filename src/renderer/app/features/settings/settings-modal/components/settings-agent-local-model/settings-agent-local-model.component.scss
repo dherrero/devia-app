@@ -58,6 +58,11 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+.context-warning {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: var(--dv-fs-xs);
+}
 .models {
   max-height: 8rem;
   overflow: auto;

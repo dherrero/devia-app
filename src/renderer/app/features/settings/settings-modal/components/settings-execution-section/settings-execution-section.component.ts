@@ -13,13 +13,14 @@ import { BUILTIN_GUARDS, EDIT_WITHOUT_READ, normalizeGuardSettings, type GuardSe
 import { DEFAULT_CHECKPOINT_SETTINGS, type CheckpointSettings } from '../../../../../../../shared/domain/checkpoint';
 import { SettingsAgentLocalModelComponent, type LocalServerDraft, type LocalServerSource } from '../settings-agent-local-model/settings-agent-local-model.component';
 import { SettingsDualReviewSectionComponent } from '../settings-dual-review-section/settings-dual-review-section.component';
+import { SettingsWorkerRolesSectionComponent } from '../settings-worker-roles-section/settings-worker-roles-section.component';
 import { agentTestVerdict, filterVisibleAgents, getNextAgentPanelState, patchCheckpoint, patchCrossAgent, patchGuards, type CheckpointPatch, type CrossAgentPatch, type GuardsPatch } from './settings-execution-section.utils';
 
 @Component({
   selector: 'ds-settings-execution-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, SettingsAgentLocalModelComponent, SettingsDualReviewSectionComponent, AlertComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, ToggleComponent, TooltipDirective, TranslateModule],
+  imports: [FormsModule, SettingsAgentLocalModelComponent, SettingsDualReviewSectionComponent, SettingsWorkerRolesSectionComponent, AlertComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, ToggleComponent, TooltipDirective, TranslateModule],
   templateUrl: './settings-execution-section.component.html',
   styleUrl: './settings-execution-section.component.scss',
 })
