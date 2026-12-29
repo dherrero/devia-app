@@ -41,6 +41,7 @@ import { SettingsUiToolsSectionComponent } from './components/settings-ui-tools-
 import type { UiToolName } from '../../../../../shared/domain/ui-tools';
 import { SettingsRemoteSectionComponent } from './components/settings-remote-section/settings-remote-section.component';
 import { SettingsWorkspaceSectionComponent } from './components/settings-workspace-section/settings-workspace-section.component';
+import { ProjectDrafts } from './project-drafts.service';
 import { DEFAULT_CROSS_AGENT_CONFIG, normalizeCrossAgentConfig, type CrossAgentConfig } from '../../../../../shared/domain/cross-agent-config';
 import { normalizeGuardSettings, type GuardSettings } from '../../../../../shared/domain/guards';
 import { DEFAULT_SESSION_RETENTION, normalizeSessionRetention, type SessionRetentionSettings } from '../../../../../shared/domain/session-retention';
@@ -63,6 +64,7 @@ function settingsThemeKey(dark: boolean, sharp: boolean): Theme {
   selector: 'ds-settings-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ProjectDrafts],
   imports: [
     AlertComponent,
     ButtonComponent,
@@ -120,6 +122,7 @@ export class SettingsModalComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ToastService);
+  private readonly projectDrafts = inject(ProjectDrafts);
   /** Optional initial section, passed by the opener (e.g. the engram warning
    *  toast opens directly on 'memory'). */
   private readonly data = inject<{ section?: string } | null>(DIALOG_DATA, { optional: true });
@@ -222,7 +225,7 @@ export class SettingsModalComponent implements OnInit {
   readonly hasChanges = computed(() => {
     const persisted = this.persistedSnapshot();
     return persisted !== '' && (
-      this.currentSnapshot() !== persisted || this.viewSnapshot() !== this.persistedViewSnapshot() || Object.keys(this.otherForms()).length > 0
+      this.projectDrafts.dirty() || this.currentSnapshot() !== persisted || this.viewSnapshot() !== this.persistedViewSnapshot() || Object.keys(this.otherForms()).length > 0
     );
   });
 
@@ -544,6 +547,13 @@ export class SettingsModalComponent implements OnInit {
       this.otherForms.set({});
       this.persistedSnapshot.set(this.currentSnapshot());
       this.persistedViewSnapshot.set(this.viewSnapshot());
+
+      const failure = await this.projectDrafts.commit();
+      if (failure) {
+        const text = this.translate.instant(`modals.settings.${failure.section}_error`);
+        this.errorBanner.set(failure.reason ? `${text} (${failure.reason})` : text);
+        return;
+      }
       this.ref?.close(true);
     } finally {
       this.saving.set(false);

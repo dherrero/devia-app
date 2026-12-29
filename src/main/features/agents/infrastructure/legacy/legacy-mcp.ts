@@ -51,7 +51,9 @@ export function resolveLegacyMcpDelivery(
     ({ mcpServerIds, ...harness(mcpServerIds), notices });
   switch (mcpStrategyFor(agentId)) {
     case 'native-config': {
-      const delivered = deps.nativeMcp.deliver(agentId, plan.cwd, devia);
+      const delivered = plan.removeMcpIds
+        ? deps.nativeMcp.deliver(agentId, plan.cwd, devia, plan.removeMcpIds)
+        : deps.nativeMcp.deliver(agentId, plan.cwd, devia);
       return resolved([...delivered.deliveredServerIds]);
     }
     case 'none': {

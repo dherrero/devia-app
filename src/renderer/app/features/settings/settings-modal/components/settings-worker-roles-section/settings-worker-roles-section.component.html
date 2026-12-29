@@ -1,0 +1,99 @@
+<div class="worker-roles">
+  <h4>{{ 'modals.settings.worker_roles_heading' | translate }}</h4>
+  <p class="hint inline">{{ 'modals.settings.worker_roles_hint' | translate }}</p>
+
+  @if (!project()) {
+    <dv-empty-state [title]="'modals.settings.worker_roles_no_project' | translate" />
+  } @else {
+    @if (error() !== null) {
+      <dv-alert variant="danger" [title]="('modals.settings.worker_roles_error' | translate) + ' ' + error()" />
+    }
+
+    @for (row of rows(); track row.role) {
+      <div class="wr-role" [attr.data-role]="row.role">
+        <span class="wr-role-name">{{ 'modals.settings.worker_roles_role_' + row.role | translate }}</span>
+        <div class="wr-head">
+          <dv-select class="wr-agent"
+                     size="sm"
+                     [ariaLabel]="'modals.settings.worker_roles_agent_label' | translate"
+                     [options]="row.agentOptions"
+                     [ngModel]="row.agent"
+                     (valueChange)="setAgent(row.role, $event)" />
+          <dv-button-toggle-group [ariaLabel]="'modals.settings.worker_roles_level_label' | translate"
+                                  [items]="levelItems()"
+                                  [value]="row.level"
+                                  (valueChange)="setLevel(row.role, $event)" />
+        </div>
+        <p class="hint inline wr-level-hint">{{ 'modals.settings.worker_roles_level_hint_' + row.level | translate }}</p>
+
+        @if (row.level === 'custom') {
+          <div class="wr-blocks">
+            @for (key of beforeSkills; track key) {
+              <dv-checkbox [attr.data-block]="key"
+                           [label]="'modals.settings.worker_roles_block_' + key | translate"
+                           [ngModel]="row.blocks[key]"
+                           (valueChange)="setFlag(row.role, key, $event)" />
+            }
+
+            <div class="wr-choice" data-block="skills">
+              <span>{{ 'modals.settings.worker_roles_block_skills' | translate }}</span>
+              <dv-select size="sm"
+                         [ariaLabel]="'modals.settings.worker_roles_block_skills' | translate"
+                         [options]="skillOptions()"
+                         [ngModel]="row.blocks.skills"
+                         (valueChange)="setSkills(row.role, $event)" />
+            </div>
+
+            @for (key of afterSkills; track key) {
+              <dv-checkbox [attr.data-block]="key"
+                           [label]="'modals.settings.worker_roles_block_' + key | translate"
+                           [ngModel]="row.blocks[key]"
+                           (valueChange)="setFlag(row.role, key, $event)" />
+            }
+
+            <div class="wr-choice" data-block="kanban">
+              <span>{{ 'modals.settings.worker_roles_block_kanban' | translate }}</span>
+              <dv-select size="sm"
+                         [ariaLabel]="'modals.settings.worker_roles_block_kanban' | translate"
+                         [options]="kanbanOptions()"
+                         [ngModel]="row.blocks.kanban"
+                         (valueChange)="setKanban(row.role, $event)" />
+            </div>
+
+            @for (key of lastFlags; track key) {
+              <dv-checkbox [attr.data-block]="key"
+                           [label]="'modals.settings.worker_roles_block_' + key | translate"
+                           [ngModel]="row.blocks[key]"
+                           (valueChange)="setFlag(row.role, key, $event)" />
+            }
+
+            <fieldset class="wr-group">
+              <legend>{{ 'modals.settings.worker_roles_mcp_heading' | translate }}</legend>
+              <dv-checkbox data-block="mcp-all"
+                           [label]="'modals.settings.worker_roles_mcp_all' | translate"
+                           [ngModel]="row.blocks.mcpServers === 'all'"
+                           (valueChange)="setAllServers(row.role, $event)" />
+              @for (server of row.servers; track server.id) {
+                <dv-checkbox class="wr-server"
+                             [attr.data-block]="'mcp-' + server.id"
+                             [label]="server.name"
+                             [disabled]="row.blocks.mcpServers === 'all'"
+                             [ngModel]="server.checked"
+                             (valueChange)="setServer(row.role, server.id, $event)" />
+              }
+            </fieldset>
+
+            <div class="wr-group">
+              <dv-checkbox data-block="cliOwnContext"
+                           [label]="'modals.settings.worker_roles_block_cli' | translate"
+                           [disabled]="!row.cliSupported"
+                           [ngModel]="row.cliSupported && !row.blocks.cliOwnContext"
+                           (valueChange)="setFlag(row.role, 'cliOwnContext', !$event)" />
+              <p class="hint inline wr-cli-note">{{ 'modals.settings.worker_roles_cli_' + row.cliNote | translate }}</p>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

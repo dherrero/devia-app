@@ -40,6 +40,7 @@ export class AcpMapper implements AgentMapper {
   readonly id: string;
   readonly harnessSupport: HarnessSupport = { mcp: 'native', skills: 'devia', subagents: 'devia' };
   readonly isolatesExternalMcp = false;
+  readonly canBlockCliOwnContext = false;
   readonly freezesSystemPrompt = false;
   private readonly systemPrompts = new Map<string, string>();
 

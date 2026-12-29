@@ -73,7 +73,7 @@ import { buildSddFeature } from '../features/sdd';
 import { buildRoutinesFeature, createCliRoutineGit, type AgentRoutinesCall } from '../features/routines';
 import { createRoutineWorktrees } from './routine-worktrees';
 import { buildKeepAwakeFeature } from '../features/keep-awake';
-import { buildLocalModelsFeature, probeLocalServer } from '../features/local-models';
+import { buildLocalModelsFeature, probeLoadedContext, probeLocalServer } from '../features/local-models';
 import { buildAgentInstructionsFeature } from '../features/agent-instructions';
 import { buildMemoryFeature } from '../features/memory';
 import { buildCodeGraphFeature, codeGraphProtocol } from '../features/code-graph';
@@ -510,6 +510,9 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     config,
     registry,
     agents: { get: (id) => cliAdapters.exports.registry.get(id) },
+    cliBlockSupport: () => cliAdapters.exports.registry.all()
+      .filter((def) => mappers.forDef(def).canBlockCliOwnContext)
+      .map((def) => def.id),
     state: stateStore,
     effective: effectiveAgent,
     detector: cliAdapters.exports.detector,
@@ -649,6 +652,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
     buildClaudeRunnerFeature({
       mappers,
       probeLocalModels: probeLocalServer,
+      probeLoadedContext,
       config,
       translate: translator.t,
       effectiveAgent,
@@ -719,6 +723,7 @@ export function bootstrap(opts: BootstrapOptions): BootstrapResult {
         finish: (project, question, text) => crossAgent.assignAgents.finish(project, question, text),
       },
       usableAgentCount: crossAgent.usableAgentCount,
+      workerContextOf: crossAgent.workerContextOf,
       reviewDual: crossAgent.reviewDual,
       // S-96: agents manage routines through the same handlers as the panel.
       routinesTool: (call, ctx) => routinesBuilt.agentRoutines.call(call as AgentRoutinesCall, ctx),

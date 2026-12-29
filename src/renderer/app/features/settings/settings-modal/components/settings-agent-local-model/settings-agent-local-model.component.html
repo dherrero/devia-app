@@ -41,6 +41,12 @@
     }
   </div>
 
+  @for (small of smallContexts(); track small.model) {
+    <dv-alert variant="warn" class="context-warning">
+      {{ 'modals.local_models.context_smaller' | translate: { model: small.model, loaded: small.loaded, configured: server().contextWindow } }}
+    </dv-alert>
+  }
+
   @if (problem(); as reason) {
     <p class="hint inline" role="alert">{{ 'modals.local_models.error_' + reason | translate }}</p>
   } @else if (server().models.length) {

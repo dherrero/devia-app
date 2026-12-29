@@ -88,11 +88,30 @@ function scanSkillDirs(skillsDir: string): Array<{ name: string; dir: string }> 
   return [...direct, ...nested];
 }
 
-export function listSkills(skillsDirs: readonly string[]): SkillSummary[] {
+function realOrResolved(dir: string): string {
+  try {
+    return fs.realpathSync(dir);
+  } catch {
+    return path.resolve(dir);
+  }
+}
+
+/** With an allowlist, a scanned skill counts only if it is, or sits under, one of its entries. */
+function scanAllowed(skillsDir: string, only: readonly string[]): Array<{ name: string; dir: string }> {
+  const found = scanSkillDirs(skillsDir);
+  if (only.length === 0) return found;
+  const allowed = only.map(realOrResolved);
+  return found.filter(({ dir }) => {
+    const real = realOrResolved(dir);
+    return allowed.some((entry) => real === entry || real.startsWith(entry + path.sep));
+  });
+}
+
+export function listSkills(skillsDirs: readonly string[], only: readonly string[] = []): SkillSummary[] {
   const out: SkillSummary[] = [];
   const seen = new Set<string>();
   for (const root of skillsDirs) {
-    for (const { name, dir } of scanSkillDirs(root)) {
+    for (const { name, dir } of scanAllowed(root, only)) {
       // First one wins: an earlier root, then a top-level skill over a bundled one.
       if (seen.has(name)) continue;
       const body = readSkillDir(root, dir);
@@ -104,15 +123,19 @@ export function listSkills(skillsDirs: readonly string[]): SkillSummary[] {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function loadSkill(skillsDirs: readonly string[], name: string): string | null {
-  return loadSkillWithDir(skillsDirs, name)?.body ?? null;
+export function loadSkill(skillsDirs: readonly string[], name: string, only: readonly string[] = []): string | null {
+  return loadSkillWithDir(skillsDirs, name, only)?.body ?? null;
 }
 
 /** The body plus the skill's directory: bundled scripts are run relative to it. */
-export function loadSkillWithDir(skillsDirs: readonly string[], name: string): { body: string; dir: string } | null {
+export function loadSkillWithDir(
+  skillsDirs: readonly string[],
+  name: string,
+  only: readonly string[] = [],
+): { body: string; dir: string } | null {
   if (!SAFE_NAME.test(name)) return null;
   for (const root of skillsDirs) {
-    const match = scanSkillDirs(root).find((s) => s.name === name);
+    const match = scanAllowed(root, only).find((s) => s.name === name);
     if (!match) continue;
     const body = readSkillDir(root, match.dir);
     return body === null ? null : { body, dir: match.dir };
@@ -127,12 +150,16 @@ export function loadSkillWithDir(skillsDirs: readonly string[], name: string): {
  * way to follow them. Same guards as the body, plus the resolved path must stay
  * under the skill's own folder (a link inside it cannot lead out), text only.
  */
-export function loadSkillResource(skillsDirs: readonly string[], name: string): string | null {
+export function loadSkillResource(
+  skillsDirs: readonly string[],
+  name: string,
+  only: readonly string[] = [],
+): string | null {
   const [skillName, ...segments] = name.split('/');
   if (!skillName || segments.length === 0) return null;
   if (!SAFE_NAME.test(skillName) || segments.some((s) => !SAFE_NAME.test(s) || s === '.' || s === '..')) return null;
   for (const root of skillsDirs) {
-    const match = scanSkillDirs(root).find((s) => s.name === skillName);
+    const match = scanAllowed(root, only).find((s) => s.name === skillName);
     if (!match) continue;
     try {
       const file = path.join(match.dir, ...segments);
@@ -162,6 +189,7 @@ export function loadSkillResource(skillsDirs: readonly string[], name: string): 
 export function makeSkillResolver(
   skillsDirs: readonly string[],
   subagentsDir: string | null = null,
+  only: readonly string[] = [],
 ): (tool: string, args: unknown) => Promise<UiToolResult | null> {
   return async (tool, args) => {
     if (tool !== 'skill') return null;
@@ -175,7 +203,7 @@ export function makeSkillResolver(
     }
 
     if (input.op === 'list') {
-      const skills = listSkills(skillsDirs);
+      const skills = listSkills(skillsDirs, only);
       const subagents = subagentsDir ? listSubagents(subagentsDir) : [];
       if (skills.length === 0 && subagents.length === 0) return { text: 'No skills are installed in this project.' };
       const sections = [
@@ -188,12 +216,12 @@ export function makeSkillResolver(
     }
 
     if (input.name.includes('/')) {
-      const resource = loadSkillResource(skillsDirs, input.name);
+      const resource = loadSkillResource(skillsDirs, input.name, only);
       return resource === null
         ? { text: `No readable file "${input.name}" in a skill (expected <skill>/<relative path>).`, isError: true }
         : { text: resource };
     }
-    const skill = loadSkillWithDir(skillsDirs, input.name);
+    const skill = loadSkillWithDir(skillsDirs, input.name, only);
     if (skill) return { text: `Skill directory: ${skill.dir}\n\n${skill.body}` };
     const body = subagentsDir ? loadSubagent(subagentsDir, input.name) : null;
     if (body === null) {

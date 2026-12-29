@@ -6,7 +6,7 @@ function build(known: Record<string, string> = { pi: 'cli', opencode: 'cli', cla
   const save = vi.fn();
   const uc = new SetRoleAgentsUseCase({
     agents: { get: (id: string) => (id in known ? { providerType: known[id] } : null) },
-    projects: { getOrCreate: () => record as never },
+    projects: { getOrCreate: () => record as never, find: () => record as never },
     state: { save } as never,
   });
   return { uc, record, save };
@@ -45,6 +45,16 @@ describe('SetRoleAgentsUseCase', () => {
     expect(r).toMatchObject({ accepted: false });
     expect(record.roleAgents).toBeUndefined();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('accepts an unchanged stored agent that was removed, but no new unknown one', () => {
+    const { uc, record, save } = build();
+    record.roleAgents = { implementer: 'removed' };
+    expect(uc.execute('proj', { implementer: 'removed', reviewer: 'pi' })).toMatchObject({ accepted: true });
+    expect(record.roleAgents).toEqual({ implementer: 'removed', reviewer: 'pi' });
+    expect(uc.execute('proj', { implementer: 'removed', reviewer: 'ghost' })).toMatchObject({ accepted: false });
+    expect(record.roleAgents).toEqual({ implementer: 'removed', reviewer: 'pi' });
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a provider that cannot run instructions', () => {

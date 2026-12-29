@@ -49,6 +49,8 @@ export interface WorkerRegistry {
   acquire(parentKey: string, spec: WorkerSpec): Promise<WorkerSlot>;
   /** Depth 1: a worker may not launch workers. */
   rejectIfWorker(runKey: string): boolean;
+  /** Kept after the worker ends: an auto-resumed run keeps its role. */
+  roleOf(runKey: string): WorkerRole | null;
   registerCancel(workerId: string, cancel: () => void): void;
   cancel(workerId: string): boolean;
   /** Cancels every queued or running worker of `parentKey`; returns how many. */
@@ -165,6 +167,11 @@ export function createWorkerRegistry(options: WorkerRegistryOptions): WorkerRegi
       });
     },
     rejectIfWorker: isWorkerRunKey,
+    roleOf(runKey) {
+      // A fix round reuses the run key, always under the same role.
+      for (const { run } of entries.values()) if (run.runKey === runKey) return run.role;
+      return null;
+    },
     registerCancel(workerId, cancel) {
       const entry = entries.get(workerId);
       if (entry) entry.cancel = cancel;

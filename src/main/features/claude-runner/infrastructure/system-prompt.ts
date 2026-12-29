@@ -28,6 +28,18 @@ export interface SystemPromptOptions {
   remote?: boolean;
 }
 
+const WORKER_INTRO =
+  'You are a worker agent dispatched by Devia; nobody can answer questions during this run.';
+
+/** The short baseline of a trimmed worker: it must never invite waiting for or asking a person. */
+export function buildWorkerSystemPrompt(tech: ProjectTech, opts: { advertised: readonly UiToolName[] }): string {
+  const extra = TECH_SYSTEM_PROMPTS[tech] ?? '';
+  const uiToolsLine = opts.advertised.includes('todo')
+    ? buildUiToolsHint(opts.advertised.filter((name) => name !== 'ask_user'))
+    : null;
+  return [WORKER_INTRO, ...(uiToolsLine ? [uiToolsLine] : []), AGENTS_MD_LINE, ...(extra ? [extra] : [])].join(' ');
+}
+
 export function buildSystemPrompt(tech: ProjectTech, opts: SystemPromptOptions = {}): string {
   const extra = TECH_SYSTEM_PROMPTS[tech] ?? '';
   const uiToolsLine = buildUiToolsHint(opts.advertised ?? [], { remote: opts.remote === true });

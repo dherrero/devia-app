@@ -214,7 +214,12 @@ export const KANBAN_TOOLS: McpToolDef[] = [
  */
 const BOOTSTRAP_KANBAN_TOOL_NAMES = ['kanban_create_spec', 'kanban_create_task'];
 
-export function advertisedKanbanTools(boardIsEmpty: boolean): McpToolDef[] {
+export function parseToolAllowlist(value: string | undefined): string[] {
+  return (value ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+}
+
+export function advertisedKanbanTools(boardIsEmpty: boolean, allowedTools?: readonly string[]): McpToolDef[] {
+  if (allowedTools) return KANBAN_TOOLS.filter((t) => allowedTools.includes(t.name));
   if (!boardIsEmpty) return KANBAN_TOOLS;
   const keep = new Set(BOOTSTRAP_KANBAN_TOOL_NAMES);
   return KANBAN_TOOLS.filter((t) => keep.has(t.name));
@@ -276,6 +281,7 @@ function verificationMark(status: VerificationStatus | undefined): string {
 }
 
 export interface KanbanToolDeps {
+  allowedTools?: readonly string[];
   useCase: KanbanUseCase;
   store: KanbanStore;
   projectPath: string;
@@ -284,6 +290,7 @@ export interface KanbanToolDeps {
 
 /** Same as `callKanbanTool`, plus the tools that wait for a process. */
 export async function callKanbanToolAsync(deps: KanbanToolDeps, name: string, rawArgs: unknown): Promise<string> {
+  if (deps.allowedTools && !deps.allowedTools.includes(name)) throw new Error(`Tool ${name} is not available in this run.`);
   if (name !== 'kanban_verify_task') return callKanbanTool(deps, name, rawArgs);
   const args: Args = rawArgs && typeof rawArgs === 'object' ? (rawArgs as Args) : {};
   const taskId = str(args, 'taskId');

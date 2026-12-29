@@ -38,6 +38,50 @@ export async function probeLocalServer(
   return { ok: true, models: [...new Set(ids)].slice(0, MAX_LOCAL_MODELS) };
 }
 
+/** LM Studio only: the context each loaded model was loaded with. Empty when the server cannot say. */
+export async function probeLoadedContexts(
+  baseUrl: string,
+  token?: string,
+  timeoutMs = 3000,
+  fetchImpl: ProbeFetch = fetch,
+): Promise<Record<string, number>> {
+  const base = normalizeBaseUrl(baseUrl);
+  if (!base) return {};
+  try {
+    const res = await fetchImpl(`${base}/api/v1/models`, {
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const body = res.status === 200 ? await readCapped(res) : null;
+    const models = body === null ? null : (JSON.parse(body) as { models?: unknown } | null)?.models;
+    if (!Array.isArray(models)) return {};
+    const found: [string, number][] = [];
+    for (const model of models as ({ key?: unknown; loaded_instances?: unknown } | null)[]) {
+      const key = model?.key;
+      if (!isSafeModelId(key) || !Array.isArray(model?.loaded_instances)) continue;
+      const lengths = (model.loaded_instances as ({ config?: { context_length?: unknown } } | null)[])
+        .map((i) => i?.config?.context_length)
+        .filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0);
+      if (lengths.length) found.push([key, Math.min(...lengths)]);
+    }
+    return Object.fromEntries(found);
+  } catch {
+    return {};
+  }
+}
+
+export async function probeLoadedContext(
+  baseUrl: string,
+  modelId: string,
+  token?: string,
+  timeoutMs = 3000,
+  fetchImpl: ProbeFetch = fetch,
+): Promise<number | null> {
+  const loaded = await probeLoadedContexts(baseUrl, token, timeoutMs, fetchImpl);
+  return Object.hasOwn(loaded, modelId) ? (loaded[modelId] ?? null) : null;
+}
+
 /** Null when the body is over the cap. */
 async function readCapped(res: Response): Promise<string | null> {
   if (!res.body) return '';

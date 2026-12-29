@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent, IconComponent, SelectComponent } from '@devia/ui';
+import { AlertComponent, ButtonComponent, IconComponent, SelectComponent } from '@devia/ui';
 import { LucideChevronRight } from '@lucide/angular';
 import { TranslateModule } from '@ngx-translate/core';
 
@@ -38,7 +38,7 @@ const EMPTY: LocalServerDraft = { baseUrl: '', token: '', contextWindow: DEFAULT
   selector: 'ds-settings-agent-local-model',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, FormsModule, IconComponent, SelectComponent, TranslateModule],
+  imports: [AlertComponent, ButtonComponent, FormsModule, IconComponent, SelectComponent, TranslateModule],
   templateUrl: './settings-agent-local-model.component.html',
   styleUrl: './settings-agent-local-model.component.scss',
 })
@@ -60,6 +60,16 @@ export class SettingsAgentLocalModelComponent implements OnInit {
   readonly testing = signal(false);
   readonly problem = signal<ProbeFailure | 'noModels' | null>(null);
   readonly server = computed(() => this.draft() ?? EMPTY);
+  /** What the last test reported, with the address and token it was about. */
+  private readonly loaded = signal<{ baseUrl: string; token: string; context: Record<string, number> } | null>(null);
+  readonly smallContexts = computed(() => {
+    const last = this.loaded();
+    const { baseUrl, token, contextWindow } = this.server();
+    if (!last || last.baseUrl !== baseUrl.trim() || last.token !== token.trim()) return [];
+    return Object.entries(last.context)
+      .filter(([, loaded]) => loaded < contextWindow)
+      .map(([model, loaded]) => ({ model, loaded }));
+  });
   readonly copyOptions = computed(() => [{ value: '', label: '—' }, ...this.others().map((o) => ({ value: o.id, label: o.name }))]);
 
   constructor() {
@@ -103,6 +113,7 @@ export class SettingsAgentLocalModelComponent implements OnInit {
     const token = asked.token.trim();
     this.testing.set(true);
     this.problem.set(null);
+    this.loaded.set(null);
     // From here on the token has been sent to this address.
     if (asked.tokenTyped) this.draftChange.emit({ ...asked, tokenTyped: false });
     try {
@@ -116,6 +127,7 @@ export class SettingsAgentLocalModelComponent implements OnInit {
         return;
       }
       this.draftChange.emit({ ...now, models: result.models });
+      this.loaded.set({ baseUrl, token, context: result.loadedContext ?? {} });
       this.problem.set(result.models.length ? null : 'noModels');
     } catch (err) {
       console.warn('[settings] local model test failed:', err);

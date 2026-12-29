@@ -12,6 +12,8 @@ import type { EnsureWorktreeResult } from '../git/infrastructure/cli-git-worktre
 import { AssignAgentsUseCase } from './application/assign-agents.use-case';
 import { SetRoleAgentsUseCase } from './application/set-role-agents.use-case';
 import { SetDualReviewUseCase } from './application/set-dual-review.use-case';
+import { SetWorkerContextUseCase } from './application/set-worker-context.use-case';
+import { resolveWorkerBlocks, sanitizeWorkerContext, type AppliedWorkerBlocks } from '../../../shared/domain/worker-context';
 import { DEFAULT_DUAL_REVIEW, sanitizeDualReview, type DualReviewMode } from '../../../shared/domain/dual-review';
 import { treeIdentity as defaultTreeIdentity } from '../../shared/tree-identity';
 import { inspectWorktree } from './application/inspect-worktree';
@@ -27,12 +29,28 @@ import { SpawnWorkerUseCase, type SpawnWorkerRequest } from './application/spawn
 import { createWorkerRegistry, type WorkerRegistry } from './application/worker-registry';
 import type { GitRunner } from './infrastructure/git-runner';
 
+/** The context of a worker run: its role in the registry, the setting on its BASE project. */
+export function workerContextLookup(
+  workers: Pick<WorkerRegistry, 'roleOf'>,
+  projects: Pick<ProjectRegistry, 'find'>,
+): (project: string, runKey: string) => AppliedWorkerBlocks | null {
+  return (project, runKey) => {
+    const role = workers.roleOf(runKey);
+    if (role === null) return null;
+    const config = projects.find(project)?.workerContext;
+    const blocks = resolveWorkerBlocks(role, config);
+    return blocks && { ...blocks, level: config?.[role]?.level === 'minimal' ? 'minimal' : 'custom' };
+  };
+}
+
 export interface CrossAgentBuildDeps {
   config: Pick<ConfigRepository, 'get' | 'deviaDir'>;
   registry: Pick<ProjectRegistry, 'find' | 'getOrCreate'>;
   /** The agent catalog: a role may only be mapped to a known CLI agent. */
   agents: { get(id: string): { providerType?: string | undefined } | null | undefined };
   state: StateStore;
+  /** Agent ids whose CLI can skip what it loads by itself. */
+  cliBlockSupport: () => string[];
   effective: Pick<EffectiveAgentResolver, 'forRun'>;
   detector: WorkerAgentDeps['detector'];
   /** The run gateway: workers are started and observed through it. */
@@ -63,6 +81,8 @@ export interface CrossAgentBuilt {
   /** Cancels every worker the controller started; returns how many. */
   cancelWorkers: (parentKey: string) => number;
   registry: WorkerRegistry;
+  /** Null when the run is not a worker or its role gets everything. */
+  workerContextOf: (project: string, runKey: string) => AppliedWorkerBlocks | null;
   /** Registers the renderer surface: `worker:changed` events and the cancel/list channels. */
   feature: Feature;
   /** `devia_assign_agents`: what to ask per project, and what to save. */
@@ -200,6 +220,21 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
         );
         return res.accepted ? { ok: true } : { ok: false, error: res.reason };
       });
+      ctx.ipc.handle(IPC.crossAgentRolesGet, (_e, project: unknown) => {
+        const record = typeof project === 'string' && project.length > 0 ? deps.registry.find(project) : undefined;
+        return {
+          agents: record?.roleAgents ?? {},
+          context: sanitizeWorkerContext(record?.workerContext),
+          cliBlockSupport: deps.cliBlockSupport(),
+        };
+      });
+      ctx.ipc.handle(IPC.crossAgentRolesSet, (_e, project: unknown, value: unknown) => {
+        const res = new SetWorkerContextUseCase({ agents: deps.agents, projects: deps.registry, state: deps.state }).execute(
+          project,
+          value,
+        );
+        return res.accepted ? { ok: true } : { ok: false, error: res.reason };
+      });
     },
     onBeforeQuit(): void {
       announce = null;
@@ -214,6 +249,7 @@ export function buildCrossAgentFeature(deps: CrossAgentBuildDeps): CrossAgentBui
     refreshAgents,
     cancelWorkers: (parentKey) => registry.cancelParent(parentKey),
     registry,
+    workerContextOf: workerContextLookup(registry, deps.registry),
     feature,
     assignAgents,
     roleAgentsOf: (project) => deps.registry.find(project)?.roleAgents ?? {},

@@ -21,6 +21,16 @@ import { buildClaudeAgents, writeClaudeAgentsFile } from './subagents';
 const UI_SERVER_ID = 'devia-ui';
 
 /**
+ * `--disable-slash-commands` removes EVERY skill, the kit's plugin ones included, and there is no
+ * narrower switch: it is only safe without a kit and when the allowed skills do not depend on the CLI.
+ */
+function skipsNativeSkills(plan: AgentRunPlan, delivery: DeliveryResolution): boolean {
+  return plan.blockCliOwnContext === true
+    && !plan.harness.kit
+    && (delivery.skills === 'devia' || plan.harness.skills.length === 0);
+}
+
+/**
  * Claude Code (S-30 T-349). Everything Claude-specific that used to live in
  * the core use case and the launcher:
  *
@@ -38,6 +48,7 @@ export class ClaudeMapper implements AgentMapper {
   readonly id = 'claude';
   readonly harnessSupport: HarnessSupport = { mcp: 'native', skills: 'devia', subagents: 'native' };
   readonly isolatesExternalMcp = true;
+  readonly canBlockCliOwnContext = true;
   readonly freezesSystemPrompt = true;
 
   constructor(readonly def: RuntimeAgentDef, private readonly deps: MapperDeps) {}
@@ -101,6 +112,7 @@ export class ClaudeMapper implements AgentMapper {
       // descriptions. It ships no hook: the bootstrap reaches every agent, Claude included, through Devia's prompt.
       ...(plan.harness.kit ? ['--plugin-dir', plan.harness.kit.dir] : []),
       ...(settings ? ['--settings', settings.path] : []),
+      ...(skipsNativeSkills(plan, delivery) ? ['--disable-slash-commands'] : []),
     ]);
     if (!built.ok) {
       cleanup();

@@ -22,13 +22,16 @@ export class KanbanMcpInjector {
 
   /** Build the devia-kanban server config for a project. The
    *  marker-merge writer only consumes id/command/args/env. */
-  serverConfig(projectAbs: string): McpServerConfig {
+  serverConfig(projectAbs: string, allowedTools?: readonly string[]): McpServerConfig {
     return {
       id: SERVER_ID,
       name: 'Devia Kanban',
       description: 'Spec-driven kanban board for this project (devia-native SDD).',
       command: process.execPath,
-      args: [this.serverEntry(), '--devia-dir', this.deviaDir(), '--project', projectAbs],
+      args: [
+        this.serverEntry(), '--devia-dir', this.deviaDir(), '--project', projectAbs,
+        ...(allowedTools ? ['--tools', allowedTools.join(',')] : []),
+      ],
       env: { ELECTRON_RUN_AS_NODE: '1' },
       enabled: true,
       // Codex-only (TOML writer): the Electron child can cold-start past

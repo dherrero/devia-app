@@ -137,6 +137,34 @@ describe('SettingsAgentLocalModelComponent (S-118)', () => {
     expect(el.querySelector('.copy-from')).toBeNull();
   });
 
+  it.each([
+    ['below the configured context', 4096, true],
+    ['equal to it', 8000, false],
+    ['above it', 16000, false],
+  ])('warns only when a loaded model is %s', async (_name, loaded, warns) => {
+    testLocalModels.mockResolvedValue({ ok: true, models: ['qwen'], loadedContext: { qwen: loaded } });
+    const { comp, fixture, el } = mount({ ...saved, models: [] });
+    await comp.test();
+    fixture.detectChanges();
+    expect(el.querySelector('.context-warning') !== null).toBe(warns);
+  });
+
+  it('follows the configured context and forgets the warning on a new address', async () => {
+    testLocalModels.mockResolvedValue({ ok: true, models: ['qwen'], loadedContext: { qwen: 4096 } });
+    const { comp, fixture, el } = mount({ ...saved, models: [] });
+    const warning = () => {
+      fixture.detectChanges();
+      return el.querySelector('.context-warning');
+    };
+    await comp.test();
+    comp.setContext(4096);
+    expect(warning()).toBeNull();
+    comp.setContext(8000);
+    expect(warning()).not.toBeNull();
+    comp.setUrl('http://other');
+    expect(warning()).toBeNull();
+  });
+
   it('removes the server', () => {
     const { comp, last } = mount(saved);
     comp.remove();

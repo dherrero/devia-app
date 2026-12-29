@@ -83,7 +83,7 @@ export interface ClaudeRunnerDeps {
    * present, the Claude runner appends it to `--mcp-config` so the SDD
    * planner's `kanban_*` tools load without a project `.mcp.json` trust prompt.
    */
-  kanbanMcpServer?: (projectAbs: string) => import('../../../shared/domain/mcp').McpServerConfig;
+  kanbanMcpServer?: (projectAbs: string, allowedTools?: readonly string[]) => import('../../../shared/domain/mcp').McpServerConfig;
   /**
    * Provider for Devia's bundled `devia-memory` MCP server config (S-1).
    * Appended to Claude's `--mcp-config` like the kanban server when memory is
@@ -185,6 +185,8 @@ export interface ClaudeRunnerDeps {
   assignAgents?: import('./application/run-instruction.use-case').AssignAgentsPort;
   /** S-56: how many agents can take a worker right now (cached snapshot). */
   usableAgentCount?: () => number;
+  /** What a cross-agent worker of the BASE project gets; null or absent = everything. */
+  workerContextOf?: (project: string, runKey: string) => import('../../../shared/domain/worker-context').AppliedWorkerBlocks | null;
   /** S-69: the two independent reviewers of `devia_review_dual`; absent ⇒ the tool is never offered. */
   reviewDual?: (call: import('./application/run-instruction.use-case').ReviewDualCall) => Promise<string>;
   /** S-69: the project's dual-review mode. */
@@ -202,6 +204,7 @@ export interface ClaudeRunnerDeps {
   projectDirExists?: (absPath: string) => boolean;
   /** S-117 */
   probeLocalModels?: (baseUrl: string, token?: string) => Promise<ProbeResult>;
+  probeLoadedContext?: (baseUrl: string, modelId: string, token?: string) => Promise<number | null>;
 }
 
 export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
@@ -224,6 +227,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     auditLog,
     ...(deps.toolGuard !== undefined && { toolGuard: deps.toolGuard }),
     ...(deps.probeLocalModels !== undefined && { probeLocalModels: deps.probeLocalModels }),
+    ...(deps.probeLoadedContext !== undefined && { probeLoadedContext: deps.probeLoadedContext }),
     ...(deps.promptPacks !== undefined && { promptPacks: deps.promptPacks }),
     ...(deps.mcpServers !== undefined && { mcpServers: deps.mcpServers }),
     ...(deps.kanbanMcpServer !== undefined && { kanbanMcpServer: deps.kanbanMcpServer }),
@@ -253,6 +257,7 @@ export function buildClaudeRunnerFeature(deps: ClaudeRunnerDeps): Feature {
     ...(deps.remoteRelayConnected !== undefined && { remoteRelayConnected: deps.remoteRelayConnected }),
     ...(deps.spawnWorker !== undefined && { spawnWorker: deps.spawnWorker }),
     ...(deps.usableAgentCount !== undefined && { usableAgentCount: deps.usableAgentCount }),
+    ...(deps.workerContextOf !== undefined && { workerContextOf: deps.workerContextOf }),
     ...(deps.reviewDual !== undefined && { reviewDual: deps.reviewDual }),
     ...(deps.dualReviewMode !== undefined && { dualReviewMode: deps.dualReviewMode }),
     ...(deps.assignAgents !== undefined && { assignAgents: deps.assignAgents }),
