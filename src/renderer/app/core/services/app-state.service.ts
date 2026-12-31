@@ -18,7 +18,7 @@ import type { ReviewComment, ReviewSide } from '../../../../shared/domain/review
 import { INTERRUPTED_FALLBACK_TEXT, withInterruptedMarker } from '../../../../shared/domain/interrupted-run';
 import { isRealModel } from '../../../../shared/domain/model-name';
 import type { BranchRef, BranchCheckoutRef } from '../../../../shared/domain/git';
-import { getModelContextLength } from '../../../../shared/domain/context-budget';
+import { loadContextWindows, recallContextWindow, rememberContextWindow } from './context-window-memory';
 import { buildSessionStats } from '../../../../shared/domain/session-stats';
 import type { SessionStats, StatsSourceMessage, CompactionRecord } from '../../../../shared/domain/session-stats';
 import type { AgentEvent } from '../../../../shared/domain/agent-event';
@@ -567,10 +567,10 @@ export class AppStateService implements OnDestroy {
     return null;
   });
 
+  private readonly knownWindows = signal(loadContextWindows());
+
   readonly contextWindowTokens = computed<number | null>(() => {
-    // Prefer the window the CLI itself reports for this run — the static
-    // table can be off when a model ships with multiple windows under
-    // different flags (e.g. Claude Opus 4.7: 200k default / 1M extended).
+    // Only real limits: a guessed one raised false "context full" alerts.
     const project = this.focusedKey();
     // S-117: no table knows a local model, and the CLI may report a made-up window.
     const localAgentId = this.effectiveAgentId();
@@ -595,7 +595,8 @@ export class AppStateService implements OnDestroy {
     }
     const agentId = this.effectiveAgentId();
     if (!agentId) return null;
-    return getModelContextLength(agentId, this.activeModel() ?? undefined);
+    // S-123: never a guessed limit — only one this agent + model reported before.
+    return recallContextWindow(this.knownWindows(), agentId, this.activeModel());
   });
 
   readonly contextPct = computed<number | null>(() => {
@@ -2447,6 +2448,10 @@ export class AppStateService implements OnDestroy {
           ...(event.durationMs !== undefined && { durationMs: event.durationMs }),
           ...(event.contextWindow !== undefined && { contextWindow: event.contextWindow }),
         };
+        if (event.contextWindow !== undefined && parseWorkerRunKey(project) === null) {
+          const window = event.contextWindow;
+          this.knownWindows.update((known) => rememberContextWindow(known, updated.agentId, updated.model, window));
+        }
         changed = true;
         break;
 
