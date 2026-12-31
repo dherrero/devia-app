@@ -259,4 +259,12 @@ describe('AppStateService — cross-agent workers (S-56 T11)', () => {
     expect(service.contextUsageTokens()).toBe(1_000);
     expect(service.contextWindowTokens()).toBe(200_000);
   });
+
+  it('does not remember the context window a worker reports', () => {
+    localStorage.clear();
+    onStart({ project: KEY, runId: RUN, agentId: 'pi' });
+    onOutput({ project: KEY, runId: RUN, line: JSON.stringify({ type: 'status', label: 'streaming', model: 'small-model' }) });
+    onOutput({ project: KEY, runId: RUN, line: JSON.stringify({ type: 'usage', contextWindow: 32_000 }) });
+    expect(localStorage.getItem('devia.contextWindows')).toBeNull();
+  });
 });

@@ -110,6 +110,7 @@ describe('AppStateService — footer computed signals (S-1 T-1)', () => {
   let service: AppStateService;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
       providers: [
@@ -256,28 +257,19 @@ describe('AppStateService — footer computed signals (S-1 T-1)', () => {
       expect(service.contextWindowTokens()).toBeNull();
     });
 
-    it('resolves via getModelContextLength for a known claude model', () => {
-      service['config'].set(makeConfig({ agentId: 'claude', agentModels: { claude: { model: 'claude-opus-4-7' } } }));
+    it.each([
+      ['claude', 'claude-opus-4-7'],
+      ['claude', 'claude-unknown-model'],
+      ['gemini', 'gemini-2.5-pro'],
+    ])('is null for %s / %s until a window is reported', (agentId, model) => {
+      service['config'].set(makeConfig({ agentId, agentModels: { [agentId]: { model } } }));
       service['selectedProject'].set('/tmp/p');
-      service['chats'].set(new Map([['/tmp/p', []]]));
-      expect(service.contextWindowTokens()).toBe(200_000);
+      service['chats'].set(new Map([['/tmp/p', [makeAssistantMsg({ usage: { inputTokens: 100_000 } })]]]));
+      expect(service.contextWindowTokens()).toBeNull();
+      expect(service.contextPct()).toBeNull();
     });
 
-    it('resolves via the cliId-default fallback when model is unknown', () => {
-      service['config'].set(makeConfig({ agentId: 'claude', agentModels: { claude: { model: 'claude-unknown-model' } } }));
-      service['selectedProject'].set('/tmp/p');
-      service['chats'].set(new Map([['/tmp/p', []]]));
-      expect(service.contextWindowTokens()).toBe(200_000);
-    });
-
-    it('resolves for gemini-2.5-pro', () => {
-      service['config'].set(makeConfig({ agentId: 'gemini', agentModels: { gemini: { model: 'gemini-2.5-pro' } } }));
-      service['selectedProject'].set('/tmp/p');
-      service['chats'].set(new Map([['/tmp/p', []]]));
-      expect(service.contextWindowTokens()).toBe(1_048_576);
-    });
-
-    it('prefers the CLI-reported contextWindow on the active stream over the static table', () => {
+    it('prefers the CLI-reported contextWindow on the active stream over everything else', () => {
       service['config'].set(makeConfig({ agentId: 'claude', agentModels: { claude: { model: 'claude-opus-4-7' } } }));
       service['selectedProject'].set('/tmp/p');
       service['chats'].set(new Map([['/tmp/p', []]]));
@@ -297,15 +289,13 @@ describe('AppStateService — footer computed signals (S-1 T-1)', () => {
       expect(service.contextWindowTokens()).toBe(1_000_000);
     });
 
-    it('falls back to the static table when the stream has no contextWindow', () => {
-      service['config'].set(makeConfig({ agentId: 'claude', agentModels: { claude: { model: 'claude-opus-4-7' } } }));
-      service['selectedProject'].set('/tmp/p');
-      service['chats'].set(new Map([['/tmp/p', []]]));
-      service['assistantStreams'].set(new Map([['/tmp/p', {
-        id: 'stream-1', role: 'assistant', text: '', tools: [], streaming: true,
-        usage: { inputTokens: 1 },
-      } as ChatMessage]]));
-      expect(service.contextWindowTokens()).toBe(200_000);
+    it('reuses, in another project, the window the same agent and model reported', () => {
+      service['config'].set(makeConfig({ agentModels: { claude: { model: 'claude-sonnet-5-6' } } }));
+      service['assistantStreams'].set(new Map([['/tmp/a', makeAssistantMsg({ agentId: 'claude', model: 'claude-sonnet-5-6', streaming: true })]]));
+      service['applyAgentEvent']('/tmp/a', undefined, { type: 'usage', contextWindow: 1_000_000 });
+      service['selectedProject'].set('/tmp/b');
+      service['chats'].set(new Map([['/tmp/b', []]]));
+      expect(service.contextWindowTokens()).toBe(1_000_000);
     });
   });
 
@@ -332,7 +322,7 @@ describe('AppStateService — footer computed signals (S-1 T-1)', () => {
       service['config'].set(makeConfig({ agentId: 'claude', agentModels: { claude: { model: 'claude-opus-4-7' } } }));
       service['selectedProject'].set('/tmp/p');
       service['chats'].set(new Map([['/tmp/p', [
-        makeAssistantMsg({ usage: { inputTokens: 100_000 } }),
+        makeAssistantMsg({ usage: { inputTokens: 100_000, contextWindow: 200_000 } }),
       ]]]));
       // 100_000 / 200_000 = 0.5
       expect(service.contextPct()).toBe(0.5);
@@ -342,7 +332,7 @@ describe('AppStateService — footer computed signals (S-1 T-1)', () => {
       service['config'].set(makeConfig({ agentId: 'claude', agentModels: { claude: { model: 'claude-opus-4-7' } } }));
       service['selectedProject'].set('/tmp/p');
       service['chats'].set(new Map([['/tmp/p', [
-        makeAssistantMsg({ usage: { inputTokens: 250_000 } }),
+        makeAssistantMsg({ usage: { inputTokens: 250_000, contextWindow: 200_000 } }),
       ]]]));
       expect(service.contextPct()).toBe(1.0);
     });
@@ -351,7 +341,7 @@ describe('AppStateService — footer computed signals (S-1 T-1)', () => {
       service['config'].set(makeConfig({ agentId: 'claude', agentModels: { claude: { model: 'claude-opus-4-7' } } }));
       service['selectedProject'].set('/tmp/p');
       service['chats'].set(new Map([['/tmp/p', [
-        makeAssistantMsg({ usage: { inputTokens: 1 } }),
+        makeAssistantMsg({ usage: { inputTokens: 1, contextWindow: 200_000 } }),
       ]]]));
       // 1 / 200_000 = 0.000005 → rounds to 0
       const pct = service.contextPct();
